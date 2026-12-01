@@ -60,11 +60,12 @@ Terms used below:
 
 ## Where the site is today
 
-Facts from reading the repository at `main` 553cb617.
+Facts from reading the repository at `main` 553cb617. Dependency versions are as of `main`
+895eb3ab, which updated them.
 
 | Area | Today |
 |---|---|
-| Rendering | Astro 7.3.5, static output, no adapter. `wrangler.jsonc` serves `dist/` as static assets and runs the hand-written Worker (`worker/src/index.ts`) only for `/api/*`. |
+| Rendering | Astro 7.4.12, static output, no adapter. `wrangler.jsonc` serves `dist/` as static assets and runs the hand-written Worker (`worker/src/index.ts`) only for `/api/*`. |
 | Worker endpoints | `/api/contact` (Turnstile, then `send_email`; stores nothing) and `/api/questions` (Workers AI, cached in D1). No cron. |
 | Content | 8 pages and 2 menu-only landing files, 5 posts (one is a draft sample), 6 project stories and a template, 7 career steps, 2 reading paths, 1 Now file, 1 self-assessment, 32 images under `src/content`. |
 | Content rules | 8 collections with strict schemas, about 30 build-time validators, 13 components usable inside MDX bodies, and a Markdown parser that reads each project story's Options table. |
@@ -75,9 +76,9 @@ Facts from reading the repository at `main` 553cb617.
 | Budget | Per template on simulated slow 4G: LCP at most 2.5 s, CLS under 0.1, JS at most 10 KB, total at most 150 KB. |
 | Authoring | Edit files on a branch (usually through the `/content` skill), open a pull request, check the branch preview, Don approves, CI gates the merge. |
 
-Issue #82 describes a nightly clean-up and a contact database. Neither exists any more: the cron
-array is empty and migration `0003` dropped the `messages` table. The single-Worker move is
-smaller than the issue says, and the issue text needs rewriting in slice 2.
+Issue #82 used to describe a nightly clean-up and a contact database. Neither exists any more:
+the cron array is empty and migration `0003` dropped the `messages` table. The single-Worker move
+is smaller than the issue said. The issue was rewritten on 2026-12-01 as the issue for slice 2.
 
 ## What EmDash and Worker Previews are today
 
@@ -128,7 +129,7 @@ the two projects' GitHub issues. "Sources and confidence" at the end says how.
 **Worker Previews**
 
 - Announced 2026-09-22. The docs carry no beta label, but Wrangler marks every `wrangler preview`
-  command "open beta" (4.134.0 onward; the repository pins 4.149.0; current is 4.170.0).
+  command "open beta" (4.134.0 onward; the repository pins 4.164.0; current is 4.170.0).
   Minimum version 4.135.0.
 - A top-level `previews` block declares what previews get. **Previews inherit no bindings, vars
   or secrets from production.** Every binding is repeated under `previews`, pointed at a
@@ -224,24 +225,25 @@ recommendation.
 ## Slices
 
 Sizes are relative: S is a day or less of pipeline time, M is a normal feature, L is several
-sessions. "Pipeline" names the skill that would run it.
+sessions. "Pipeline" names the skill that would run it. Each slice has an issue, shown beside its
+name; a session takes one slice and starts from that issue.
 
 | # | Slice | Size | Pipeline | Depends on | Production after it |
 |---|---|---|---|---|---|
-| 0 | Spike: prove the risky parts | M | none (throwaway branch) | Decisions 2, 3, 6, 7 as hypotheses | Unchanged |
-| 1 | Constitution 5.0.0 | S | `speckit-constitution` | 0, all decisions | Unchanged |
-| 2 | Worker Previews on `dcc-web` | M | `/chore` | 0 | Unchanged; previews move |
-| 3 | Retire `dcc-web-preview` | S | `/chore` plus Don in the dashboard | 2, 4 and a soak period | Unchanged |
-| 4 | Server foundation: adapter, no CMS | L | `/chore` | 1, 2 | Same pages, now built with the adapter |
-| 5 | EmDash installed: model, admin, resources | L | `/deliver` | 4 | Admin live; public pages unchanged |
-| 6 | Fixture seed, test harness, migration tools | L | `/chore` | 5 | Unchanged |
-| 7 | Backups, restore drill, copying content between environments | M | `/chore` | 5 | Unchanged |
-| 8 | Posts | L | `/deliver` | 6, 7 | Posts served from EmDash |
-| 9 | Pages, menus and site chrome | L | `/deliver` | 8 | Pages served from EmDash |
-| 10 | Project stories | L | `/deliver` | 8 | Projects served from EmDash |
-| 11 | Career, reading paths, Now, assessment; remove file content | M | `/deliver` | 9, 10 | No file-based content left |
-| 12 | Test suite consolidation and gate re-measure | M | `/chore` | 11 | Unchanged |
-| 13 | Documentation, skills and issues | M | `/chore` | 11 | Unchanged |
+| 0 | Spike: prove the risky parts (#214) | M | none (throwaway branch) | Decisions 2, 3, 6, 7 as hypotheses | Unchanged |
+| 1 | Constitution 5.0.0 (#215) | S | `speckit-constitution` | 0, all decisions | Unchanged |
+| 2 | Worker Previews on `dcc-web` (#82) | M | `/chore` | 0 | Unchanged; previews move |
+| 3 | Retire `dcc-web-preview` (#216) | S | `/chore` plus Don in the dashboard | 2, 4 and a soak period | Unchanged |
+| 4 | Server foundation: adapter, no CMS (#217) | L | `/chore` | 1, 2 | Same pages, now built with the adapter |
+| 5 | EmDash installed: model, admin, resources (#218) | L | `/deliver` | 4 | Admin live; public pages unchanged |
+| 6 | Fixture seed, test harness, migration tools (#219) | L | `/chore` | 5 | Unchanged |
+| 7 | Backups, restore drill, copying content between environments (#220) | M | `/chore` | 5 | Unchanged |
+| 8 | Posts (#221) | L | `/deliver` | 6, 7 | Posts served from EmDash |
+| 9 | Pages, menus and site chrome (#222) | L | `/deliver` | 8 | Pages served from EmDash |
+| 10 | Project stories (#223) | L | `/deliver` | 8 | Projects served from EmDash |
+| 11 | Career, reading paths, Now, assessment; remove file content (#224) | M | `/deliver` | 9, 10 | No file-based content left |
+| 12 | Test suite consolidation and gate re-measure (#225) | M | `/chore` | 11 | Unchanged |
+| 13 | Documentation, skills and issues (#226) | M | `/chore` | 11 | Unchanged |
 
 Slice 2 can run alongside slice 1. Slice 3 waits until slice 4's preview works on `dcc-web`
 (decision 13). Slices 9 and 10 can run in either order. Parts of 12
@@ -288,7 +290,7 @@ one-line pointer update. No code changes.
 
 ### Slice 2: Worker Previews on `dcc-web`
 
-Rewrites issue #82 first, since its text is out of date.
+Issue #82 was rewritten on 2026-12-01 and is this slice's issue.
 
 - Update Wrangler to the current release.
 - `wrangler.jsonc`: set `preview_urls: true`; add a `previews` block with the preview vars
@@ -321,7 +323,7 @@ After ten merged pull requests or two weeks on the new previews, whichever is la
 before slice 4's preview works on `dcc-web` with the adapter (decision 13). Don deletes
 the Worker in the dashboard; the pull request removes `env.preview`, `previewWorkerName` and the
 last tests and docs that name it. The `dcc-web-preview` D1 database stays (D1 has no rename).
-Closes #82.
+Closes #216.
 
 ### Slice 4: server foundation
 
