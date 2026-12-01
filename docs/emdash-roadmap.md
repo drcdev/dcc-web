@@ -2,8 +2,11 @@
 
 **Status:** draft, written 2026-12-01. Don answered all fourteen decisions the same day, after a
 review that rechecked each one against the repository and the EmDash, Astro and Cloudflare docs
-(see "Answers and review findings"). Nothing in this plan has been started. No code,
-configuration, content or Cloudflare resource has been changed.
+(see "Answers and review findings"). Later that day Don added decision 15: a body holds standard
+prose and EmDash's built-in blocks only, with no custom blocks and no renderers of the site's
+own. It replaces the answers to decisions 3 and 11 and simplifies the post, project and
+assessment work (see "Decision 15: what a body may contain"). Nothing in this plan has been
+started. No code, configuration, content or Cloudflare resource has been changed.
 
 This page plans two changes that Don asked for together:
 
@@ -44,19 +47,26 @@ Terms used below:
 - **Fourteen slices in six groups:** prove it (0), ground rules (1), one Worker (2 and 3), CMS
   foundation (4 to 7), move content (8 to 11) and clean up (12 and 13). Production works after
   every slice, and each content slice deletes the files, validators and tests it replaces.
+- **Bodies are plain.** A body is rich text made of EmDash's built-in blocks, drawn by EmDash's
+  own renderers (decision 15). No custom block, no plugin and no site renderer is built. A
+  project story becomes a short form and one body, the self-assessment moves to its own page,
+  and diagrams become uploaded pictures.
 - **The largest losses** are build-time validation of content (about 30 rules), pull-request
-  review and Git history for content, MDX components placed freely in a body, zero-compute
-  static serving, and CI checks that run on the real content. "Functionality that may be lost"
-  lists 34 items with what replaces each.
+  review and Git history for content, every component that can be placed in a body today,
+  syntax highlighting and heading anchors, the checked shape and layout of a project story,
+  zero-compute static serving, and CI checks that run on the real content. "Functionality that
+  may be lost" lists 38 items with what replaces each.
 - **Tests:** about 6,000 of 38,500 lines are deleted outright, about 5,200 are rewritten against
   seeded data, and the `build` Vitest project (20 real Astro builds per gate) goes away.
+  Decision 15 deletes about 1,200 lines of tests that the earlier plan mostly kept.
 - **Cost:** stay on Workers Free until the spike measures CPU time. If an admin save or an
   uncached page goes over the Free limit of 10 ms, move to Workers Paid (USD 5 a month) before
   slice 5. The repository records current recurring spend as USD 0, so USD 5 fits under the
   USD 13 ceiling.
-- **All fourteen decisions are answered** (2026-12-01). "Decisions" lists the options and the
+- **All fifteen decisions are answered** (2026-12-01). "Decisions" lists the options and the
   answers. Three answers differ from the draft recommendation: 6 (plan), 7 (sign-in on previews)
-  and 9 (the preview admin is used for testing).
+  and 9 (the preview admin is used for testing). Decision 15 came after the other fourteen and
+  replaces the answers to 3 (custom blocks) and 11 (diagrams).
 
 ## Where the site is today
 
@@ -69,6 +79,7 @@ Facts from reading the repository at `main` 553cb617. Dependency versions are as
 | Worker endpoints | `/api/contact` (Turnstile, then `send_email`; stores nothing) and `/api/questions` (Workers AI, cached in D1). No cron. |
 | Content | 8 pages and 2 menu-only landing files, 5 posts (one is a draft sample), 6 project stories and a template, 7 career steps, 2 reading paths, 1 Now file, 1 self-assessment, 32 images under `src/content`. |
 | Content rules | 8 collections with strict schemas, about 30 build-time validators, 13 components usable inside MDX bodies, and a Markdown parser that reads each project story's Options table. |
+| Body rendering | The 13 body components are placed 24 times in 8 files. Posts also replace three Markdown elements with site components: code (`CodeBlock`, with Shiki colours, a caption and a copy button), tables (`ScrollTable`) and images (`PostImage`). A Markdown plugin wraps each project story's four parts in `ProjectPart` and draws its comparison with `OptionsTable`. |
 | Environments | Two Workers. `dcc-web` serves production from `main`. `dcc-web-preview` builds every other branch at `<alias>-dcc-web-preview.drc-dev.workers.dev`, with its own D1 database and secret. |
 | Databases | D1 `dcc-web` and `dcc-web-preview`, each holding only cached question sets and one usage-bucket row. No personal data. |
 | Tests | 282 files, 38,553 lines. The last recorded gate ran about 2,570 Vitest cases, 132 Worker cases and about 1,400 Playwright tests. 156 visual baselines (78 per platform). |
@@ -87,9 +98,9 @@ the two projects' GitHub issues. "Sources and confidence" at the end says how.
 
 **EmDash**
 
-- Version 1.6.0, published 2026-11-22. Stable since 1.0.1 (2026-09-28), which states that
-  breaking changes ship only in a new major version. MIT licence, led by Cloudflare staff, a
-  minor release every one to two weeks, about 95 open issues.
+- Version 1.7.0, published 2026-12-01 (1.6.0 was 2026-11-22). Stable since 1.0.1 (2026-09-28),
+  which states that breaking changes ship only in a new major version. MIT licence, led by
+  Cloudflare staff, a minor release every one to two weeks, about 95 open issues.
 - Supports Astro 6 and later, including Astro 7. Needs `@astrojs/cloudflare` and
   `output: "server"`. Individual routes may still opt into `prerender = true`. Static output is
   not supported (emdash#2947), and building pages from a remote database is not documented.
@@ -105,8 +116,21 @@ the two projects' GitHub issues. "Sources and confidence" at the end says how.
 - Built in: drafts, scheduling, revisions, signed preview links, menus, taxonomies, redirects,
   sitemap, robots, SEO fields, full-text search, a REST API, a CLI and an MCP server.
 - Not built in: RSS, custom singletons, server-side code highlighting, footnotes.
+- **Built-in body blocks.** The editor offers headings, paragraphs, quotations, lists, links,
+  images, videos, galleries, code blocks, tables, HTML blocks, iframes and reusable sections.
+  `<PortableText>` from `emdash/ui` draws them all with EmDash's own components and styles. An
+  image carries alt text, a caption, an alignment, a display size and a link. A code block
+  carries a language and a file name, and is drawn with a `language-*` class, with no
+  highlighting and no copy button. An HTML block is either sanitised and put into the page, or
+  run in an isolated frame. A reusable section is a piece of starter text kept in a library and
+  copied into an entry when inserted; it can be seeded.
+- Built-in headings are drawn with no `id`. The built-in table, gallery and columns components
+  write `style` attributes, and the image component does when its placeholder is on. This
+  site's CSP blocks inline styles, so the spike checks them (question 6).
 - Custom rich-text blocks need a plugin for the editor side and a site component for rendering.
-  The docs show one block as about 75 lines inside a native plugin.
+  The docs show one block as about 75 lines inside a native plugin. A separate `blocks` field
+  composes a page from typed blocks, each drawn by a site component. This plan uses neither
+  (decision 15).
 - Roles: Subscriber, Contributor, Author, Editor and Admin. There is no draft-only token scope,
   and a token never does more than its user's role allows. A Contributor creates and edits its
   own drafts and uploads media but cannot publish, and cannot edit an entry that is already
@@ -166,22 +190,28 @@ the two projects' GitHub issues. "Sources and confidence" at the end says how.
 |---|---|
 | Templates, components, styles, Worker endpoints | Git, reviewed by pull request, as today |
 | Posts, pages, project stories, career steps, reading paths, Now | EmDash (D1 `dcc-web-content`), edited in the admin UI |
-| Images in content | EmDash media library (R2 `dcc-web-media`), resized by the `IMAGES` binding |
+| Images in content, project diagrams included | EmDash media library (R2 `dcc-web-media`), resized by the `IMAGES` binding |
+| How a body is drawn | EmDash's built-in blocks through its own `<PortableText>`, styled by site CSS. No custom block and no site renderer (decision 15) |
 | Content model (collections and fields) | The database, with a committed baseline: `seed/seed.json` plus the generated `.emdash/schema.json` and types, so a model change shows up as a diff in a pull request |
 | Topic metadata, series images, blog settings | Git (`src/config/`), as today |
-| Self-assessment definition, project diagrams | Git (see decisions 1 and 11) |
+| Self-assessment definition and its own page | Git (see decisions 1 and 15) |
 | Question cache and usage bucket | The existing D1 databases, unchanged |
 | Branch previews | Worker Previews on `dcc-web`, sharing one preview content database, bucket and namespace. Once the CMS is installed, every preview page sits behind Cloudflare Access |
 
 After the last slice, `src/content/`, `src/content.config.ts`, the MDX integration, the two
 Markdown plugins, the content validators, the fixture-site builder, the `build` Vitest project
-and the `dcc-web-preview` Worker no longer exist.
+and the `dcc-web-preview` Worker no longer exist. Nor do the components that draw a body today:
+the text and image section components, `CodeBlock`, `ScrollTable`, `PostImage`, the Shiki
+plugin and theme, the project story's `ProjectPart`, `PartPicture` and `OptionsTable`,
+`PracticalApplication`, and the diagram font script.
 
 ## Decisions
 
 Each row is a choice the plan depends on, with the recommendation made when the plan was drafted.
 Don answered all fourteen on 2026-12-01. "Answers and review findings" below the table records
-each answer and what the review found. Where the two differ, the answer governs.
+each answer and what the review found. Where the two differ, the answer governs. Decision 15 was
+added by Don after the other answers and has no draft recommendation; it replaces the answers to
+decisions 3 and 11.
 
 | # | Decision | Options | Recommendation and why |
 |---|---|---|---|
@@ -199,6 +229,7 @@ each answer and what the review found. Where the two differ, the answer governs.
 | 12 | Topics | (a) An EmDash taxonomy for assignment, with colours and series flags kept in `src/config/topics.ts`. (b) All in code. | **(a).** Assigning a topic is writing; defining a series with a colour and a page is design. |
 | 13 | Order of the two changes | (a) Worker Previews first, then the CMS. (b) CMS first. | **(a).** The preview move is small and independent. Doing it first means every CMS slice is reviewed on the new previews, and the CMS bindings are added to one Worker, once. |
 | 14 | Agent access to content | (a) No agent token at first. (b) MCP or CLI token for drafting from day one. | **(a).** Start with the admin UI only and the MCP endpoint off. Add a draft-only token in slice 13 once the review rule (decision 4) is in the constitution. |
+| 15 | What a body may contain | (a) Standard prose and EmDash's built-in blocks only, drawn by EmDash's own renderers. (b) Built-in blocks plus a few custom blocks and site renderers, as decision 3 was answered. | **(a), by Don's direction.** The priority is a smaller codebase. The loss of function is accepted, and custom functionality is revisited in a later update. |
 
 ### Answers and review findings
 
@@ -209,7 +240,7 @@ recommendation.
 |---|---|---|
 | 1 | (a), everything except the assessment. | Both reading paths name posts and projects by slug, and no career step links a post today. EmDash has no single-entry collection, so Now is a collection in which "exactly one entry" is not enforced. |
 | 2 | (a), server-rendered and cached. | Astro's docs still mark `cacheCloudflare()` experimental. EmDash does not support static output, so (b) is a weak fallback. The purge limit (5 a minute, burst 25, per account) is the same on Workers Paid, a limited purge fails silently and is not retried, and restoring a revision or changing media purges nothing. |
-| 3 | (a), templates and at most three custom blocks. | Counted: the home body is only `Now`, `StartHere` and `RecentWriting`; About has `CareerTimeline` between two prose sections and `SideImage` three times; the Wayfinder post has `PracticalApplication` five times and `SelfAssessment` once. So **About's body splits into two fields around the timeline**. `Lead` and `CallToAction` are used by the hidden Work with me page, so **that page is rewritten without them before #122**. |
+| 3 | (a), templates and at most three custom blocks. **Decision 15 replaces the second half: there are no custom blocks.** Templates still place the single-use widgets. | Counted: the home body is only `Now`, `StartHere` and `RecentWriting`; About has `CareerTimeline` between two prose sections and `SideImage` three times; the Wayfinder post has `PracticalApplication` five times and `SelfAssessment` once. So **About's body splits into two fields around the timeline**. `Lead` and `CallToAction` are used by the hidden Work with me page, so **that page is rewritten without them before #122**. |
 | 4 | (a), only Don publishes. | This is done by role, not by token scope: an agent's user is a Contributor. A Contributor cannot edit a published entry, so **agents draft new entries only** and edits to live entries are Don's. emdash#4028 is still open. |
 | 5 | (a), no mirror. | 98 of 1,348 commits touch `src/content`. A mirror would need an Admin-role token in a pipeline and would commit Portable Text JSON, since there is no Markdown export. |
 | 6 | **Stay on Workers Free until the spike measures.** Move to Workers Paid before slice 5 only if an admin save or an uncached page goes over 10 ms of CPU. | The repository records recurring spend as USD 0 (every plan states $0 added, and `docs/setup.md` records Workers Free, chosen 2026-10-04), so USD 5 fits. The maintainer's measurement in emdash#4218 (a save at about 22 ms) suggests the spike will find Paid is needed. Paid does not raise the purge limit. |
@@ -217,10 +248,55 @@ recommendation.
 | 8 | (a), `workers.dev`. | A custom preview domain is a documented option whose certificate cost is unknown. `docs/setup.md` says the API rate-limit rule covers everything only because production's `workers.dev` address and preview URLs are off (#89); slice 2 rewords that note. Preview API traffic is outside the rule, as it is on `dcc-web-preview` today, until previews go behind Access in slice 5. The alias limit grows from 47 to 55 characters. |
 | 9 | (a), a copy of production in one preview database that all previews share. **The preview admin is a place to test**, not a place to write. | A model change tested for one branch shows on every open preview. Don runs `pnpm content:pull` when he chooses, never on a schedule, because a refresh wipes a test in progress. The site package brings production drafts with it and needs an Admin-role token on Don's machine. |
 | 10 | (a), a separate content database. | EmDash's unprefixed table names, and its own migrations run on the first request, make sharing risky. That makes four databases, against a Free-plan limit of ten. |
-| 11 | (a), diagrams stay in Git. | Seven SVG files, 9.7 to 10.7 KB each against the 16 KB cap. **A project entry finds its diagram by slug**, and a story published before its diagram merges renders without one. |
+| 11 | (a), diagrams stay in Git. **Decision 15 reverses this: diagrams are uploaded to the media library** and placed in the story's body like any other picture. | Six stories have one SVG diagram each, 9.7 to 10.7 KB against the 16 KB cap, and the story template has a seventh. Each already carries its Inter glyphs, so it can be uploaded as it is. The by-slug lookup is not built. |
 | 12 | (a), a taxonomy for assignment, styling in code. | Terms cannot hold a colour or a flag, so this is the only way to assign topics in the CMS. A term with no entry in `src/config/topics.ts` shows as a free-form topic, which the site already supports. The typo check on controlled ids is lost. A term's slug is its URL. |
 | 13 | (a), previews first, **and slice 3 waits for slice 4.** | workers-sdk#16775 only bites once the adapter arrives, and the Workers Builds switch to Worker Previews cannot be reversed. So `dcc-web-preview` is kept until a preview works on `dcc-web` with the adapter. |
 | 14 | (a), no agent token at first. | The config sets `mcp: false`, because the endpoint is on by default. **Don applies model changes to the preview database himself** during slices 8 to 11. The token considered in slice 13 is a Contributor's. |
+| 15 | **(a), standard prose and built-in blocks only.** Don also answered four follow-up questions, set out below. | EmDash's built-in blocks cover images with captions, code with a file name, tables and sanitised HTML. They do not cover syntax highlighting, a copy button or heading ids. Three built-in components write `style` attributes, which this site's CSP blocks. |
+
+### Decision 15: what a body may contain
+
+Don's direction of 2026-12-01, given after the first fourteen answers: reduce the custom
+components in page and post content, and rely on standard prose or EmDash's built-in components.
+Projects are simplified in particular. The loss of function is accepted, custom functionality is
+revisited in a later update, and the priority stays a smaller codebase.
+
+The rule that follows: **a body is rich text made of EmDash's built-in blocks, drawn by EmDash's
+own `<PortableText>` and styled by site CSS.** The site adds no custom block, no plugin and no
+renderer of its own. A page template may still place a single-use widget beside a body, as
+decision 3 was answered. One exception is allowed: if a built-in block fails the strict CSP or
+the accessibility gate (spike question 6), that one block gets a site renderer, because those
+gates outrank this decision.
+
+Don's answers to the four follow-up questions:
+
+| Question | Answer |
+|---|---|
+| How far are project stories simplified? | **One plain body.** A short form holds the settings, then one rich-text body holds the story. The four parts are ordinary headings, the comparison is an ordinary table, and pictures are ordinary images in the text. |
+| Where do project diagrams live? | **In the media library**, uploaded like any other picture. This reverses the answer to decision 11. |
+| What happens to the self-assessment? | **It moves to its own page**, a code route that the Wayfinder post links to in plain prose. |
+| Which of the site's own renderers are kept? | **None.** EmDash draws code, tables, images and headings. |
+
+What each body component becomes. The uses were counted in `src/content` on this branch.
+
+| Today | Where it is used | After |
+|---|---|---|
+| `Now`, `StartHere`, `RecentWriting`, `CareerTimeline`, `ContactForm` | Once each, on the home, About and contact pages | Placed by the page's template, as decision 3 was answered. They are not body content. |
+| `Figure` | 5 times in 3 posts, and once in the sample post | The built-in image block with its caption. |
+| `SideImage` | 3 times, in About's Recognition section | An ordinary image followed by its text. The small tile beside the text is lost. |
+| `Lead`, `CallToAction` | The hidden Work with me page | An ordinary paragraph and an ordinary link. |
+| `WideImage`, `FullImage` | The sample post only | Dropped with the sample post. |
+| `PracticalApplication` | 5 times in the Wayfinder post | Five ordinary paragraphs written into the post. The same text stays in the assessment data, and nothing keeps the two equal. |
+| `SelfAssessment` | Once in the Wayfinder post | Its own page. |
+| Code blocks drawn by `CodeBlock`, with Shiki colours, a caption and a copy button | 11 blocks in 2 posts, 10 of them captioned, and 4 in the sample post | The built-in code block. All ten captions are file names, so each becomes the block's file name. No highlighting and no copy button. |
+| Tables drawn by `ScrollTable`, images drawn by `PostImage` | Posts | The built-in table and image blocks. |
+| Heading ids | The assessment's five jump links to the shift headings, and one link in the sample post | None. Built-in headings have no ids. |
+| `ProjectPart`, `PartPicture`, `OptionsTable` | All six project stories | One body (slice 10). |
+
+With the files the plan already removed beside them (the parts plugin, the body check and the
+section schemas), this takes out 22 source files of 1,054 lines and 16 test files of 1,188
+lines. When custom functionality is revisited, EmDash documents two routes: a plugin block
+inside rich text, or a `blocks` field drawn by site components.
 
 ## Slices
 
@@ -230,7 +306,7 @@ name; a session takes one slice and starts from that issue.
 
 | # | Slice | Size | Pipeline | Depends on | Production after it |
 |---|---|---|---|---|---|
-| 0 | Spike: prove the risky parts (#214) | M | none (throwaway branch) | Decisions 2, 3, 6, 7 as hypotheses | Unchanged |
+| 0 | Spike: prove the risky parts (#214) | M | none (throwaway branch) | Decisions 2, 6, 7, 15 as hypotheses | Unchanged |
 | 1 | Constitution 5.0.0 (#215) | S | `speckit-constitution` | 0, all decisions | Unchanged |
 | 2 | Worker Previews on `dcc-web` (#82) | M | `/chore` | 0 | Unchanged; previews move |
 | 3 | Retire `dcc-web-preview` (#216) | S | `/chore` plus Don in the dashboard | 2, 4 and a soak period | Unchanged |
@@ -258,15 +334,15 @@ needs Don's go-ahead. It answers these questions, and the findings are added to 
 
 | # | Question | Pass |
 |---|---|---|
-| 1 | Do `@astrojs/cloudflare` and EmDash 1.6 build and deploy with this site's Astro version, with the existing pages still prerendered? | Site builds; existing pages unchanged |
+| 1 | Do `@astrojs/cloudflare` and the current EmDash release (1.7.0 on 2026-12-01) build and deploy with this site's Astro version, with the existing pages still prerendered? | Site builds; existing pages unchanged |
 | 2 | How well does `emdash/client` convert the two hardest posts (the one with ten captioned code fences, and the Wayfinder post)? | A written list of what needs hand repair, short enough to do by hand for 5 posts |
 | 3 | Does a server-rendered post meet the budget, cache warm and cold? What is the CPU time on Workers Free for an uncached page and for an admin save? | LCP at most 2.5 s, JS at most 10 KB, total at most 150 KB. Both under 10 ms of CPU means the site stays on Free; otherwise Workers Paid before slice 5 (decision 6) |
 | 4 | Do public pages keep the hash-based CSP with no `'unsafe-inline'` while the admin works under its own policy? | Both true, with no CSP violations in the browser |
 | 5 | Does `wrangler preview` work with every binding (two D1, R2, KV, `ai`, `send_email`, vars), with `workers_dev: false`, from Workers Builds, for a branch name containing a slash? | A preview URL in the pull-request comment; contact form and questions panel work on it |
-| 6 | What does one custom block cost (editor side and renderer)? | Small enough to justify three, or a decision to restructure instead |
+| 6 | Do EmDash's built-in blocks (a code block with a file name, a table, an image with a caption, an inline HTML block) render on a public page with no CSP violation, pass the accessibility checks, and read well in both themes with site CSS alone? The built-in table writes `style` attributes, its scroll area has no `tabindex`, and the code block has fixed dark colours. | Yes for each block, or a named list of the blocks that need a site renderer (decision 15) |
 | 7 | Can a page live at a nested address such as `/privacy/tempo/`? | Yes, or a routing workaround that keeps the URL |
 | 8 | Can Playwright run against a local D1 seeded from a file, in one server? | Seed and start in well under the current fixture build time |
-| 9 | Can code blocks keep class-based Shiki highlighting when rendered on the server, and at what CPU cost? | Same markup classes; cost acceptable once cached |
+| 9 | Can an SVG diagram that carries its own fonts be uploaded and placed in a body as an image, and can the file run no script when it is opened directly? EmDash leaves SVG uploads off by default. | Yes to both, or the six diagrams are exported to PNG once |
 | 10 | With EmDash's Access mode: does an Access application on `/_emdash/*` protect the admin on a zone hostname while public pages and media stay open? Does "Previews only" Access put whole previews behind sign-in, let Don into the preview admin, and let the CI crawl through with a service token? | Yes to each, with the bypass rules and the service-token policy written down |
 | 11 | Do image transforms give the widths and formats the budget was tuned for, and a 1200 px sharing image? | Yes, within the free transform allowance |
 | 12 | Can `/api/questions` read a post's text from the site itself (a server route) in place of the built JSON file? | Yes, with the caller still unable to supply text |
@@ -280,7 +356,9 @@ possible for the failing templates, but EmDash does not support static output an
 document a build that reads a remote database, so the site would own that path alone. If
 question 10 or 13 fails, decision 7 is asked again: the choices left are passkeys on production
 and a custom preview domain. If question 5 fails, slices 2 and 3 wait and the CMS slices use the existing
-two-Worker shape (EmDash documents that shape as well).
+two-Worker shape (EmDash documents that shape as well). If question 6 fails for a block, that one
+block gets a site renderer in the slice that first needs it, and every other block stays
+built-in.
 
 ### Slice 1: constitution 5.0.0
 
@@ -414,16 +492,25 @@ where it shows on every open preview. Don applies it, by hand or by running the 
 because no agent holds a token (decision 14).
 
 **Slice 8, posts.** Body conversion and hand repair; images to the media library with stored
-dimensions; code blocks with captions and class-based highlighting; tables in a scroll region;
-figures as captioned images; topics (decision 12); listing, series, topic and paginated pages;
-related posts; reading time computed from Portable Text; RSS as a server route; drafts and
-signed preview links; the questions panel reading its source from a server route (the cache key
-changes once, so every question set regenerates once within the usage bucket); the Wayfinder
-post (decision 3). Heading anchors must keep their current ids.
+dimensions; code blocks, tables and captioned images as EmDash's built-in blocks, with a caption
+that names a file stored as the code block's file name; site CSS for those blocks in both
+themes; topics (decision 12); listing, series, topic and paginated pages; related posts; reading
+time computed from Portable Text; RSS as a server route; drafts and signed preview links; the
+questions panel reading its source from a server route (the cache key changes once, so every
+question set regenerates once within the usage bucket).
+
+Decision 15 shapes the rest of this slice. The Wayfinder post becomes plain prose, with its five
+Practical Application paragraphs written into it. The self-assessment moves to its own page, a
+code route whose address is chosen in this slice's spec, and the post links to it. Its
+definition stays a file until slice 11. The sample post is retired. `CodeBlock`, `ScrollTable`,
+`PostImage`, `Figure`, the Shiki plugin and theme, `PracticalApplication` and the title-card
+link to the assessment are deleted, and syntax highlighting, the copy button and heading ids go
+with them.
 
 **Slice 9, pages, menus and site chrome.** Page entries with a template choice (default, home,
 About, contact); the home intro as fields; About's body as two fields, one each side of the
-career timeline; Work with me rewritten without `Lead` and `CallToAction` (decision 3); header
+career timeline, with its three Recognition entries as ordinary images and text; Work with me
+rewritten without `Lead` and `CallToAction` (decision 15); header
 and footer menus as EmDash menus, replacing
 the `nav` fields and the two landing files; `visible` and `draft` collapse into EmDash's draft
 and published states; the nested privacy page; the sitemap and `robots.txt` from EmDash (the
@@ -431,11 +518,20 @@ sitemap address changes to `/sitemap.xml`); old-site redirects moved from `publi
 Astro's `redirects` config so they stay reviewed code; the 404 page; site-wide `noindex` on
 previews decided at request time from `SITE_ENVIRONMENT`, not at build.
 
-**Slice 10, project stories.** The four parts become four rich-text fields. The Options
-comparison becomes structured fields (constraints, options, one marked as chosen, an answer per
-cell, the "why" paragraph). That removes `validateProjectStory`, `checkOptions` and the
-`project-parts` Markdown plugin. `replacedBy` becomes a relation. Diagrams follow decision 11: a story finds its diagram by slug
-and renders without one if the file is missing.
+**Slice 10, project stories.** A story is a short form and one body (decision 15). The form
+holds the title, the problem line, the description, status, themes, the date, the list picture,
+the sharing picture, the demo, stand-in and source links, the invitation sentence, and
+`replacedBy` as a relation. The body is ordinary rich text. The four parts are plain headings.
+The Options comparison is a built-in table, with each answer as a word and the chosen option in
+bold. Pictures and diagrams are built-in images with captions, and the six diagrams are uploaded
+to the media library. A reusable section in EmDash's library holds the four headings and an
+empty comparison table, so a new story starts from the usual shape. The template still draws
+the header, the links, the invitation and the story navigation.
+
+That removes `validateProjectStory`, `checkOptions`, the `project-parts` Markdown plugin,
+`ProjectPart`, `PartPicture`, `OptionsTable`, the `visuals` setting, `pnpm run fonts:diagrams`
+and the diagram size-cap tests. Nothing checks a story's shape any more, and the picture beside
+each part and the ticked comparison table are lost.
 
 **Slice 11, the rest.** Career steps, reading paths (relations to posts and projects) and the
 Now entry move. Now is a collection with one entry; nothing enforces the count, so its template
@@ -469,8 +565,8 @@ Work with me becomes a click) and re-scopes the open content issues (#160, #161,
 | 1 | Invalid content fails the build with a message naming the file. About 30 rules: strict schemas, real dates, topic typos, duplicate addresses, missing images, no level-1 heading, alt text on every image, and more. | A bad edit is caught only if a field rule catches it on save. EmDash fields support required, length, pattern, range, unique and fixed options. Everything else can reach the live page. | Field rules for what they cover. Templates render defensively (skip a missing reference, never error). The rest is accepted. |
 | 2 | Cross-entry rules: a reading path cannot name a missing post, a career step cannot link a draft, a retired project's replacement must exist, menu positions cannot clash, at most four paths, exactly one Now entry. | Not enforced. Relations stop a link to a missing entry in the editor, but not a link to a draft. | Templates drop what they cannot resolve. Accepted otherwise. |
 | 3 | A page address cannot collide with a code route (`prerenderConflictBehavior: "error"` and a file-system check). | A page slug could shadow or be shadowed by a route. | Reserved slugs as a field pattern. |
-| 4 | Project stories are checked for shape: four parts in order, one Options table, exactly one chosen option, yes, partly or no in every cell. | The shape is the form itself, so most of this cannot be got wrong. Free-text cells lose the yes, partly or no check unless they become a select. | Structured fields. This is a net gain. |
-| 5 | Wayfinder: the post's From and To lines must equal the assessment data, and anchors must match headings. | Not checked. | A unit test on the data module for what stays in code. The post text is accepted as unchecked. |
+| 4 | Project stories are checked for shape: four parts in order, one Options table, exactly one chosen option, yes, partly or no in every cell. | Not checked. A story is one body, so the parts, their order, the table and the chosen option are habits and not rules. | A reusable section gives a new story the four headings and an empty table. Accepted otherwise (decision 15). |
+| 5 | Wayfinder: the post's From and To lines and Practical Application paragraphs must equal the assessment data, and anchors must match headings. | Not checked. The paragraphs are written twice, once in the post and once in the assessment data, and the anchors are gone. | A unit test on the data module for what stays in code. The post text is accepted as unchecked. |
 | 6 | Unused images, stray image folders and draft-only assets are detected or pruned at build. | Unused media stays in the bucket until removed by hand. | Accepted. |
 
 ### Review, history and recovery
@@ -487,12 +583,12 @@ Work with me becomes a click) and re-scopes the open content issues (#160, #161,
 
 | # | Today | After | Mitigation |
 |---|---|---|---|
-| 12 | Thirteen components can be placed anywhere in a body, with props and slots. | Single-use widgets are fixed in their template. At most three custom blocks. `WideImage`, `FullImage`, `Lead` and `CallToAction` are dropped unless a real page needs them (today only the sample post and the hidden Work with me page use them). | Decision 3. |
+| 12 | Thirteen components can be placed anywhere in a body, with props and slots. | None can. Single-use widgets are fixed in their template, and everything else is standard prose or a built-in block. `SideImage`, `WideImage`, `FullImage`, `Lead`, `CallToAction` and `Figure` are dropped. | Decision 15. Custom functionality is revisited in a later update. |
 | 13 | Inline HTML in prose (`<kbd>`, `<abbr>`, `<sub>`, `<mark>` and so on) and footnotes. Only the sample post uses them. | Not available in the editor. HTML blocks exist but strip `style` and scripts. | Accepted; the sample post is retired. |
-| 14 | Code blocks are highlighted at build by Shiki with class-based colours, and take a `caption`. | EmDash renders a plain `language-*` class. Highlighting needs our own renderer running on the server. | A renderer override, priced in the spike (question 9). If too slow, highlight once and cache. |
-| 15 | Heading ids come from Astro's slugger; links to `#headings` and the Wayfinder anchors rely on them. | A different renderer may produce different ids, silently breaking inbound anchor links. | The heading renderer uses the same slugger; a test pins it. |
-| 16 | Project stories are written as plain Markdown. | They are filled in as a form. | A change of habit, not a loss of output. |
-| 17 | Diagrams with embedded Inter subsets can be added with any content change. | Still a pull request (decision 11); a story and its diagram ship separately. | Accepted. |
+| 14 | Code blocks are highlighted at build by Shiki with class-based colours, and take a `caption` and a copy button. | EmDash's built-in code block: one colour of text, a `language-*` class and a file name. No highlighting and no copy button. | A caption that names a file becomes the file name, which covers all ten captions in use. Accepted otherwise (decision 15). |
+| 15 | Heading ids come from Astro's slugger; links to `#headings` and the Wayfinder anchors rely on them. | Built-in headings have no ids. A link to a heading opens the page at the top, and the assessment loses its jump links to the five shift headings. | Accepted (decision 15). No published content links to a heading today. |
+| 16 | Project stories are written as plain Markdown. | They are written as rich text in one body, after a short form for the settings. | A change of habit, not a loss of output. |
+| 17 | Diagrams with embedded Inter subsets are made by `pnpm run fonts:diagrams`, held to 16 KB by tests and reviewed in a pull request. | A diagram is an uploaded picture. No script, no size cap and no review. A new diagram has to carry its own fonts or be exported as an image. | Accepted (decision 15). The six existing files already carry their fonts. Spike question 9. |
 | 18 | The contact page's note and privacy link are written in MDX with exact markup, placed outside the form because of how Turnstile handles focus. | The contact template owns that markup; the note becomes a text field. | Template code. |
 
 ### Serving, performance and security
@@ -521,18 +617,28 @@ Work with me becomes a click) and re-scopes the open content issues (#160, #161,
 | 33 | Local development needs nothing but the repository. | It needs a local database with content, and EmDash reports slow reloads on Cloudflare in development (emdash#4038). | `pnpm content:pull` and the fixture seed. |
 | 34 | Anyone with the link can open a branch preview. | Every preview page asks for Don's Access sign-in. The CI crawl uses a service token held as two GitHub secrets. | Decision 7. Accepted. |
 
+### Body content after decision 15
+
+| # | Today | After | Mitigation |
+|---|---|---|---|
+| 35 | Each part of a project story is its own section with a picture beside it. The comparison is drawn with a tick, a tilde or a cross beside each answer, a "Chosen" label and a caption, in a labelled region that scrolls by keyboard. | One column of prose. Pictures sit in the text where the writer puts them. The comparison is a plain table with each answer as a word and the chosen option in bold. | Accepted (decision 15). Site CSS styles the built-in table. |
+| 36 | The self-assessment sits inside the Wayfinder post, with a link to it in the post's title card. A shared result link opens the post and shows the result. | The assessment is its own page and the post links to it in prose. A result link shared before the move opens the post and shows no result. | Accepted, unless slice 8's spec adds a small script on the post that forwards an old result link. New result links point at the new page. |
+| 37 | A wide table in a post scrolls inside a labelled region that takes keyboard focus. Body images are served at widths tuned to the budget. | EmDash's table has its own scroll wrapper with no label and no `tabindex`, and EmDash's image block chooses its own widths. | Spike questions 6 and 11. A block that fails the accessibility gate gets a site renderer. |
+| 38 | The markup of every block in a body is this site's code and changes only in a reviewed pull request. | The markup and default styles of code, tables and images come from EmDash and can change in a minor release. | The fixture seed holds one of each built-in block in use, so the visual, accessibility and CSP checks run on them at every upgrade. |
+
 ### What does not change
 
 Every public URL, the RSS address, the contact form and its Worker code, the questions panel's
-behaviour, the self-assessment, the theme, the client scripts and the design. There is no search,
-JSON-LD or view counter to lose.
+behaviour, the theme and the design of everything outside a body. The self-assessment keeps its
+questions, its scoring and the format of its result link, and gains an address of its own. There
+is no search, JSON-LD or view counter to lose.
 
 ### What is gained
 
 Writing in an editor with drafts, revisions, scheduling and a live preview link; publishing in
-seconds without a branch; an image library; a project form that cannot produce a malformed
-story; built-in redirects when a slug changes; and, if wanted later, full-text search and
-structured data. In the codebase: no content schemas, validators or Markdown plugins, one test
+seconds without a branch; an image library; built-in redirects when a slug changes; and, if
+wanted later, full-text search and structured data. In the codebase: no content schemas,
+validators or Markdown plugins, no body components and no renderers of the site's own, one test
 server in place of two, and no second Worker.
 
 ## Test simplification
@@ -544,9 +650,10 @@ a first pass and mixed files are estimated.
 |---|---|---|---|
 | Content validation (schemas, file rules, real-file readers, author-doc guards) | 40 | 4,537 | Delete, slice by slice. A handful of product rules survive as field rules in the seed. |
 | Fixture and guard machinery (`fixture-site.ts`, the fixture-site tests, `helpers/content.ts` and its test, the real-content guard, the content-tier guard, `config-mdx`) | about 11 | about 1,450 | Delete in slices 11 and 12. With no real content in the repository, the rule "tests never name real content" enforces itself. |
-| Content-coupled (7 build tests, 10 Playwright specs that derive expectations from real files) | 17 | 5,188 | Rewrite against the fixture seed, with fixed expectations. Aim to cut the two largest specs (`blog.spec.ts`, `self-assessment.spec.ts`) while doing so. |
+| Content-coupled (7 build tests, 10 Playwright specs that derive expectations from real files) | 17 | 5,188 | Rewrite against the fixture seed, with fixed expectations. Aim to cut the two largest specs (`blog.spec.ts`, `self-assessment.spec.ts`) while doing so. The assessment specs follow it to its own page in slice 8. |
+| Body components, site renderers, project story parts and diagram fonts (decision 15) | 16 | 1,188 | Delete in slices 8 to 10. These files are counted inside the other groups, most of them under Rendering: the tests of `Lead`, `CallToAction`, `SideImage`, the image sections, `CodeBlock`, `ScrollTable`, `PostImage`, the Shiki classes, `ProjectPart`, `PartPicture`, `OptionsTable`, the parts plugin, `PracticalApplication` and the diagram fonts. |
 | Two-Worker and preview shape (`config-files`, `site-origin`, deploy and setup-check tests) | about 12 | part of 10,267 | Rewrite in slices 2 and 3. |
-| Rendering: component tests, pure logic, layout, theme, accessibility templates, visual | 128 | 14,632 | Keep. Fixture-site specs move to the seeded server. |
+| Rendering: component tests, pure logic, layout, theme, accessibility templates, visual | 128 | 14,632 | Keep, less the decision 15 files above. Fixture-site specs move to the seeded server. |
 | Worker and API | 25 | 3,929 | Keep. One change: the questions source. |
 | Setup check, CI and repository guards | about 60 | most of 10,267 | Keep; unrelated to content. |
 
@@ -562,8 +669,12 @@ What the gate looks like afterwards:
   to classify. `changed-paths.ts` and its 545-line test shrink.
 - **New, small:** the seed validates in CI; templates tolerate missing references; previews are
   `noindex` and hide unpublished entries; server responses carry the header contract.
-- **Visual baselines:** all 156 are regenerated once, in slice 12, after the Portable Text
-  renderer has settled. Until then each content slice refreshes only the shots it moves.
+- **Built-in blocks are tested as a reader sees them.** The fixture seed holds one of each
+  built-in block the site uses (a code block with a file name, a table, a captioned image). The
+  visual, accessibility and CSP checks run on that page, so an EmDash upgrade that changes the
+  markup shows up in the gate. No component test replaces the ones decision 15 deletes.
+- **Visual baselines:** all 156 are regenerated once, in slice 12, after the site CSS for the
+  built-in blocks has settled. Until then each content slice refreshes only the shots it moves.
 - **`docs/testing.md`** loses the 200-line contract-row mapping, the build budget and the dated
   gate-time history, and keeps the layer table, the placement rule and one current measurement.
 
@@ -574,7 +685,7 @@ No number is promised before the spike shows how long a seeded server takes to s
 
 | File | Lines | Plan |
 |---|---|---|
-| `docs/posts.md`, `docs/pages.md`, `docs/projects.md` | 724 | Replace with one `docs/writing.md`: how to write, preview and publish in the admin, what each field is for, images, code blocks, drafts. Their guard tests go with them. |
+| `docs/posts.md`, `docs/pages.md`, `docs/projects.md` | 724 | Replace with one `docs/writing.md`: how to write, preview and publish in the admin, what each field is for, which built-in blocks the site styles, images, code blocks, drafts, and the usual shape of a project story. Their guard tests go with them. |
 | `docs/content-model.md` | new | Every collection and field, what the templates expect, and which rules are enforced on save. The reviewed description of a model that no longer lives in code. |
 | `docs/operations.md` | new | Backups and restore, copying content between environments, changing the model on production, upgrading EmDash, what to check after a publish. |
 | `docs/testing.md` | 631 | Rewrite, as above. |
@@ -605,7 +716,7 @@ change must achieve; the skill produces the wording.
 | II. Automated Release Gate: "Nothing reaches production unless…" and "Every branch gets a preview deployment" | A publish reaches production with no CI run. | Scope the gate to code and configuration. Keep the preview rule, worded without naming a mechanism. |
 | III. Human Review of Every Change | Content changes are no longer pull requests. | Add: content is reviewed by the act of publishing, which only Don does; agents create drafts. |
 | I. Test-First: "content schemas" and the list of layers | The schema and build layers lose their subject. | Replace with the seeded integration layer; keep everything else. |
-| IV. First-Party Before Custom | EmDash replaces a first-party Astro feature. | No change to the principle. The amendment records the reason: content collections cannot give an editor, drafts with preview, or publishing without a deploy. |
+| IV. First-Party Before Custom | EmDash replaces a first-party Astro feature. | No change to the principle. The amendment records the reason: content collections cannot give an editor, drafts with preview, or publishing without a deploy. Decision 15 applies the same principle inside a body: EmDash's built-in blocks come before a custom block or a site renderer. |
 | VII. Private Data | An admin account and sessions are stored. | Say that the only stored account is the site owner's and that no visitor data is added. |
 | IX. Cost Ceiling | Workers Paid, if the spike calls for it. | Probably no wording change; the amendment states the new monthly cost (USD 0 or USD 5). |
 | X. Accessible, Fast and Private | A new surface that is not a public page. | Say that the standards apply to public pages and that the admin is outside them. |
@@ -618,7 +729,9 @@ change must achieve; the skill produces the wording.
 | Server-rendered pages miss the performance budget or need `'unsafe-inline'` | Medium | The recommended rendering model | Spike questions 3 and 4; fallback to prerendering |
 | Worker Previews breaks or changes while in beta | Medium | Blocked pull requests, since the preview crawl gates every merge | Soak before slice 3; rollback below; pin Wrangler and upgrade deliberately |
 | `wrangler preview` still fails with the Astro adapter (workers-sdk#16775) when slice 4 starts | Medium | No preview for any pull request once the adapter is in | Slice 3 waits for slice 4, so `dcc-web-preview` is still there to fall back to |
-| EmDash changes faster than the site can follow | Medium | Upgrade work every few weeks, or falling behind on fixes | Stable 1.x policy; an upgrade routine; no plugins beyond our own blocks |
+| EmDash changes faster than the site can follow | Medium | Upgrade work every few weeks, or falling behind on fixes. Since decision 15 the public markup of code, tables and images is EmDash's, so a minor release can change how a page looks | Stable 1.x policy; an upgrade routine; no plugins at all; one of each built-in block in the fixture seed, under the visual, accessibility and CSP checks |
+| A built-in block breaks the strict CSP or the accessibility gate | Medium: the table writes `style` attributes and its scroll area has no `tabindex` | A site renderer for that block, which decision 15 set out to avoid | Spike question 6; one renderer per failing block and nothing wider |
+| Project stories drift from the four-part shape once nothing checks it | Medium over time | Stories that read unevenly | A reusable section as the starting point; the shape written down in `docs/writing.md`; Don reads every story before publishing |
 | Model drift between production, preview and local databases | High over time | Pages that work on a preview and fail on production | Committed baseline and a written routine; previews seeded from production |
 | A bad publish with no gate | Certain to happen eventually | A broken or wrong page, live | Defensive templates, revisions, preview links |
 | Monthly cost exceeds USD 13 | Low | A constitution breach | Decision 6 confirmed before slice 5 |
@@ -661,6 +774,14 @@ change course.
   crawl; whether public pages still cache with Access in front of the admin; `send_email` under a
   `previews` block (documented as supported, not yet tried); how Workers Builds names a preview for a
   branch with a slash; whether a mistake in the `previews` block can fail a production deploy.
+- **Decision 15 (2026-12-01)** counted component use in `src/content` on this branch, which
+  holds the same content as `main` 553cb617. The built-in blocks come from the EmDash docs
+  source (working with content, blocks, sections, field types, Portable Text rendering
+  components) and from the renderers in `packages/core/src/components`, both read at commit
+  `0d1f63c`, where the package is at 1.7.0. npm shows 1.7.0 as published the same day. Not
+  verified, and so in the spike: whether the built-in renderers pass this site's CSP and its
+  accessibility checks; whether an SVG can be uploaded into a body image; and whether site CSS
+  alone can restyle the built-in blocks in both themes.
 - **Current Cloudflare spend:** the repository records USD 0 recurring (every plan states $0
   added, and `docs/setup.md` records Workers Free). Don's billing page was not checked.
 - **The decision review of 2026-12-01** reread the EmDash docs source at commit `790e2c4` (no
