@@ -51,11 +51,16 @@ hides preceding text).
 
 **Guards.** The script stops with a plain message, before changing anything, when:
 
-- it is not run from the repository root;
+- it is not run from the repository root, or the repository is not `dcc-web` (`setup/config.json`
+  must name the Worker `dcc-web`);
 - the branch is not `053-emdash-install`;
-- `pnpm exec wrangler whoami --env-file /dev/null` is not signed in to the account named in
-  `setup/config.json`;
-- Node is not the `.nvmrc` major.
+- Node is not the `.nvmrc` major;
+- `pnpm exec wrangler whoami --json --env-file /dev/null` is not signed in, or is signed in with
+  an API token instead of the dashboard (OAuth) login. `setup/config.json` names no Cloudflare
+  account, so the script prints the signed-in email and account name and Don types `yes` to
+  confirm it is the right account;
+- an audience tag is empty or the two tags are identical (the tags are asked for before any
+  change is made, so a bad value costs nothing).
 
 **What it does, each step idempotent:**
 
@@ -66,17 +71,24 @@ hides preceding text).
 
   Existence is checked first with `d1 list --json`, `r2 bucket list` and `kv namespace list`.
   Every wrangler call carries `--env-file /dev/null`, because the repository `.env` holds a
-  read-only token.
+  read-only token. `kv namespace list` has no `--json` flag: it prints JSON by default. `r2 bucket
+  list` prints `name:` lines. The create commands run with stdin from `/dev/null`, because in a
+  terminal Wrangler 4.169.1 offers to edit `wrangler.jsonc` itself; the IDs are read back from a
+  second list instead. Creation uses `--location wnam` for D1 and R2 only (KV has no location
+  hint).
 - **Encryption keys.**
+  - `emdash secrets generate` prints the key alone on stdout (its instructions go to stderr), so
+    the script drops stderr and strips the newline.
   - Production: `pnpm exec emdash secrets generate | pnpm exec wrangler secret put
-    EMDASH_ENCRYPTION_KEY --name dcc-web --env-file /dev/null`.
+    EMDASH_ENCRYPTION_KEY --name dcc-web --env "" --env-file /dev/null` (`--env ""` is the
+    convention in `docs/setup.md`).
   - Previews: the same with `preview base-config secret put … --worker-name dcc-web`, using a
     second, separately generated key.
   - The key never reaches the terminal or the log.
-- **Audience tags.** It asks for the production AUD tag and then the previews AUD tag with
-  `read -rs`, so nothing is echoed. It refuses empty or identical values, then puts each with
-  `wrangler secret put CF_ACCESS_AUDIENCE` and `preview base-config secret put
-  CF_ACCESS_AUDIENCE` through `printf '%s' | …`.
+- **Audience tags.** After the account confirmation it asks for the production AUD tag and then the previews AUD tag
+  with `read -rs`, so nothing is echoed; it puts them last, after the keys. It refuses empty or identical values, then puts each with
+  `wrangler secret put CF_ACCESS_AUDIENCE --name dcc-web --env ""` and `preview base-config secret
+  put CF_ACCESS_AUDIENCE --worker-name dcc-web` through `printf '%s' | …`.
 - **Never** `versions secret put` and never `versions deploy`. Memory: those wiped all secrets on
   dcc-web.
 - **Output.**

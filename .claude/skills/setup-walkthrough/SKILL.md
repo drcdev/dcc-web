@@ -222,7 +222,7 @@ bash scripts/setup/cms-resources.sh
 
    Before he runs it, tell him to have both audience tags ready (the AUD tag of `dcc-web admin` and
    the AUD tag of the Worker's "Previews only" application), and that the two must differ, as must the
-   two encryption keys the script generates. The script asks for the tags with hidden input; he never
+   two encryption keys the script generates. The script first shows the Cloudflare account it is signed in as and he types yes if it is the right one; it then asks for the tags with hidden input; he never
    pastes a value into the chat, and the skill never asks for one. Afterwards the skill reads the four
    non-secret IDs from `.cache/setup/cms-resources.json` and copies them into `wrangler.jsonc`, then runs
    `pnpm setup:check --json --item content-database`, and the same for `media-bucket`, `session-store`

@@ -850,7 +850,10 @@ repository root, on the branch `053-emdash-install`:
 bash scripts/setup/cms-resources.sh
 ```
 
-It creates each database that does not exist yet, then writes the two IDs (not secret) to
+It first shows which Cloudflare account Wrangler is signed in as and waits for you to type `yes`
+(sign in with `pnpm exec wrangler login --env-file /dev/null` first if it says you are not; an API
+token is refused, because the script needs your dashboard login). It then creates each database that
+does not exist yet, then writes the two IDs (not secret) to
 `.cache/setup/cms-resources.json`. Copy them into `wrangler.jsonc`: `dcc-web-content` as the
 `CONTENT_DB` `database_id` at the top level, and `dcc-web-content-preview` as the `CONTENT_DB`
 `database_id` under `previews`.

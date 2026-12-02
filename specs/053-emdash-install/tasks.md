@@ -383,7 +383,7 @@ registry and docs drift tests pass.
 
 ### Tests first
 
-- [ ] T034 [US4] Add `tests/unit/setup/cms-resources.test.ts`. Runs `scripts/setup/cms-resources.sh`
+- [x] T034 [US4] Add `tests/unit/setup/cms-resources.test.ts`. Runs `scripts/setup/cms-resources.sh`
   with stubbed `pnpm` and `wrangler` on `PATH` and checks, per `contracts/handoff.md`: each guard
   (wrong directory, wrong branch, not signed in to the configured account, wrong Node major) stops
   before any change; the order of calls (existence checks, six creates with `--location wnam` for
@@ -395,7 +395,7 @@ registry and docs drift tests pass.
 
 ### Implementation
 
-- [ ] T035 [US4] Write `scripts/setup/cms-resources.sh` to the handoff contract (guards, idempotent
+- [x] T035 [US4] Write `scripts/setup/cms-resources.sh` to the handoff contract (guards, idempotent
   creates, two separately generated encryption keys piped from `pnpm exec emdash secrets generate`,
   `read -rs` for the two audience tags with empty and identical values refused, `printf '%s' | …`
   puts, `.cache/setup/cms-resources.json` with IDs and statuses, `.cache/setup/cms-resources.log`
@@ -405,7 +405,16 @@ registry and docs drift tests pass.
   `kv namespace create`, their list commands and `--json` output), so check each against the
   current Wrangler command reference (`wrangler <cmd> --help` on the pinned 4.169.1) and note it
   in the task notes. Run T034; see green. Do **not** run the script itself: it is Don's.
-- [ ] T036 [US4] Run the Phase 6 tests, the lint and the changed-paths tier. Known red: W6 only.
+  *Notes (checked against the installed Wrangler 4.169.1 with `--help` and its source):* `d1 list
+  --json`, `d1 create --location wnam`, `r2 bucket create --location wnam`, `r2 bucket list`
+  (prints `name:` lines, no `--json`), `kv namespace list` (JSON by default, no `--json` flag),
+  `kv namespace create <title>` (no `--location`; the title is the name as given), `secret put --name`
+  and `preview base-config secret put --worker-name` all exist as planned. Differences: the create
+  commands offer to edit `wrangler.jsonc` in a terminal, so they run with stdin from `/dev/null`;
+  `emdash secrets generate` prints the key alone on stdout (instructions on stderr); `setup/config.json`
+  names no account, so the script shows the signed-in account and asks for `yes`, and refuses an API
+  token login; the audience tags are asked for before any change. Contract and docs updated.
+- [x] T036 [US4] Run the Phase 6 tests, the lint and the changed-paths tier. Known red: W6 only.
   Commit locally. **Do not push.**
 
 ## Phase 7: Hand-off to Don (account work, not for a subagent)
