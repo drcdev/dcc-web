@@ -25,7 +25,7 @@ describe("checks/cloudflare-worker", () => {
 
     expect(result.status).toBe("complete");
     expect(result.summary).toBe(
-      "Worker dcc-web exists and the account's workers.dev subdomain is on (used by the preview Worker).",
+      "Worker dcc-web exists and the account's workers.dev subdomain is on (used by previews).",
     );
     expect(result.step).toBe(`Step 6 of ${setupItems.length}`);
     expect(result.docs).toBe("docs/setup.md#cloudflare-worker");

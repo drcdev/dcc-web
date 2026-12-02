@@ -298,7 +298,7 @@ function; no second layer is added.
 
 ### W3 Setup item 6 and the rate-limit note for preview addresses on `dcc-web`
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/setup-check/items.ts` (item 6 `where` and `confirmedBy`),
   `scripts/setup-check/checks/cloudflare-worker.ts` (header comment and messages),
   `tests/unit/setup-check/checks/cloudflare-worker.test.ts`, `docs/setup.md` sections 6 and

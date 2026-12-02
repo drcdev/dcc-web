@@ -150,20 +150,22 @@ None.
 
 **What it is for**
 The new site is hosted as a Cloudflare Worker serving static assets; this item creates that
-Worker. Production is served only on the Custom Domain `www.doncoleman.ca`, so `workers.dev` and
-Preview URLs stay off for `dcc-web`. `wrangler.jsonc` declares the Custom Domain in `routes` and each
+Worker. Production is served only on the Custom Domain `www.doncoleman.ca`, so `workers.dev` stays
+off for `dcc-web`. Preview URLs are on from slice 2 of the EmDash move, set in `wrangler.jsonc`, and
+sit behind "Previews only" Access (item 14). `wrangler.jsonc` declares the Custom Domain in `routes` and each
 production deploy applies it, so do not add or remove it in the dashboard.
 
 **Where to do it**
 Cloudflare dashboard → Workers & Pages → Create → Import a repository → `drcdev/dcc-web` (this
 creates the Worker and connects Workers Builds in one step). Authorise Cloudflare's GitHub app
-for the `drcdev/dcc-web` repository only, not all repositories. Then leave `workers.dev` and
-Preview URLs off for `dcc-web`: `wrangler.jsonc` sets both to `false` and Wrangler applies them on each
-deploy. The account's `workers.dev` subdomain must be on, because the preview Worker uses it.
+for the `drcdev/dcc-web` repository only, not all repositories. Then leave `workers.dev` off for
+`dcc-web` and Preview URLs on: `wrangler.jsonc` sets `workers_dev` to `false` and `preview_urls` to
+`true`, and Wrangler applies them on each deploy. The account's `workers.dev` subdomain must be on,
+because previews use it.
 
 **How it will be confirmed**
 `pnpm setup:check --item cloudflare-worker` reports complete when Worker `dcc-web` exists and
-the account's `workers.dev` subdomain is on (used by the preview Worker).
+the account's `workers.dev` subdomain is on (used by previews).
 
 **Constitution principle**
 VIII (Secure by Default) — production runs on the zone's Custom Domain, not `workers.dev`.
@@ -752,9 +754,12 @@ dashboard, and is deliberately not published here.
 On 2026-10-09 a burst of requests to an `/api/` path returned 429 once it went past the threshold.
 
 **Why it covers the whole API**
-It is a rule on the zone, so it only sees requests that arrive through the zone. That is true of
-every request to the production Worker only because production's `workers.dev` host and Preview
-URLs are off (issue #89, item 6). Turn either back on and that traffic would bypass the rule.
+It is a rule on the zone, so it only sees requests that arrive through the zone. Every public
+address of `dcc-web` is in the zone, because its `workers.dev` address is off and its preview and
+version addresses on `workers.dev` answer only to Don and the service token (Access, item 14). The
+old `dcc-web-preview` Worker keeps its public `workers.dev` address, outside the rule as before,
+until slice 3 deletes it. Turning `workers_dev` on, or removing Access, would put traffic outside
+the rule.
 
 **Constitution principle**
 VIII (Cloudflare Best Practices) and the Security Baseline. A zone rule is not Worker
