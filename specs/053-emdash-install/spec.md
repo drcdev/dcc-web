@@ -250,6 +250,13 @@ field in the seed (a test holds the three equal, FR-021).
 - **Scheduled publishing.** EmDash's scheduler is off (FR-020). An entry given a future publish
   time is not published on its own; Don publishes by hand, and the setup check still reports any
   cron as a problem.
+- **The admin is built with the public pages.** One build writes both, so build-wide output can
+  carry admin artefacts onto public pages: Astro's single style-hash list (kept off by never
+  inlining stylesheets), Vite's shared chunks (the assessment loader now imports a shared preload
+  helper, which holds no admin code) and the full-size image originals a server build keeps
+  (deployed but linked from nowhere). FR-016 names what is accepted; a build test holds that no
+  public page's policy carries a hash of a style no public page renders and that no public page
+  loads admin code.
 - **Theme spelling.** Themes are taxonomy terms, so a story picks an existing theme or Don adds a
   term; two spellings of one theme are two terms, and the description notes that today's
   spelling-variant matching is replaced by picking from the list.
@@ -437,14 +444,40 @@ field in the seed (a test holds the three equal, FR-021).
   public pages' markup stay as they are. Every public page keeps meeting WCAG 2.2 AA (constitution
   X), and this slice changes nothing that could alter that:
   - **Pass criterion.** Every HTML file the build writes for visitors, the 404 page included, is
-    byte for byte the same as a build of `main`. Equal HTML means the same markup, landmarks,
-    headings, focus order and language. Unchanged visual baselines and budget figures mean the
-    same styles and contrast. Together with the automated accessibility checks running unchanged
-    (SC-003), that is sufficient evidence; no other accessibility evidence is expected. Any
-    difference is removed, not accepted. The result is recorded in the pull request body.
+    byte for byte the same as a build of `main`, with one named exception: on the one page that
+    renders the self-assessment, the address of the assessment's loader script changes. Vite moves
+    its small preload helper into a file of its own, because the admin's client code now uses it
+    too, so the loader gets a new hashed name and imports that file. The loader runs the same
+    code, and the page loads one more same-origin file (1.8 KB, 0.9 KB compressed) that holds no
+    admin code; as the loader shrinks by the same helper, the page's scripts grow by 68 bytes
+    (180 compressed) in total. The budget passes with its thresholds unchanged. Every other file the build writes
+    outside `_astro/` (the sitemap, `robots.txt`, the feed, `_headers`, `_redirects`,
+    `.assetsignore`, the question sources, the PDFs, the share image) is byte for byte the same,
+    and every file `main` writes under `_astro/` is there and unchanged apart from that loader.
+    Equal HTML means the same markup, landmarks, headings, focus order and language. Unchanged
+    visual baselines and budget figures mean the same styles and contrast. Together with the
+    automated accessibility checks running unchanged (SC-003), that is sufficient evidence; no
+    other accessibility evidence is expected. Any other difference is removed, not accepted. The
+    result, with the exception above, is recorded in the pull request body.
   - **No EmDash output in public HTML.** No script, stylesheet, style hash, font, meta tag,
     heading or `lang` change from EmDash or from the React integration appears in public HTML,
-    on either serving path.
+    on either serving path, and no public page loads any of the admin's client files, directly or
+    through an import (contracts/configuration.md P1, P2). Astro keeps one list of style hashes
+    for the whole build and puts it in every page's policy, so a stylesheet small enough to be
+    inlined on the admin page would put its hash on every public page. Stylesheets are therefore
+    never inlined (`build.inlineStylesheets: "never"`, A8); no public page had an inlined
+    stylesheet, so public HTML does not change.
+  - **What the build adds beside the public pages.** The admin is served from static files, so
+    its client code (52 scripts, two stylesheets, and the preload helper above) is written under
+    `_astro/` and deployed with the site. Those files are EmDash's open-source admin bundle and
+    hold no secret and no content; they are reachable without sign-in, like every `/_astro/` file,
+    because Access covers `/_emdash/*` only, and they carry the same `/_astro/*` header rules. The
+    build also writes 23 full-size originals of the site's content images beside their resized
+    copies: one server-rendered route makes the build a server build, and in a server build Astro
+    keeps every image the Worker bundle imports. No page links to them, and they are deployed
+    (Wrangler uploads everything under `dist/client` except `.assetsignore`, which names only
+    `wrangler.json` and `.dev.vars`). Each is byte for byte a file already published in the
+    public repository, so nothing new is disclosed. Removing them is follow-up work.
   - **Privacy.** The privacy policy MUST NOT change, because nothing about visitors is collected
     or stored. This rests on tests, not assertion: the privacy page is in the HTML comparison, and
     the no-reads test (FR-015) shows that no public route reaches the CMS. The content database,
@@ -794,7 +827,7 @@ because no page is theirs alone. Rules marked "lost" below are listed under FR-0
 - **SC-003**: The budget, CSP, header-contract, visual, accessibility, API and end-to-end checks
   pass with no change to any threshold or baseline. The automated accessibility check runs on
   every page template with unchanged rules and no new exemption, and the HTML comparison of
-  FR-016 finds no difference.
+  FR-016 finds no difference other than the one it names.
 - **SC-004**: No public route reads from the content database or media bucket, shown by a test
   that runs in the release gate.
 - **SC-005**: Every collection and field in the committed seed appears in the model description
@@ -855,6 +888,11 @@ because no page is theirs alone. Rules marked "lost" below are listed under FR-0
 - Where the function of each of today's 13 body components lands (template, built-in block or
   dropped): decision 15 and slices 8 to 10.
 - Retiring `dcc-web-preview`: slice 3 (#216).
+- The 23 unlinked full-size image originals that a server build keeps and deploys (FR-016): they
+  leave the build as the content images they copy move to the media bucket (slices 8 to 10); any
+  left after that, such as the portrait under `src/assets/`, needs its own fix, and Don may ask
+  for one sooner. One of them, a project screenshot, still carries its capture date and
+  the word "Screenshot" in its metadata, in the repository as well as in the build.
 - An agent token and any MCP or CLI drafting: slice 13 (#226).
 - The reusable section that gives a new project story its four headings and table: content work in
   slice 10.

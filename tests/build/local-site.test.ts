@@ -10,7 +10,10 @@
 //   - things that are not errors, and posts that must build (contracts/build-errors.md)
 //   - drafts in a local or test build (SC-004, FR-032, FR-045, FR-046)
 //   - the harness does not leak the runner's WORKERS_CI into a build
+//   - public pages and the CMS admin in one build (053 P1, P2; FR-016)
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { filesUnder } from "../helpers/files.ts";
@@ -359,6 +362,72 @@ describe("the page policy of project pages", () => {
       if (!path.startsWith("projects/")) continue;
       expect(html, path).not.toContain("<iframe");
     }
+  });
+});
+
+// The CMS admin is built with the public pages (specs/053-emdash-install contracts/configuration.md
+// P1, P2; FR-016). Astro keeps one style-hash list for the whole build and puts it in every page's
+// policy, and the admin's client code sits in the same `_astro/` folder, so only the real build shows
+// whether either reaches a public page. A build test, on the build the describes above already make.
+const sha256 = (text: string) => `sha256-${createHash("sha256").update(text).digest("base64")}`;
+// Astro's own island style, which it hashes into every policy once any renderer is installed.
+const islandStyles: string = createRequire(createRequire(import.meta.url).resolve("astro/package.json"))(
+  "@astrojs/runtime/_internal/server/astro-island-styles.js",
+).ISLAND_STYLES;
+// Admin code: a script or stylesheet that names EmDash, or a stylesheet that names Kumo, the admin's
+// component library. The site's own stylesheet must name neither: when a fixture build scanned
+// EmDash's sources it wrote their classes into that stylesheet (research.md R16).
+const isAdminCode = (url: string, text: string) => (url.endsWith(".js") ? /emdash/i : /emdash|kumo/i).test(text);
+
+/** Every `/_astro/` script or stylesheet a page loads, following the imports between scripts. */
+function loadedAssets(build: FixtureSiteResult, html: string): Set<string> {
+  const queue = [...html.matchAll(/(?:src|href)="(\/_astro\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]!);
+  const seen = new Set<string>();
+  while (queue.length > 0) {
+    const url = queue.pop()!;
+    if (seen.has(url)) continue;
+    seen.add(url);
+    if (!url.endsWith(".js")) continue;
+    for (const m of readFileSync(join(build.dist, url), "utf-8").matchAll(/(?:from|import)\s*\(?\s*["'`](\.\/[^"'`]+\.(?:js|css))["'`]/g)) {
+      queue.push(`/_astro/${m[1]!.slice(2)}`);
+    }
+  }
+  return seen;
+}
+
+describe("public pages and the CMS admin in one build", () => {
+  it("puts in a public page's style policy only hashes of styles that public pages render (P1)", () => {
+    expect(l1.ok, l1.message).toBe(true);
+    const pages = l1.htmlFiles();
+    const rendered = new Set([sha256(islandStyles)]);
+    for (const html of pages.values()) {
+      for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) rendered.add(sha256(m[1]!));
+    }
+    for (const [path, html] of pages) {
+      const styleSrc = /style-src[^;"]*/.exec(cspOf(html))?.[0] ?? "";
+      expect(styleSrc, path).toContain("'self'");
+      for (const hash of styleSrc.match(/sha(?:256|384|512)-[A-Za-z0-9+/=]+/g) ?? []) {
+        expect(rendered.has(hash), `${path}: ${hash} is the hash of no style a public page renders`).toBe(true);
+      }
+    }
+  });
+
+  it("loads none of the admin's scripts or stylesheets on any public page (P2)", () => {
+    expect(l1.ok, l1.message).toBe(true);
+    const assetsDir = join(l1.dist, "_astro");
+    const admin = filesUnder(assetsDir).filter((file) => /\.(js|css)$/.test(file) && isAdminCode(file, readFileSync(file, "utf-8")));
+    // The build carries both kinds of admin file, so the guard can fail.
+    expect(admin.some((file) => file.endsWith(".js")), "admin scripts").toBe(true);
+    expect(admin.some((file) => file.endsWith(".css")), "admin stylesheets").toBe(true);
+    let stylesheets = 0;
+    for (const [path, html] of l1.htmlFiles()) {
+      for (const url of loadedAssets(l1, html)) {
+        if (url.endsWith(".css")) stylesheets += 1;
+        expect(isAdminCode(url, readFileSync(join(l1.dist, url), "utf-8")), `${path} loads ${url}, which is admin code`).toBe(false);
+      }
+    }
+    // The site's own stylesheet is among the files checked.
+    expect(stylesheets, "stylesheets loaded by public pages").toBeGreaterThan(0);
   });
 });
 

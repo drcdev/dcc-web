@@ -58,6 +58,12 @@ export default defineConfig({
   // Fail the build when two routes make the same URL (configuration reference, prerenderConflictBehavior).
   // The custom route check in the pages route still runs first, so its message names the files.
   prerenderConflictBehavior: "error",
+  // Stylesheets are always files, never inlined. Astro puts the hashes of every inlined stylesheet in
+  // the build into one list that every page's policy carries, so the CMS admin page's small inline
+  // stylesheet would add its hash to every public page. No public page had an inlined stylesheet, so
+  // public HTML is unchanged (docs.astro.build/en/reference/configuration-reference/#buildinlinestylesheets;
+  // specs/053-emdash-install/spec.md FR-016, contracts/configuration.md A8).
+  build: { inlineStylesheets: "never" },
 
   // Server output with the Cloudflare adapter, and every page prerendered (each file under
   // src/pages exports `prerender = true`; tests/unit/site/prerender.test.ts holds that), so the

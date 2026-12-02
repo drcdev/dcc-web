@@ -240,21 +240,63 @@ with no warnings, and the `content-model` unit tests pass.
 
 - [x] T025 [US2] Build `origin/main` in a scratch directory under the scratchpad (not in this
   worktree) and this branch with `pnpm run build`; run `diff -r <main>/client <branch>/client` on
-  `dist/client` (quickstart step 4). Expected: no HTML difference and the only new files under
-  `dist/server/`. Any difference (an EmDash font style hash, a React script) is a finding to remove
-  with configuration, not to accept. Record the result in a short note file under `.cache/` for the
-  PR body (T046).
+  `dist/client` (quickstart step 4). Expected: the result spec FR-016 states (every HTML file the
+  same as `main` except the assessment loader's file name on the one page that renders the
+  assessment; every non-`_astro` file the same; new `_astro/` files are admin code, the shared
+  preload helper and unlinked image originals only). Any other difference (an EmDash font style
+  hash, a React script) is a finding to remove with configuration, not to accept. Record the
+  result in a short note file under `.cache/` for the PR body (T046).
+  Result after T026a: as expected. All 29 HTML files (the 404 page included) match `main` once the
+  loader's name is mapped back; `_headers`, `_redirects`, `.assetsignore`, both sitemap files,
+  `robots.txt`, the feed, the five question sources, the PDFs and the share image are byte for byte
+  the same; `main`'s 216 files are all present and identical apart from the renamed loader. 79 new
+  files: 52 admin scripts, 2 admin stylesheets, the preload helper, the renamed loader and 23 image
+  originals.
 - [x] T026 [US2] Run the budget, CSP, visual and a11y projects through the existing wrapper with no
   threshold, snapshot or baseline edited (ask Don before a full `pnpm run verify`; run only the
   changed-paths tier locally, per memory). Confirm `git status` shows no `*.png`, snapshot or
   budget file changed. Known red: W6 only. Commit locally.
-  Result (note in `.cache/053-dist-client-comparison.md`): no visible HTML difference. Three
-  explained differences remain: every prerendered page's CSP `<meta>` gains one script hash (the
-  EmDash admin's inline theme script; Astro hashes every route's inline script into the policy and
-  has no option to skip an injected route), the SelfAssessment script is renamed (Vite splits the
-  preload helper), and the admin UI's client chunks plus 23 unreferenced original images appear in
-  `dist/client/_astro` (the production prune step removes the images; the admin chunks are served).
-  Sitemap and robots.txt are identical. e2e 829, a11y 650, budget 71 and visual 78 all pass; no baseline moved.
+  Result (note in `.cache/053-dist-client-comparison.md`): no visible HTML difference. e2e 829,
+  a11y 650, budget 71 and visual 78 all pass; no baseline moved. The first comparison found more
+  than FR-016 allowed, and its notes misread two of the causes; T026a records what was verified.
+- [x] T026a [US2] Verify each difference T025 first found, and remove the one FR-016 does not
+  allow. **Layer: build** (`local-site.test.ts` "public pages and the CMS admin in one build",
+  contract P1, P2), seen red first: P1 on the original configuration, P2 by a temporary import of
+  the admin stylesheet in `BaseLayout.astro` (reverted). Both seen green on 2026-12-02 after T026b,
+  with P2 in its strict form.
+  1. **A style hash, not a script hash.** Every public page's `style-src` (not `script-src`)
+     gained `sha256-LjBEvc+R4k5P9fm4EpbBaPGGyoEoBGXwqFGICehcK44=`, the SHA-256 of the admin
+     page's 785-byte boot-loader stylesheet (`emdash/src/astro/routes/admin.astro`), which Astro
+     inlined and put in its one build-wide hash list. It allowed only that exact CSS (no `url()`,
+     no `@import`, no script). `script-src` and every other directive were unchanged, and no page
+     had `'unsafe-inline'` or `'unsafe-eval'`. Astro's CSP has no per-route list and its runtime
+     API only adds hashes; EmDash has no option. Fixed with `build.inlineStylesheets: "never"`
+     (contract A8): no public page had an inlined stylesheet, so public HTML is otherwise unchanged.
+  2. **The loader rename** is the one accepted difference (FR-016): the loader now imports the
+     shared preload helper, one more file of 1.8 KB (0.9 KB compressed), with no admin code; the
+     loader shrinks from 2,333 to 640 bytes, so the page's scripts grow by 68 bytes (180
+     compressed) and one request. The assessment's own client chunk is byte for byte `main`'s.
+  3. **Admin files under `_astro/`** are referenced by no public page, hold no secret and no
+     content, are public on production like every `/_astro/` file (Access covers `/_emdash/*`),
+     and get the same `/_astro/*` header rules.
+  4. **The 23 image originals** are kept because EmDash's on-demand routes make the build a server
+     build, and in a server build Astro keeps every image the Worker bundle imports. There is no
+     prune step: Wrangler uploads all of `dist/client` except `.assetsignore` (`wrangler.json`,
+     `.dev.vars`), so they are deployed. Each is byte for byte a file already in the public
+     repository, so accepted; follow-up in spec "Out of scope".
+- [x] T026b [US2] Stop fixture builds scanning EmDash's sources, and cap the build project's
+  workers (research R16). **Layers: unit** (`fixture-site-content.test.ts` "the fixture site's
+  root": no `node_modules` entry, caches outside the root; `config-files.test.ts` "caps the build
+  project's workers"), **build, `sync`** (`fixture-site.test.ts`: the harness's root and its
+  cleanup) and **build** (P2, strict). Red: the unit and `sync` tests failed on the old builders
+  (a `node_modules` entry in the root, no `fixtureCaches`), the cap test on the uncapped config,
+  and P2 failed falsely on the fixture site's stylesheet before its matcher was loosened (now
+  restored to strict). Fix: no `node_modules` link in either builder, each site's Astro and Vite
+  caches beside it (`fixtureCaches`), removed by `cleanup`; `maxWorkers: 2` and
+  `sequence.groupOrder: 1` on the `build` project. Green: all four, and each of the 14 build test
+  files alone (peaks 2.9 to 4.2 GB), then the whole `pnpm run test:build` once (291 s, peak
+  7.2 GB). One fixture build: about 10 GB and 30 s before, 3.4 GB and 9 s after, with no EmDash
+  or Kumo class in the site stylesheet.
 
 ## Phase 5: Setup-check items 19 to 24 (US4)
 
@@ -424,7 +466,11 @@ must be green.
 - [ ] T046 First push (the hand-off is complete, so Access and the resources exist). Run
   `gh auth switch --user drc-agents`, push, `gh pr create`, then `gh auth switch --user drcdev`
   straight after. The PR body states: the expected added cost ($0 a month; fallback Workers Paid
-  at $5 a month inside the $13 ceiling), the HTML comparison result from T025, that no baseline or
+  at $5 a month inside the $13 ceiling), the HTML comparison result from T025 with each difference
+  it found listed for Don (T026a: the style hash removed with `build.inlineStylesheets: "never"`;
+  the assessment loader's new file name and its one extra 1.8 KB file; the admin's client files
+  under `/_astro/`, public like every `/_astro/` file; the 23 unlinked image originals that are
+  deployed), that no baseline or
   threshold moved, the pnpm release-age note (no exclusion), that Dependabot security alerts cover
   the new packages through the lockfile (FR-027), and every `[PREVIEW-CHECK]` item below under its
   own heading, split into two groups (FR-022c): "On the preview, before approving" (T048 to T052,

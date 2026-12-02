@@ -11,7 +11,7 @@
 // tests/fixtures/<collection>/images/<entry>/ (scripts/fixture-images.ts), so the build meets no
 // unused image. Written to .cache/fixture-site/dist/client and dist/server; served by `wrangler dev`
 // from dist/server/wrangler.json, the adapter's default config (playwright.config.ts).
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync, crc32 } from "node:zlib";
@@ -150,6 +150,17 @@ function copyWithImages(names: readonly string[], fromDir: string, toDir: string
   }
 }
 
+/**
+ * Where a fixture site's Astro and Vite caches go: a folder beside the site root, one per site so
+ * parallel builds never share one. A build scans its root for class names, and the caches (or a
+ * node_modules link) inside it made a fixture build read EmDash's sources: about 10 GB and 30 s a
+ * build, with admin classes in the site's stylesheet (specs/053-emdash-install research.md R16).
+ */
+export function fixtureCaches(siteRoot: string): { base: string; cacheDir: string; vite: { cacheDir: string } } {
+  const base = `${siteRoot}-cache`;
+  return { base, cacheDir: resolve(base, "astro"), vite: { cacheDir: resolve(base, "vite") } };
+}
+
 /** Lays out the fixture site's source tree in `siteRoot` (everything but the Astro build). */
 export function prepareFixtureSite(siteRoot: string): void {
   const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -199,8 +210,8 @@ export function prepareFixtureSite(siteRoot: string): void {
   rmSync(nowDir, { recursive: true, force: true });
   mkdirSync(nowDir, { recursive: true });
   cpSync(resolve(repoRoot, "tests/fixtures/now/now.mdx"), resolve(nowDir, "now.mdx"));
-  // Dependencies resolve through the repository's node_modules.
-  symlinkSync(resolve(repoRoot, "node_modules"), resolve(siteRoot, "node_modules"), "dir");
+  // No node_modules link: packages resolve by walking up to the repository's own, and a link in
+  // the root made the build scan every dependency's sources (fixtureCaches).
 
   // The contact form imports the shared limits from the Worker package.
   mkdirSync(resolve(siteRoot, "worker/src/contact"), { recursive: true });
@@ -243,7 +254,8 @@ export function prepareFixtureSite(siteRoot: string): void {
 async function buildSite(): Promise<void> {
   const siteRoot = resolve(fileURLToPath(new URL("../", import.meta.url)), ".cache/fixture-site");
   prepareFixtureSite(siteRoot);
-  await build({ root: siteRoot, logLevel: "warn" });
+  const { cacheDir, vite } = fixtureCaches(siteRoot);
+  await build({ root: siteRoot, logLevel: "warn", cacheDir, vite });
 }
 
 // Run only as a script (`node scripts/build-fixture-site.ts`), not when a test imports the generator.

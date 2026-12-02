@@ -2,22 +2,17 @@
 // process (Vitest's module graph does not expose the "astro" package's Node API).
 // Usage: node tests/build/run-astro.ts <site root> <build|sync>
 // On failure prints the error as one JSON line on stdout and exits with 1.
-import { resolve } from "node:path";
 import { build, sync } from "astro";
+import { fixtureCaches } from "../../scripts/build-fixture-site.ts";
 
 const [root, mode] = process.argv.slice(2);
 try {
-  // Each fixture site keeps its own cache (content data store, image cache).
-  // The default, node_modules/.astro, is shared through the node_modules symlink,
-  // so parallel builds would read one another's page files.
-  // Vite's dependency cache (default node_modules/.vite) is shared the same way and races
-  // between parallel builds (ENOTEMPTY on deps_temp), so it moves into the site as well.
-  const inlineConfig = {
-    root,
-    logLevel: "silent" as const,
-    cacheDir: resolve(root!, ".astro-cache"),
-    vite: { cacheDir: resolve(root!, ".vite-cache") },
-  };
+  // Each fixture site keeps its own Astro cache (content data store, image cache) and Vite
+  // dependency cache, so parallel builds never read one another's files or race on deps_temp.
+  // They sit beside the site, not in it: a build scans its root for class names
+  // (scripts/build-fixture-site.ts fixtureCaches).
+  const { cacheDir, vite } = fixtureCaches(root!);
+  const inlineConfig = { root, logLevel: "silent" as const, cacheDir, vite };
   if (mode === "sync") await sync(inlineConfig);
   else await build(inlineConfig);
 } catch (error) {

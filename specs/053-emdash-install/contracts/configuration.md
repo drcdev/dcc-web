@@ -32,6 +32,7 @@ in brackets.
 | A5 | A Vite plugin replaces `cloudflare:workers` in the `prerender` environment only, pointing at `src/lib/prerender/cloudflare-workers-stub.mjs`. [R5] | same, plus the real build |
 | A6 | The CSP config is unchanged. | the existing `csp.test.ts` |
 | A7 | The sitemap filter drops every path under `/_emdash/`. **Found in 1.7.0:** EmDash injects a server-rendered `/_emdash/visual-editing/comments` route and the sitemap integration lists it, which put an address that answers 401 in `sitemap-0.xml`. | `sitemap.test.ts`, E2E `seo.spec.ts` |
+| A8 | `build.inlineStylesheets` is `"never"`, so no route's stylesheet is inlined and hashed into the build-wide policy (spec FR-016). **Found at T025:** the admin page's 785-byte boot-loader stylesheet was inlined, and its hash, `sha256-LjBEvc+R4k5P9fm4EpbBaPGGyoEoBGXwqFGICehcK44=`, was in the `style-src` of every public page. | build test P1 |
 
 ## Worker entry and middleware
 
@@ -48,6 +49,17 @@ in brackets.
 |---|---|---|
 | N1 | No module under `src/pages`, `src/components`, `src/layouts`, `src/lib` or `worker/src` imports `emdash`, any `emdash/*` subpath or any `@emdash-cms/*` package, calls `getLiveCollection` or `getLiveEntry`, or names `CONTENT_DB` or `MEDIA`. The exceptions are `src/live.config.ts`, `src/worker.ts`, the header middleware, which imports no EmDash runtime, the prerender stub and, if it exists, `src/lib/emdash-options.ts`, the configuration module that `astro.config.mjs` imports and no route does. | `no-content-reads.test.ts` |
 | N2 | On the E2E server, every sitemap page, `/robots.txt`, `/sitemap.xml`, `/sitemap-posts.xml`, `/.well-known/oauth-protected-resource` and one unknown path answer with no `Server-Timing` header. `/sitemap.xml`, `/sitemap-posts.xml` and `/.well-known/oauth-protected-resource` answer the site's 404 page (FR-015). | E2E `no-content-reads.spec.ts` |
+
+## Public output beside the admin (FR-016)
+
+The admin is built with the public pages, so these rows are held by a build test on the real
+`astro build` (only the build shows Astro's build-wide hash list and Vite's shared chunks).
+
+| # | Invariant | Test |
+|---|---|---|
+| P1 | Every hash in a public page's `style-src` is the hash of a `<style>` that some public page renders, or of Astro's own island style. A stylesheet that only the admin renders adds no hash. | build `local-site.test.ts` "public pages and the CMS admin in one build" |
+| P2 | No public page loads, directly or through a script's imports, a `/_astro/` script or stylesheet that holds the admin's code (a script containing `emdash`, or a stylesheet containing `emdash` or `kumo`, the admin's component library), and the build does carry such files, so the guard can fail. The site's own stylesheet is among the files checked, so it carries no admin class (research R16). The shared preload helper is not admin code. | same |
+| P3 | The HTML comparison against `main` (quickstart step 4) finds only the difference spec FR-016 names. Done once, at T025. | quickstart step 4 |
 
 ## Admin, locally (FR-009)
 

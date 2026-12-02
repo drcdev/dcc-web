@@ -50,8 +50,14 @@ Compare every `dist/client/**/*.html` with a build of `origin/main`:
 diff -r <main-build>/client <branch-build>/client
 ```
 
-**Expected**: no HTML difference. The only new files are under `dist/server/`. Record the
-result in the PR body (research R14).
+**Expected** (spec FR-016): every HTML file is byte for byte the same, except that the one page
+that renders the self-assessment names its loader script by a new hashed file name (Vite moves
+the preload helper into a shared file). Every other file outside `_astro/` is the same, the
+sitemap, `robots.txt`, `_headers` and `_redirects` included, and every file `main` writes under
+`_astro/` is there and unchanged apart from that loader. The new files under `_astro/` are the
+admin's client code (52 scripts and two stylesheets), the shared preload helper and 23 full-size
+image originals that no page links to. No public page's policy gains a hash, and no public page
+loads an admin file (build test P1, P2). Record the result in the PR body (research R14).
 
 ## 5. Local gate (changed-paths tier)
 

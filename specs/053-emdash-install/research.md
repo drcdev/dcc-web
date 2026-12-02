@@ -100,8 +100,12 @@ The adapter, Astro and Wrangler stay where slice 4 left them: `@astrojs/cloudfla
   keeps public HTML the same for everyone. Slice 8 can revisit it with `"client"`.
 - **`fonts`** defaults to Noto Sans downloaded from Google at build time. `false` removes a
   network call from every build. The spike saw two extra style hashes in public CSP tags with
-  EmDash installed. The fonts are the likely source and are checked at the HTML comparison in
-  R14. The admin then uses system fonts.
+  EmDash installed. The fonts were the likely source and are checked at the HTML comparison in
+  R14. The admin then uses system fonts. **Found at T025 (1.7.0):** with `fonts: false` one extra
+  style hash remained, and it is not from the fonts: it is the hash of the admin page's inline
+  boot-loader stylesheet (`admin.astro`), which Astro puts in its one build-wide hash list.
+  `build.inlineStylesheets: "never"` keeps that stylesheet a file, so no hash is added (spec
+  FR-016, contract A8).
 - **`admin.locales: ["en"]`** keeps 8.9 MB of catalogues out of the Worker (spike, FR-003).
 - **`imagePlaceholders: false`**: the blurhash placeholder is an inline `style` that the CSP
   blocks (spike question 6). It also saves CPU on upload.
@@ -626,7 +630,8 @@ The fields of each item are in `contracts/setup-items.md`.
    updates are never automatic (`config-files.test.ts`).
 2. **An HTML comparison**, done once by the implement phase and recorded in the PR body. It
    builds `main` and the branch and compares every `dist/client/**/*.html`. They must be byte
-   for byte equal.
+   for byte equal, except for the one difference spec FR-016 names (the assessment loader's file
+   name, found at T025).
    - Any difference is a finding to remove, not to accept. Example: a style hash from EmDash's
      fonts, which `fonts: false` should already prevent.
    - `@astrojs/react` must add no script to a public page, because no public component is a
@@ -651,6 +656,42 @@ existing test passes as it is.
 
 None of these contradicts a roadmap decision. The baseline file name is the only roadmap
 wording that changes, and slice 13 carries it.
+
+## R16. Fixture builds scanned EmDash's sources
+
+**Finding**: with EmDash installed (`node_modules` is 2.1 GB), one fixture build peaked at about
+10 GB and took about 30 s. The production build of the same code takes about 2 GB and 8 s. A
+whole `pnpm run test:build` started a build in every Vitest worker at once, ran a 32 GB machine
+out of memory and restarted it.
+
+**Cause**: both fixture builders (`tests/build/fixture-site.ts` and
+`scripts/build-fixture-site.ts`) linked the repository's `node_modules` into the fixture site
+root, and the build harness kept its Astro and Vite caches inside that root
+(`.astro-cache/vite-sync/deps` held 96 MB of EmDash's pre-bundled admin code). The build scans its
+root for class names, so it read EmDash's sources through both. The fixture site's stylesheet grew
+to 455 KB with EmDash and Kumo classes in it; production's has none. The build project also had no
+worker cap.
+
+**Fix**:
+
+- No `node_modules` link in a fixture root. Packages resolve by walking up to the repository's
+  own, because every fixture root is inside the repository.
+- Each fixture site's Astro and Vite caches go in a folder beside it (`<root>-cache`, from
+  `fixtureCaches` in `scripts/build-fixture-site.ts`), still one per site so parallel builds do not
+  share one. The harness's `cleanup` removes it with the site.
+- The `build` Vitest project runs at most two workers (`maxWorkers: 2`), in a group of its own
+  (`sequence.groupOrder: 1`), because Vitest refuses two projects with different caps in one group.
+
+**Measured after the fix** (2026-12-02, one fixture build of the default site): 8.9 s, peak
+3.4 GB for the build and the process that started it, site stylesheet 83 KB with no EmDash or Kumo
+class. Each of the 14 build test files run alone peaked between 2.9 and 4.2 GB, Vitest included.
+The whole `pnpm run test:build` at two workers: 14 files and 256 tests passed in 291 s, peak
+7.2 GB. The Playwright fixture site builds in 11 s at a peak of 3.3 GB.
+
+**Tests**: the unit test `fixture-site-content.test.ts` ("the fixture site's root") checks the
+Playwright site's layout and the cache location; the `sync` run in `fixture-site.test.ts` checks
+the harness's root and its cleanup; build test P2 (contract P2) fails on any stylesheet a public
+page loads that names EmDash or Kumo; `config-files.test.ts` holds the worker cap.
 
 ## Sources
 

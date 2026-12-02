@@ -363,6 +363,26 @@ describe("vitest.config.ts", () => {
       expect.arrayContaining(["tests/unit/**/*.test.ts", "tests/component/**/*.test.ts"]),
     );
   }, HEAVY_IMPORT_TIMEOUT);
+
+  // Each build project worker runs one Astro build at a time. With no cap, a local run started a
+  // build on every core at once and ran the machine out of memory (specs/053-emdash-install
+  // research.md R16). The cap times the measured peak of one fixture build must stay within 8 GB.
+  it("caps the build project's workers so its builds fit in 8 GB, in a group of its own", async () => {
+    const measuredBuildPeakMb = 3_400;
+    const configFn = (await import("../../../vitest.config.ts")).default;
+    const resolved = await configFn({ command: "serve", mode: "test" });
+    const projects = (resolved.test?.projects ?? []) as {
+      test?: { name?: string; maxWorkers?: unknown; sequence?: { groupOrder?: number } };
+    }[];
+    const build = projects.find((project) => project.test?.name === "build")?.test;
+    const unit = projects.find((project) => project.test?.name === "unit")?.test;
+    expect(typeof build?.maxWorkers).toBe("number");
+    const cap = build!.maxWorkers as number;
+    expect(cap).toBeGreaterThanOrEqual(1);
+    expect(cap * measuredBuildPeakMb).toBeLessThanOrEqual(8_000);
+    // Vitest refuses projects with different worker caps in one group.
+    expect(build?.sequence?.groupOrder ?? 0).not.toBe(unit?.sequence?.groupOrder ?? 0);
+  }, HEAVY_IMPORT_TIMEOUT);
 });
 
 interface TestPlaywrightProject {
