@@ -1,6 +1,6 @@
 // Fixtures shared by the contact-bindings check test. Not a test file.
 import { vi } from "vitest";
-import type { CloudflareBuildTrigger, ProviderContext } from "../../../../scripts/setup-check/types.ts";
+import type { CloudflareBuildSettings, ProviderContext } from "../../../../scripts/setup-check/types.ts";
 import { envFrom, fakeProviderContext, type FakeProviderOverrides } from "./test-helpers.ts";
 
 export const ENV = { CLOUDFLARE_API_TOKEN: "cf-token-value", CLOUDFLARE_ACCOUNT_ID: "acct-123" };
@@ -39,26 +39,19 @@ export const PLACEHOLDER_IDS = {
   preview: "00000000-0000-0000-0000-000000000002",
 };
 
-export function trigger(overrides: Partial<CloudflareBuildTrigger> = {}): CloudflareBuildTrigger {
+export const PRODUCTION_DEPLOY = "pnpm run deploy:production";
+export const PREVIEW_DEPLOY = "pnpm run deploy:preview";
+
+/** `dcc-web`'s build settings with Worker Previews switched on and the site key in both variable sets. */
+export function buildSettings(overrides: Partial<CloudflareBuildSettings> = {}): CloudflareBuildSettings {
   return {
-    uuid: "t-prod",
-    name: "Deploy default branch",
-    branchIncludes: ["main"],
-    branchExcludes: [],
-    buildCommand: "pnpm run build",
-    deployCommand: "pnpm run deploy:preview",
+    productionDeployCommand: PRODUCTION_DEPLOY,
+    previewsEnabled: true,
+    previewsDeployCommand: PREVIEW_DEPLOY,
+    productionVariableNames: ["PUBLIC_TURNSTILE_SITE_KEY"],
+    previewsVariableNames: ["PUBLIC_TURNSTILE_SITE_KEY"],
     ...overrides,
   };
-}
-
-export function nonProdTrigger(overrides: Partial<CloudflareBuildTrigger> = {}): CloudflareBuildTrigger {
-  return trigger({
-    uuid: "t-branch",
-    name: "Deploy non-production branches",
-    branchIncludes: ["*"],
-    branchExcludes: ["main"],
-    ...overrides,
-  });
 }
 
 export function contactContext(overrides: FakeProviderOverrides = {}, opts: { wrangler?: string | null } = {}): ProviderContext {

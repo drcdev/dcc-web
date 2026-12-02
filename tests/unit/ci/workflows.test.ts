@@ -68,12 +68,12 @@ describe(".github/workflows/ci.yml", () => {
     }
   });
 
-  it("has no continue-on-error, no always-false if:, and no secrets other than GITHUB_TOKEN", () => {
+  it("has no continue-on-error, no always-false if:, and no secrets other than GITHUB_TOKEN and the Access service token", () => {
     expect(contents).not.toMatch(/continue-on-error/);
     expect(contents).not.toMatch(/if:\s*false/);
     const secretRefs = [...contents.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]);
     for (const name of secretRefs) {
-      expect(name).toBe("GITHUB_TOKEN");
+      expect(["GITHUB_TOKEN", "CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"]).toContain(name);
     }
   });
 
@@ -143,10 +143,21 @@ describe(".github/workflows/ci.yml preview crawl", () => {
   const e2e = job(contents, "e2e");
   const step = stepBlock(e2e, "node scripts/site-check/preview.ts");
 
-  it("exposes only GITHUB_TOKEN as a secret, plus public refs", () => {
+  it("exposes only GITHUB_TOKEN and the Access service token as secrets, plus public refs", () => {
     const secrets = step.match(/secrets\.[A-Za-z_]+/g) ?? [];
-    expect(new Set(secrets)).toEqual(new Set(["secrets.GITHUB_TOKEN"]));
-    expect(step).not.toMatch(/CLOUDFLARE|CF_/);
+    expect(new Set(secrets)).toEqual(
+      new Set(["secrets.GITHUB_TOKEN", "secrets.CF_ACCESS_CLIENT_ID", "secrets.CF_ACCESS_CLIENT_SECRET"]),
+    );
+    expect(step).not.toMatch(/CLOUDFLARE/);
+    expect(step.match(/CF_[A-Z_]+/g)?.every((n) => n.startsWith("CF_ACCESS_CLIENT_"))).toBe(true);
+  });
+
+  it("references each Access secret exactly once in ci.yml, inside the crawl step", () => {
+    expect(step).toContain("Check the preview's sitemap and links");
+    for (const name of ["secrets.CF_ACCESS_CLIENT_ID", "secrets.CF_ACCESS_CLIENT_SECRET"]) {
+      expect(contents.split(name).length - 1).toBe(1);
+      expect(step.split(name).length - 1).toBe(1);
+    }
   });
 });
 

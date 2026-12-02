@@ -16,7 +16,7 @@ import { check as checkGithubCiWorkflow } from "./checks/github-ci-workflow.ts";
 import { check as checkGithubCodeowners } from "./checks/github-codeowners.ts";
 import { check as checkGithubMainProtection } from "./checks/github-main-protection.ts";
 import { check as checkPipelineSecrets } from "./checks/pipeline-secrets.ts";
-import { check as checkPreviewNoindex } from "./checks/preview-noindex.ts";
+import { check as checkPreviewAccess } from "./checks/preview-access.ts";
 import { check as checkWebAnalytics } from "./checks/web-analytics.ts";
 import { check as checkContactBindings } from "./checks/contact-bindings.ts";
 import { check as checkContactEmail } from "./checks/contact-email.ts";
@@ -36,7 +36,7 @@ const checksById: Record<string, (ctx: ProviderContext) => ReturnType<SetupItem[
   "github-codeowners": checkGithubCodeowners,
   "github-main-protection": checkGithubMainProtection,
   "pipeline-secrets": checkPipelineSecrets,
-  "preview-noindex": checkPreviewNoindex,
+  "preview-access": checkPreviewAccess,
   "web-analytics": checkWebAnalytics,
   "contact-bindings": checkContactBindings,
   "contact-email": checkContactEmail,
@@ -187,7 +187,7 @@ const seeds: ItemSeed[] = [
     title: "Workers Builds",
     purpose: "Confirms Workers Builds is building and deploying this repository once this slice's files are on main.",
     where:
-      "Nothing new beyond step 6 for the dcc-web Worker (production deploys from main; non-production branch builds are turned off there). Branch previews are built by the separate dcc-web-preview Worker, connected under its own Settings → Build; this step confirms the pipeline once this slice's pull request has merged.",
+      "Workers & Pages → dcc-web → Settings → Builds: production deploys from main with pnpm run deploy:production, and every other branch gets a preview with Worker Previews, using the preview command pnpm run deploy:preview. The one-time switch to Worker Previews cannot be reversed; the dcc-web-preview Worker is kept with its builds disconnected. This step confirms the pipeline once this slice's pull request has merged.",
     confirmedBy:
       "Latest commit on main has a successful Workers Builds check run; latest open PR head has one with a preview URL",
     needsDon: false,
@@ -245,27 +245,31 @@ const seeds: ItemSeed[] = [
     order: 13,
     title: "Pipeline secrets",
     purpose: "Confirms the pipeline has exactly the secrets and variables this slice documents, none more, none fewer.",
-    where: "Nothing to add; this slice needs no GitHub Actions secrets or variables.",
-    confirmedBy: "GitHub Actions secret and variable names equal the manifest's GitHub entries (currently none)",
+    where:
+      "Add CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET under Settings → Secrets and variables → Actions, and the same two under Dependabot.",
+    confirmedBy:
+      "GitHub Actions secret and variable names equal the manifest's GitHub entries, and Dependabot secret names equal its GitHub secret entries",
     needsDon: false,
     principles: ["VII"],
     requirements: ["FR-021"],
-    secrets: [],
+    secrets: ["CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"],
     dependsOn: [],
     phase: "after-merge",
   },
   {
-    id: "preview-noindex",
+    id: "preview-access",
     order: 14,
-    title: "Preview no-index",
-    purpose: "Preview addresses on workers.dev must never be indexed by search engines.",
-    where: "Nothing new to do here; public/_headers sends X-Robots-Tag: noindex for the preview workers.dev host (production is not on workers.dev).",
+    title: "Preview sign-in",
+    purpose:
+      "Preview and version addresses of dcc-web on workers.dev answer only to Don and the CI service token, so they are never indexed or read by anyone else.",
+    where:
+      "Cloudflare dashboard -> Workers & Pages -> dcc-web -> Access -> Protect this Worker behind Access -> Previews only. Public/_headers still sends X-Robots-Tag: noindex on those hosts as a second layer.",
     confirmedBy:
-      "Responses for / and /projects/ from the dcc-web-preview workers.dev host have an X-Robots-Tag header containing noindex",
+      "An anonymous request to the newest dcc-web version address, and to the open pull request's preview address when there is one, is redirected to a cloudflareaccess.com sign-in page",
     needsDon: false,
     principles: ["X"],
     requirements: ["FR-012"],
-    secrets: [],
+    secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
     dependsOn: [],
     phase: "after-merge",
   },
@@ -290,9 +294,9 @@ const seeds: ItemSeed[] = [
     purpose:
       "The contact form needs its Cloudflare pieces in place: the two D1 databases (for the critical thinking questions), the Turnstile widget, the Turnstile secret, the site key build variable and the production deploy that applies migrations.",
     where:
-      "Five parts, each described in docs/setup.md: the D1 databases (created in Western North America, wnam), the Turnstile widget, the Turnstile secret on each Worker, the PUBLIC_TURNSTILE_SITE_KEY build variable, and the production deploy command pnpm run deploy:production.",
+      "Five parts, each described in docs/setup.md: the D1 databases (created in Western North America, wnam), the Turnstile widget, the Turnstile secret on dcc-web and in its Previews Base config, the PUBLIC_TURNSTILE_SITE_KEY build variable, and the deploy commands (pnpm run deploy:production, and pnpm run deploy:preview for previews).",
     confirmedBy:
-      "Both databases exist in WNAM and match wrangler.jsonc; the dcc-web contact widget is managed and covers www.doncoleman.ca (the main address) and the preview hostname; the TURNSTILE_SECRET_KEY name exists on both Workers (names only); PUBLIC_TURNSTILE_SITE_KEY exists on every build trigger; dcc-web deploys with pnpm run deploy:production, has every migration applied and has no Cron Trigger registered",
+      "Both databases exist in WNAM and match wrangler.jsonc; the dcc-web contact widget is managed and covers www.doncoleman.ca (the main address) and the preview hostname; the TURNSTILE_SECRET_KEY name exists on dcc-web and in its Previews Base config (names only); PUBLIC_TURNSTILE_SITE_KEY exists in dcc-web's production and previews build variables; dcc-web deploys with pnpm run deploy:production, builds previews with pnpm run deploy:preview, has every migration applied and has no Cron Trigger registered",
     needsDon: true,
     principles: ["VII", "VIII", "IX"],
     requirements: ["FR-012", "FR-017", "FR-018", "FR-023", "FR-024", "FR-027a", "FR-028"],

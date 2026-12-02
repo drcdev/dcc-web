@@ -80,7 +80,9 @@ on that pull request, or as a `[PREVIEW-CHECK]` that Don walks.
    other setup item changes, so the crawl on PR 1 still waits for
    `Workers Builds: dcc-web-preview` and passes against `dcc-web-preview` as today. `pnpm run
    verify` is green: the local changed-paths tier, then the full gate in CI. (CI on PR 1)
-7. - [ ] After PR 1 merges and its `main` build deploys: an anonymous `curl -sI` to the current
+7. - [x] (Checked 2026-12-02 after #230 merged: version `f4baefbc` answered 302 to the team's
+      `cloudflareaccess.com` address, `www.doncoleman.ca` answered 200.)
+      After PR 1 merges and its `main` build deploys: an anonymous `curl -sI` to the current
       production version address `https://<8 characters>-dcc-web.drc-dev.workers.dev/` answers
       with a redirect to `<team>.cloudflareaccess.com`, and `https://www.doncoleman.ca/` serves as
       before. [PREVIEW-CHECK]
@@ -319,7 +321,7 @@ function; no second layer is added.
 
 ### W4 Preview address on `dcc-web` and the 55-character alias
 
-- [ ] Done
+- [x] Done
 - Files: `src/lib/site-origin.ts`, `tests/unit/site/site-origin.test.ts`.
 - `resolveSiteOrigin` builds `https://<alias>-<workerName>.<workersSubdomain>.workers.dev` for a
   branch build. `SiteOriginConfig` drops `previewWorkerName` (no caller needs it).
@@ -336,7 +338,7 @@ function; no second layer is added.
 
 ### W5 `pnpm run deploy:preview` runs `wrangler preview` on `dcc-web`
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/deploy/preview.ts` (header comment too), `tests/unit/site/deploy-preview.test.ts`
   (the `previewDeploySteps` and child-process blocks only; the docs block changes in W9).
 - Steps: assert `WRANGLER_CI_OVERRIDE_NAME` is `dcc-web` (or unset); refuse `main` with a plain
@@ -356,7 +358,7 @@ function; no second layer is added.
 
 ### W6 Crawl reads the `dcc-web` preview through Access; secrets and item 13
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/site-check/preview.ts`, `tests/unit/site-check/preview.test.ts`,
   `.github/workflows/ci.yml`, `scripts/setup-check/secrets.ts`, `scripts/setup-check/items.ts`
   (item 13), `scripts/setup-check/checks/pipeline-secrets.ts`,
@@ -390,7 +392,7 @@ function; no second layer is added.
 
 ### W7 Setup item 14 becomes "Preview sign-in" (`preview-access`)
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/setup-check/checks/preview-noindex.ts` renamed to `preview-access.ts`,
   `scripts/setup-check/items.ts` (item 14 id, title, purpose, where, confirmedBy, and the check
   registry at the top of the file),
@@ -426,7 +428,7 @@ function; no second layer is added.
 
 ### W8 Setup item 16 reads `dcc-web`'s previews settings
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/setup-check/checks/contact-bindings.ts`, `contact-shared.ts`,
   `scripts/setup-check/types.ts`, `providers/cloudflare.ts`, `scripts/setup-check/items.ts`
   (item 16 text), `docs/setup.md` section 16, `tests/unit/setup-check/checks/contact-bindings.test.ts`,
@@ -465,7 +467,7 @@ function; no second layer is added.
 
 ### W9 Workers Builds docs, item 9 wording, walkthrough skill and the roadmap row
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/setup-check/items.ts` (item 9 `where`, `confirmedBy`),
   `scripts/setup-check/checks/workers-builds.ts` (header comment only), `docs/setup.md` sections 9
   and 15, `.claude/skills/setup-walkthrough/SKILL.md`, `tests/unit/site/deploy-preview.test.ts`

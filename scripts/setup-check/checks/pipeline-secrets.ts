@@ -1,7 +1,8 @@
 // checks/pipeline-secrets.ts (setup item 13, data-model.md
 // "pipeline-secrets"): GitHub Actions secret and variable names equal the
-// manifest's store: "github-actions" entries (currently none) — no extras,
-// none missing (FR-021; spec Edge Cases "Secret names drift").
+// manifest's store: "github-actions" entries, and Dependabot secret names equal the manifest's
+// github-actions secret entries (the same values are stored in both) — no extras, none missing
+// (FR-021; spec Edge Cases "Secret names drift").
 import type { CheckResult, ProviderContext, SetupConfig } from "../types.ts";
 import { secretManifest } from "../secrets.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
@@ -9,6 +10,10 @@ import { complete, fromProviderError, missing } from "./shared.ts";
 const ITEM = { id: "pipeline-secrets", order: 13 };
 
 interface ActionsSecretsResponse {
+  secrets: Array<{ name: string }>;
+}
+
+interface DependabotSecretsResponse {
   secrets: Array<{ name: string }>;
 }
 
@@ -33,9 +38,10 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
   const repo = config?.repo ?? "dcc-web";
 
   try {
-    const [secretsResponse, variablesResponse] = await Promise.all([
+    const [secretsResponse, variablesResponse, dependabotResponse] = await Promise.all([
       ctx.github.api<ActionsSecretsResponse>(`repos/${owner}/${repo}/actions/secrets`),
       ctx.github.api<ActionsVariablesResponse>(`repos/${owner}/${repo}/actions/variables`),
+      ctx.github.api<DependabotSecretsResponse>(`repos/${owner}/${repo}/dependabot/secrets`),
     ]);
 
     const secretsDiff = diffNames(
@@ -47,23 +53,30 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       variablesResponse.variables.map((v) => v.name),
     );
 
+    const dependabotDiff = diffNames(
+      expectedNames("secret"),
+      dependabotResponse.secrets.map((s) => s.name),
+    );
+
     const details = [
       ...secretsDiff.missingNames.map((n) => `missing secret: ${n}`),
       ...secretsDiff.extraNames.map((n) => `extra secret: ${n}`),
       ...variablesDiff.missingNames.map((n) => `missing variable: ${n}`),
       ...variablesDiff.extraNames.map((n) => `extra variable: ${n}`),
+      ...dependabotDiff.missingNames.map((n) => `missing Dependabot secret: ${n}`),
+      ...dependabotDiff.extraNames.map((n) => `extra Dependabot secret: ${n}`),
     ];
 
     if (details.length > 0) {
       return missing(
         ITEM,
-        "GitHub Actions secret and variable names do not match what this slice documents.",
-        "Add any missing name and remove any extra one in repository Settings → Secrets and variables → Actions, or update the manifest if the pipeline's needs have changed.",
+        "GitHub Actions or Dependabot secret and variable names do not match what the pipeline documents.",
+        "Add any missing name and remove any extra one in repository Settings → Secrets and variables → Actions (and Dependabot), or update the manifest if the pipeline's needs have changed.",
         details,
       );
     }
 
-    return complete(ITEM, "GitHub Actions has exactly the secret and variable names this slice documents (none).");
+    return complete(ITEM, "GitHub Actions and Dependabot have exactly the secret and variable names the pipeline documents.");
   } catch (err) {
     return fromProviderError(
       ITEM,

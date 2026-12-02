@@ -17,6 +17,7 @@ export const secretManifest: SecretRef[] = [
       "cloudflare-zone",
       "dns-records-parity",
       "cloudflare-worker",
+      "preview-access",
       "web-analytics",
       "contact-bindings",
       "contact-email",
@@ -28,7 +29,7 @@ export const secretManifest: SecretRef[] = [
     store: "local-env",
     purpose: "Account the check reads",
     permissions: null,
-    usedBy: ["local-credentials", "cloudflare-worker", "web-analytics", "contact-bindings", "contact-email"],
+    usedBy: ["local-credentials", "cloudflare-worker", "preview-access", "web-analytics", "contact-bindings", "contact-email"],
   },
   {
     name: "CLOUDFLARE_ZONE_ID",
@@ -50,7 +51,7 @@ export const secretManifest: SecretRef[] = [
     name: "TURNSTILE_SECRET_KEY",
     kind: "secret",
     store: "cloudflare-worker",
-    purpose: "Turnstile secret key the Worker uses to verify a contact-form submission; set on dcc-web and dcc-web-preview with wrangler secret put",
+    purpose: "Turnstile secret key the Worker uses to verify a contact-form submission; set on dcc-web with wrangler secret put and in dcc-web's Previews Base configuration with wrangler preview base-config secret put",
     permissions: null,
     usedBy: ["contact-bindings"],
   },
@@ -61,6 +62,22 @@ export const secretManifest: SecretRef[] = [
     purpose: "Public Turnstile site key, set as a build variable on both Workers' Workers Builds so the page can render the widget",
     permissions: null,
     usedBy: ["contact-bindings"],
+  },
+  {
+    name: "CF_ACCESS_CLIENT_ID",
+    kind: "secret",
+    store: "github-actions",
+    purpose: "Access service token the CI crawl sends to read a preview on dcc-web; also stored as a Dependabot secret",
+    permissions: null,
+    usedBy: ["pipeline-secrets"],
+  },
+  {
+    name: "CF_ACCESS_CLIENT_SECRET",
+    kind: "secret",
+    store: "github-actions",
+    purpose: "Access service token the CI crawl sends to read a preview on dcc-web; also stored as a Dependabot secret",
+    permissions: null,
+    usedBy: ["pipeline-secrets"],
   },
 ];
 

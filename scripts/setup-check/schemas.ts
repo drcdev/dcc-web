@@ -12,6 +12,7 @@ export const configSchema = z.object({
   repo: z.string().min(1),
   machineAccount: z.string().min(1),
   workerName: z.string().min(1),
+  // Unused by code since slice 2 (previews are served from workerName); kept until slice 3 (#216).
   previewWorkerName: z.string().min(1).optional(),
   zone: z.string().min(1),
   workersSubdomain: dnsLabelSchema.optional(),

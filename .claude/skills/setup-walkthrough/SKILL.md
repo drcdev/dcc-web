@@ -135,7 +135,7 @@ pnpm exec wrangler d1 delete dcc-web --env-file /dev/null
 
 After Don says Done, the skill may run one non-check command for this item:
 `pnpm exec wrangler d1 list --json`. Its output contains no secrets. Copy the two database IDs
-into `wrangler.jsonc` (`dcc-web` at the top level, `dcc-web-preview` under `env.preview`), then
+into `wrangler.jsonc` (`dcc-web` at the top level, `dcc-web-preview` under both `previews` and `env.preview`), then
 commit and push. This is the only non-check command the skill runs during the walkthrough. Then run
 `pnpm setup:check --json --item contact-bindings`.
 
@@ -143,19 +143,30 @@ commit and push. This is the only non-check command the skill runs during the wa
 
 Don never pastes a secret into the chat. The check confirms these by name only and the skill
 never asks for a value. Shown for Don to run himself at the Worker secrets part, typing or
-pasting the value at Wrangler's prompt (production first, then the same command with `--env preview`
-in place of `--env ""`). `--env-file /dev/null` keeps Wrangler from using the read-only token in the
-repository's `.env` instead of Don's dashboard login:
+pasting the value at Wrangler's prompt. `--env-file /dev/null` keeps Wrangler from using the
+read-only token in the repository's `.env` instead of Don's dashboard login. Production first:
 
 ```sh
 pnpm exec wrangler secret put TURNSTILE_SECRET_KEY --env "" --env-file /dev/null
 ```
 
+Then the previews secret, which lives in the Previews Base configuration of `dcc-web`, and the
+list that confirms its name:
+
+```sh
+pnpm exec wrangler preview base-config secret put TURNSTILE_SECRET_KEY --worker-name dcc-web --env-file /dev/null
+pnpm exec wrangler preview base-config secret list --worker-name dcc-web --env-file /dev/null
+```
+
+If Don asks why the dashboard's Previews Base shows no bindings or variables, tell him that is
+correct: they are declared in the `previews` block of `wrangler.jsonc`, `wrangler preview` uses the
+configuration file on the branch as the source of truth, and he adds nothing in the dashboard. Only
+the secret lives in Previews Base, because a secret cannot be stored in the Wrangler file.
+
 To replace a leaked secret on `dcc-web`, Don runs the same `wrangler secret put` command again with
-a new value; no redeploy is needed. On `dcc-web-preview` plain `secret put` refuses after a branch
-build, so Don runs `wrangler versions secret put NAME --env preview --env-file /dev/null`, then
-`wrangler versions deploy --env preview --env-file /dev/null`, and the agent pushes a commit (or Don
-retries the build) so the branch alias inherits the new value.
+a new value; no redeploy is needed. For previews he runs the same `base-config secret put` command;
+existing previews keep the old value until the agent pushes a commit (or Don retries the build) to
+rebuild them. Never show `wrangler versions secret put` or `wrangler versions deploy` for `dcc-web`.
 
 ## Contact email (item 17)
 

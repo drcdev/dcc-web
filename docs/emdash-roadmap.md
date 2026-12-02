@@ -8,8 +8,8 @@ own. It replaces the answers to decisions 3 and 11 and simplifies the post, proj
 assessment work (see "Decision 15: what a body may contain"). The spike (slice 0, #214) ran the
 same day on a scratch Worker that has since been deleted; its sixteen answers and the two
 decisions Don made on them are under "Slice 0 results". Slice 1 (#215) amended the constitution
-to 5.0.0 the same day. No other slice has started. No code, configuration or content of the site
-has been changed, and `dcc-web` was not touched.
+to 5.0.0 the same day, and slice 2 (#82) moved branch previews onto `dcc-web`. No other slice has started. Apart from
+that move, no code, configuration or content of the site has been changed.
 
 This page plans two changes that Don asked for together:
 
@@ -314,7 +314,7 @@ name; a session takes one slice and starts from that issue.
 |---|---|---|---|---|---|
 | 0 | Spike: prove the risky parts (#214). **Done 2026-12-01**; see "Slice 0 results" | M | none (throwaway branch) | Decisions 2, 6, 7, 15 as hypotheses | Unchanged |
 | 1 | Constitution 5.0.0 (#215). **Done 2026-12-01** | S | `speckit-constitution` | 0, all decisions | Unchanged |
-| 2 | Worker Previews on `dcc-web` (#82) | M | `/chore` | 0 | Unchanged; previews move |
+| 2 | Worker Previews on `dcc-web` (#82). **Done 2026-12-01** | M | `/chore` | 0 | Unchanged; previews move |
 | 3 | Retire `dcc-web-preview` (#216) | S | `/chore` plus Don in the dashboard | 2, 4 and a soak period | Unchanged |
 | 4 | Server foundation: adapter, no CMS (#217) | L | `/chore` | 1, 2 | Same pages, now built with the adapter |
 | 5 | EmDash installed: model, admin, resources (#218) | L | `/deliver` | 4 | Admin live; public pages unchanged |
@@ -469,7 +469,7 @@ Git". A "Transition to the CMS" section keeps the file and prerender rules in fo
 a slice has not yet moved, and is removed when slice 11 lands. Principle VIII lets the Worker
 move to Workers Paid with no further amendment if Cloudflare refuses a save or publish.
 
-### Slice 2: Worker Previews on `dcc-web`
+### Slice 2: Worker Previews on `dcc-web`. **Done 2026-12-01**
 
 Issue #82 was rewritten on 2026-12-01 and is this slice's issue.
 
