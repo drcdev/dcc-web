@@ -44,11 +44,12 @@ describe("setupItems registry invariants", () => {
     expect(setupItems[16]!.phase).toBe("before-merge");
   });
 
-  it("item 2 names the three new read permissions and item 9 names the preview Worker", () => {
+  it("item 2 names the three new read permissions and item 9 names the preview command", () => {
     const item2 = setupItems.find((i) => i.id === "local-credentials")!;
     for (const p of ["D1", "Workers Builds Configuration", "Turnstile Sites"]) expect(item2.where).toContain(p);
     const workersBuilds = setupItems.find((i) => i.id === "workers-builds")!;
-    expect(workersBuilds.where).toContain("dcc-web-preview");
+    expect(workersBuilds.where).toContain("pnpm run deploy:preview");
+    expect(workersBuilds.where).toContain("Worker Previews");
   });
 
   it("the contact bindings item's where text restates the region (FR-027a)", () => {

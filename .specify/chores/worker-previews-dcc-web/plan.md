@@ -467,7 +467,7 @@ function; no second layer is added.
 
 ### W9 Workers Builds docs, item 9 wording, walkthrough skill and the roadmap row
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/setup-check/items.ts` (item 9 `where`, `confirmedBy`),
   `scripts/setup-check/checks/workers-builds.ts` (header comment only), `docs/setup.md` sections 9
   and 15, `.claude/skills/setup-walkthrough/SKILL.md`, `tests/unit/site/deploy-preview.test.ts`

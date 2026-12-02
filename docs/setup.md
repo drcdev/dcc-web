@@ -228,29 +228,44 @@ None.
 ## 9. Workers Builds {#workers-builds}
 
 **What it is for**
-Confirms that Workers Builds is actually building and deploying this repository — production
-from `main` on the `dcc-web` Worker, and a preview for every other branch on the separate
-`dcc-web-preview` Worker — once this slice's files are on `main`. A preview build needs to know
-its own served address (for its canonical link, `og:url` and `robots.txt`), and Cloudflare does
-not hand a non-aliased preview upload a predictable URL, so the preview deploy command uploads an
-aliased preview instead of a plain one. Previews live on their own Worker so they use the preview
-database and the preview secrets, never production's (see step 16).
+Confirms that Workers Builds is actually building and deploying this repository once this slice's
+files are on `main`. The `dcc-web` Worker builds production from `main`, and builds a preview for
+every other branch with **Worker Previews** (Cloudflare's per-branch deployments under one Worker).
+A preview build needs to know its own served address (for its canonical link, `og:url` and
+`robots.txt`), so the preview command works the address out from the branch name. Previews use the
+preview database and the preview Turnstile secret, never production's (see step 16), and sit behind
+Access (step 14).
 
 **Where to do it**
-Nothing new beyond step 6 for the `dcc-web` Worker, and the preview Worker is connected to the same repository under Workers & Pages → `dcc-web-preview` → Settings → Build.
-On `dcc-web`, the **build command stays `pnpm run build`, unchanged**. Its production deploy command
-is `pnpm run deploy:production` (confirmed by step 16, Contact bindings). Non-production branch builds are turned **off** on `dcc-web`
-— they now belong to `dcc-web-preview`, whose Workers Builds connection uses `pnpm run build` and
-`pnpm run deploy:preview` for every branch. No secret or token is involved in the deploy command:
-`pnpm run deploy:preview` runs `scripts/deploy/preview.ts`, which derives a stable alias from the
-branch name (the same function `astro.config.mjs` uses to resolve the build's own address) and
-calls `wrangler versions upload --env preview --preview-alias <alias>` after applying the preview
-database migrations.
+Workers & Pages → `dcc-web` → Settings → Builds. The **build command stays `pnpm run build`,
+unchanged**, and the production deploy command is `pnpm run deploy:production` (confirmed by step
+16, Contact bindings). Preview builds are on, and the **preview command** is
+`pnpm run deploy:preview`.
+
+Do the one-time switch in this order, after step 14 and after the Previews Base secret in step 16:
+
+1. In **Settings** → **Builds**, find the **Set up Worker Previews** banner and select **Set up**.
+   The switch cannot be reversed. Review the preview settings, but add no bindings or variables in
+   the dashboard: `wrangler.jsonc` declares them in its `previews` block.
+2. Change the **Preview command** from `npx wrangler preview` to `pnpm run deploy:preview`, then
+   select **Switch to Worker Previews**.
+3. Under **Branch control**, tick **Enable Preview Builds**. Leave the build command and the
+   production deploy command as they are.
+4. Under **Build variables and secrets**, add `PUBLIC_TURNSTILE_SITE_KEY` for previews (see step 16).
+5. Open Workers & Pages → `dcc-web-preview` → Settings → Builds and select **Disconnect**. The
+   `dcc-web-preview` Worker is kept with its builds disconnected until slice 3 (#216) deletes it.
+
+No secret or token is involved in the deploy command. `pnpm run deploy:preview` runs
+`scripts/deploy/preview.ts`, which derives a stable alias from the branch name (the same function
+`astro.config.mjs` uses to resolve the build's own address), applies the preview database migrations,
+then runs `wrangler preview --name <alias>`. It refuses to run on `main`. The preview address is
+`https://<alias>-dcc-web.<subdomain>.workers.dev`. No pull request comment is posted, so work the
+address out from the branch name or read it in the build log.
 
 **How it will be confirmed**
 `pnpm setup:check --item workers-builds` reports complete when the latest commit on `main` has a
 successful Workers Builds run, and the latest open pull request (if any) has one with a preview
-URL. It matches check runs by the "Workers Builds" prefix, which covers both Workers. It reports
+URL. It matches check runs by the "Workers Builds" prefix. It reports
 `pending` while a build is queued or running.
 
 **Constitution principle**
@@ -412,7 +427,7 @@ Cloudflare dashboard → Analytics & Logs → Web Analytics → Add a site → s
 → Enable (automatic setup). The dashboard offers the zone, not an individual hostname, and
 records the site against the zone. Automatic setup injects the beacon only into responses
 Cloudflare proxies for the zone, so it reaches `doncoleman.ca` and, once item 18 is done, `www.doncoleman.ca`, the host the site is
-served from. The beacon is read on `www`. Branch previews live on the preview Worker's `workers.dev` host, outside the zone, and
+served from. The beacon is read on `www`. Branch previews live on `dcc-web`'s `workers.dev` preview addresses, outside the zone, and
 never get the beacon. Injection starts up to half an hour after enabling, and only for requests
 that accept HTML (as every browser's page request does).
 
@@ -456,7 +471,7 @@ Work through the parts in this order.
 ### Databases
 
 The site's Worker keeps its data in Cloudflare D1: the cached critical thinking questions and their
-usage bucket. Production (`dcc-web`) and preview (`dcc-web-preview`) are separate databases so
+usage bucket. Production (`dcc-web`) and preview (`dcc-web-preview`, which the `previews` block and `env.preview` in `wrangler.jsonc` both bind) are separate databases so
 preview testing never touches the real one.
 
 Read this first. Both databases are created in Western North America (`wnam`). D1 cannot keep
@@ -475,7 +490,7 @@ pnpm exec wrangler d1 create dcc-web-preview --location wnam --env-file /dev/nul
 
 Choose **no** if Wrangler offers to add the binding to the config. The database IDs are not secret;
 once you confirm, the agent runs `pnpm exec wrangler d1 list --json`, copies the two IDs into
-`wrangler.jsonc` (`dcc-web` at the top level, `dcc-web-preview` under `env.preview`), commits and
+`wrangler.jsonc` (`dcc-web` at the top level, `dcc-web-preview` under both `previews` and `env.preview`), commits and
 pushes. If a database was created with the wrong name or location and is still empty, remove it and
 create it again:
 
@@ -498,39 +513,49 @@ keys for **preview only** (research R6 in `specs/007-contact-form/research.md`).
 The contact form's Workers need one secret, stored as a Worker secret and never in the
 repository: the Turnstile secret key.
 
-In a terminal in the repository, run this yourself and type or paste the value at the prompt.
+In a terminal in the repository, run these yourself and type or paste the value at the prompt.
 Never paste a value into the chat. The repository's `.env` holds the read-only token from step 2,
 and Wrangler would use it instead of your dashboard login, so every command passes
-`--env-file /dev/null`. Production (`dcc-web`, `--env ""` selects the top-level environment):
+`--env-file /dev/null`.
+
+Production (`dcc-web`, `--env ""` selects the top-level environment):
 
 ```sh
 pnpm exec wrangler secret put TURNSTILE_SECRET_KEY --env "" --env-file /dev/null
 ```
 
-Preview (`dcc-web-preview`): the same command with `--env preview` in place of `--env ""`. The first
-preview command offers to create the Worker `dcc-web-preview`; answer yes. "No access to the
-specified resource" means the read-only token was used: check that `--env-file /dev/null` is on the
-command.
-
-**Replacing a secret.** If the Turnstile secret leaks, run the same `wrangler secret put` command
-again with a new value. On `dcc-web` it takes effect on the next request with no redeploy. On
-`dcc-web-preview`, plain `secret put` refuses once a branch build has uploaded a preview-alias
-version ("the latest version of your Worker isn't currently deployed"), so use the versions form,
-deploy it, then rebuild the branch so its alias inherits the new value:
+Previews. The secret goes in the **Previews Base configuration** of `dcc-web`, which Cloudflare
+copies to every new preview. Type the preview Turnstile secret (or Turnstile's test secret under the
+preview fallback) at the prompt, then list the names to confirm:
 
 ```sh
-pnpm exec wrangler versions secret put TURNSTILE_SECRET_KEY --env preview --env-file /dev/null
-pnpm exec wrangler versions deploy --env preview --env-file /dev/null
+pnpm exec wrangler preview base-config secret put TURNSTILE_SECRET_KEY --worker-name dcc-web --env-file /dev/null
+pnpm exec wrangler preview base-config secret list --worker-name dcc-web --env-file /dev/null
 ```
 
-then choose **Retry build** on the latest `dcc-web-preview` build (or push a commit).
+"No access to the specified resource" means the read-only token was used: check that
+`--env-file /dev/null` is on the command.
+
+**The dashboard's Previews Base shows no bindings and no runtime variables, and that is correct.**
+They are declared in the `previews` block of `wrangler.jsonc`, and `wrangler preview` treats the
+configuration file on the branch as the source of truth (Cloudflare's Worker Previews configuration
+page). Nobody adds bindings or variables in the dashboard. Only the secret lives in the Previews
+Base configuration, because a secret cannot be stored in the Wrangler file: Wrangler 4.169.1 rejects
+`secrets` under `previews`.
+
+**Replacing a secret.** If the Turnstile secret leaks, run the same `put` command again with a new
+value. On `dcc-web` it takes effect on the next request with no redeploy. For previews, run the same
+`wrangler preview base-config secret put` command; existing previews keep the old value until they
+are rebuilt, so push a commit or retry the build on each branch that matters.
 
 ### Site key build variable
 
 The page needs the widget's public site key at build time. It is public, but it is set in the build
 settings rather than committed, so preview and production can differ under the Turnstile preview
-fallback. For each of `dcc-web` and `dcc-web-preview`: Settings → Build → Variables and secrets →
-add a **build** variable named `PUBLIC_TURNSTILE_SITE_KEY` (plain text) with the widget's site key.
+fallback. On `dcc-web`, in Settings → Builds → Build variables and secrets, add a **build** variable
+named `PUBLIC_TURNSTILE_SITE_KEY` (plain text) with the widget's site key, once for production and
+once for previews. If the section offers a Production or Previews choice, pick each in turn and
+confirm both hold the variable.
 
 ### Production deploy
 
@@ -540,8 +565,8 @@ old daily clean-up schedule, and the check reports one still registered as a pro
 is wrong: `dcc-web` → Settings → Build → production deploy command →
 `pnpm run deploy:production`, then Retry the latest `main` build.
 
-`dcc-web-preview` builds branches with `pnpm run deploy:preview` (see
-[Workers Builds](#workers-builds)); its migrations come from that deploy, and
+`dcc-web` builds branch previews with the preview command `pnpm run deploy:preview` (see
+[Workers Builds](#workers-builds)); the preview database migrations come from that deploy, and
 the CI preview check fails the pull request if the preview deploy fails. The Workers Builds API token
 may need the **Workers AI** permission for the preview build to deploy the `AI` binding.
 

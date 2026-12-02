@@ -187,7 +187,7 @@ const seeds: ItemSeed[] = [
     title: "Workers Builds",
     purpose: "Confirms Workers Builds is building and deploying this repository once this slice's files are on main.",
     where:
-      "Nothing new beyond step 6 for the dcc-web Worker (production deploys from main; non-production branch builds are turned off there). Branch previews are built by the separate dcc-web-preview Worker, connected under its own Settings → Build; this step confirms the pipeline once this slice's pull request has merged.",
+      "Workers & Pages → dcc-web → Settings → Builds: production deploys from main with pnpm run deploy:production, and every other branch gets a preview with Worker Previews, using the preview command pnpm run deploy:preview. The one-time switch to Worker Previews cannot be reversed; the dcc-web-preview Worker is kept with its builds disconnected. This step confirms the pipeline once this slice's pull request has merged.",
     confirmedBy:
       "Latest commit on main has a successful Workers Builds check run; latest open PR head has one with a preview URL",
     needsDon: false,

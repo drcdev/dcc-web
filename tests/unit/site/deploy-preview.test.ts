@@ -84,9 +84,10 @@ describe("docs/setup.md {#workers-builds}", () => {
     expect(sectionStart).toBeGreaterThan(-1);
   });
 
-  it("names pnpm run deploy:preview as the preview Worker's deploy command", () => {
+  it("names pnpm run deploy:preview as the preview command on dcc-web", () => {
     expect(section).toContain("pnpm run deploy:preview");
-    expect(section).toContain("dcc-web-preview");
+    expect(section).toMatch(/preview command[^.]*`pnpm run deploy:preview`/i);
+    expect(section).toContain("Worker Previews");
   });
 
   it("says the build command stays pnpm run build and points to the production deploy command", () => {
@@ -94,7 +95,7 @@ describe("docs/setup.md {#workers-builds}", () => {
     expect(section).toContain("pnpm run deploy:production");
   });
 
-  it("says dcc-web no longer builds non-production branches", () => {
-    expect(section).toMatch(/non-production[^.]*off|off[^.]*non-production/i);
+  it("says dcc-web-preview builds are disconnected", () => {
+    expect(section).toMatch(/`dcc-web-preview`[^.]*disconnected|disconnect[^.]*`dcc-web-preview`/i);
   });
 });
