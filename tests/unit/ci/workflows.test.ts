@@ -151,6 +151,14 @@ describe(".github/workflows/ci.yml preview crawl", () => {
     expect(step).not.toMatch(/CLOUDFLARE/);
     expect(step.match(/CF_[A-Z_]+/g)?.every((n) => n.startsWith("CF_ACCESS_CLIENT_"))).toBe(true);
   });
+
+  it("references each Access secret exactly once in ci.yml, inside the crawl step", () => {
+    expect(step).toContain("Check the preview's sitemap and links");
+    for (const name of ["secrets.CF_ACCESS_CLIENT_ID", "secrets.CF_ACCESS_CLIENT_SECRET"]) {
+      expect(contents.split(name).length - 1).toBe(1);
+      expect(step.split(name).length - 1).toBe(1);
+    }
+  });
 });
 
 describe(".github/workflows/ci.yml push sorting and concurrency (031 FR-014, FR-018)", () => {

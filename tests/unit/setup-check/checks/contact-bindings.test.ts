@@ -283,7 +283,7 @@ describe("checks/contact-bindings", () => {
     });
   });
 
-  describe("Production deploy", () => {
+  describe("Deploy commands", () => {
     it("reads the migrations of the production database only", async () => {
       let asked = "";
       await run({
@@ -300,14 +300,14 @@ describe("checks/contact-bindings", () => {
         getBuildSettings: async () => buildSettings({ productionDeployCommand: "npx wrangler deploy" }),
       });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Production deploy: .*pnpm run deploy:production/);
+      expect(result.details.join("\n")).toMatch(/Deploy commands: .*pnpm run deploy:production/);
       expect(result.nextAction).toMatch(/pnpm run deploy:production/);
     });
 
     it("is missing when previews are not enabled", async () => {
       const result = await run({ getBuildSettings: async () => buildSettings({ previewsEnabled: false }) });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Production deploy: .*previews are not enabled/i);
+      expect(result.details.join("\n")).toMatch(/Deploy commands: .*previews are not enabled/i);
     });
 
     it("is missing when the preview command is not pnpm run deploy:preview", async () => {
@@ -315,27 +315,27 @@ describe("checks/contact-bindings", () => {
         getBuildSettings: async () => buildSettings({ previewsDeployCommand: "npx wrangler versions upload" }),
       });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Production deploy: .*preview command is not "pnpm run deploy:preview"/);
+      expect(result.details.join("\n")).toMatch(/Deploy commands: .*preview command is not "pnpm run deploy:preview"/);
       expect(result.nextAction).toMatch(/pnpm run deploy:preview/);
     });
 
     it("is missing when dcc-web has no build configuration", async () => {
       const result = await run({ getBuildSettings: async () => null });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Production deploy: .*no build configuration/);
+      expect(result.details.join("\n")).toMatch(/Deploy commands: .*no build configuration/);
     });
 
     it("is missing when migrations are not applied, naming the files", async () => {
       const result = await run({ listD1AppliedMigrations: async () => [] });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Production deploy: .*0001_create_messages\.sql/);
+      expect(result.details.join("\n")).toMatch(/Deploy commands: .*0001_create_messages\.sql/);
       expect(result.nextAction).toMatch(/Retry/);
     });
 
     it("is missing when a cron is still registered on dcc-web, and does not require one", async () => {
       const result = await run({ listWorkerCrons: async () => ["17 3 * * *"] });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Production deploy: .*Cron Trigger.*removed/);
+      expect(result.details.join("\n")).toMatch(/Deploy commands: .*Cron Trigger.*removed/);
       expect(result.nextAction).toMatch(/Retry/);
       expect((await run({ listWorkerCrons: async () => [] })).status).toBe("complete");
     });
@@ -343,7 +343,7 @@ describe("checks/contact-bindings", () => {
     it("is missing when the production database does not exist", async () => {
       const result = await run({ listD1Databases: async () => [databases[1]!] });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Production deploy: .*dcc-web does not exist/);
+      expect(result.details.join("\n")).toMatch(/Deploy commands: .*dcc-web does not exist/);
     });
   });
 
@@ -355,6 +355,6 @@ describe("checks/contact-bindings", () => {
     });
     expect(result.status).toBe("missing");
     const details = result.details.join("\n");
-    for (const part of ["Databases:", "Turnstile widget:", "Production deploy:"]) expect(details).toContain(part);
+    for (const part of ["Databases:", "Turnstile widget:", "Deploy commands:"]) expect(details).toContain(part);
   });
 });

@@ -54,6 +54,8 @@ describe("checks/preview-access", () => {
     );
 
     expect(result.status).toBe("complete");
+    expect(result.summary).not.toMatch(/no open pull request/i);
+    expect(result.summary).toMatch(/open pull request's preview/i);
     expect(result.step).toBe(`Step 14 of ${setupItems.length}`);
     expect(result.docs).toBe("docs/setup.md#preview-access");
     expect(seen).toEqual([
@@ -79,6 +81,31 @@ describe("checks/preview-access", () => {
 
     expect(result.status).toBe("missing");
     expect(result.details).toHaveLength(1);
+  });
+
+  it("is missing when an address answers 200 even with a Location header to Access", async () => {
+    const result = await check(
+      ctxWith(async () => ({ status: 200, headers: { location: toAccess.headers.location }, body: "" })),
+    );
+
+    expect(result.status).toBe("missing");
+    expect(result.details).toEqual([`${VERSION_URL} answered 200`]);
+  });
+
+  it.each(["https://evilcloudflareaccess.com/login", "https://cloudflareaccess.com.example.org/login"])(
+    "is missing when the redirect host is a look-alike (%s)",
+    async (location) => {
+      const result = await check(ctxWith(async () => ({ status: 302, headers: { location }, body: "" })));
+
+      expect(result.status).toBe("missing");
+    },
+  );
+
+  it("is could-not-check when CLOUDFLARE_ACCOUNT_ID is absent but the token is present", async () => {
+    const result = await check(ctxWith(async () => toAccess, { env: { CLOUDFLARE_API_TOKEN: "cf-token-value" } }));
+
+    expect(result.status).toBe("could-not-check");
+    expect(result.reason).toMatch(/CLOUDFLARE_ACCOUNT_ID/);
   });
 
   it("checks the version address only when no pull request is open, and says the preview was not checked", async () => {

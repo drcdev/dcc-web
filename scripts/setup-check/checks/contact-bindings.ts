@@ -225,7 +225,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       ["Turnstile widget", await checkWidget(cloudflare, access.accountId, settings)],
       ["Worker secrets", await checkSecrets(cloudflare, access.accountId, names.production)],
       ["Site key", checkSiteKey(names.production, settings)],
-      ["Production deploy", await checkDeployCommands(ctx, access.accountId, config, names.production, settings)],
+      ["Deploy commands", await checkDeployCommands(ctx, access.accountId, config, names.production, settings)],
     ];
 
     const problems = parts.flatMap(([label, part]) => part.problems.map((line) => `${label}: ${line}`));

@@ -557,7 +557,7 @@ named `PUBLIC_TURNSTILE_SITE_KEY` (plain text) with the widget's site key, once 
 once for previews. If the section offers a Production or Previews choice, pick each in turn and
 confirm both hold the variable.
 
-### Production deploy
+### Deploy commands
 
 `dcc-web`'s production deploy command is `pnpm run deploy:production`, which applies the database
 migrations on every build of `main`. The Worker has no Cron Trigger any more: the deploy removes the
@@ -584,7 +584,7 @@ deploy), and the next action is the fix for the first failing part.
   config. Only the secret **name** is read.
 - **Site key:** the name `PUBLIC_TURNSTILE_SITE_KEY` exists in `dcc-web`'s production and previews
   build variables.
-- **Production deploy:** `dcc-web`'s production deploy command is `pnpm run deploy:production`,
+- **Deploy commands:** `dcc-web`'s production deploy command is `pnpm run deploy:production`,
   preview builds are on with the preview command `pnpm run deploy:preview`, its database has
   applied every file in `migrations/`, and no Cron Trigger is registered on it. `dcc-web-preview` is
   no longer checked here.

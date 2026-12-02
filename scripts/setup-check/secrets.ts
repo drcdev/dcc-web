@@ -51,7 +51,7 @@ export const secretManifest: SecretRef[] = [
     name: "TURNSTILE_SECRET_KEY",
     kind: "secret",
     store: "cloudflare-worker",
-    purpose: "Turnstile secret key the Worker uses to verify a contact-form submission; set on dcc-web and dcc-web-preview with wrangler secret put",
+    purpose: "Turnstile secret key the Worker uses to verify a contact-form submission; set on dcc-web with wrangler secret put and in dcc-web's Previews Base configuration with wrangler preview base-config secret put",
     permissions: null,
     usedBy: ["contact-bindings"],
   },

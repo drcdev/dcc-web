@@ -194,4 +194,68 @@ describe("run", () => {
     expect(out).not.toContain(ID);
     expect(out).not.toContain("gh-token-xyz");
   });
+
+  /** Stubs global fetch: GitHub reports a successful build; every preview request goes to `preview`. */
+  function stubFetch(preview: (url: string, init?: RequestInit) => Response) {
+    const previewCalls: Array<{ url: string; headers: Record<string, string> }> = [];
+    let githubCalls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation((async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (new URL(url).hostname === "api.github.com") {
+        githubCalls += 1;
+        return new Response(
+          JSON.stringify({ check_runs: [{ status: "completed", conclusion: "success", details_url: "u" }] }),
+          { status: 200 },
+        );
+      }
+      previewCalls.push({ url, headers: { ...((init?.headers as Record<string, string> | undefined) ?? {}) } });
+      return preview(url, init);
+    }) as typeof fetch);
+    return { previewCalls, github: () => githubCalls };
+  }
+
+  const secrets = { CF_ACCESS_CLIENT_ID: ID, CF_ACCESS_CLIENT_SECRET: SECRET };
+
+  it("stops with the Access message and does not crawl when the preview root redirects to Access sign-in", async () => {
+    const { previewCalls, github } = stubFetch(
+      () => new Response(null, { status: 302, headers: { location: "https://team.cloudflareaccess.com/cdn-cgi/access/login/x" } }),
+    );
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((m: string) => void errors.push(String(m)));
+    vi.spyOn(console, "log").mockImplementation(() => {});
+
+    const code = await run({ ...env, ...secrets });
+
+    expect(github()).toBe(1);
+    expect(code).toBe(1);
+    expect(errors.join("\n")).toContain("Access did not accept the service token");
+    expect(previewCalls).toHaveLength(1);
+    expect(new URL(previewCalls[0].url).pathname).toBe("/");
+  });
+
+  it("sends the two Access headers on every crawl request to the preview origin", async () => {
+    const { previewCalls } = stubFetch(() => new Response("", { status: 200 }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await run({ ...env, ...secrets });
+
+    // The first request is the access check; later ones are the crawl's own page requests.
+    expect(previewCalls.length).toBeGreaterThan(1);
+    for (const call of previewCalls) {
+      expect(call.headers).toEqual({ "CF-Access-Client-Id": ID, "CF-Access-Client-Secret": SECRET });
+    }
+  });
+
+  it("fails with the address message and makes no request when the branch name is unusable", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((m: string) => void errors.push(String(m)));
+
+    const code = await run({ ...env, HEAD_REF: "---", ...secrets });
+
+    expect(code).toBe(1);
+    expect(errors.join("\n")).toMatch(/could not work out the preview address/i);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });
