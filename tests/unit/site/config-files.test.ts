@@ -10,9 +10,37 @@ describe("wrangler.jsonc", () => {
   const wranglerPath = fileURLToPath(new URL("../../../wrangler.jsonc", import.meta.url));
   const config = JSON.parse(stripJsonc(readFileSync(wranglerPath, "utf-8")));
 
-  it("keeps production off workers.dev and version URLs (#89)", () => {
+  it("keeps the production workers.dev address off and turns preview addresses on (#82)", () => {
     expect(config.workers_dev).toBe(false);
-    expect(config.preview_urls).toBe(false);
+    expect(config.preview_urls).toBe(true);
+  });
+
+  // `previews` inherits nothing from the top level, and `env.preview` is still the migrations target
+  // until slice 3 (#216) removes it, so the two must say the same thing.
+  it("the previews block repeats env.preview's runtime bindings (#82)", () => {
+    const previews = config.previews;
+    const envPreview = config.env.preview;
+    expect(previews).toBeDefined();
+    for (const key of ["vars", "ai", "send_email", "secrets", "d1_databases"]) {
+      expect(previews[key], key).toEqual(envPreview[key]);
+    }
+    expect(previews).not.toHaveProperty("routes");
+    expect(previews).not.toHaveProperty("triggers");
+    expect(previews.ai).not.toHaveProperty("remote");
+  });
+
+  it(
+    "reads through wrangler's own config reader with the previews block present (#82)",
+    async () => {
+      const { unstable_readConfig } = await import("wrangler");
+      const resolved = unstable_readConfig({ config: wranglerPath }) as unknown as Record<string, unknown>;
+      expect(resolved.previews).toMatchObject({ vars: { SITE_ENVIRONMENT: "preview" } });
+    },
+    60_000,
+  );
+
+  it("drops the previews block from the e2e config", () => {
+    expect(toE2eWranglerConfig(config)).not.toHaveProperty("previews");
   });
 
   it("never sets ALLOW_TURNSTILE_TESTING in production vars", () => {
@@ -40,7 +68,7 @@ describe("wrangler.jsonc", () => {
       expect(scope).not.toHaveProperty("routes");
     }
     const kept = Object.fromEntries(
-      Object.entries(config).filter(([key]) => !["ai", "$schema", "routes", "env"].includes(key)),
+      Object.entries(config).filter(([key]) => !["ai", "$schema", "routes", "env", "previews"].includes(key)),
     );
     expect(e2e).toMatchObject(kept);
   });
@@ -62,12 +90,14 @@ describe("wrangler.jsonc", () => {
     expect(preview?.d1_databases).toHaveLength(1);
     expect(preview.d1_databases[0]).toMatchObject({ binding: "DB", migrations_dir: "migrations" });
     expect(preview.d1_databases[0].database_name).toBe(`${production}-preview`);
-    expect(JSON.stringify(config).match(/"database_name"/g)).toHaveLength(2);
+    // Three: production, env.preview, and the previews block, which equals env.preview (guarded above).
+    expect(JSON.stringify(config).match(/"database_name"/g)).toHaveLength(3);
   });
 
   it("never makes the AI binding remote in either environment", () => {
     expect(config.ai).not.toHaveProperty("remote");
     expect(config.env.preview.ai ?? {}).not.toHaveProperty("remote");
+    expect(config.previews.ai ?? {}).not.toHaveProperty("remote");
   });
 
   it("has two different database ids, each a real UUID (no placeholder)", () => {
@@ -99,7 +129,7 @@ describe("wrangler.jsonc", () => {
   });
 
   it("binds exactly one send_email binding, CONTACT_EMAIL, locked to the fixed destination and sender", () => {
-    for (const block of [config, config.env.preview]) {
+    for (const block of [config, config.env.preview, config.previews]) {
       expect(block.send_email).toHaveLength(1);
       expect(block.send_email[0]).toEqual({
         name: "CONTACT_EMAIL",
@@ -115,10 +145,12 @@ describe("wrangler.jsonc", () => {
   it("requires only the Turnstile secret in both environments", () => {
     expect(config.secrets?.required).toEqual(["TURNSTILE_SECRET_KEY"]);
     expect(config.env.preview.secrets?.required).toEqual(["TURNSTILE_SECRET_KEY"]);
+    expect(config.previews.secrets?.required).toEqual(["TURNSTILE_SECRET_KEY"]);
   });
 
   it("marks only the preview environment with SITE_ENVIRONMENT", () => {
     expect(config.env.preview.vars?.SITE_ENVIRONMENT).toBe("preview");
+    expect(config.previews.vars?.SITE_ENVIRONMENT).toBe("preview");
     expect(config.vars ?? {}).not.toHaveProperty("SITE_ENVIRONMENT");
   });
 
@@ -172,7 +204,11 @@ describe("wrangler.jsonc", () => {
   );
 
   it("holds no secret-looking vars", () => {
-    const vars = { ...(config.vars ?? {}), ...(config.env?.preview?.vars ?? {}) };
+    const vars = {
+      ...(config.vars ?? {}),
+      ...(config.env?.preview?.vars ?? {}),
+      ...(config.previews?.vars ?? {}),
+    };
     for (const name of Object.keys(vars)) {
       expect(name).not.toMatch(/SECRET|TOKEN|SALT|KEY|PASSWORD/i);
     }

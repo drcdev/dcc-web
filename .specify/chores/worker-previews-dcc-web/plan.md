@@ -256,7 +256,7 @@ function; no second layer is added.
 
 ### W2 `wrangler.jsonc`: Preview URLs on and a `previews` block
 
-- [ ] Done
+- [x] Done
 - Files: `wrangler.jsonc`, `scripts/lib/e2e-wrangler-config.ts`, `worker/worker-configuration.d.ts`
   (regenerated with `pnpm run types:worker`), `tests/unit/site/config-files.test.ts`,
   `tests/unit/setup/drift.test.ts` (Worker secrets block only).
