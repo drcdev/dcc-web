@@ -245,12 +245,14 @@ const seeds: ItemSeed[] = [
     order: 13,
     title: "Pipeline secrets",
     purpose: "Confirms the pipeline has exactly the secrets and variables this slice documents, none more, none fewer.",
-    where: "Nothing to add; this slice needs no GitHub Actions secrets or variables.",
-    confirmedBy: "GitHub Actions secret and variable names equal the manifest's GitHub entries (currently none)",
+    where:
+      "Add CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET under Settings → Secrets and variables → Actions, and the same two under Dependabot.",
+    confirmedBy:
+      "GitHub Actions secret and variable names equal the manifest's GitHub entries, and Dependabot secret names equal its GitHub secret entries",
     needsDon: false,
     principles: ["VII"],
     requirements: ["FR-021"],
-    secrets: [],
+    secrets: ["CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"],
     dependsOn: [],
     phase: "after-merge",
   },

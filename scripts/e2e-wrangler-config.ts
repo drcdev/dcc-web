@@ -1,8 +1,8 @@
 // Writes the Worker config that `wrangler dev` uses under Playwright: wrangler.jsonc without the
-// `ai` binding or any `routes` (see lib/e2e-wrangler-config.ts for why). The panel journeys stub
-// /api/questions with page.route, so no E2E test reaches the binding. The file sits at the
-// repository root, because wrangler resolves `main`, `assets` and `migrations_dir` from the
-// config's own directory, and is gitignored.
+// `ai` binding, any `routes` or the `previews` block (see lib/e2e-wrangler-config.ts for why). The
+// panel journeys stub /api/questions with page.route, so no E2E test reaches the binding. The file
+// sits at the repository root, because wrangler resolves `main`, `assets` and `migrations_dir` from
+// the config's own directory, and is gitignored.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { toE2eWranglerConfig } from "./lib/e2e-wrangler-config.ts";

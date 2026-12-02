@@ -62,6 +62,22 @@ export const secretManifest: SecretRef[] = [
     permissions: null,
     usedBy: ["contact-bindings"],
   },
+  {
+    name: "CF_ACCESS_CLIENT_ID",
+    kind: "secret",
+    store: "github-actions",
+    purpose: "Access service token the CI crawl sends to read a preview on dcc-web; also stored as a Dependabot secret",
+    permissions: null,
+    usedBy: ["pipeline-secrets"],
+  },
+  {
+    name: "CF_ACCESS_CLIENT_SECRET",
+    kind: "secret",
+    store: "github-actions",
+    purpose: "Access service token the CI crawl sends to read a preview on dcc-web; also stored as a Dependabot secret",
+    permissions: null,
+    usedBy: ["pipeline-secrets"],
+  },
 ];
 
 export function findSecret(name: string): SecretRef | undefined {

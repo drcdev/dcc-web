@@ -320,6 +320,7 @@ const scenarios: Scenario[] = [
             api: githubApiRoutes({
               "/actions/secrets": { total_count: 1, secrets: [{ name: "SOME_UNDOCUMENTED_SECRET" }] },
               "/actions/variables": loadFixture("github", "actions-variables-empty"),
+              "/dependabot/secrets": { total_count: 0, secrets: [] },
             }),
           },
         }),

@@ -347,18 +347,21 @@ Confirms the pipeline has exactly the secrets and variables this slice documents
 none fewer — so nothing is silently missing or left over.
 
 **Where to do it**
-Nothing to add: this slice needs no GitHub Actions secrets or variables. If any exist, remove
-them in Repository Settings → Secrets and variables → Actions.
+Add two secrets, `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`, under Repository Settings →
+Secrets and variables → Actions, and the same two (same values) under Dependabot, because a
+Dependabot pull request reads only the Dependabot copies. They are the Access service token the
+CI crawl sends to read a preview. Remove any other name from either store.
 
 **How it will be confirmed**
 `pnpm setup:check --item pipeline-secrets` reports complete when the GitHub Actions secret and
-variable names equal the documented list for this slice (none), with none missing and none extra.
+variable names equal the documented list, and the Dependabot secret names equal the documented
+secrets, with none missing and none extra.
 
 **Constitution principle**
 VII (Private Data) and the minimum-scope-credentials rule (FR-021).
 
 **Secrets**
-None defined for GitHub Actions in this slice.
+`CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (Actions and Dependabot).
 
 ## 14. Preview no-index {#preview-noindex}
 

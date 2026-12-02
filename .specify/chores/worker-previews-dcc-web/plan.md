@@ -358,7 +358,7 @@ function; no second layer is added.
 
 ### W6 Crawl reads the `dcc-web` preview through Access; secrets and item 13
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/site-check/preview.ts`, `tests/unit/site-check/preview.test.ts`,
   `.github/workflows/ci.yml`, `scripts/setup-check/secrets.ts`, `scripts/setup-check/items.ts`
   (item 13), `scripts/setup-check/checks/pipeline-secrets.ts`,
