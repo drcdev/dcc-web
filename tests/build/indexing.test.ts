@@ -6,8 +6,7 @@
 // (FR-010a, FR-010d, FR-017a, FR-019; contracts/indexing-and-origin.md).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -40,11 +39,17 @@ const environments = [
 describe.each(environments)("astro build with the $label environment", ({ env }) => {
   const expectedOrigin = resolveSiteOrigin(env, setupConfig);
   const production = isProductionBuild(env);
+  // The adapter writes the static files to <outDir>/client and the server bundle to <outDir>/server.
+  let buildDir = "";
   let outDir = "";
   let files: string[] = [];
 
   beforeAll(async () => {
-    outDir = mkdtempSync(join(tmpdir(), "dcc-web-build-env-"));
+    // Inside the repository, not the system temp directory: the prerender step imports packages
+    // (satteri, shiki) from the built chunks, and they resolve through the repository's node_modules.
+    mkdirSync(join(root, ".cache"), { recursive: true });
+    buildDir = mkdtempSync(join(root, ".cache/build-env-"));
+    outDir = join(buildDir, "client");
     const childEnv: NodeJS.ProcessEnv = { ...process.env, ...env, ASTRO_TELEMETRY_DISABLED: "1" };
     // Vitest sets these; they would change how Astro/Vite build.
     delete childEnv.VITEST;
@@ -52,7 +57,7 @@ describe.each(environments)("astro build with the $label environment", ({ env })
     delete childEnv.VITEST_POOL_ID;
     delete childEnv.VITEST_WORKER_ID;
     delete childEnv.NODE_ENV;
-    await run(process.execPath, [join(root, "node_modules/astro/bin/astro.mjs"), "build", "--outDir", outDir], {
+    await run(process.execPath, [join(root, "node_modules/astro/bin/astro.mjs"), "build", "--outDir", buildDir], {
       cwd: root,
       env: childEnv,
       maxBuffer: 64 * 1024 * 1024,
@@ -61,7 +66,7 @@ describe.each(environments)("astro build with the $label environment", ({ env })
   }, BUILD_TIMEOUT);
 
   afterAll(() => {
-    if (outDir) rmSync(outDir, { recursive: true, force: true });
+    if (buildDir) rmSync(buildDir, { recursive: true, force: true });
   });
 
   it("resolves to an https origin distinct per environment", () => {

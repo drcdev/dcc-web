@@ -339,7 +339,7 @@ call.
 
 ### W2 Follow the `dist/client` and `dist/server` layout in the test servers and harness
 
-- [ ] Done
+- [x] Done (Also: the three build tests that write a throwaway `summaries.json.ts` route now give it `export const prerender = true;`, because an on-demand route pulls Sätteri's browser build into the Worker bundle and fails the fixture build. The plan did not foresee this.)
 - Files: `tests/build/fixture-site.ts` (`dist` becomes `<root>/dist/client`, with a comment that
   the adapter writes the server bundle to `dist/server`); `tests/e2e/blog-fixture.a11y.spec.ts`
   only if it builds a path outside the harness; `scripts/build-fixture-site.ts` (header comment:

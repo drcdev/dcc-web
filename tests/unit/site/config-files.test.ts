@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
-import { toE2eWranglerConfig } from "../../../scripts/lib/e2e-wrangler-config.ts";
+import { e2eConfigPaths, generateE2eConfig, toE2eWranglerConfig } from "../../../scripts/lib/e2e-wrangler-config.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { FALLBACK_ORIGIN } from "../../../src/lib/site-origin.ts";
 import { CONTACT_DESTINATION, CONTACT_SENDER } from "../../../worker/src/contact/email.ts";
 
@@ -74,6 +76,25 @@ describe("wrangler.jsonc", () => {
       Object.entries(config).filter(([key]) => !["ai", "$schema", "routes", "env", "previews"].includes(key)),
     );
     expect(e2e).toMatchObject(kept);
+  });
+
+  it("reads the build's generated config and writes the e2e copy next to it", () => {
+    const root = new URL("file:///site/");
+    expect(e2eConfigPaths(root)).toEqual({
+      input: "/site/dist/server/wrangler.json",
+      output: "/site/dist/server/wrangler.e2e.json",
+    });
+  });
+
+  it("says to build first when the generated config is missing", () => {
+    const dir = mkdtempSync(`${tmpdir()}/e2e-config-`);
+    try {
+      expect(() => generateE2eConfig(new URL(`file://${dir}/`))).toThrow(
+        "Run `pnpm run build` first: the E2E server serves the built Worker.",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("runs the Worker only for /api/* (Principle VIII)", () => {
