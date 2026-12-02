@@ -18,7 +18,7 @@ import { check as checkGithubSecretScanning } from "../../../scripts/setup-check
 import { check as checkLocalCredentials } from "../../../scripts/setup-check/checks/local-credentials.ts";
 import { check as checkLocalTools } from "../../../scripts/setup-check/checks/local-tools.ts";
 import { check as checkPipelineSecrets } from "../../../scripts/setup-check/checks/pipeline-secrets.ts";
-import { check as checkPreviewNoindex } from "../../../scripts/setup-check/checks/preview-noindex.ts";
+import { check as checkPreviewAccess } from "../../../scripts/setup-check/checks/preview-access.ts";
 import { check as checkWebAnalytics } from "../../../scripts/setup-check/checks/web-analytics.ts";
 import { check as checkWorkersBuilds } from "../../../scripts/setup-check/checks/workers-builds.ts";
 import { fakeProviderContext, envFrom, loadFixture, toCloudflareZone } from "./checks/test-helpers.ts";
@@ -338,11 +338,14 @@ const scenarios: Scenario[] = [
       ),
   },
   {
-    name: "preview-noindex",
+    name: "preview-access",
     missing: () =>
-      checkPreviewNoindex(
+      checkPreviewAccess(
         fakeProviderContext({
+          env: envFrom({ CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "a" }),
           fs: { readJson: fsJson({ "setup/config.json": { ...CONFIG, workersSubdomain: "drc-dev" } }) },
+          cloudflare: { getLatestVersionId: async () => "f4baefbc-0000" },
+          github: { api: (async () => []) as never },
           http: { get: async () => ({ status: 200, headers: {}, body: "" }) },
         }),
       ),

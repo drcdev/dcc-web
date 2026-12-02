@@ -76,6 +76,7 @@ export function fakeProviderContext(overrides: FakeProviderOverrides = {}): Prov
     listDnsRecords: notConfigured("cloudflare.listDnsRecords"),
     getWorkerScript: notConfigured("cloudflare.getWorkerScript"),
     getWorkersSubdomain: notConfigured("cloudflare.getWorkersSubdomain"),
+    getLatestVersionId: notConfigured("cloudflare.getLatestVersionId"),
     listWebAnalyticsSites: notConfigured("cloudflare.listWebAnalyticsSites"),
     listD1Databases: notConfigured("cloudflare.listD1Databases"),
     listD1AppliedMigrations: notConfigured("cloudflare.listD1AppliedMigrations"),

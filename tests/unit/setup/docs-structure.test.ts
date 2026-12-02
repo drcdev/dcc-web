@@ -21,7 +21,7 @@ const ITEM_IDS = [
   "github-codeowners",
   "github-main-protection",
   "pipeline-secrets",
-  "preview-noindex",
+  "preview-access",
   "web-analytics",
   "contact-bindings",
   "contact-email",
@@ -95,8 +95,8 @@ describe("docs/setup.md edge-case content", () => {
     expect(section).toContain("drc-agents");
   });
 
-  it("preview-noindex tells Don how to ask search engines to remove already-indexed pages, and never to block crawling with robots.txt", () => {
-    const section = extractSection(contents, "preview-noindex").toLowerCase();
+  it("preview-access tells Don how to ask search engines to remove already-indexed pages, and never to block crawling with robots.txt", () => {
+    const section = extractSection(contents, "preview-access").toLowerCase();
     expect(section).toMatch(/search console|removal tool|request.*removal|remove.*already indexed/);
     expect(section).toContain("robots.txt");
     expect(section).toMatch(/never block crawling|must not.*block crawling|do not block crawling/);

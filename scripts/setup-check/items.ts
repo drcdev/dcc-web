@@ -16,7 +16,7 @@ import { check as checkGithubCiWorkflow } from "./checks/github-ci-workflow.ts";
 import { check as checkGithubCodeowners } from "./checks/github-codeowners.ts";
 import { check as checkGithubMainProtection } from "./checks/github-main-protection.ts";
 import { check as checkPipelineSecrets } from "./checks/pipeline-secrets.ts";
-import { check as checkPreviewNoindex } from "./checks/preview-noindex.ts";
+import { check as checkPreviewAccess } from "./checks/preview-access.ts";
 import { check as checkWebAnalytics } from "./checks/web-analytics.ts";
 import { check as checkContactBindings } from "./checks/contact-bindings.ts";
 import { check as checkContactEmail } from "./checks/contact-email.ts";
@@ -36,7 +36,7 @@ const checksById: Record<string, (ctx: ProviderContext) => ReturnType<SetupItem[
   "github-codeowners": checkGithubCodeowners,
   "github-main-protection": checkGithubMainProtection,
   "pipeline-secrets": checkPipelineSecrets,
-  "preview-noindex": checkPreviewNoindex,
+  "preview-access": checkPreviewAccess,
   "web-analytics": checkWebAnalytics,
   "contact-bindings": checkContactBindings,
   "contact-email": checkContactEmail,
@@ -257,17 +257,19 @@ const seeds: ItemSeed[] = [
     phase: "after-merge",
   },
   {
-    id: "preview-noindex",
+    id: "preview-access",
     order: 14,
-    title: "Preview no-index",
-    purpose: "Preview addresses on workers.dev must never be indexed by search engines.",
-    where: "Nothing new to do here; public/_headers sends X-Robots-Tag: noindex for the preview workers.dev host (production is not on workers.dev).",
+    title: "Preview sign-in",
+    purpose:
+      "Preview and version addresses of dcc-web on workers.dev answer only to Don and the CI service token, so they are never indexed or read by anyone else.",
+    where:
+      "Cloudflare dashboard -> Workers & Pages -> dcc-web -> Access -> Protect this Worker behind Access -> Previews only. Public/_headers still sends X-Robots-Tag: noindex on those hosts as a second layer.",
     confirmedBy:
-      "Responses for / and /projects/ from the dcc-web-preview workers.dev host have an X-Robots-Tag header containing noindex",
+      "An anonymous request to the newest dcc-web version address, and to the open pull request's preview address when there is one, is redirected to a cloudflareaccess.com sign-in page",
     needsDon: false,
     principles: ["X"],
     requirements: ["FR-012"],
-    secrets: [],
+    secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
     dependsOn: [],
     phase: "after-merge",
   },

@@ -17,6 +17,7 @@ export const secretManifest: SecretRef[] = [
       "cloudflare-zone",
       "dns-records-parity",
       "cloudflare-worker",
+      "preview-access",
       "web-analytics",
       "contact-bindings",
       "contact-email",
@@ -28,7 +29,7 @@ export const secretManifest: SecretRef[] = [
     store: "local-env",
     purpose: "Account the check reads",
     permissions: null,
-    usedBy: ["local-credentials", "cloudflare-worker", "web-analytics", "contact-bindings", "contact-email"],
+    usedBy: ["local-credentials", "cloudflare-worker", "preview-access", "web-analytics", "contact-bindings", "contact-email"],
   },
   {
     name: "CLOUDFLARE_ZONE_ID",

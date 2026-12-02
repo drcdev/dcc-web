@@ -160,6 +160,27 @@ export function createCloudflareReader(options: CloudflareReaderOptions): Cloudf
       });
     },
 
+    async getLatestVersionId(accountId: string, scriptName: string) {
+      return guarded("Workers Scripts: Read", async () => {
+        try {
+          const body = await client.get<unknown>(`/accounts/${accountId}/workers/scripts/${scriptName}/deployments`);
+          const deployments = (unwrapResult(body) as { deployments?: Array<Record<string, unknown>> } | null)?.deployments;
+          // Newest first. Of a deployment's versions, the one taking the most traffic.
+          const versions = (deployments?.[0]?.versions ?? []) as Array<{ version_id?: unknown; percentage?: unknown }>;
+          let best: { id: string; percentage: number } | null = null;
+          for (const v of versions) {
+            if (typeof v.version_id !== "string") continue;
+            const percentage = typeof v.percentage === "number" ? v.percentage : 0;
+            if (!best || percentage > best.percentage) best = { id: v.version_id, percentage };
+          }
+          return best?.id ?? null;
+        } catch (err) {
+          if (isNotFound(err)) return null;
+          throw err;
+        }
+      });
+    },
+
     async listWebAnalyticsSites(accountId: string) {
       return guarded("Account Settings Read", async () => {
         const sites: Array<{

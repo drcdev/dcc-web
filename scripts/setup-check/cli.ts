@@ -88,6 +88,9 @@ export function noNetworkContext(base: ProviderContext): ProviderContext {
     getWorkersSubdomain: async () => {
       throw networkDisabledError();
     },
+    getLatestVersionId: async () => {
+      throw networkDisabledError();
+    },
     listWebAnalyticsSites: async () => {
       throw networkDisabledError();
     },

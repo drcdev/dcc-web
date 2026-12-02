@@ -20,8 +20,8 @@ describe("setupItems registry invariants", () => {
     expect(setupItems[16]!.id).toBe("contact-email");
   });
 
-  it("preview-noindex and web-analytics depend on no other item", () => {
-    for (const id of ["preview-noindex", "web-analytics"]) {
+  it("preview-access and web-analytics depend on no other item", () => {
+    for (const id of ["preview-access", "web-analytics"]) {
       expect(setupItems.find((i) => i.id === id)!.dependsOn).toEqual([]);
     }
   });

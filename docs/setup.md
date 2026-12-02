@@ -363,37 +363,43 @@ VII (Private Data) and the minimum-scope-credentials rule (FR-021).
 **Secrets**
 `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (Actions and Dependabot).
 
-## 14. Preview no-index {#preview-noindex}
+## 14. Preview sign-in {#preview-access}
 
 **What it is for**
-Preview addresses on `workers.dev` must never be indexed by search engines, so only
-`doncoleman.ca` appears in search results.
+Preview and version addresses of `dcc-web` on `workers.dev` answer only to Don and the CI service
+token (Cloudflare Access, "Previews only"), so only `doncoleman.ca` is ever public and appears in
+search results.
 
 **Where to do it**
-Nothing new to do here; `public/_headers` sends `X-Robots-Tag: noindex` for the preview `workers.dev`
-host (production is not on `workers.dev`). This item confirms it is actually being served.
+Cloudflare dashboard > Workers & Pages > `dcc-web` > Access > Protect this Worker behind Access >
+Previews only. As a second layer, `public/_headers` still sends `X-Robots-Tag: noindex` for the
+preview `workers.dev` host (production is not on `workers.dev`); the CI crawl, which signs in with the
+service token, asserts that header on every page of the preview.
 
 Never block crawling with `robots.txt` (a `Disallow` rule in `public/robots.txt`) as a substitute
 for this — a crawl block can hide the no-index header's problem instead of fixing it, and search
 engines that already indexed a page can still show it in results even when it is disallowed. If a
-preview address was ever indexed before this header was in place, ask for those pages to be
+preview address was ever indexed before this protection was in place, ask for those pages to be
 removed directly: submit the URL through Google Search Console's Removals tool (and the
 equivalent tool for any other search engine that indexed it), rather than waiting for the
 crawler to notice the `noindex` header on its own. This is a manual step outside `pnpm
-setup:check`'s reach — the check can only confirm the header is being served, not that a page
+setup:check`'s reach — the check can only confirm the address is protected, not that a page
 already in a search index has been removed from it.
 
 **How it will be confirmed**
-`pnpm setup:check --item preview-noindex` reports complete when the responses for `/` and
-`/projects/` from the `dcc-web-preview` `workers.dev` host have an
-`X-Robots-Tag` header containing `noindex`. When a
-response lacks the header, the details list each host and path.
+`pnpm setup:check --item preview-access` finds the newest deployed version of `dcc-web` (Cloudflare
+API, read-only) and requests `https://<first 8 characters of the version id>-dcc-web.<subdomain>.workers.dev/`
+anonymously, without following redirects. When a pull request is open it does the same for that
+branch's preview address. It reports complete when each answers a redirect to a
+`*.cloudflareaccess.com` sign-in page; with no open pull request it says it checked the version
+address only. When an address answers anything else, the details list it and its status. The check
+never reads the service token, which stays in GitHub only.
 
 **Constitution principle**
 X (Accessible, Fast and Private).
 
 **Secrets**
-None.
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (local `.env`, read-only).
 
 ## 15. Web Analytics {#web-analytics}
 

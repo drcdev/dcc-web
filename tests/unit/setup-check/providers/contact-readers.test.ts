@@ -301,3 +301,32 @@ describe("new reader failures are ProviderAccessError", () => {
     expect((err as Error).message).not.toContain(TOKEN);
   });
 });
+
+describe("getLatestVersionId", () => {
+  const path = "/accounts/acct/workers/scripts/dcc-web/deployments";
+
+  it("returns only the id of the version taking most traffic in the newest deployment", async () => {
+    const get = vi.fn(async () => ({
+      result: {
+        deployments: [
+          { id: "d2", versions: [{ version_id: "v-small", percentage: 10 }, { version_id: "v-big", percentage: 90 }], annotations: { secret: "x" } },
+          { id: "d1", versions: [{ version_id: "v-old", percentage: 100 }] },
+        ],
+      },
+    }));
+    expect(await reader({ get }).getLatestVersionId("acct", "dcc-web")).toBe("v-big");
+    expect(get).toHaveBeenCalledWith(path);
+  });
+
+  it("returns null for no deployments or a missing Worker, and hints on 403", async () => {
+    expect(await reader({ get: vi.fn(async () => ({ result: { deployments: [] } })) }).getLatestVersionId("acct", "dcc-web")).toBeNull();
+    const missing = vi.fn(async () => {
+      throw new HttpError(404);
+    });
+    expect(await reader({ get: missing }).getLatestVersionId("acct", "dcc-web")).toBeNull();
+    const denied = vi.fn(async () => {
+      throw new HttpError(403);
+    });
+    await expect(reader({ get: denied }).getLatestVersionId("acct", "dcc-web")).rejects.toThrow(/Workers Scripts: Read/);
+  });
+});

@@ -269,6 +269,8 @@ export interface CloudflareReader {
   listDnsRecords(zoneId: string): Promise<CloudflareDnsRecord[]>;
   getWorkerScript(accountId: string, scriptName: string): Promise<CloudflareWorkerScript | null>;
   getWorkersSubdomain(accountId: string): Promise<CloudflareWorkersSubdomain>;
+  /** The version id of the newest deployment of a Worker (`null` when it has none or does not exist). Returns the id only. */
+  getLatestVersionId(accountId: string, scriptName: string): Promise<string | null>;
   listWebAnalyticsSites(accountId: string): Promise<CloudflareWebAnalyticsSite[]>;
   /** D1 databases, optionally filtered by name. Drops everything except uuid, name and region. */
   listD1Databases(accountId: string, name?: string): Promise<CloudflareD1Database[]>;

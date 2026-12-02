@@ -392,7 +392,7 @@ function; no second layer is added.
 
 ### W7 Setup item 14 becomes "Preview sign-in" (`preview-access`)
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/setup-check/checks/preview-noindex.ts` renamed to `preview-access.ts`,
   `scripts/setup-check/items.ts` (item 14 id, title, purpose, where, confirmedBy, and the check
   registry at the top of the file),
