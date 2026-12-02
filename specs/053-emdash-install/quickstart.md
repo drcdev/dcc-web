@@ -1,0 +1,125 @@
+# Quickstart: checking slice 5
+
+These are the scenarios that show the feature works. Commands follow the Local toolchain rules
+in `CLAUDE.md`: run `node -v` first, and use `source ~/.nvm/nvm.sh && nvm use` in the same
+command if it is not the `.nvmrc` version. Bound long runs with `perl -e 'alarm N; exec @ARGV'`.
+Invariants are in `contracts/configuration.md`, and the model is in `data-model.md`.
+
+## 1. Install (from 2026-12-02 19:42 UTC)
+
+```sh
+pnpm add -E emdash@1.7.0 @emdash-cms/cloudflare@1.7.0 @astrojs/react@7.1.9 react@19.3.1 react-dom@19.3.1
+pnpm add -DE @types/react@19.3.3 @types/react-dom@19.3.0
+```
+
+**Expected**: pnpm installs with no release-age refusal and no `minimumReleaseAgeExclude`
+entry. Record any peer warning in the task notes.
+
+## 2. Seed and description
+
+```sh
+pnpm exec emdash seed seed/seed.json --validate
+pnpm exec vitest run --project unit tests/unit/content-model
+```
+
+**Expected**: "Seed file is valid", with no warnings. The seed and description tests pass. The
+validate command opens no database (docs `reference/cli.mdx`).
+
+## 3. Generated baseline
+
+1. Start `pnpm exec astro dev` on an empty local state.
+2. `POST /_emdash/api/setup` with `{ "title": "dcc-web", "includeContent": false }` to
+   `http://localhost:4321`.
+3. Stop the server.
+4. `git diff emdash-env.d.ts` shows the six collections and their fields.
+
+`astro dev` uses passkeys, so no Access token is needed.
+
+**Expected**: the description test passes against the regenerated file. Re-running the steps
+gives no diff.
+
+## 4. Build and "nothing a visitor sees changes"
+
+```sh
+pnpm run build
+```
+
+Compare every `dist/client/**/*.html` with a build of `origin/main`:
+
+```sh
+diff -r <main-build>/client <branch-build>/client
+```
+
+**Expected**: no HTML difference. The only new files are under `dist/server/`. Record the
+result in the PR body (research R14).
+
+## 5. Local gate (changed-paths tier)
+
+Run the changed-paths tier through the usual wrapper (memory: check in before a full verify).
+The tier includes these, and none of them changes a threshold or a snapshot:
+
+- `config-files`
+- `astro-config`
+- `middleware`
+- `worker-entry`
+- `deploy-preview`
+- `no-content-reads`
+- the `content-model` tests
+- the setup-check tests
+- the E2E specs `admin`, `no-content-reads` and `header-contract`
+- the budget, CSP, visual and a11y projects
+
+**Expected**: green, apart from W6 before the hand-off.
+
+## 6. The hand-off
+
+Follow `contracts/handoff.md`. Then:
+
+```sh
+pnpm setup:check --item content-database --item media-bucket --item session-store --item emdash-secrets --item admin-access
+```
+
+**Expected**: five items complete, then W6 is green.
+
+## Preview checks for Don (`[PREVIEW-CHECK]` in the PR body)
+
+**On this pull request's preview, before approving:**
+
+1. **Sign-in and setup.** Open `https://<alias>-dcc-web.drc-dev.workers.dev/_emdash/admin`.
+   - Access asks for sign-in, because "Previews only" covers it.
+   - Complete setup with "include sample content" **unticked**.
+   - Confirm you are the only user and the role is Admin.
+2. **The model.** The admin lists six collections (Posts, Pages, Projects, Career steps,
+   Reading paths, Now), two taxonomies (Topics, Themes) and two menus (Header, Footer), all
+   empty.
+   - No collection offers scheduling, comments or a plugin page.
+   - The `diagram` field on a project accepts an SVG, and a body image does not.
+3. **Re-tests (FR-026).**
+   - The account step offered no passkey sign-up.
+   - With only the service token, `/_emdash/api/content/posts` answers 401.
+   - A second setup call answers `ALREADY_CONFIGURED`.
+4. **The admin's own policy.** The admin works with no console errors except EmDash's own
+   policy messages. View the source of a public page on the preview: there is no
+   `'unsafe-inline'` and no `Server-Timing` header.
+5. **The CI crawl.** The `verify` crawl of the preview passed.
+
+**On production, straight after the merge:**
+
+6. **Sign-in and setup.** Open `https://www.doncoleman.ca/_emdash/admin`, sign in through
+   Access, and complete setup with "include sample content" unticked. You are the only Admin.
+7. **Anonymous access.** In a private window, `/_emdash/admin` and `/_emdash/api/manifest` send
+   you to Access sign-in. A media address under `/_emdash/api/media/file/` is not sent to
+   sign-in.
+8. **The measurement (FR-025, research R10).**
+   1. Run `pnpm exec wrangler tail dcc-web --format json --env-file /dev/null > .cache/measure/tail.json`.
+   2. Create a test post, save it once, wait a minute, then publish it.
+   3. Stop the tail.
+   4. Note each request's `cpuTime` and `outcome`, and the read and write queries in that
+      minute from D1 > `dcc-web-content` > Metrics.
+   5. Delete the test post.
+   6. Record the figures in `docs/emdash-roadmap.md` under slice 5.
+   7. If either request was refused, record it and move to Workers Paid ($5 a month), as
+      Principle VIII allows.
+9. **Setup check.** `pnpm setup:check --item admin-sign-in` reports complete for both databases.
+10. **Public pages.** The site looks and behaves as before: the home page, a post, the contact
+    form with a preview submission, and the questions panel.

@@ -1,0 +1,296 @@
+# Data model: the EmDash content model (`seed/seed.json`)
+
+**Feature**: `053-emdash-install` | **Date**: 2026-12-02 | **Research**: R3, R4
+
+This is the design. Implementation writes it as `seed/seed.json`, whose format is EmDash 1.7.0's
+`SeedFile` type, and as `docs/content-model.md`, the plain-language description that a test
+holds equal to the seed. Nothing here is filled with entries. Slices 8 to 11 fill each
+collection, and slice 6 writes the fixture seed.
+
+## EmDash's rules for the model
+
+These come from `dist/validate-*.mjs` and `dist/types-*.mjs` in 1.7.0.
+
+- **Slugs.** Collection and field slugs start with a letter and use lower-case letters, digits
+  and underscores. That is why the slugs below use `snake_case`.
+- **Reserved field slugs.** `id`, `slug`, `status`, `author_id`, `primary_byline_id`,
+  `created_at`, `updated_at`, `published_at`, `scheduled_at`, `deleted_at`, `version`,
+  `live_revision_id`, `draft_revision_id`, `terms`, `bylines` and `byline`. **Today's project
+  `status` therefore becomes `project_status`.**
+- **Reserved collection slugs.** `content`, `media`, `users`, `revisions`, `taxonomies`,
+  `options`, `audit_logs`, `reorder` and `relations`.
+- **Field types.** `string`, `text`, `url`, `slug`, `number`, `integer`, `boolean`, `datetime`,
+  `select`, `multiSelect`, `portableText`, `json`, `repeater`, `blocks`, `image`, `file` and
+  `reference`.
+- **Rules a field can carry.**
+  - `required` and `unique`.
+  - Under `validation`:
+    - `minLength`, `maxLength` and `pattern` for string-shaped fields.
+    - `min` and `max` for numbers.
+    - `options` for `select`.
+    - `subFields`, `minItems` and `maxItems` for a repeater.
+    - `allowedMimeTypes` for `image` and `file`.
+    - `relation` and `multiple` for `reference`.
+- **Repeater sub-fields.** They can only be `string`, `text`, `url`, `number`, `integer`,
+  `boolean`, `datetime`, `select` or `image`. They carry `required` and `options`, but no length
+  rule.
+- **Built in, and not modelled again:**
+  - slug (the address part)
+  - draft and published state
+  - revisions
+  - publish date (`publishedAt`)
+  - signed preview links
+  - SEO fields (support `seo`)
+  - taxonomy terms (`terms`)
+  - an image's alt text and caption (stored on the media item and the image value)
+
+**On every collection**:
+
+- `commentsEnabled: false`
+- `supports` includes `no-scheduling`, because there is no cron (FR-020)
+- `search` is not in `supports`, because the site has no search
+- edit locking stays on, the default
+
+"Draft" and "published" are EmDash's own states. They replace today's `draft` and `visible`
+flags.
+
+## Collections
+
+The `Rule` column gives the field rule carried in the seed. "Lost" means today's rule cannot be
+expressed as a field rule. Lost rules are listed in `docs/content-model.md` (FR-019) and
+summarised at the end of this page.
+
+### `posts`: Post (filled in slice 8)
+
+`labelSingular: "Post"`, `supports: ["drafts", "revisions", "preview", "seo", "no-scheduling"]`,
+`urlPattern: "/writing/{slug}/"`, `titleField: "title"`, `dateField: "date"`.
+
+| Field | Type | Rule | From `postSchema` |
+|---|---|---|---|
+| `title` | string | required, minLength 1 | `title` |
+| `summary` | text | required, minLength 1 | `summary` |
+| `date` | datetime | required | `date` |
+| `updated` | datetime | — (not before `date`: lost) | `updated` |
+| `feature_image` | image | — (alt text required: lost; caption is the image's own) | `featureImage.{src,alt,caption}` |
+| `featured` | boolean | defaultValue `false` | `featured` |
+| `content` | portableText | — | the MDX body |
+
+- **Topics** come from the `topics` taxonomy. Several rules are lost: at least one topic, no
+  repeats, at most one series, and the near-miss typo check.
+- `draft` is EmDash's draft state.
+
+### `pages`: Page (filled in slice 9)
+
+`labelSingular: "Page"`, `supports: ["drafts", "revisions", "preview", "seo", "no-scheduling"]`,
+`titleField: "title"`. There is no `urlPattern`, because a page's address is its `path`.
+
+| Field | Type | Rule | From `pageSchema` / spec |
+|---|---|---|---|
+| `title` | string | required | `title` |
+| `description` | text | required | `description` |
+| `path` | string | required, unique, pattern `PAGE_PATH` (below) | the file path (`addressFromPath`) |
+| `template` | select | required, options `default`, `home`, `about`, `contact`; defaultValue `default` | which route draws the page today |
+| `share_image` | image | — | `image.{src,alt}` |
+| `feature_image` | image | — | `featureImage.{src,alt,caption}` |
+| `intro_photo` | image | — | `intro.photo` |
+| `intro_name` | string | — | `intro.name` |
+| `intro_tagline` | string | — | `intro.tagline` |
+| `intro_bio` | text | — | `intro.bio` |
+| `intro_link_label` | string | — | `intro.cta.label` |
+| `intro_link_url` | string | pattern `LINK_TARGET` | `intro.cta.href` |
+| `intro_second_link_label` | string | — | `intro.secondaryCta.label` |
+| `intro_second_link_url` | string | pattern `LINK_TARGET` | `intro.secondaryCta.href` |
+| `contact_note` | text | — | the contact page's note (roadmap "lost" 18) |
+| `content` | portableText | — | the MDX body |
+| `content_after` | portableText | — | About's text after the career timeline (decision 3) |
+
+- **The intro fields are all optional.** Today the intro is all or nothing, and that rule is
+  lost. The home template leaves out what is missing.
+- **The menu** replaces today's `nav`, `visible` and `draft` settings (see Menus).
+- **The home page must always be visible** (`assertHomeVisible`). This rule is lost and is
+  replaced by the draft state.
+- **`PAGE_PATH`** is
+  `^/(?!(?:writing|projects|api|files|404)(?:/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*$`.
+  - It allows `/`, `/about/` and `/privacy/tempo/`.
+  - It refuses the code routes `/writing/...`, `/projects/...`, `/api/...`, `/files/...` and
+    `/404/` (roadmap "lost" 3). `_emdash` and `_astro` can never match, because `_` is not
+    allowed.
+  - The reserved list is held in one exported constant (`src/lib/content-model.ts`, below), and
+    the test checks it against `src/pages/*` and `public/*`.
+- **`LINK_TARGET`** is `^(\/(?![\/\\])|https:\/\/)`, today's `linkTarget`.
+
+### `projects`: Project story (filled in slice 10)
+
+`labelSingular: "Project"`, `supports: ["drafts", "revisions", "preview", "seo", "no-scheduling"]`,
+`urlPattern: "/projects/{slug}/"`, `titleField: "title"`, `dateField: "date"`.
+
+| Field | Type | Rule | From `projectSchema` |
+|---|---|---|---|
+| `title` | string | required | `title` |
+| `problem` | string | required, maxLength 140, pattern `ONE_SENTENCE` | `problem` |
+| `description` | text | required | `description` |
+| `project_status` | select | required, options `shipped`, `experiment`, `in-progress`, `retired` | `status` (renamed: `status` is reserved) |
+| `date` | datetime | required | `date` |
+| `list_image` | image | required | `visual.{src,alt}` |
+| `list_image_description` | text | — | `visual.description` (when the list picture is a diagram) |
+| `share_image` | image | — | `image.{src,alt}` |
+| `demo_url` | url | pattern `DRC_DEV` | `demo.href` |
+| `demo_title` | string | — | `demo.title` |
+| `stand_in_url` | url | pattern `HTTPS` | `standIn.href` |
+| `stand_in_label` | string | — | `standIn.label` |
+| `source_url` | url | pattern `HTTPS` | `source` |
+| `invitation` | text | — | `invitation` |
+| `replaced_by` | reference | relation `project_replacement`, side `child`, single | `replacedBy.project` |
+| `replaced_by_name` | string | — | `replacedBy.name` |
+| `replaced_by_url` | url | pattern `HTTPS` | `replacedBy.href` |
+| `diagram` | image | `allowedMimeTypes: ["image/svg+xml", "image/png"]` | the story's diagram (`visuals.*` of kind `diagram`) |
+| `content` | portableText | — | the MDX body, holding the four parts and the Options table |
+
+- **Themes** come from the `themes` taxonomy. Lost: one to four themes, and the spelling-variant
+  repeat check (`themeKey`). Picking from the list replaces it.
+- **Lost cross-field rules:** demo or stand-in but not both; a replacement only when retired; a
+  project or a name but not both; `href` only with a name; one picture per part. The story's
+  shape (`validateProjectStory`, `checkOptions`) is lost too (decision 15).
+- **`diagram`** is the one SVG-enabled field (FR-003, spike question 9). Uploading through it
+  puts the SVG into the media library, from where it is placed in the body. The library refuses
+  SVG anywhere else.
+- **`visuals`** is not modelled: pictures sit in the body (decision 15).
+- **`ONE_SENTENCE`** is `^(?![\s\S]*[.?!]\s+\S)[\s\S]*\S[.?!]$`, today's three problem rules in
+  one.
+- **`DRC_DEV`** is today's `^https:\/\/([a-z0-9-]+\.)*drc\.dev(\/[^\s]*)?$`.
+- **`HTTPS`** is `^https:\/\/`.
+
+### `career_steps`: Career step (filled in slice 11)
+
+`labelSingular: "Career step"`, `supports: ["drafts", "revisions", "no-scheduling"]`,
+`routable: false`, `titleField: "role"`.
+
+| Field | Type | Rule | From `careerSchema` |
+|---|---|---|---|
+| `role` | string | required, maxLength 120 | `role` |
+| `organization` | string | required, maxLength 120 | `organization` |
+| `start` | string | required, pattern `^\d{4}-(0[1-9]\|1[0-2])$` | `start` |
+| `end` | string | required, pattern `^(present\|\d{4}-(0[1-9]\|1[0-2]))$` (not before `start`: lost) | `end` |
+| `scope` | text | required, maxLength 300 | `scope` |
+| `decision` | text | maxLength 300 | `decision` |
+| `changed` | text | maxLength 300 | `changed` |
+| `wish` | text | maxLength 300 | `wish` |
+| `next_move` | text | maxLength 300 | `nextMove` |
+| `achievements` | repeater | subFields: `item` string required (200 limit: lost) | `achievements` |
+| `leadership` | repeater | subFields: `item` string required (200 limit: lost) | `leadership` |
+| `awards` | repeater | subFields: `name` string required, `year` integer required, `link` url | `awards` (https-only and 200 limit: lost) |
+| `related_posts` | reference | relation `career_posts`, side `parent`, multiple | `posts` (no repeats, no draft posts: lost) |
+| `volunteer` | boolean | defaultValue `false` | `volunteer` |
+
+- The "one current role" check across steps is lost.
+
+### `reading_paths`: Reading path (filled in slice 11)
+
+`labelSingular: "Reading path"`, `supports: ["drafts", "revisions", "no-scheduling"]`,
+`routable: false`, `titleField: "title"`.
+
+| Field | Type | Rule | From `readingPathSchema` |
+|---|---|---|---|
+| `title` | string | required | `title` |
+| `description` | string | required, maxLength `MAX_DESCRIPTION` (160), pattern `^(?![\s\S]*[.!?]\s+\S)[\s\S]*\.$` | `description` |
+| `position` | integer | required, min 1, max `MAX_PATHS` (4) | `position` |
+| `items` | repeater | minItems 1, maxItems `MAX_ITEMS` (5); subFields: `kind` select (`post`, `project`) required, `entry` string required | `items` |
+
+- **Why a repeater with a kind and a slug, not references.** A reference field targets one
+  collection, and a path mixes posts and projects in an order that matters. Both of today's
+  paths show this. Two reference fields, one for posts and one for projects, would lose the
+  order between them.
+- **What that costs.** The editor cannot pick from a list, and a renamed entry is not followed.
+  The template drops an item it cannot resolve, as Principle VI requires.
+- **Lost:** a missing item, the same item twice, more than four paths, and two paths at one
+  position.
+
+### `now`: Now (filled in slice 11)
+
+`labelSingular: "Now"`, `supports: ["drafts", "revisions", "no-scheduling"]`, `routable: false`,
+`titleField: "working_on"`.
+
+| Field | Type | Rule | From `nowSchema` / body |
+|---|---|---|---|
+| `updated` | datetime | required (not in the future: lost) | `updated` |
+| `working_on` | string | required, maxLength 200, pattern `^[^\r\n]+$` | `workingOn` |
+| `reading` | string | required, maxLength 200, pattern `^[^\r\n]+$` | `reading` |
+| `mba_research` | string | required, maxLength 200, pattern `^[^\r\n]+$` | `mbaResearch` |
+| `ai_experiments` | string | required, maxLength 200, pattern `^[^\r\n]+$` | `aiExperiments` |
+| `open_to` | text | required | the body's sentence |
+| `open_to_link_label` | string | required | the body's link text. The template links it to `/contact/`, so the link to the contact page is kept by code and is not a rule that can be broken |
+
+- **Lost:** exactly one Now entry (EmDash has no single-entry collection, spec edge case), and
+  the body's one-paragraph rule.
+
+## Relations
+
+| Slug | Parent | Child | Limits | Used by |
+|---|---|---|---|---|
+| `project_replacement` | `projects` (the replacement) | `projects` (the retired story) | `maxParentsPerChild: 1` | `projects.replaced_by` |
+| `career_posts` | `career_steps` | `posts` | none | `career_steps.related_posts` |
+
+A self-relation on `projects` is a documented relation shape (`SeedRelation`), but it is not
+proven. If `validateSeed()` refuses it, the fallback is `replaced_by` as a `string` holding the
+replacement's slug, resolved by the template. The decision is recorded in
+`docs/content-model.md`.
+
+## Taxonomies
+
+| Name | Label | Collections | Hierarchical | Terms in the seed |
+|---|---|---|---|---|
+| `topics` | Topics | `posts` | no | none (R3). A term's slug is the topic's address. Colour, description and series flag stay in `src/config/topics.ts` (decision 12) |
+| `themes` | Themes | `projects` | no | none (R3). One term per theme, one spelling (label), one address (slug). It replaces free-text themes and `themeKey` matching (clarification of 2026-12-02) |
+
+## Menus
+
+| Name | Label | Items in the seed |
+|---|---|---|
+| `header` | Header | none (R3). It replaces `nav.location: header` on pages and the two landing files |
+| `footer` | Footer | none. It replaces `nav.location: footer` |
+
+- **Lost:** menu positions cannot clash (`nav.position`). Order is the menu's own drag order.
+
+## What stays in code (FR-018)
+
+- **The self-assessment definition** (`assessments` collection). It becomes a data module in
+  slice 11 (decision 1).
+- **Topic styling and series flags** (`src/config/topics.ts`), and the series images.
+- **Blog settings** (`src/config/`).
+- **The landing files' title** (`writing.mdx` and `projects.mdx`). The code routes own their
+  heading. The menu label comes from the menu item.
+
+## Shared constants (`src/lib/content-model.ts`)
+
+One small module exports the patterns and limits that both the seed test and
+`docs/content-model.md` refer to:
+
+- `PAGE_PATH`
+- `PAGE_RESERVED_SEGMENTS`
+- `LINK_TARGET`
+- `ONE_SENTENCE`
+- `DRC_DEV`
+- `HTTPS`
+
+Where today's file schemas already export a constant (`projectStatuses`, `MAX_PATHS`,
+`MAX_ITEMS`, `nowTopics`), the test imports that constant instead.
+
+- **The seed stays plain JSON.** EmDash inlines it at build time, so it is not generated. The
+  test compares each seed value with the constant, so a pattern that drifts fails the test.
+- **The module lasts beyond slice 11.** After slice 11 removes the file schemas, it holds the
+  only copy of each pattern. Slice 11 moves the remaining constants into it.
+
+## State transitions
+
+EmDash owns them: draft to published, published to unpublished, and revisions. Scheduling is
+off on every collection (`no-scheduling`). Only Don publishes (Principle III). There is no agent
+account in this slice (decision 14).
+
+## Roadmap "lost" items 1 to 4, as the description records them
+
+- **1.** Rules kept as field rules: required, length, pattern, range, unique, options. Lost:
+  real-date checks beyond `datetime`, alt text on every image, no level-1 heading in a body, and
+  image existence.
+- **2.** Every cross-entry rule above.
+- **3.** Page addresses that clash with code routes: kept, through `PAGE_PATH`.
+- **4.** Project story shape: lost (decision 15).

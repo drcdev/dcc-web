@@ -1,0 +1,71 @@
+# Contract: configuration after slice 5
+
+This page lists the invariants that the unit tests hold. They are written as rules, not as
+copies of the files (docs/testing.md "Invariants, not mirrors"). Research references are given
+in brackets.
+
+## `wrangler.jsonc`
+
+| # | Invariant | Test |
+|---|---|---|
+| W1 | `assets.run_worker_first` is exactly `["/api/*", "/_emdash/*"]`. `not_found_handling` is `"404-page"`. [R9] | `config-files.test.ts` |
+| W2 | Top level: `d1_databases` binds `DB` (`dcc-web`, unchanged) and `CONTENT_DB` (`dcc-web-content`). `r2_buckets` binds `MEDIA` to `dcc-web-media`. `kv_namespaces` binds `SESSION`. `CONTENT_DB` has no `migrations_dir`, because EmDash migrates its own tables. [R6] | same |
+| W3 | `previews` equals `env.preview` on each key `env.preview` has. Within `d1_databases` that comparison is by the `DB` entry. [R11] | same |
+| W4 | `previews` adds exactly `CONTENT_DB` (`dcc-web-content-preview`), `r2_buckets` (`MEDIA` on `dcc-web-media-preview`) and `kv_namespaces` (`SESSION`). Each differs from its production twin by name and ID. [R6, R11] | same |
+| W5 | `env.preview` has no `CONTENT_DB`, no `r2_buckets` and no `kv_namespaces` (FR-024). [R11] | same |
+| W6 | Each D1 `database_id` and KV `id` is real: a UUID for D1, 32 hex characters for KV, not a placeholder of zeros. All are distinct. **This is red until the hand-off** (handoff.md). | same |
+| W7 | `compatibility_flags` includes `nodejs_compat`, at the top level only. [R5] | same |
+| W8 | Top-level `secrets.required` lists `TURNSTILE_SECRET_KEY`, `EMDASH_ENCRYPTION_KEY` and `CF_ACCESS_AUDIENCE`. `env.preview` still lists only `TURNSTILE_SECRET_KEY`. No `secrets` key under `previews`. [R6] | same |
+| W9 | Top-level `vars.EMDASH_SITE_URL` is the production origin from `setup/config.json` and `src/lib/site-origin.ts`. `previews.vars` has no `EMDASH_SITE_URL`. No var looks like a secret (the existing test). [R6] | same |
+| W10 | `triggers.crons` is `[]` in both environments (FR-020, existing test). | same |
+| W11 | No `images` binding, no `worker_loaders`, no Durable Object binding and no `exports`, because there is no image binding until slice 8, no sandbox and no co-editing. [R2, R5] | same |
+| W12 | The generated E2E config keeps `CONTENT_DB`, `MEDIA` and `SESSION`, which are local under `wrangler dev`. It still drops `ai`, `routes` and `previews`. | same |
+
+## `astro.config.mjs`
+
+| # | Invariant | Test |
+|---|---|---|
+| A1 | `output: "server"`. The adapter keeps `prerenderEnvironment: "node"`, `remoteBindings: false` and `imageService: "compile"`. `session: false` is gone, so sessions are on. [R6] | `config-files.test.ts`, `astro-config.test.ts` |
+| A2 | Integrations include `@astrojs/react` and `emdash`. | `astro-config.test.ts` |
+| A3 | EmDash options: `database` is D1 on `CONTENT_DB`, `storage` is R2 on `MEDIA`, `auth` is Access with `teamDomain` from `setup/config.json`, `audienceEnvVar: "CF_ACCESS_AUDIENCE"` and `defaultRole: 10`. Also `mcp: false`, `coEditing: false`, `registry: false`, `toolbar: false`, `fonts: false`, `imagePlaceholders: false`, `admin.locales: ["en"]` and `updateCheck.minimumReleaseAge: "24h"`. There is no `plugins`, `sandboxed`, `sandboxRunner` or `siteUrl`. `middleware.outer` names the header module. [R2, R8] | `astro-config.test.ts` |
+| A4 | `image.remotePatterns` authorise `/_emdash/api/media/file/**` on `www.doncoleman.ca` and `**.drc-dev.workers.dev`, both over https. [R6] | same |
+| A5 | A Vite plugin replaces `cloudflare:workers` in the `prerender` environment only, pointing at `src/lib/prerender/cloudflare-workers-stub.mjs`. [R5] | same, plus the real build |
+| A6 | The CSP config is unchanged. | the existing `csp.test.ts` |
+
+## Worker entry and middleware
+
+| # | Invariant | Test |
+|---|---|---|
+| E1 | `src/worker.ts` builds its export with `createWorkerEntry`. `/api/*` goes to the API router, and everything else goes to `@emdash-cms/cloudflare/worker`'s `fetch`. It exports no `scheduled` handler and no `PluginBridge`, `EmDashRoom` or `EmDashRoomSite`. [R5] | `worker-entry.test.ts` |
+| M1 | The outer middleware leaves a prerendered response and any response under `/_emdash/` unchanged. [R8] | `middleware.test.ts` |
+| M2 | On any other server-rendered response it applies the `public/_headers` contract, replacing what EmDash set, and removes `Server-Timing`. [R8] | same, and E2E `header-contract.spec.ts` |
+| M3 | `src/middleware.ts` does not exist, so the contract is applied once. | `middleware.test.ts` |
+
+## No public reads (FR-015)
+
+| # | Invariant | Test |
+|---|---|---|
+| N1 | No module under `src/pages`, `src/components`, `src/layouts`, `src/lib` or `worker/src` imports `emdash` or any `emdash/*` subpath, calls `getLiveCollection` or `getLiveEntry`, or names `CONTENT_DB` or `MEDIA`. The exceptions are `src/live.config.ts`, `src/worker.ts`, the header middleware, which imports no EmDash runtime, and the prerender stub. | `no-content-reads.test.ts` |
+| N2 | On the E2E server, every sitemap page, `/robots.txt`, `/sitemap.xml`, `/sitemap-posts.xml` and one unknown path answer with no `Server-Timing` header. `/sitemap.xml` answers the site's 404 page. | E2E `no-content-reads.spec.ts` |
+
+## Admin, locally (FR-009)
+
+| # | Invariant | Test |
+|---|---|---|
+| L1 | With no Access token, `/_emdash/admin`, `/_emdash/api/manifest` and `/_emdash/api/content/posts` return no admin page or data, and the status is 4xx. | E2E `admin.spec.ts` |
+| L2 | `/_emdash/api/mcp` answers 404, because the MCP route is not injected. | same |
+| L3 | A response under `/_emdash/` carries EmDash's admin CSP. No public response carries `'unsafe-inline'`. | same, plus the existing CSP suites |
+
+## Deploy scripts
+
+| # | Invariant | Test |
+|---|---|---|
+| D1 | `previewDeploySteps` ends with `["preview", "--name", alias, "--var", "EMDASH_SITE_URL:<previewOrigin(alias)>"]`. The migrations step is unchanged and targets `DB` only. [R6] | `deploy-preview.test.ts` |
+| D2 | The production deploy steps are unchanged. Migrations target `DB` only. | `deploy-production.test.ts` |
+
+## Repository files
+
+| # | Invariant | Test |
+|---|---|---|
+| F1 | `.emdash/migrations.json` is gitignored. `emdash-env.d.ts` is committed. | `config-files.test.ts` |
+| F2 | `tests/fixtures/worker/e2e.env` gains test-only values. `EMDASH_ENCRYPTION_KEY` is `emdash_enc_v1_` followed by 43 `A`s, which is canonical for 32 zero bytes. `CF_ACCESS_AUDIENCE` is a fixed dummy. The existing "public test values only" test lists both. If secretlint flags the key, add a `.secretlintignore` entry for that one file. | `config-files.test.ts` |
