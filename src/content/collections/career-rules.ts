@@ -8,12 +8,15 @@ import { reference } from "astro:content";
 import { z } from "astro/zod";
 import { contentError } from "../../lib/content/errors.ts";
 
-const SHORT = 120;
-const LONG = 300;
-const ITEM = 200;
+export const CAREER_SHORT_MAX = 120;
+export const CAREER_LONG_MAX = 300;
+export const CAREER_ITEM_MAX = 200;
+const SHORT = CAREER_SHORT_MAX;
+const LONG = CAREER_LONG_MAX;
+const ITEM = CAREER_ITEM_MAX;
 
 const monthMessage = (field: string, extra = "") => `${field}: write the month as YYYY-MM${extra}`;
-const month = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** Trimmed, non-empty plain text of at most `limit` characters. */
 const text = (field: string, limit: number) =>
@@ -31,10 +34,10 @@ export function careerSchema() {
         .trim()
         .min(1, "organization: write the organization")
         .max(SHORT, `organization: keep this under ${SHORT} characters`),
-      start: z.string().regex(month, monthMessage("start")),
+      start: z.string().regex(MONTH, monthMessage("start")),
       end: z
         .string()
-        .refine((value) => value === "present" || month.test(value), monthMessage("end", " or present")),
+        .refine((value) => value === "present" || MONTH.test(value), monthMessage("end", " or present")),
       scope: z.string().trim().min(1, "scope: write what the role covered").max(LONG, `scope: keep this under ${LONG} characters`),
       decision: text("decision", LONG).optional(),
       changed: text("changed", LONG).optional(),
@@ -57,7 +60,7 @@ export function careerSchema() {
       volunteer: z.boolean({ error: "volunteer: write true, or leave the key out" }).optional(),
     })
     .superRefine((step, ctx) => {
-      if (step.end !== "present" && month.test(step.start) && step.end < step.start) {
+      if (step.end !== "present" && MONTH.test(step.start) && step.end < step.start) {
         ctx.addIssue({ code: "custom", path: ["end"], message: "end: the end month is before the start month" });
       }
       const seen = new Set<string>();

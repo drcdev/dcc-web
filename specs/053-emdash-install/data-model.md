@@ -30,7 +30,9 @@ These come from `dist/validate-*.mjs` and `dist/types-*.mjs` in 1.7.0.
     - `options` for `select`.
     - `subFields`, `minItems` and `maxItems` for a repeater.
     - `allowedMimeTypes` for `image` and `file`.
-    - `relation` and `multiple` for `reference`.
+    - `relation` and `relationSide` for `reference`. How many entries a reference field takes comes
+      from the relation's limits (`maxChildrenPerParent`, `maxParentsPerChild`), not from a `multiple`
+      rule on the field. `relationSide` is needed on a self-relation, where both ends are one collection.
 - **Repeater sub-fields.** They can only be `string`, `text`, `url`, `number`, `integer`,
   `boolean`, `datetime`, `select` or `image`. They carry `required` and `options`, but no length
   rule.
@@ -126,6 +128,11 @@ summarised at the end of this page.
     test holds it equal to the top-level entries of `src/pages/` and `public/` whose names
     (without the file extension) could be a path segment, plus `api`, the Worker's own route
     (`run_worker_first`). Today that gives `writing`, `projects`, `404` and `files`, plus `api`.
+- **Reserved segments, as built.** The test counts a name under `src/pages/` (minus `.astro` or `.ts`) and a
+  *directory* under `public/`. A file with an extension under `public/` (`og-default.png`, `_headers`) is
+  served at its exact name and cannot clash with an address that ends in a slash.
+- **Seed patterns are JavaScript regular expression sources**, so a slash is written `\/` (the form
+  `RegExp.source` gives), and the test compares each with the constant.
 - **`LINK_TARGET`** is `^(\/(?![\/\\])|https:\/\/)`, today's `linkTarget`.
 
 ### `projects`: Project story (filled in slice 10)
@@ -192,7 +199,7 @@ summarised at the end of this page.
 | `achievements` | repeater | subFields: `item` string required (200 limit: lost) | `achievements` |
 | `leadership` | repeater | subFields: `item` string required (200 limit: lost) | `leadership` |
 | `awards` | repeater | subFields: `name` string required, `year` integer required, `link` url | `awards` (https-only and 200 limit: lost) |
-| `related_posts` | reference | relation `career_posts`, side `parent`, multiple | `posts` (no repeats, no draft posts: lost) |
+| `related_posts` | reference | relation `career_posts`, side `parent` (many, because the relation has no limit) | `posts` (no repeats, no draft posts: lost) |
 | `volunteer` | boolean | defaultValue `false` | `volunteer` |
 
 - The "one current role" check across steps is lost.
@@ -249,10 +256,9 @@ summarised at the end of this page.
 | `project_replacement` | `projects` (the replacement) | `projects` (the retired story) | `maxParentsPerChild: 1` | `projects.replaced_by` |
 | `career_posts` | `career_steps` | `posts` | none | `career_steps.related_posts` |
 
-A self-relation on `projects` is a documented relation shape (`SeedRelation`), but it is not
-proven. If `validateSeed()` refuses it, the fallback is `replaced_by` as a `string` holding the
-replacement's slug, resolved by the template. The decision is recorded in
-`docs/content-model.md`.
+A self-relation on `projects` is a documented relation shape (`SeedRelation`). Checked in EmDash 1.7.0:
+`validateSeed()` accepts it, and applying the seed to an empty local database created both relations and
+all 68 fields. The slug-string fallback is therefore not used.
 
 ## Taxonomies
 

@@ -191,7 +191,7 @@ with no warnings, and the `content-model` unit tests pass.
 
 ### Tests first
 
-- [ ] T019 [P] [US5] Add `tests/unit/content-model/seed.test.ts`. Calls `validateSeed()` from
+- [x] T019 [P] [US5] Add `tests/unit/content-model/seed.test.ts`. Calls `validateSeed()` from
   `emdash/seed` (imported from the package, not through Vite virtual modules) on `seed/seed.json`.
   Asserts valid with no warnings; no `content`, `bylines`, `sections` or taxonomy `terms`, and
   no menu `items`; on every collection, checked one by one and not through a default,
@@ -206,7 +206,7 @@ with no warnings, and the `content-model` unit tests pass.
   (`src/content/collections/*-rules.ts`) through `src/lib/content-model.ts`, not restated as
   literals. **Layer: unit.** Run; see it fail because the seed and `content-model.ts` do not
   exist.
-- [ ] T020 [P] [US5] Add `tests/unit/content-model/description.test.ts`. Each collection and field
+- [x] T020 [P] [US5] Add `tests/unit/content-model/description.test.ts`. Each collection and field
   slug in the seed appears in `docs/content-model.md` under its collection heading and the
   reverse; each appears in `emdash-env.d.ts`; taxonomies and menus both ways; and every key of
   today's file-collection Zod schemas (through their exported schema functions) appears in the
@@ -215,16 +215,16 @@ with no warnings, and the `content-model` unit tests pass.
 
 ### Implementation
 
-- [ ] T021 [US5] Create `src/lib/content-model.ts` (shared patterns and limits for the seed and its
+- [x] T021 [US5] Create `src/lib/content-model.ts` (shared patterns and limits for the seed and its
   test, imported from the existing rules modules; no EmDash runtime import so N1 holds) and
   `seed/seed.json` from `data-model.md`. Run `pnpm exec emdash seed seed/seed.json --validate`
   (quickstart step 2) and T019; see green. If the self-relation `project_replacement` is refused,
   use the data-model.md fallback (a slug string) and record it in the description (T023).
-- [ ] T022 [US5] Generate `emdash-env.d.ts` (quickstart step 3): start `pnpm exec astro dev` on an
+- [x] T022 [US5] Generate `emdash-env.d.ts` (quickstart step 3): start `pnpm exec astro dev` on an
   empty local state, `POST http://localhost:4321/_emdash/api/setup` with
   `{"title":"dcc-web","includeContent":false}`, stop the server, and commit the resulting file.
   Re-run once: no diff. Make sure no local state (`.emdash/`, local D1 files) is staged.
-- [ ] T023 [US5] Write `docs/content-model.md` in plain language (constitution plain-language rule):
+- [x] T023 [US5] Write `docs/content-model.md` in plain language (constitution plain-language rule):
   one heading per collection with its fields, the taxonomies, the menus, the relations, the "From
   files" table, and any recorded fallback. For each field give its purpose, which template reads
   it and where it shows, what happens when it is empty, and the rule it carries or the lost rule
@@ -232,7 +232,7 @@ with no warnings, and the `content-model` unit tests pass.
   story's problem line, a career step's scope) (FR-017). Carry the numbered lost-rules list from
   `data-model.md` with each rule's collection, field, roadmap item and what covers it now
   (FR-019, FR-019a). Run T020; see green.
-- [ ] T024 [US5] Run the Phase 3 tests and commit locally. Known red: W6 only.
+- [x] T024 [US5] Run the Phase 3 tests and commit locally. Known red: W6 only.
 
 ## Phase 4: Public HTML is unchanged (US2)
 

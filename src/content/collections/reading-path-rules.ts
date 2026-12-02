@@ -14,7 +14,7 @@ export const MAX_ITEMS = 5;
 
 export type ItemKind = "post" | "project";
 
-const MAX_DESCRIPTION = 160;
+export const MAX_DESCRIPTION = 160;
 
 const text = z.string().trim().min(1);
 

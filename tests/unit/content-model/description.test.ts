@@ -1,0 +1,107 @@
+// docs/content-model.md, the seed (seed/seed.json) and the generated baseline (emdash-env.d.ts) say
+// the same thing (specs/053-emdash-install FR-021), and the description accounts for every setting
+// of the file collections it replaces (FR-018, FR-019). Layer: unit.
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { z } from "astro/zod";
+import { postSchema } from "../../../src/content/collections/post-rules.ts";
+import { pageSchema } from "../../../src/content/collections/page-rules.ts";
+import { projectSchema } from "../../../src/content/collections/project-rules.ts";
+import { careerSchema } from "../../../src/content/collections/career-rules.ts";
+import { readingPathSchema } from "../../../src/content/collections/reading-path-rules.ts";
+import { nowSchema } from "../../../src/content/collections/now-rules.ts";
+import { landingSchema } from "../../../src/content/collections/landing-rules.ts";
+import { assessmentSchema } from "../../../src/content/collections/assessment-rules.ts";
+
+const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
+const seed = JSON.parse(readFileSync(root("seed/seed.json"), "utf-8")) as {
+  collections: { slug: string; fields: { slug: string }[] }[];
+  taxonomies: { name: string }[];
+  menus: { name: string }[];
+};
+const doc = readFileSync(root("docs/content-model.md"), "utf-8");
+const types = readFileSync(root("emdash-env.d.ts"), "utf-8");
+
+/** The `##` sections of the description, by heading line. */
+const sections = new Map<string, string[]>();
+{
+  let current = "";
+  for (const line of doc.split("\n")) {
+    if (line.startsWith("## ")) {
+      current = line;
+      sections.set(current, []);
+    } else if (current) sections.get(current)!.push(line);
+  }
+}
+const section = (match: RegExp) => {
+  const found = [...sections.entries()].filter(([heading]) => match.test(heading));
+  expect(found.length, String(match)).toBe(1);
+  return found[0]![1];
+};
+/** First-column names of a section's table rows: `| \`name\` | ...`. */
+const names = (lines: string[]) => lines.flatMap((l) => (/^\|\s*`([^`]+)`\s*\|/.exec(l) ? [/^\|\s*`([^`]+)`\s*\|/.exec(l)![1]!] : []));
+
+const image = () => z.any();
+const fileSchemas: Record<string, { shape: Record<string, unknown> }> = {
+  posts: postSchema({ image: image as never }) as never,
+  pages: pageSchema({ image: image as never }) as never,
+  projects: projectSchema({ image: image as never }) as never,
+  career: careerSchema() as never,
+  readingPaths: readingPathSchema() as never,
+  now: nowSchema() as never,
+  landing: landingSchema as never,
+  assessments: assessmentSchema as never,
+};
+
+describe("docs/content-model.md", () => {
+  for (const c of seed.collections) {
+    it(`${c.slug}: lists each field of the seed and no other`, () => {
+      const lines = section(new RegExp("^## .*\\(`" + c.slug + "`\\)"));
+      expect(names(lines).sort()).toEqual(c.fields.map((f) => f.slug).sort());
+    });
+    it(`${c.slug}: appears in emdash-env.d.ts with each field`, () => {
+      expect(types).toMatch(new RegExp(`\\b${c.slug}\\b`));
+      for (const f of c.fields) expect(types, `${c.slug}.${f.slug}`).toMatch(new RegExp(`\\b${f.slug}\\??:`));
+    });
+  }
+
+  it("names every collection heading once, and no collection the seed lacks", () => {
+    const headings = [...sections.keys()].flatMap((h) => (/\(`([a-z_]+)`\)/.exec(h) ? [/\(`([a-z_]+)`\)/.exec(h)![1]!] : []));
+    expect(headings.sort()).toEqual(seed.collections.map((c) => c.slug).sort());
+  });
+
+  it("lists the taxonomies and the menus of the seed, both ways", () => {
+    expect(names(section(/^## Taxonomies/)).sort()).toEqual(seed.taxonomies.map((t) => t.name).sort());
+    expect(names(section(/^## Menus/)).sort()).toEqual(seed.menus.map((m) => m.name).sort());
+  });
+
+  it("accounts for every top-level key of today's file schemas in the From files table", () => {
+    const rows = names(section(/^## From files/));
+    const expected = Object.entries(fileSchemas).flatMap(([name, schema]) => Object.keys(schema.shape).map((key) => `${name}.${key}`));
+    expect(rows.sort()).toEqual(expected.sort());
+  });
+
+  it("says for each key what it becomes: a seed field, an EmDash built-in or code", () => {
+    const fields = new Map(seed.collections.map((c) => [c.slug, new Set(c.fields.map((f) => f.slug))]));
+    const lines = section(/^## From files/).filter((l) => /^\|\s*`/.test(l));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      const cells = line.split("|").map((s) => s.trim());
+      const becomes = cells[2] ?? "";
+      expect(becomes, line).toMatch(/^(Field `[a-z_]+` of `[a-z_]+`|Built in|Stays in code|Taxonomy `[a-z]+`|Menu `[a-z]+`|Relation `[a-z_]+`)/);
+      const field = /^Field `([a-z_]+)` of `([a-z_]+)`/.exec(becomes);
+      if (field) expect(fields.get(field[2]!)?.has(field[1]!), line).toBe(true);
+    }
+  });
+
+  it("carries the numbered list of lost rules, each with who covers it", () => {
+    const rows = section(/^## Lost rules/).filter((l) => /^\|\s*\d+\s*\|/.test(l));
+    expect(rows.length).toBe(35);
+    rows.forEach((row, index) => {
+      const cells = row.split("|").map((s) => s.trim());
+      expect(cells[1], row).toBe(String(index + 1));
+      expect(cells[5] ?? "", row).not.toBe("");
+    });
+  });
+});

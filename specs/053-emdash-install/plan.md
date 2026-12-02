@@ -207,7 +207,7 @@ completion, not new scope.
 | An admin save or publish is refused on Workers Free (spike: 37 to 56 ms CPU, 46 to 51 queries) | Measured in R10. Workers Paid at $5 a month is the stated fallback, one dashboard change |
 | 1.7.0 differs from the spike (Worker export, `Server-Timing`, setup routes) | Read in source (R15). E2E `admin` and `header-contract` run the real build |
 | EmDash adds bytes or hashes to public HTML | `fonts: false` and `toolbar: false`. The HTML comparison fails the slice if any difference remains (R14) |
-| A self-relation (`project_replacement`) is refused by the validator | Fallback in data-model.md (a slug string), recorded in `docs/content-model.md` |
+| A self-relation (`project_replacement`) is refused by the validator | Fallback in data-model.md (a slug string), recorded in `docs/content-model.md`. Checked in T021: 1.7.0 accepts it, so the fallback is not used |
 | Someone other than Don completes setup first | Access admits only Don (and on previews the service token, which gets 401 on the admin). Setup is completed the moment each database is first served. 1.7.0 refuses a new identity while setup is open once a user exists |
 | The release-age window is not over when installing | Wait. Never add an exclusion |
 | Don's script stops partway | It stops at the failing step, deletes nothing, and a re-run completes only what is missing (spec FR-022b) |
