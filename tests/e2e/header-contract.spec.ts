@@ -23,7 +23,10 @@ test("a server-rendered page carries the same headers as a static page", async (
     expect(staticResponse.headers()[name], `${name} on the static path`).toBe(value);
   }
 
-  // Astro's own CSP (hash-built) stays a separate policy beside the contract's.
+  // A static page carries its hash-built policy in a meta tag, so its header is the contract's alone.
+  expect(staticResponse.headers()["content-security-policy"]).toBe(contract.get("content-security-policy"));
+
+  // On the server path Astro's own CSP (hash-built) is a separate policy beside the contract's.
   const policies = (serverResponse.headers()["content-security-policy"] ?? "").split(",").map((p) => p.trim());
   expect(policies).toContain(contract.get("content-security-policy"));
   expect(policies.some((p) => /script-src[^;]*'sha(256|384|512)-/.test(p) && !p.includes("'unsafe-inline'"))).toBe(true);
