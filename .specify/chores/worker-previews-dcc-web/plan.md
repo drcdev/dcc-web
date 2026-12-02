@@ -67,7 +67,7 @@ on that pull request, or as a `[PREVIEW-CHECK]` that Don walks.
 1. New and changed assertions in W2 and W3 are run red before their implementation, and each
    implement summary records the red run. (test)
 2. `wrangler.jsonc` has `workers_dev: false`, `preview_urls: true`, and a `previews` block whose
-   `vars`, `ai`, `send_email`, `d1_databases` and `secrets.required` equal those of `env.preview`,
+   `vars`, `ai`, `send_email` and `d1_databases` equal those of `env.preview`,
    with no `routes` or `triggers`. `env.preview` is unchanged. (test:
    `tests/unit/site/config-files.test.ts`)
 3. The generated e2e Wrangler config has no `previews` block, `ai`, `routes` or `$schema`. (test)
@@ -257,12 +257,13 @@ function; no second layer is added.
 ### W2 `wrangler.jsonc`: Preview URLs on and a `previews` block
 
 - [x] Done
+- Deviation: the plan asked for `previews.secrets.required`; Wrangler 4.169.1 does not accept `secrets` under `previews` (warning on every command), so it is omitted and the Turnstile secret lives only in the Previews Base config (checked by W8's setup item 16). A test pins the block's keys.
 - Files: `wrangler.jsonc`, `scripts/lib/e2e-wrangler-config.ts`, `worker/worker-configuration.d.ts`
   (regenerated with `pnpm run types:worker`), `tests/unit/site/config-files.test.ts`,
   `tests/unit/setup/drift.test.ts` (Worker secrets block only).
 - Config: top level keeps `workers_dev: false` and sets `preview_urls: true`. Add `previews` with
   `vars` `{ ALLOW_TURNSTILE_TESTING: "true", SITE_ENVIRONMENT: "preview" }`, `ai`
-  `{ binding: "AI" }`, the same `send_email` entry, `secrets.required: ["TURNSTILE_SECRET_KEY"]`,
+  `{ binding: "AI" }`, the same `send_email` entry,
   and `d1_databases` with `DB` pointed at `dcc-web-preview` (same id and `migrations_dir` as
   `env.preview`). No `routes`, `triggers` or crons under `previews` (the docs say they do not
   target previews). Keep `env.preview` unchanged. A comment above `previews` says it must match
@@ -271,7 +272,7 @@ function; no second layer is added.
   and its `ai` would need the remote proxy. Update the file's header comment.
 - Tests, written first and run red:
   - New, unit (`config-files.test.ts`): "the previews block repeats `env.preview`'s runtime
-    bindings": `previews.vars`, `ai`, `send_email`, `secrets.required` and `d1_databases` equal
+    bindings": `previews.vars`, `ai`, `send_email` and `d1_databases` equal
     `env.preview`'s; `previews` has no `routes` and no `triggers`; `previews.ai` has no `remote`.
     This ties the Worker `preview` Vitest project, which loads `env.preview`, to what previews get.
   - New, unit: `unstable_readConfig` from `wrangler` reads the file without error and its result
@@ -291,7 +292,8 @@ function; no second layer is added.
     secret", "holds no secret-looking vars" and "marks only the preview environment with
     SITE_ENVIRONMENT" also cover `previews`. The "e2e config toMatchObject" test excludes
     `previews` from the kept keys.
-  - `drift.test.ts` "every secrets.required name in both environments": include `previews`.
+  - `drift.test.ts` "every secrets.required name in both environments": unchanged (no `previews`
+    secrets, see the deviation line below).
   - `pnpm run typecheck` and both Worker Vitest projects stay green.
 
 ### W3 Setup item 6 and the rate-limit note for preview addresses on `dcc-web`

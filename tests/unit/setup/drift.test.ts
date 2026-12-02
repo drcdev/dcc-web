@@ -150,17 +150,14 @@ describe("Worker secrets <-> manifest drift", () => {
   const config = JSON.parse(stripJsonc(read("wrangler.jsonc"))) as {
     secrets?: { required?: string[] };
     env?: Record<string, { secrets?: { required?: string[] } }>;
-    previews?: { secrets?: { required?: string[] } };
   };
 
-  it("every secrets.required name in every environment is a secret in the manifest, and both require the same names", () => {
+  it("every secrets.required name in both environments is a secret in the manifest, and both require the same names", () => {
     const production = config.secrets?.required ?? [];
     const preview = config.env?.preview?.secrets?.required ?? [];
     expect(production.length).toBeGreaterThan(0);
-    const previews = config.previews?.secrets?.required ?? [];
     expect([...preview].sort()).toEqual([...production].sort());
-    expect([...previews].sort()).toEqual([...production].sort());
-    for (const name of new Set([...production, ...preview, ...previews])) {
+    for (const name of new Set([...production, ...preview])) {
       const entry = secretManifest.find((s) => s.name === name);
       expect(entry, `${name} is required by wrangler.jsonc but missing from the manifest`).toBeDefined();
       expect(entry!.kind, `${name} must be a secret in the manifest`).toBe("secret");

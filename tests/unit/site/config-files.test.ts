@@ -21,7 +21,10 @@ describe("wrangler.jsonc", () => {
     const previews = config.previews;
     const envPreview = config.env.preview;
     expect(previews).toBeDefined();
-    for (const key of ["vars", "ai", "send_email", "secrets", "d1_databases"]) {
+    // Wrangler 4.169.1 rejects `secrets` under `previews` (the secret lives in the Previews Base
+    // config), so the block holds exactly these keys.
+    expect(Object.keys(previews).sort()).toEqual(["ai", "d1_databases", "send_email", "vars"]);
+    for (const key of ["vars", "ai", "send_email", "d1_databases"]) {
       expect(previews[key], key).toEqual(envPreview[key]);
     }
     expect(previews).not.toHaveProperty("routes");
@@ -145,7 +148,6 @@ describe("wrangler.jsonc", () => {
   it("requires only the Turnstile secret in both environments", () => {
     expect(config.secrets?.required).toEqual(["TURNSTILE_SECRET_KEY"]);
     expect(config.env.preview.secrets?.required).toEqual(["TURNSTILE_SECRET_KEY"]);
-    expect(config.previews.secrets?.required).toEqual(["TURNSTILE_SECRET_KEY"]);
   });
 
   it("marks only the preview environment with SITE_ENVIRONMENT", () => {
