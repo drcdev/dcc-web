@@ -7,26 +7,23 @@ import { spawnSync } from "node:child_process";
 import { previewDeploySteps } from "../../../scripts/deploy/preview.ts";
 
 describe("previewDeploySteps", () => {
-  it("on a branch, applies preview migrations then uploads an aliased version without deploying", () => {
+  it("on a branch, applies preview migrations then runs wrangler preview named for the alias", () => {
     expect(previewDeploySteps({ WORKERS_CI_BRANCH: "002-site-foundation" })).toEqual([
       ["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"],
-      ["versions", "upload", "--env", "preview", "--preview-alias", "br-002-site-foundation"],
+      ["preview", "--name", "br-002-site-foundation"],
     ]);
   });
 
-  it("on main, applies preview migrations then deploys the preview Worker", () => {
-    expect(previewDeploySteps({ WORKERS_CI_BRANCH: "main" })).toEqual([
-      ["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"],
-      ["deploy", "--env", "preview"],
-    ]);
+  it("refuses main, which runs the production deploy command on dcc-web", () => {
+    expect(() => previewDeploySteps({ WORKERS_CI_BRANCH: "main" })).toThrow(/main/);
   });
 
-  it("never deploys from a branch", () => {
+  it("never deploys or uploads versions", () => {
     for (const branch of ["feature-x", "002-site-foundation", "main-fix"]) {
       const steps = previewDeploySteps({ WORKERS_CI_BRANCH: branch });
       for (const step of steps) {
         expect(step[0]).not.toBe("deploy");
-        expect(step.join(",")).not.toContain("versions,deploy");
+        expect(step[0]).not.toBe("versions");
       }
     }
   });
@@ -36,15 +33,16 @@ describe("previewDeploySteps", () => {
     expect(flat).not.toContain("dcc-web");
   });
 
-  it("accepts WRANGLER_CI_OVERRIDE_NAME when it is dcc-web-preview", () => {
+  it("accepts WRANGLER_CI_OVERRIDE_NAME when it is dcc-web or unset", () => {
     expect(() =>
-      previewDeploySteps({ WORKERS_CI_BRANCH: "x", WRANGLER_CI_OVERRIDE_NAME: "dcc-web-preview" }),
+      previewDeploySteps({ WORKERS_CI_BRANCH: "x", WRANGLER_CI_OVERRIDE_NAME: "dcc-web" }),
     ).not.toThrow();
+    expect(() => previewDeploySteps({ WORKERS_CI_BRANCH: "x" })).not.toThrow();
   });
 
   it("refuses when WRANGLER_CI_OVERRIDE_NAME names another Worker", () => {
     expect(() =>
-      previewDeploySteps({ WORKERS_CI_BRANCH: "x", WRANGLER_CI_OVERRIDE_NAME: "dcc-web" }),
+      previewDeploySteps({ WORKERS_CI_BRANCH: "x", WRANGLER_CI_OVERRIDE_NAME: "dcc-web-preview" }),
     ).toThrow(/WRANGLER_CI_OVERRIDE_NAME/);
   });
 

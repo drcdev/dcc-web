@@ -338,7 +338,7 @@ function; no second layer is added.
 
 ### W5 `pnpm run deploy:preview` runs `wrangler preview` on `dcc-web`
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/deploy/preview.ts` (header comment too), `tests/unit/site/deploy-preview.test.ts`
   (the `previewDeploySteps` and child-process blocks only; the docs block changes in W9).
 - Steps: assert `WRANGLER_CI_OVERRIDE_NAME` is `dcc-web` (or unset); refuse `main` with a plain

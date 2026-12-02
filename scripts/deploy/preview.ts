@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// scripts/deploy/preview.ts — `pnpm run deploy:preview`, the deploy command of the
-// `dcc-web-preview` Workers Builds project (docs/setup.md item 10). Applies D1 migrations to
-// the preview database on every build (not always additive: 0003_drop_messages.sql drops the old
-// messages table), then only `main` deploys the preview Worker (changing its active
-// deployment); other branches upload a Worker Version aliased with
-// the same function astro.config.mjs uses to compute the build's `site`, never deploying, so a
-// preview build is reachable at the address its own metadata points to
-// (specs/007-contact-form/contracts/worker-config.md, specs/002-site-foundation/contracts/site-origin.md).
+// scripts/deploy/preview.ts — `pnpm run deploy:preview`, the non-production deploy command of the
+// `dcc-web` Workers Builds project (docs/setup.md item 10). Applies D1 migrations to the preview
+// database on every build (not always additive: 0003_drop_messages.sql drops the old messages
+// table), then runs `wrangler preview --name <alias>`, which creates a Worker Preview of `dcc-web`
+// without deploying it. The alias comes from the same function astro.config.mjs uses to compute
+// the build's `site`, so a preview build is reachable at the address its own metadata points to
+// (specs/002-site-foundation/contracts/site-origin.md). `main` is refused: on `dcc-web` it runs
+// the production deploy command (`pnpm run deploy:production`).
 import { previewAlias } from "../../src/lib/site-origin.ts";
 import { assertWorkerName, runSteps } from "./run.ts";
 
@@ -15,7 +15,7 @@ export interface DeployPreviewEnv {
   WRANGLER_CI_OVERRIDE_NAME?: string;
 }
 
-const WORKER_NAME = "dcc-web-preview";
+const WORKER_NAME = "dcc-web";
 
 /**
  * The ordered Wrangler steps for a preview deploy. Throws a plain-language error, never
@@ -30,17 +30,19 @@ export function previewDeploySteps(env: DeployPreviewEnv): string[][] {
       "WORKERS_CI_BRANCH is not set. deploy:preview only runs as Cloudflare Workers Builds' deploy command.",
     );
   }
-  const steps = [["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"]];
   if (branch === "main") {
-    steps.push(["deploy", "--env", "preview"]);
-  } else {
-    const alias = previewAlias(branch);
-    if (!alias) {
-      throw new Error("Could not derive a preview alias from the current branch name.");
-    }
-    steps.push(["versions", "upload", "--env", "preview", "--preview-alias", alias]);
+    throw new Error(
+      "deploy:preview does not run for the main branch; on dcc-web, main runs deploy:production.",
+    );
   }
-  return steps;
+  const alias = previewAlias(branch);
+  if (!alias) {
+    throw new Error("Could not derive a preview alias from the current branch name.");
+  }
+  return [
+    ["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"],
+    ["preview", "--name", alias],
+  ];
 }
 
 function main(): number {
