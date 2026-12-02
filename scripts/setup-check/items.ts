@@ -143,8 +143,8 @@ const seeds: ItemSeed[] = [
     title: "Cloudflare Worker",
     purpose: "The new site is hosted as a Cloudflare Worker serving static assets.",
     where:
-      "Cloudflare dashboard -> Workers & Pages -> Create -> Import a repository -> drcdev/dcc-web. Leave workers.dev and Preview URLs off for dcc-web; wrangler.jsonc sets both to false and production is served only on the Custom Domain. The account workers.dev subdomain must be on (the preview Worker uses it).",
-    confirmedBy: "Worker dcc-web exists and the account workers.dev subdomain is on (used by the preview Worker)",
+      "Cloudflare dashboard -> Workers & Pages -> Create -> Import a repository -> drcdev/dcc-web. Leave workers.dev off for dcc-web; wrangler.jsonc sets it to false and production is served only on the Custom Domain. Preview URLs are on from slice 2, set in wrangler.jsonc, and sit behind \"Previews only\" Access (item 14). The account workers.dev subdomain must be on, because previews use it.",
+    confirmedBy: "Worker dcc-web exists and the account workers.dev subdomain is on (used by previews)",
     needsDon: true,
     principles: ["VIII"],
     requirements: ["FR-017"],
