@@ -190,7 +190,7 @@ small modules. No new top-level directory except `seed/`, which is EmDash's conv
 | **B. Setup tooling** | The six setup-check items and the three reader methods, `docs/setup.md`, the walkthrough skill, `scripts/setup/cms-resources.sh` with its test, the item 2 token note, and the preview deploy `--var` | Same |
 | **Hand-off** | `contracts/handoff.md`. Don: the two Access applications, then the script. The branch is not pushed. | Five setup items complete |
 | **C. Real IDs** | Four IDs plus the team domain committed. W6 green. Full gate: ask Don before a local full `verify`, or let CI run it (memory). Push, open the PR from `drc-agents`, arm auto-merge. | CI `verify` green |
-| **D. Preview, merge, production** | `[PREVIEW-CHECK]` items 1 to 5 before approval. After the merge, items 6 to 10, then the roadmap update (FR-025, FR-026) in a docs-only follow-up PR (memory: auto-merge beats a late push). | Don |
+| **D. Preview, merge, production** | `[PREVIEW-CHECK]` items 1 to 5 before approval; Don approves only when he can set up production the same day (spec FR-012a, FR-022c). After the merge, items 6 to 10, the anonymous Access check first, then the roadmap update (FR-025, FR-026) in a docs-only follow-up PR (FR-034; memory: auto-merge beats a late push). Recovery and rollback: spec FR-012b, FR-028 to FR-031. | Don |
 
 The results of the measurement and the re-tests are written into the roadmap after the merge,
 because they come from production. That docs-only follow-up PR is part of this slice's
@@ -206,6 +206,8 @@ completion, not new scope.
 | A self-relation (`project_replacement`) is refused by the validator | Fallback in data-model.md (a slug string), recorded in `docs/content-model.md` |
 | Someone other than Don completes setup first | Access admits only Don (and on previews the service token, which gets 401 on the admin). Setup is completed the moment each database is first served. 1.7.0 refuses a new identity while setup is open once a user exists |
 | The release-age window is not over when installing | Wait. Never add an exclusion |
+| Don's script stops partway | It stops at the failing step, deletes nothing, and a re-run completes only what is missing (spec FR-022b) |
+| Setup is completed by the wrong identity or left half-done | Detected by setup item 24 and Don's own check in the admin; the empty database is emptied and set up again (spec FR-012b) |
 | Sibling worktrees hold ports 4321 and 4322 during the E2E run | Let CI run the gate (memory) |
 
 ## Out of scope (follow-up)

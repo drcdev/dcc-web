@@ -8,38 +8,38 @@
 
 ## Scope and Stated Position
 
-- [ ] CHK001 Does the spec state in one place that WCAG 2.2 AA applies to every public page and is unchanged by this slice, rather than leaving it implied by "nothing a visitor sees changes"? [Completeness, Spec §FR-016, Constitution X]
-- [ ] CHK002 Is "visitors see no change" defined in measurable terms for accessibility (same markup, same landmarks, same focus order, same contrast) and not only as "look and behave the same"? [Clarity, Spec User Story 2]
-- [ ] CHK003 Is it explicit that the admin is outside the WCAG standard, and does the spec cite the constitutional basis for that so a reviewer need not infer it? [Clarity, Spec Assumptions, Constitution X]
-- [ ] CHK004 Does any requirement say what the admin's accessibility limits mean for Don (the only user), for example whether a known admin barrier blocks use of the slice or is merely recorded? [Gap]
-- [ ] CHK005 Is the boundary between "admin" and "public" accessibility precise for the one open route under `/_emdash/` (published media files), which a visitor can reach? [Ambiguity, Spec §FR-010]
+- [x] CHK001 Does the spec state in one place that WCAG 2.2 AA applies to every public page and is unchanged by this slice, rather than leaving it implied by "nothing a visitor sees changes"? [Completeness, Spec §FR-016, Constitution X]
+- [x] CHK002 Is "visitors see no change" defined in measurable terms for accessibility (same markup, same landmarks, same focus order, same contrast) and not only as "look and behave the same"? [Clarity, Spec User Story 2]
+- [x] CHK003 Is it explicit that the admin is outside the WCAG standard, and does the spec cite the constitutional basis for that so a reviewer need not infer it? [Clarity, Spec Assumptions, Constitution X]
+- [x] CHK004 Does any requirement say what the admin's accessibility limits mean for Don (the only user), for example whether a known admin barrier blocks use of the slice or is merely recorded? [Gap]
+- [x] CHK005 Is the boundary between "admin" and "public" accessibility precise for the one open route under `/_emdash/` (published media files), which a visitor can reach? [Ambiguity, Spec §FR-010]
 
 ## What Proves Nothing Changed
 
-- [ ] CHK006 Do the requirements name the automated accessibility check as an acceptance gate and say it runs on every page template with unchanged rules and no new exemptions? [Measurability, Spec §SC-003]
-- [ ] CHK007 Is the proof that public HTML is unchanged (build comparison against `main`) written as a requirement with a pass criterion, or only as a plan step? [Consistency, Spec §FR-016, Plan R14]
-- [ ] CHK008 Is it stated that unchanged visual baselines and an unchanged HTML comparison together are sufficient evidence, or is a second accessibility evidence source expected? [Ambiguity, Spec §SC-003]
-- [ ] CHK009 Are the requirements on EmDash-injected client artefacts (editor toolbar, font injection, image placeholders with inline styles) written as accessibility and CSP outcomes, not just as switched-off options? [Coverage, Spec §FR-003]
-- [ ] CHK010 Is there a requirement that no EmDash-added script, stylesheet, `lang` change, meta tag or heading appears in public HTML, including on server-rendered responses? [Gap, Spec §FR-013]
-- [ ] CHK011 Does the spec say whether the 404 page and any EmDash-injected route reachable by accident (sitemap, well-known paths) must remain accessible and unchanged? [Edge Case, Plan R9]
+- [x] CHK006 Do the requirements name the automated accessibility check as an acceptance gate and say it runs on every page template with unchanged rules and no new exemptions? [Measurability, Spec §SC-003]
+- [x] CHK007 Is the proof that public HTML is unchanged (build comparison against `main`) written as a requirement with a pass criterion, or only as a plan step? [Consistency, Spec §FR-016, Plan R14]
+- [x] CHK008 Is it stated that unchanged visual baselines and an unchanged HTML comparison together are sufficient evidence, or is a second accessibility evidence source expected? [Ambiguity, Spec §SC-003]
+- [x] CHK009 Are the requirements on EmDash-injected client artefacts (editor toolbar, font injection, image placeholders with inline styles) written as accessibility and CSP outcomes, not just as switched-off options? [Coverage, Spec §FR-003]
+- [x] CHK010 Is there a requirement that no EmDash-added script, stylesheet, `lang` change, meta tag or heading appears in public HTML, including on server-rendered responses? [Gap, Spec §FR-013]
+- [x] CHK011 Does the spec say whether the 404 page and any EmDash-injected route reachable by accident (sitemap, well-known paths) must remain accessible and unchanged? [Edge Case, Plan R9]
 
 ## The Admin as a Third-Party Interface
 
-- [ ] CHK012 Are requirements stated for what happens if the admin proves unusable with a keyboard or screen reader for Don, such as a recorded finding and a follow-up, rather than silence? [Gap, Exception Flow]
-- [ ] CHK013 Is the admin's English-only setting justified against any accessibility need (for example Don's language needs), or is it only a size decision? [Assumption, Spec Edge Cases "Admin languages"]
-- [ ] CHK014 Does the spec require the Access sign-in step, a third-party page, to be usable by Don, and say who owns that accessibility? [Gap, Spec §FR-009]
-- [ ] CHK015 Is it stated that the admin's own CSP, which allows inline scripts, can never apply to a page a visitor reads, so that no accessibility feature of the admin leaks into public pages? [Consistency, Spec §FR-014]
+- [x] CHK012 Are requirements stated for what happens if the admin proves unusable with a keyboard or screen reader for Don, such as a recorded finding and a follow-up, rather than silence? [Gap, Exception Flow]
+- [x] CHK013 Is the admin's English-only setting justified against any accessibility need (for example Don's language needs), or is it only a size decision? [Assumption, Spec Edge Cases "Admin languages"]
+- [x] CHK014 Does the spec require the Access sign-in step, a third-party page, to be usable by Don, and say who owns that accessibility? [Gap, Spec §FR-009]
+- [x] CHK015 Is it stated that the admin's own CSP, which allows inline scripts, can never apply to a page a visitor reads, so that no accessibility feature of the admin leaks into public pages? [Consistency, Spec §FR-014]
 
 ## Content Model and Future Accessibility
 
-- [ ] CHK016 Does the content model say how image alt text is required for body and feature images, given that "alt text on every image" is recorded as a lost rule? [Gap, Data Model "lost" 1]
-- [ ] CHK017 Is the loss of the "required alt text" rule paired with a stated mitigation or a later slice that restores it, so accessibility of future content is not silently weaker? [Gap, Spec §FR-019]
-- [ ] CHK018 Are the heading-level rules (no level-1 in a body) recorded as lost with an owner for restoring them in the template or renderer? [Gap, Data Model "lost" 1]
-- [ ] CHK019 Does the spec require the SVG diagram field to carry a text description requirement or say why the description stays optional? [Clarity, Data Model `list_image_description`]
-- [ ] CHK020 Is the accessibility of the built-in table block, which will need a site renderer later, named as a requirement for slices 8 to 10 so it is not forgotten? [Dependency, Spec Out of scope]
-- [ ] CHK021 Is the contact note and "open to" content, which carries a link, specified with link-text rules compatible with WCAG 2.2 link purpose? [Gap, Data Model `now`, `pages`]
+- [x] CHK016 Does the content model say how image alt text is required for body and feature images, given that "alt text on every image" is recorded as a lost rule? [Gap, Data Model "lost" 1]
+- [x] CHK017 Is the loss of the "required alt text" rule paired with a stated mitigation or a later slice that restores it, so accessibility of future content is not silently weaker? [Gap, Spec §FR-019]
+- [x] CHK018 Are the heading-level rules (no level-1 in a body) recorded as lost with an owner for restoring them in the template or renderer? [Gap, Data Model "lost" 1]
+- [x] CHK019 Does the spec require the SVG diagram field to carry a text description requirement or say why the description stays optional? [Clarity, Data Model `list_image_description`]
+- [x] CHK020 Is the accessibility of the built-in table block, which will need a site renderer later, named as a requirement for slices 8 to 10 so it is not forgotten? [Dependency, Spec Out of scope]
+- [x] CHK021 Is the contact note and "open to" content, which carries a link, specified with link-text rules compatible with WCAG 2.2 link purpose? [Gap, Data Model `now`, `pages`]
 
 ## Dependencies and Assumptions
 
-- [ ] CHK022 Is the assumption that the content security policy stays hash-based and that EmDash adds no hashes validated by a requirement with a test layer? [Assumption, Spec §FR-013]
-- [ ] CHK023 Is the "existing accessibility checks pass unchanged" claim consistent with the possibility that a build change (adapter, React integration) alters page output? [Consistency, Spec §SC-003, Plan R14]
+- [x] CHK022 Is the assumption that the content security policy stays hash-based and that EmDash adds no hashes validated by a requirement with a test layer? [Assumption, Spec §FR-013]
+- [x] CHK023 Is the "existing accessibility checks pass unchanged" claim consistent with the possibility that a build change (adapter, React integration) alters page output? [Consistency, Spec §SC-003, Plan R14]

@@ -86,6 +86,12 @@ hides preceding text).
     `.cache/setup/cms-resources.log`.
   - `.cache/` is gitignored, which a test already checks.
 - **When it ends**, it prints a one-line summary and the two file paths.
+- **If a step fails** (FR-022b), the script stops at once, names the step, and deletes nothing it
+  has made. Don fixes the cause and runs it again; existing resources are skipped and secrets are
+  put again, so a second run completes only what is missing. A regenerated encryption key is
+  harmless, because nothing is encrypted with it yet. The setup check names anything still
+  missing, for example a secret on production but not in the Previews Base config (item 22).
+  Nothing is exposed meanwhile, because no committed configuration names the new resources yet.
 
 ## After the pause: what comes back and where it goes
 
@@ -112,7 +118,12 @@ Its preview builds with the preview bindings and the Previews Base secrets.
 
 See `quickstart.md` "Preview checks". Briefly:
 
-- **Before the merge**, on the preview: setup, sign-in and the full model.
-- **Straight after the merge**, on production: setup, sign-in, media open, the save and publish
-  measurement, and the FR-026 re-tests.
+- **Before the merge**, on the preview: setup, sign-in and the full model. Don approves only
+  after these, and only when he can set up production the same day (FR-012a, FR-022c).
+- **Straight after the merge**, on production: the anonymous Access check first, then setup,
+  sign-in, media open, the save and publish measurement, and the FR-026 re-tests.
 - **Then** `pnpm setup:check --item admin-sign-in`.
+- **Then** the agent opens the docs-only follow-up pull request with the results (FR-034).
+
+Recovery if setup is done by the wrong identity or left half-done, or if Access is found missing
+after the deploy, is in spec FR-012b. Rollback at each stage is in FR-028.

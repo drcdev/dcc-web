@@ -75,6 +75,16 @@ query reads are reused.
     exist yet, which means the database has not been served.
   - **No personal data is printed.** The query reads the count and the role, never an email.
 
+## What the checks cannot confirm (spec FR-023)
+
+- **Secret values.** Item 22 sees names only. `docs/setup.md` says the two audience tags and the
+  two encryption keys must differ, and where each comes from.
+- **Who the Allow policy admits.** Item 23 does not read the policy's emails. The walkthrough has
+  Don check the one address himself.
+- **Whether the one Admin is Don.** Item 24 reads no email. Don confirms it in the admin (preview
+  checks 1 and 7); recovery is spec FR-012b.
+- **A missing token permission** gives `couldNotCheck`, naming the permission to add under item 2.
+
 Item 16 (`contact-bindings`) keeps reporting any Cron Trigger as a problem. Its wording does not
 change (FR-020).
 

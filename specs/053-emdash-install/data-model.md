@@ -3,8 +3,8 @@
 **Feature**: `053-emdash-install` | **Date**: 2026-12-02 | **Research**: R3, R4
 
 This is the design. Implementation writes it as `seed/seed.json`, whose format is EmDash 1.7.0's
-`SeedFile` type, and as `docs/content-model.md`, the plain-language description that a test
-holds equal to the seed. Nothing here is filled with entries. Slices 8 to 11 fill each
+`SeedFile` type, and as `docs/content-model.md`, the plain-language description. A test holds
+the seed, the description and the generated `emdash-env.d.ts` equal (spec FR-021). Nothing here is filled with entries. Slices 8 to 11 fill each
 collection, and slice 6 writes the fixture seed.
 
 ## EmDash's rules for the model
@@ -78,6 +78,8 @@ summarised at the end of this page.
 - **Topics** come from the `topics` taxonomy. Several rules are lost: at least one topic, no
   repeats, at most one series, and the near-miss typo check.
 - `draft` is EmDash's draft state.
+- **`date` and the publish date.** `date` is shown on the post and sorts posts. EmDash's
+  `publishedAt` records when Don published, is not shown, and may differ.
 
 ### `pages`: Page (filled in slice 9)
 
@@ -104,6 +106,11 @@ summarised at the end of this page.
 | `content` | portableText | — | the MDX body |
 | `content_after` | portableText | — | About's text after the career timeline (decision 3) |
 
+- **The slug and the path.** The built-in slug cannot hold a slash, so it is only the entry's
+  unique name in the admin (for example `privacy-tempo`). `path` is the address.
+- **What each template uses.** `default`: title, description, feature image, body. `home`: also
+  the intro fields. `about`: also `content_after`, after the career timeline. `contact`: also
+  `contact_note`, beside the form. A template ignores the fields it does not use.
 - **The intro fields are all optional.** Today the intro is all or nothing, and that rule is
   lost. The home template leaves out what is missing.
 - **The menu** replaces today's `nav`, `visible` and `draft` settings (see Menus).
@@ -154,9 +161,13 @@ summarised at the end of this page.
 - **`diagram`** is the one SVG-enabled field (FR-003, spike question 9). Uploading through it
   puts the SVG into the media library, from where it is placed in the body. The library refuses
   SVG anywhere else.
+- **`list_image`** takes the default image types and not SVG. A diagram used as the list picture
+  is uploaded as PNG. `list_image_description` stays optional: today it is required only when the
+  list picture is a diagram, a rule between two fields that is lost.
 - **`visuals`** is not modelled: pictures sit in the body (decision 15).
 - **`ONE_SENTENCE`** is `^(?![\s\S]*[.?!]\s+\S)[\s\S]*\S[.?!]$`, today's three problem rules in
-  one.
+  one. It behaves exactly as today: a decimal such as 1.5 passes, and an abbreviation followed by
+  a space ("e.g. this") is refused.
 - **`DRC_DEV`** is today's `^https:\/\/([a-z0-9-]+\.)*drc\.dev(\/[^\s]*)?$`.
 - **`HTTPS`** is `^https:\/\/`.
 
@@ -183,6 +194,11 @@ summarised at the end of this page.
 | `volunteer` | boolean | defaultValue `false` | `volunteer` |
 
 - The "one current role" check across steps is lost.
+- **Order.** There is no position field. Steps are ordered as today (`orderSteps`): newest
+  `start` first, and the newest is the current role. `start` and `end` are patterned text, not
+  `datetime`, because they name a month and "present" is not a date.
+- **Related posts** are listed in the order the relation keeps. Slice 11 decides whether its
+  template orders them by date instead.
 
 ### `reading_paths`: Reading path (filled in slice 11)
 
@@ -202,6 +218,7 @@ summarised at the end of this page.
   order between them.
 - **What that costs.** The editor cannot pick from a list, and a renamed entry is not followed.
   The template drops an item it cannot resolve, as Principle VI requires.
+- **Kept:** one to five items, as the repeater's `minItems` and `maxItems`.
 - **Lost:** a missing item, the same item twice, more than four paths, and two paths at one
   position.
 
@@ -288,9 +305,55 @@ account in this slice (decision 14).
 
 ## Roadmap "lost" items 1 to 4, as the description records them
 
-- **1.** Rules kept as field rules: required, length, pattern, range, unique, options. Lost:
+- **1.** Rules kept as field rules: required, length, pattern, range, unique, options, and a
+  repeater's item count. Lengths count characters of the text, as today's schemas do. Lost:
   real-date checks beyond `datetime`, alt text on every image, no level-1 heading in a body, and
   image existence.
 - **2.** Every cross-entry rule above.
 - **3.** Page addresses that clash with code routes: kept, through `PAGE_PATH`.
 - **4.** Project story shape: lost (decision 15).
+
+## Lost rules and what covers each (spec FR-019, FR-019a)
+
+`docs/content-model.md` carries this list, numbered, so the total can be counted against the
+roadmap. "Template" means the template that reads the field must draw the page without failing
+(Principle VI), in the slice named. "Editor" means Don's care when editing. "Replaced" means the
+model's structure makes the rule unnecessary.
+
+| # | Collection, field | Rule lost | Roadmap item | Covered by |
+|---|---|---|---|---|
+| 1 | posts, `updated` | not before `date` | 1 | Editor |
+| 2 | posts, topics | at least one topic | 1 | Template, slice 8 (no topic tags shown) |
+| 3 | posts, topics | no topic twice | 1 | Template, slice 8 (each term shown once) |
+| 4 | posts, topics | at most one series | 1 | Template, slice 8 |
+| 5 | posts, topics | near-miss typo check | 1 | Replaced: terms are picked from the list |
+| 6 | posts, `feature_image` | alt text required | 1 | Slice 8 decides (spec follow-up) |
+| 7 | pages, intro fields | all or nothing | 1 | Template, slice 9 (leaves out what is missing) |
+| 8 | pages, home | always visible | 2 | Editor (the home page is published) |
+| 9 | pages, `share_image`, `feature_image`, `intro_photo` | alt text required | 1 | Slice 9 decides (spec follow-up) |
+| 10 | menus | positions cannot clash | 2 | Replaced: the menu's own order |
+| 11 | projects, themes | one to four themes | 1 | Template, slice 10 |
+| 12 | projects, themes | no spelling variant twice (`themeKey`) | 1 | Replaced: terms are picked from the list |
+| 13 | projects, demo and stand-in | not both | 1 | Template, slice 10 |
+| 14 | projects, replacement | only when retired | 1 | Template, slice 10 (ignored unless retired) |
+| 15 | projects, replacement | a project or a name, not both | 1 | Template, slice 10 |
+| 16 | projects, `replaced_by_url` | only with a name | 1 | Template, slice 10 |
+| 17 | projects, `replaced_by` | the replacement exists and is not the story itself | 2 | Relation picker; template drops what it cannot resolve |
+| 18 | projects, `list_image_description` | required when the list picture is a diagram | 1 | Editor |
+| 19 | projects, `list_image`, `share_image`, `diagram` | alt text required | 1 | Slice 10 decides (spec follow-up) |
+| 20 | projects, body | four parts in order, one picture per part, one Options table with one chosen option | 4 | None (decision 15); the reusable section in slice 10 |
+| 21 | career_steps, `end` | not before `start` | 1 | Editor |
+| 22 | career_steps, `achievements`, `leadership`, `awards.name` | at most 200 characters | 1 | Editor |
+| 23 | career_steps, `awards.link` | https only | 1 | Template, slice 11 (drops a non-https link) |
+| 24 | career_steps, `related_posts` | no post twice, no draft post | 2 | Template, slice 11 (drops repeats and unpublished posts) |
+| 25 | career_steps | one current role, with no next move | 2 | Editor; template, slice 11 |
+| 26 | reading_paths, `items` | each item exists | 2 | Template, slice 11 (drops it) |
+| 27 | reading_paths, `items` | no item twice | 2 | Template, slice 11 |
+| 28 | reading_paths | at most four paths, one per position | 2 | Template, slice 11 (shows at most four, by position) |
+| 29 | now | exactly one entry | 2 | Template, slice 11 (copes with none or several) |
+| 30 | now, `updated` | not in the future | 1 | Editor |
+| 31 | now, body | one paragraph | 1 | Replaced: two fields |
+| 32 | every body | no level-1 heading | 1 | Slice 8 decides (spec follow-up) |
+| 33 | every body | alt text on every image | 1 | Slices 8 to 10 decide (spec follow-up) |
+| 34 | every image | the file exists | 1 | Template drops a missing image |
+| 35 | every date | a real calendar date written one way | 1 | Replaced: the `datetime` picker |

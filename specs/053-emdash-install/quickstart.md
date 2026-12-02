@@ -83,34 +83,44 @@ pnpm setup:check --item content-database --item media-bucket --item session-stor
 
 ## Preview checks for Don (`[PREVIEW-CHECK]` in the PR body)
 
+Each check names the requirement it confirms. Walk checks 1 to 5 before approving (FR-022c), and
+approve only when you can do checks 6 and 7 the same day (FR-012a). An item still open at the
+merge stays listed and is walked after it; the slice is not done until each has a result
+(FR-034). Note any admin barrier you meet (FR-033).
+
 **On this pull request's preview, before approving:**
 
-1. **Sign-in and setup.** Open `https://<alias>-dcc-web.drc-dev.workers.dev/_emdash/admin`.
+1. **Sign-in and setup** (FR-012, FR-012a, FR-012b, SC-001). Open
+   `https://<alias>-dcc-web.drc-dev.workers.dev/_emdash/admin`.
    - Access asks for sign-in, because "Previews only" covers it.
    - Complete setup with "include sample content" **unticked**.
-   - Confirm you are the only user and the role is Admin.
-2. **The model.** The admin lists six collections (Posts, Pages, Projects, Career steps,
-   Reading paths, Now), two taxonomies (Topics, Themes) and two menus (Header, Footer), all
-   empty.
+   - Confirm you are the only user, the user is your own account, and the role is Admin.
+2. **The model** (FR-003, FR-014a, FR-017, SC-001). The admin lists six collections (Posts,
+   Pages, Projects, Career steps, Reading paths, Now), two taxonomies (Topics, Themes) and two
+   menus (Header, Footer), all empty.
    - No collection offers scheduling, comments or a plugin page.
    - The `diagram` field on a project accepts an SVG, and a body image does not.
-3. **Re-tests (FR-026).**
+   - Open the uploaded SVG's media address directly: it downloads rather than opening as a page,
+     and its response carries a `sandbox` content security policy. Delete the test SVG after.
+3. **Re-tests** (FR-011, FR-012a, FR-026).
    - The account step offered no passkey sign-up.
    - With only the service token, `/_emdash/api/content/posts` answers 401.
    - A second setup call answers `ALREADY_CONFIGURED`.
-4. **The admin's own policy.** The admin works with no console errors except EmDash's own
-   policy messages. View the source of a public page on the preview: there is no
+4. **The admin's own policy** (FR-013, FR-014). The admin works with no console errors except
+   EmDash's own policy messages. View the source of a public page on the preview: there is no
    `'unsafe-inline'` and no `Server-Timing` header.
-5. **The CI crawl.** The `verify` crawl of the preview passed.
+5. **The CI crawl** (FR-011). The `verify` crawl of the preview passed.
 
 **On production, straight after the merge:**
 
-6. **Sign-in and setup.** Open `https://www.doncoleman.ca/_emdash/admin`, sign in through
-   Access, and complete setup with "include sample content" unticked. You are the only Admin.
-7. **Anonymous access.** In a private window, `/_emdash/admin` and `/_emdash/api/manifest` send
-   you to Access sign-in. A media address under `/_emdash/api/media/file/` is not sent to
-   sign-in.
-8. **The measurement (FR-025, research R10).**
+6. **Anonymous access, before anything else** (FR-010, FR-012a, SC-002). In a private window,
+   `/_emdash/admin` and `/_emdash/api/manifest` send you to Access sign-in. A media address under
+   `/_emdash/api/media/file/` is not sent to sign-in, and answers not found. If the admin is not
+   sent to sign-in, do not open it: follow FR-012b ("Access found missing or wrong").
+7. **Sign-in and setup** (FR-012, FR-012b, SC-001). Open `https://www.doncoleman.ca/_emdash/admin`,
+   sign in through Access, and complete setup with "include sample content" unticked. You are
+   the only user, the user is your own account, and the role is Admin.
+8. **The measurement (FR-025, SC-007, research R10).**
    1. Run `pnpm exec wrangler tail dcc-web --format json --env-file /dev/null > .cache/measure/tail.json`.
    2. Create a test post, save it once, wait a minute, then publish it.
    3. Stop the tail.
@@ -120,6 +130,7 @@ pnpm setup:check --item content-database --item media-bucket --item session-stor
    6. Record the figures in `docs/emdash-roadmap.md` under slice 5.
    7. If either request was refused, record it and move to Workers Paid ($5 a month), as
       Principle VIII allows.
-9. **Setup check.** `pnpm setup:check --item admin-sign-in` reports complete for both databases.
-10. **Public pages.** The site looks and behaves as before: the home page, a post, the contact
-    form with a preview submission, and the questions panel.
+9. **Setup check** (FR-023, SC-006). `pnpm setup:check --item admin-sign-in` reports complete
+   for both databases.
+10. **Public pages** (FR-016, SC-003). The site looks and behaves as before: the home page, a
+    post, the contact form with a preview submission, and the questions panel.

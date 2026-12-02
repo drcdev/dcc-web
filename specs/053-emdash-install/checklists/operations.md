@@ -8,63 +8,63 @@
 
 ## The Hand-off Before the PR
 
-- [ ] CHK001 Is the single pause defined as a requirement with entry criteria (what must be built and green) and exit criteria (which IDs return, which checks pass), rather than only a narrative? [Completeness, Spec §FR-022, Spec User Story 4 scenario 4]
-- [ ] CHK002 Is the list of values Don returns complete and is each one classified as secret or not and given a destination? [Completeness, Spec §FR-008, Plan Hand-off]
-- [ ] CHK003 Is the requirement that nothing is pushed before the pause ends stated in the spec, given that the order protects first-visitor exposure? [Gap, Spec §FR-022]
-- [ ] CHK004 Are the guards of the creation script (right directory, branch, account, Node version) stated as requirements with failure messages, and is its idempotence a stated requirement? [Clarity, Plan Hand-off]
-- [ ] CHK005 Is partial failure covered, such as the script creating three of six resources and stopping, or a secret set for production but not for previews? [Gap, Exception Flow]
-- [ ] CHK006 Does the spec say what happens if the build waits on the package release-age window at install time, and what must never be done to get around it? [Edge Case, Plan Risks]
-- [ ] CHK007 Is the known red test before the hand-off (real IDs) acceptable under the rule that checks are never skipped, and is that exception written as a requirement? [Conflict, Constitution II, Plan Hand-off]
-- [ ] CHK008 Is the resource naming (`dcc-web-content`, `dcc-web-media`, session store, preview twins) fixed as a requirement, with the region or location choice stated and the reason? [Clarity, Spec Assumptions]
+- [x] CHK001 Is the single pause defined as a requirement with entry criteria (what must be built and green) and exit criteria (which IDs return, which checks pass), rather than only a narrative? [Completeness, Spec §FR-022, Spec User Story 4 scenario 4]
+- [x] CHK002 Is the list of values Don returns complete and is each one classified as secret or not and given a destination? [Completeness, Spec §FR-008, Plan Hand-off]
+- [x] CHK003 Is the requirement that nothing is pushed before the pause ends stated in the spec, given that the order protects first-visitor exposure? [Gap, Spec §FR-022]
+- [x] CHK004 Are the guards of the creation script (right directory, branch, account, Node version) stated as requirements with failure messages, and is its idempotence a stated requirement? [Clarity, Plan Hand-off]
+- [x] CHK005 Is partial failure covered, such as the script creating three of six resources and stopping, or a secret set for production but not for previews? [Gap, Exception Flow]
+- [x] CHK006 Does the spec say what happens if the build waits on the package release-age window at install time, and what must never be done to get around it? [Edge Case, Plan Risks]
+- [x] CHK007 Is the known red test before the hand-off (real IDs) acceptable under the rule that checks are never skipped, and is that exception written as a requirement? [Conflict, Constitution II, Plan Hand-off]
+- [x] CHK008 Is the resource naming (`dcc-web-content`, `dcc-web-media`, session store, preview twins) fixed as a requirement, with the region or location choice stated and the reason? [Clarity, Spec Assumptions]
 
 ## Setup Walkthrough and Setup Check
 
-- [ ] CHK009 Are the six setup-check items (content database, media bucket, session store, encryption secrets, Access applications, admin sign-in) each defined with a pass condition, a fail condition and a plain instruction? [Completeness, Spec §FR-023]
-- [ ] CHK010 Is it stated what the setup check can and cannot verify with a read-only token (for example secret values, Access policy contents, whether setup was completed by Don), and how those gaps are closed? [Gap, Spec §FR-023]
-- [ ] CHK011 Does "the production and preview configurations name different resources" have a measurable definition (distinct names and IDs for each pair)? [Measurability, Spec User Story 4 scenario 2]
-- [ ] CHK012 Is the check for the admin sign-in item defined for both databases and for when it can run (after the merge), so it does not block earlier phases? [Clarity, Spec §FR-023, Quickstart 9]
-- [ ] CHK013 Are the new API token permissions that the setup check needs written down, including who adds them and what happens when they are missing? [Gap, Plan Project Structure `docs/setup.md`]
-- [ ] CHK014 Is the walkthrough's instruction source stated (current Cloudflare dashboard documentation), and are steps that depend on a dashboard layout marked so they can be re-verified? [Assumption, Spec §FR-022]
-- [ ] CHK015 Are the walkthrough and `docs/setup.md` required to stay consistent with each other and the setup check, and what test or review holds them equal? [Consistency, Spec §FR-022, §FR-023]
+- [x] CHK009 Are the six setup-check items (content database, media bucket, session store, encryption secrets, Access applications, admin sign-in) each defined with a pass condition, a fail condition and a plain instruction? [Completeness, Spec §FR-023]
+- [x] CHK010 Is it stated what the setup check can and cannot verify with a read-only token (for example secret values, Access policy contents, whether setup was completed by Don), and how those gaps are closed? [Gap, Spec §FR-023]
+- [x] CHK011 Does "the production and preview configurations name different resources" have a measurable definition (distinct names and IDs for each pair)? [Measurability, Spec User Story 4 scenario 2]
+- [x] CHK012 Is the check for the admin sign-in item defined for both databases and for when it can run (after the merge), so it does not block earlier phases? [Clarity, Spec §FR-023, Quickstart 9]
+- [x] CHK013 Are the new API token permissions that the setup check needs written down, including who adds them and what happens when they are missing? [Gap, Plan Project Structure `docs/setup.md`]
+- [x] CHK014 Is the walkthrough's instruction source stated (current Cloudflare dashboard documentation), and are steps that depend on a dashboard layout marked so they can be re-verified? [Assumption, Spec §FR-022]
+- [x] CHK015 Are the walkthrough and `docs/setup.md` required to stay consistent with each other and the setup check, and what test or review holds them equal? [Consistency, Spec §FR-022, §FR-023]
 
 ## Order of First-Time Setup
 
-- [ ] CHK016 Is the order (Access applications, then resources and secrets, then push, then preview setup, then merge, then production setup) written as a numbered requirement with the reason for each dependency? [Clarity, Spec §FR-022, Spec User Story 4 scenario 3]
-- [ ] CHK017 Is the production gap between merge and Don completing setup treated as a requirement (how soon, who is notified, what if Don is unavailable)? [Gap, Spec §FR-012]
-- [ ] CHK018 Is it stated what must happen if the production deploy serves the content database before Access is verified, for example a step that disables the admin route? [Gap, Exception Flow]
-- [ ] CHK019 Is "auto-merge is armed" reconciled with the rule that Don checks preview items before approving, so merging cannot precede preview setup? [Consistency, Constitution III, Spec §FR-012]
-- [ ] CHK020 Is the choice to complete setup with sample content off stated as a requirement, so no demo entries reach the database and break the "no content" assumption? [Clarity, Quickstart 1]
-- [ ] CHK021 Are the preview checks (five before approval, five after merge) each defined with an observable result and tied to a spec requirement? [Traceability, Quickstart Preview checks]
-- [ ] CHK022 Is the status of an unconfirmed preview check at merge time defined (carried as a preview-check item, merge not held), consistent with the spec's marking of items "Don verifies on the deployed site"? [Consistency, Spec Context, Constitution III]
+- [x] CHK016 Is the order (Access applications, then resources and secrets, then push, then preview setup, then merge, then production setup) written as a numbered requirement with the reason for each dependency? [Clarity, Spec §FR-022, Spec User Story 4 scenario 3]
+- [x] CHK017 Is the production gap between merge and Don completing setup treated as a requirement (how soon, who is notified, what if Don is unavailable)? [Gap, Spec §FR-012]
+- [x] CHK018 Is it stated what must happen if the production deploy serves the content database before Access is verified, for example a step that disables the admin route? [Gap, Exception Flow]
+- [x] CHK019 Is "auto-merge is armed" reconciled with the rule that Don checks preview items before approving, so merging cannot precede preview setup? [Consistency, Constitution III, Spec §FR-012]
+- [x] CHK020 Is the choice to complete setup with sample content off stated as a requirement, so no demo entries reach the database and break the "no content" assumption? [Clarity, Quickstart 1]
+- [x] CHK021 Are the preview checks (five before approval, five after merge) each defined with an observable result and tied to a spec requirement? [Traceability, Quickstart Preview checks]
+- [x] CHK022 Is the status of an unconfirmed preview check at merge time defined (carried as a preview-check item, merge not held), consistent with the spec's marking of items "Don verifies on the deployed site"? [Consistency, Spec Context, Constitution III]
 
 ## Workers Free Limits and Fallback
 
-- [ ] CHK023 Is the Workers Free risk written as a requirement with figures (CPU time, query counts, spike results) and the threshold that triggers the fallback, rather than "if Cloudflare refuses"? [Clarity, Spec §FR-025, Spec Edge Cases]
-- [ ] CHK024 Is the measurement method defined (what is measured, how many saves and publishes, over what window, under which data size) so the result is repeatable? [Measurability, Spec §FR-025, Quickstart 8]
-- [ ] CHK025 Are other Free limits listed beyond CPU and queries (subrequests, memory, requests per day, D1 storage and rows, KV writes, R2 operations) with an expectation for this slice? [Completeness, Plan Constraints]
-- [ ] CHK026 Is the effect of a refused save on the editing experience (lost draft, partial write, repeated publish) specified, not only the monthly cost? [Gap, Exception Flow]
-- [ ] CHK027 Is the fallback procedure (moving to Workers Paid) defined as steps, owner and record, including which document and which pull request state the new monthly cost? [Completeness, Constitution VIII, Spec §FR-025]
-- [ ] CHK028 Is the risk that public pages later exceed Free limits (slice 8 onwards) acknowledged as out of scope for this slice's measurement, so the measurement is not read as covering it? [Assumption, Spec Out of scope]
-- [ ] CHK029 Is it stated that the admin is the only reason Worker CPU rises in this slice, and is that supported by the requirement that public routes stay static? [Consistency, Spec §FR-002, §FR-015]
+- [x] CHK023 Is the Workers Free risk written as a requirement with figures (CPU time, query counts, spike results) and the threshold that triggers the fallback, rather than "if Cloudflare refuses"? [Clarity, Spec §FR-025, Spec Edge Cases]
+- [x] CHK024 Is the measurement method defined (what is measured, how many saves and publishes, over what window, under which data size) so the result is repeatable? [Measurability, Spec §FR-025, Quickstart 8]
+- [x] CHK025 Are other Free limits listed beyond CPU and queries (subrequests, memory, requests per day, D1 storage and rows, KV writes, R2 operations) with an expectation for this slice? [Completeness, Plan Constraints]
+- [x] CHK026 Is the effect of a refused save on the editing experience (lost draft, partial write, repeated publish) specified, not only the monthly cost? [Gap, Exception Flow]
+- [x] CHK027 Is the fallback procedure (moving to Workers Paid) defined as steps, owner and record, including which document and which pull request state the new monthly cost? [Completeness, Constitution VIII, Spec §FR-025]
+- [x] CHK028 Is the risk that public pages later exceed Free limits (slice 8 onwards) acknowledged as out of scope for this slice's measurement, so the measurement is not read as covering it? [Assumption, Spec Out of scope]
+- [x] CHK029 Is it stated that the admin is the only reason Worker CPU rises in this slice, and is that supported by the requirement that public routes stay static? [Consistency, Spec §FR-002, §FR-015]
 
 ## Rollback and Recovery
 
-- [ ] CHK030 Are rollback requirements defined for each stage: before the PR (delete resources), after the preview check fails (revert, discard preview data) and after production merge (revert deploy, leave or delete the database)? [Gap, Exception Flow]
-- [ ] CHK031 Is it stated what happens to the production content database and secrets if the PR is reverted, including whether a later re-merge hits an already-set-up database? [Gap, Recovery]
-- [ ] CHK032 Is the rollback path for Access applications (remove or narrow) specified, including the risk that removing them exposes the admin? [Gap, Recovery]
-- [ ] CHK033 Is it clear that backups and a proven restore arrive in slice 7, and that until then losing the empty database costs only setup, with a requirement saying so? [Assumption, Spec Out of scope, Constitution VI]
-- [ ] CHK034 Is a rollback for a bad content-model seed (wrong field, wrong type) described, given the seed applies once and there is no rename in the database? [Gap, Spec Edge Cases "Seed applied once"]
-- [ ] CHK035 Is the failure of the release-gate checks after the real IDs are committed handled in the requirements (who fixes, whether resources are kept)? [Coverage, Plan Build phases C]
+- [x] CHK030 Are rollback requirements defined for each stage: before the PR (delete resources), after the preview check fails (revert, discard preview data) and after production merge (revert deploy, leave or delete the database)? [Gap, Exception Flow]
+- [x] CHK031 Is it stated what happens to the production content database and secrets if the PR is reverted, including whether a later re-merge hits an already-set-up database? [Gap, Recovery]
+- [x] CHK032 Is the rollback path for Access applications (remove or narrow) specified, including the risk that removing them exposes the admin? [Gap, Recovery]
+- [x] CHK033 Is it clear that backups and a proven restore arrive in slice 7, and that until then losing the empty database costs only setup, with a requirement saying so? [Assumption, Spec Out of scope, Constitution VI]
+- [x] CHK034 Is a rollback for a bad content-model seed (wrong field, wrong type) described, given the seed applies once and there is no rename in the database? [Gap, Spec Edge Cases "Seed applied once"]
+- [x] CHK035 Is the failure of the release-gate checks after the real IDs are committed handled in the requirements (who fixes, whether resources are kept)? [Coverage, Plan Build phases C]
 
 ## Cost
 
-- [ ] CHK036 Is the added monthly cost stated per product (D1, R2, KV, Access, Images, Workers) with the free-tier allowance and expected use, so "$0" is not a single unsupported figure? [Measurability, Spec §SC-007, Constitution IX]
-- [ ] CHK037 Is the Access seat limit (identities admitted) accounted for, including the service token and any second identity? [Completeness, Plan Constitution Check IX]
-- [ ] CHK038 Is the cost wording consistent among the spec ("$0 a month"), the roadmap (decision 6) and the constitution ($13 ceiling), including the fallback at $5? [Consistency, Spec §FR-025, Constitution IX]
-- [ ] CHK039 Is the requirement that the PR body states both the expected and fallback cost present in the spec, not only the plan? [Gap, Constitution IX]
+- [x] CHK036 Is the added monthly cost stated per product (D1, R2, KV, Access, Images, Workers) with the free-tier allowance and expected use, so "$0" is not a single unsupported figure? [Measurability, Spec §SC-007, Constitution IX]
+- [x] CHK037 Is the Access seat limit (identities admitted) accounted for, including the service token and any second identity? [Completeness, Plan Constitution Check IX]
+- [x] CHK038 Is the cost wording consistent among the spec ("$0 a month"), the roadmap (decision 6) and the constitution ($13 ceiling), including the fallback at $5? [Consistency, Spec §FR-025, Constitution IX]
+- [x] CHK039 Is the requirement that the PR body states both the expected and fallback cost present in the spec, not only the plan? [Gap, Constitution IX]
 
 ## Documentation and Follow-up
 
-- [ ] CHK040 Are the roadmap record of measurements and re-tests (FR-025, FR-026) and the docs-only follow-up PR required in the spec, with an owner and a trigger, since they come after the merge? [Completeness, Spec §FR-025, §FR-026, Plan Build phases D]
-- [ ] CHK041 Is every item that Don verifies on the deployed site tied to a recorded result location, so "done" is not claimed without them? [Traceability, Spec Context, SC-001, SC-007]
-- [ ] CHK042 Are the setup guidance changes (`docs/setup.md`, the walkthrough skill, the setup-check README) required to name the old preview Worker's remaining exposure until slice 3? [Gap, Spec §FR-024]
+- [x] CHK040 Are the roadmap record of measurements and re-tests (FR-025, FR-026) and the docs-only follow-up PR required in the spec, with an owner and a trigger, since they come after the merge? [Completeness, Spec §FR-025, §FR-026, Plan Build phases D]
+- [x] CHK041 Is every item that Don verifies on the deployed site tied to a recorded result location, so "done" is not claimed without them? [Traceability, Spec Context, SC-001, SC-007]
+- [x] CHK042 Are the setup guidance changes (`docs/setup.md`, the walkthrough skill, the setup-check README) required to name the old preview Worker's remaining exposure until slice 3? [Gap, Spec §FR-024]
