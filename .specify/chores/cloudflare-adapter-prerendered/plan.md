@@ -381,7 +381,7 @@ call.
 
 ### W3 One Worker entry on the adapter's handler
 
-- [ ] Done
+- [x] Done (`createWorkerEntry` is generic over env and ctx, so neither type check needs the Workers runtime types and `astro check` reaches the module through its unit test without error; the 404 and `/api/*` e2e specs pass on the built Worker.)
 - Files: `src/lib/worker-entry.ts` (new), `src/worker.ts` (new), `wrangler.jsonc` (`main`,
   `assets.directory`), `worker/vitest.config.ts`, `worker/tsconfig.json`, `tsconfig.json`,
   `worker/worker-configuration.d.ts` (regenerated with `pnpm run types:worker`),

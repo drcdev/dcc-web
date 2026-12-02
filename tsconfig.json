@@ -6,5 +6,5 @@
     "noEmit": true
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "worker"]
+  "exclude": ["dist", "worker", "src/worker.ts"]
 }

@@ -25,6 +25,9 @@ export default defineConfig(async () => {
         cloudflareTest({
           // No Cloudflare account access in tests: the `ai` binding is never reached (tests inject fakes).
           remoteBindings: false,
+          // The tests run the API router directly: the site entry (wrangler.jsonc `main`) needs the
+          // Astro build, which a Worker test does not have.
+          main: "./src/index.ts",
           wrangler: {
             configPath: "../wrangler.jsonc",
             ...(name === "preview" ? { environment: "preview" } : {}),

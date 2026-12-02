@@ -97,9 +97,10 @@ describe("wrangler.jsonc", () => {
     }
   });
 
-  it("runs the Worker only for /api/* (Principle VIII)", () => {
-    expect(config.main).toBe("worker/src/index.ts");
+  it("has one Worker entry, and runs it only for /api/* (Principle VIII)", () => {
+    expect(config.main).toBe("./src/worker.ts");
     expect(config.assets?.run_worker_first).toEqual(["/api/*"]);
+    expect(config.assets?.not_found_handling).toBe("404-page");
   });
 
   // The D1 assertions check shape and internal consistency, never live ids or names, so they hold
