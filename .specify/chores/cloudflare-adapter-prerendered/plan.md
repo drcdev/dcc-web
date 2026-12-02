@@ -436,7 +436,7 @@ call.
 
 ### W4 One parser for the header contract, shared by the site and the tests
 
-- [ ] Done
+- [x] Done
 - Files: `src/lib/header-contract.ts` (new), `tests/helpers/headers.ts`, new
   `tests/unit/site/header-contract.test.ts`.
 - `src/lib/header-contract.ts`, pure, with no Node imports so the Worker can run it:
