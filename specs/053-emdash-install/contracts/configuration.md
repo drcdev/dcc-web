@@ -37,16 +37,16 @@ in brackets.
 | # | Invariant | Test |
 |---|---|---|
 | E1 | `src/worker.ts` builds its export with `createWorkerEntry`. `/api/*` goes to the API router, and everything else goes to `@emdash-cms/cloudflare/worker`'s `fetch`. It exports no `scheduled` handler and no `PluginBridge`, `EmDashRoom` or `EmDashRoomSite`. [R5] | `worker-entry.test.ts` |
-| M1 | The outer middleware leaves a prerendered response and any response under `/_emdash/` unchanged. [R8] | `middleware.test.ts` |
-| M2 | On any other server-rendered response it applies the `public/_headers` contract, replacing what EmDash set, and removes `Server-Timing`. [R8] | same, and E2E `header-contract.spec.ts` |
+| M1 | The outer middleware leaves a prerendered response and any response under `/_emdash/`, the media route included, unchanged. [R8] | `middleware.test.ts` |
+| M2 | On any other server-rendered response, error responses included (FR-014), it applies the `public/_headers` contract, replacing what EmDash set, and removes `Server-Timing`. [R8] | same, and E2E `header-contract.spec.ts` |
 | M3 | `src/middleware.ts` does not exist, so the contract is applied once. | `middleware.test.ts` |
 
 ## No public reads (FR-015)
 
 | # | Invariant | Test |
 |---|---|---|
-| N1 | No module under `src/pages`, `src/components`, `src/layouts`, `src/lib` or `worker/src` imports `emdash` or any `emdash/*` subpath, calls `getLiveCollection` or `getLiveEntry`, or names `CONTENT_DB` or `MEDIA`. The exceptions are `src/live.config.ts`, `src/worker.ts`, the header middleware, which imports no EmDash runtime, and the prerender stub. | `no-content-reads.test.ts` |
-| N2 | On the E2E server, every sitemap page, `/robots.txt`, `/sitemap.xml`, `/sitemap-posts.xml` and one unknown path answer with no `Server-Timing` header. `/sitemap.xml` answers the site's 404 page. | E2E `no-content-reads.spec.ts` |
+| N1 | No module under `src/pages`, `src/components`, `src/layouts`, `src/lib` or `worker/src` imports `emdash`, any `emdash/*` subpath or any `@emdash-cms/*` package, calls `getLiveCollection` or `getLiveEntry`, or names `CONTENT_DB` or `MEDIA`. The exceptions are `src/live.config.ts`, `src/worker.ts`, the header middleware, which imports no EmDash runtime, the prerender stub and, if it exists, `src/lib/emdash-options.ts`, the configuration module that `astro.config.mjs` imports and no route does. | `no-content-reads.test.ts` |
+| N2 | On the E2E server, every sitemap page, `/robots.txt`, `/sitemap.xml`, `/sitemap-posts.xml`, `/.well-known/oauth-protected-resource` and one unknown path answer with no `Server-Timing` header. `/sitemap.xml`, `/sitemap-posts.xml` and `/.well-known/oauth-protected-resource` answer the site's 404 page (FR-015). | E2E `no-content-reads.spec.ts` |
 
 ## Admin, locally (FR-009)
 
@@ -69,3 +69,14 @@ in brackets.
 |---|---|---|
 | F1 | `.emdash/migrations.json` is gitignored. `emdash-env.d.ts` is committed. | `config-files.test.ts` |
 | F2 | `tests/fixtures/worker/e2e.env` gains test-only values. `EMDASH_ENCRYPTION_KEY` is `emdash_enc_v1_` followed by 43 `A`s, which is canonical for 32 zero bytes. `CF_ACCESS_AUDIENCE` is a fixed dummy. The existing "public test values only" test lists both. If secretlint flags the key, add a `.secretlintignore` entry for that one file. | `config-files.test.ts` |
+| F3 | Every dependency and dev dependency in `package.json` is an exact version, `emdash` and `@emdash-cms/cloudflare` are dependencies, and no `minimumReleaseAgeExclude` entry names a package this slice installs (FR-001). | `config-files.test.ts` |
+
+## Setup-check tests that change
+
+These existing assertions contradict this slice's configuration, so each is rewritten to the
+rule below. Every other assertion in their files stays as it is.
+
+| # | Invariant | Test |
+|---|---|---|
+| S1 | `env.preview`'s `secrets.required` is exactly production's minus `EMDASH_ENCRYPTION_KEY` and `CF_ACCESS_AUDIENCE`, which the old preview Worker does not use (W8, FR-024). Every name in either list is a secret in the manifest (`scripts/setup-check/secrets.ts`). This replaces "both require the same names". | `tests/unit/setup/drift.test.ts` |
+| S2 | The D1 query endpoint in `providers/cloudflare.ts` receives only a fixed set of SELECT constants: `APPLIED_MIGRATIONS_SQL` and item 24's two (setup-items.md). Each is a `SELECT`, and none names an email column. This replaces "only sends the one fixed SELECT". | `tests/unit/setup-check/providers/read-only.test.ts` |

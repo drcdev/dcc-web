@@ -36,33 +36,40 @@ walkthrough (P2). US5 = the content model is written down and reviewable (P3).
 
 ## Phase 1: Setup and install
 
-**Purpose**: the dependencies, gated on time. The gate at the end of this phase is the existing
-suites still passing; nothing new is red because no test has been added yet.
+**Purpose**: the dependencies, gated on time, with the install rule (FR-001) stated as a test
+first. The gate at the end of this phase is the existing suites still passing and T002's test
+green.
 
 - [ ] T001 Time gate. Run `date -u`. pnpm's release-age rule admits `emdash` 1.7.0 and
   `@emdash-cms/cloudflare` 1.7.0 only from **2026-12-02 19:42 UTC**. If the time is earlier, stop
   and report that Phase 1 is waiting for the window; do not continue and do not work around it.
   **No release-age exclusion (`minimumReleaseAgeExclude`) may be added** to `pnpm-workspace.yaml`,
   `package.json` or anywhere else.
-- [ ] T002 After T001 passes, install with exact pins in `package.json` and `pnpm-lock.yaml`:
+- [ ] T002 Test first (FR-001, P1): add a "package.json" block to
+  `tests/unit/site/config-files.test.ts` stating that `emdash` and `@emdash-cms/cloudflare` are
+  dependencies; that every dependency and dev dependency in `package.json` is an exact version
+  (no `^`, `~`, `*` or range); and that no `minimumReleaseAgeExclude` entry in
+  `pnpm-workspace.yaml` or `package.json` names `emdash`, an `@emdash-cms/` package, `react`,
+  `react-dom`, `@astrojs/react` or `@types/react*` (F3). **Layer: unit** (file contents need no
+  runtime). Run; see the "EmDash is a dependency" assertion fail because nothing is installed.
+- [ ] T003 After T001 passes, install with exact pins in `package.json` and `pnpm-lock.yaml`:
   `pnpm add -E emdash@1.7.0 @emdash-cms/cloudflare@1.7.0 @astrojs/react@7.1.9 react@19.3.1 react-dom@19.3.1`
   and `pnpm add -DE @types/react@19.3.3 @types/react-dom@19.3.0` (quickstart step 1). Expected: no
-  release-age refusal. Confirm `git diff` on the pnpm config shows no exclusion. Record any peer
-  warning in the task notes. `@astrojs/cloudflare` and Wrangler stay unchanged (R1).
-- [ ] T003 [P] Add `.emdash/migrations.json` to `/.gitignore` (F1).
+  release-age refusal. Run T002; see green. Record any peer warning in the task notes.
+  `@astrojs/cloudflare` and Wrangler stay unchanged (R1).
 - [ ] T004 Run `pnpm install --frozen-lockfile` and the cheapest existing check (`pnpm run lint` and
   the `unit` project) to confirm the install broke nothing before any configuration changes. Commit
   locally.
 
-**Checkpoint**: dependencies present, no config changed, existing suites green.
+**Checkpoint**: dependencies present, no other config changed, existing suites and T002 green.
 
 ## Phase 2: Configuration, Worker entry and headers (US2, US1, US3)
 
 **Purpose**: EmDash is wired in with placeholder IDs, and nothing public reads the CMS. This phase
 ends with exactly one known red test: W6.
 
-**Independent test**: the unit tests for W1 to W12, A1 to A5, E1, M1 to M3, N1, D1, F1, F2 pass
-except W6; the E2E specs `admin`, `no-content-reads` and `header-contract` pass.
+**Independent test**: the unit tests for W1 to W12, A1 to A5, E1, M1 to M3, N1, D1, F1, F2 and
+S1 pass except W6; the E2E specs `admin`, `no-content-reads` and `header-contract` pass.
 
 ### Tests first (all fail before T017)
 
@@ -71,19 +78,26 @@ except W6; the E2E specs `admin`, `no-content-reads` and `header-contract` pass.
   rules and not copies (docs/testing.md "Invariants, not mirrors"). Keep every old assertion for
   shared keys. W6 asserts real UUID and 32-hex IDs, all distinct, and is **expected to stay red
   until Phase 8**; mark it in the test title or comment with "red until the hand-off". Also assert
-  the generated E2E config keeps `CONTENT_DB`, `MEDIA` and `SESSION` (W12). **Layer: unit** (file
-  contents need no runtime). Run; see W1 to W5, W7 to W11, F1 and F2 fail because the config does
-  not exist yet, and W6 fail on the placeholders later.
+  the generated E2E config keeps `CONTENT_DB`, `MEDIA` and `SESSION` (W12). In the same task,
+  rewrite the one assertion in `tests/unit/setup/drift.test.ts` that W8 contradicts ("both
+  require the same names") to S1 in `contracts/configuration.md`: `env.preview` requires exactly
+  production's `secrets.required` minus `EMDASH_ENCRYPTION_KEY` and `CF_ACCESS_AUDIENCE`, and every
+  name in either is a secret in the manifest. Its other assertions are unchanged. S1 holds both
+  before and after the change; the red for the new secrets is W8's. **Layer: unit** (file contents
+  need no runtime). Run; see W1 to W5, W7 to W11, F1 and F2 fail because the config does not exist
+  yet, and W6 fail on the placeholders later.
 - [ ] T006 [P] [US2] Add `tests/unit/site/astro-config.test.ts` rows A2 to A5: integrations include
   `@astrojs/react` and `emdash`; the EmDash options match A3 (D1 on `CONTENT_DB`, R2 on `MEDIA`,
   Access with `CF_ACCESS_AUDIENCE` and `defaultRole: 10`, `mcp`, `coEditing`, `registry`,
-  `toolbar`, `fonts` and `imagePlaceholders` all false, `admin.locales: ["en"]`, no plugins, no
-  sandbox, `middleware.outer` set); `image.remotePatterns` per A4; the `prerender`-only
+  `toolbar`, `fonts` and `imagePlaceholders` all false, `admin.locales: ["en"]`,
+  `updateCheck.minimumReleaseAge: "24h"`, no `plugins`, `sandboxed`, `sandboxRunner` or `siteUrl`,
+  `middleware.outer` set); `image.remotePatterns` per A4; the `prerender`-only
   `cloudflare:workers` stub plugin per A5. **Layer: unit.** If EmDash keeps its options private,
   read them from `src/lib/emdash-options.ts` as R12 allows. Run; see it fail.
 - [ ] T007 [P] [US2] Rewrite `tests/unit/site/middleware.test.ts` for the outer header middleware
-  (M1 to M3): a prerendered response and any `/_emdash/` response pass unchanged; any other
-  server-rendered response gets the `public/_headers` contract with `Server-Timing` removed;
+  (M1 to M3): a prerendered response and any `/_emdash/` response (the media route included) pass
+  unchanged; any other server-rendered response, error responses included (FR-014), gets the
+  `public/_headers` contract with `Server-Timing` removed;
   `src/middleware.ts` does not exist. **Layer: unit.** Second layer is T010 (E2E): only the built
   Worker runs EmDash's real pipeline around the probe page. Run; see it fail.
 - [ ] T008 [P] [US2] Extend `tests/unit/site/worker-entry.test.ts` for E1: `/api/*` goes to the API
@@ -91,10 +105,12 @@ except W6; the E2E specs `admin`, `no-content-reads` and `header-contract` pass.
   handler, `PluginBridge`, `EmDashRoom` or `EmDashRoomSite` export. **Layer: unit.** Run; see it
   fail.
 - [ ] T009 [P] [US2] Add `tests/unit/site/no-content-reads.test.ts` (N1): scan `src/pages/**`,
-  `src/components/**`, `src/layouts/**`, `src/lib/**` and `worker/src/**`; none imports `emdash` or
-  `emdash/*`, calls `getLiveCollection` or `getLiveEntry`, or names `CONTENT_DB` or `MEDIA`. The
-  allowed exceptions are `src/live.config.ts`, `src/worker.ts`, the header middleware (which must
-  import no EmDash runtime) and the prerender stub. **Layer: unit.** It passes today for the
+  `src/components/**`, `src/layouts/**`, `src/lib/**` and `worker/src/**`; none imports `emdash`,
+  `emdash/*` or an `@emdash-cms/*` package, calls `getLiveCollection` or `getLiveEntry`, or names
+  `CONTENT_DB` or `MEDIA`. The allowed exceptions are `src/live.config.ts`, `src/worker.ts`, the
+  header middleware (which must import no EmDash runtime), the prerender stub and, only if T013
+  creates it, `src/lib/emdash-options.ts` (configuration read by `astro.config.mjs`, imported by
+  no route). **Layer: unit.** It passes today for the
   absence of reads, so first prove it can fail: temporarily add a banned import in a scratch copy
   or fixture in the same test, see it fail, then keep the guard. Also extend
   `tests/unit/site/deploy-preview.test.ts` (D1: `previewDeploySteps` ends with
@@ -109,8 +125,9 @@ except W6; the E2E specs `admin`, `no-content-reads` and `header-contract` pass.
   `/_emdash/api/content/posts` give no admin page or data (4xx), `/_emdash/api/mcp` is 404, and a
   `/_emdash/` response carries EmDash's admin CSP with no `'unsafe-inline'` on any public
   response. `no-content-reads` covers N2: every sitemap page, `/robots.txt`, `/sitemap.xml`,
-  `/sitemap-posts.xml` and one unknown path answer with no `Server-Timing`, and `/sitemap.xml`
-  answers the static 404 page. Add `tests/fixtures/worker/e2e.env` values per F2 (test-only
+  `/sitemap-posts.xml`, `/.well-known/oauth-protected-resource` and one unknown path answer with
+  no `Server-Timing`, and `/sitemap.xml`, `/sitemap-posts.xml` and
+  `/.well-known/oauth-protected-resource` answer the static 404 page (FR-015). Add `tests/fixtures/worker/e2e.env` values per F2 (test-only
   `EMDASH_ENCRYPTION_KEY` of `emdash_enc_v1_` plus 43 `A`s, and a dummy `CF_ACCESS_AUDIENCE`) and
   make sure `config-files.test.ts` lists both in its "public test values only" test. **Layer:
   E2E.** Reason: only the running Worker shows which path a request takes and what the real
@@ -127,10 +144,16 @@ except W6; the E2E specs `admin`, `no-content-reads` and `header-contract` pass.
   `EMDASH_ENCRYPTION_KEY` and `CF_ACCESS_AUDIENCE` (previews unchanged); `vars.EMDASH_SITE_URL`.
   Use **clearly fake placeholder IDs** (valid shape, all distinct, with an inline comment "replace
   at the hand-off", for example all-zero style values that W6 rejects). Add `accessTeamDomain` to
-  `setup/config.json` as a placeholder the same way. Run the T005 tests; all but W6 turn green.
+  `setup/config.json` as a placeholder the same way. Add `.emdash/migrations.json` to `/.gitignore`
+  (F1). Add manifest entries to `scripts/setup-check/secrets.ts` for `EMDASH_ENCRYPTION_KEY` and
+  `CF_ACCESS_AUDIENCE` (kind `secret`, store `cloudflare-worker`, purpose naming the Worker secret
+  and the Previews Base config) and for `EMDASH_SITE_URL` (kind `variable`, committed in
+  `wrangler.jsonc`), names only, so the drift test's manifest assertions hold; their `usedBy` gains
+  the new items in T030. Run the T005 tests and `tests/unit/setup/drift.test.ts`; all but W6 turn
+  green.
 - [ ] T012 [P] [US2] Create `src/lib/prerender/cloudflare-workers-stub.mjs` (the spike's 12-line
   stub, R5) and `src/live.config.ts` (EmDash's `emdashLoader()` through `defineLiveCollection`;
-  the only module besides the Worker entry allowed to name EmDash).
+  one of the N1 exceptions, read by no public route).
 - [ ] T013 [US1] Edit `astro.config.mjs`: add `react()` and `emdash({...})` with the A3 options
   (read `teamDomain` from `setup/config.json`), `image.remotePatterns` (A4), the `prerender`-only
   stub Vite plugin (A5), and remove `session: false` from the adapter (A1). If the options must
@@ -170,9 +193,14 @@ with no warnings, and the `content-model` unit tests pass.
 
 - [ ] T019 [P] [US5] Add `tests/unit/content-model/seed.test.ts`. Calls `validateSeed()` from
   `emdash/seed` (imported from the package, not through Vite virtual modules) on `seed/seed.json`.
-  Asserts valid with no warnings; no `content`, `bylines`, `sections` or taxonomy `terms`;
-  `commentsEnabled: false` and `no-scheduling` on every collection; the six collections, two
-  relations, two taxonomies and two menus in `data-model.md`; and the table-driven field rules
+  Asserts valid with no warnings; no `content`, `bylines`, `sections` or taxonomy `terms`, and
+  no menu `items`; on every collection, checked one by one and not through a default,
+  `commentsEnabled: false`, `no-scheduling` in `supports`, no `search` in `supports`, and edit
+  locking not turned off (FR-017); the six collections, two relations, two taxonomies and two
+  menus in `data-model.md`; `PAGE_RESERVED_SEGMENTS` equal to the top-level entries of `src/pages/`
+  and `public/` whose name (without extension) could be a path segment, plus `api`, the Worker's
+  own route (spec Key Entities "Page"), and `PAGE_PATH` refusing each of them; and the
+  table-driven field rules
   (FR-019: problem `maxLength` 140, now topics 200, status `options` equals `projectStatuses`,
   reading path position 1 to 4, and so on), driven from the constants the file schemas export
   (`src/content/collections/*-rules.ts`) through `src/lib/content-model.ts`, not restated as
@@ -198,7 +226,12 @@ with no warnings, and the `content-model` unit tests pass.
   Re-run once: no diff. Make sure no local state (`.emdash/`, local D1 files) is staged.
 - [ ] T023 [US5] Write `docs/content-model.md` in plain language (constitution plain-language rule):
   one heading per collection with its fields, the taxonomies, the menus, the relations, the "From
-  files" table, and any recorded fallback. Run T020; see green.
+  files" table, and any recorded fallback. For each field give its purpose, which template reads
+  it and where it shows, what happens when it is empty, and the rule it carries or the lost rule
+  it had; say how the similar fields differ (a post's summary, a page's or story's description, a
+  story's problem line, a career step's scope) (FR-017). Carry the numbered lost-rules list from
+  `data-model.md` with each rule's collection, field, roadmap item and what covers it now
+  (FR-019, FR-019a). Run T020; see green.
 - [ ] T024 [US5] Run the Phase 3 tests and commit locally. Known red: W6 only.
 
 ## Phase 4: Public HTML is unchanged (US2)
@@ -210,7 +243,7 @@ with no warnings, and the `content-model` unit tests pass.
   `dist/client` (quickstart step 4). Expected: no HTML difference and the only new files under
   `dist/server/`. Any difference (an EmDash font style hash, a React script) is a finding to remove
   with configuration, not to accept. Record the result in a short note file under `.cache/` for the
-  PR body (T049).
+  PR body (T046).
 - [ ] T026 [US2] Run the budget, CSP, visual and a11y projects through the existing wrapper with no
   threshold, snapshot or baseline edited (ask Don before a full `pnpm run verify`; run only the
   changed-paths tier locally, per memory). Confirm `git status` shows no `*.png`, snapshot or
@@ -229,33 +262,65 @@ registry and docs drift tests pass.
   `content-database.test.ts`, `media-bucket.test.ts`, `session-store.test.ts`,
   `emdash-secrets.test.ts`, `admin-access.test.ts`, `admin-sign-in.test.ts`, per
   `contracts/setup-items.md`. Each has a passing case, at least one failing case and a
-  `couldNotCheck` case for a missing token, through fake providers. `admin-sign-in` also asserts
-  its SQL reads no column other than `value`, `role` and the count (Principle VII), and checks
-  both databases plus the anonymous media probe. **Layer: unit** (setup-check unit). Run; see them
-  fail because the checks do not exist.
-- [ ] T028 [P] [US4] Extend the existing registry and docs drift tests under
-  `tests/unit/setup-check/` for items 19 to 24 (unique order, known `dependsOn`, one
-  `docs/setup.md` section per item with matching number and anchor, intro count 24), and add a
-  crawl test in `scripts/site-check`'s existing tests that the crawl address set has no path under
-  `/_emdash/`. **Layer: unit.** Run; see the registry and drift assertions fail.
+  `couldNotCheck` case for a missing token, and those that use a new read permission a
+  `couldNotCheck` case for that permission missing, whose message names it (FR-023), all through
+  fake providers. `admin-sign-in` also asserts its SQL reads no column other than `value`, `role`
+  and the count (Principle VII), and checks both databases plus the anonymous media probe.
+  **Layer: unit** (setup-check unit). Run; see them fail because the checks do not exist.
+- [ ] T028 [P] [US4] Extend the existing registry and docs tests in `tests/unit/setup/`:
+  `items.test.ts` (24 items, items 19 to 23 before-merge and 24 after-merge, unique order, known
+  `dependsOn`, item 2 and the token's manifest entry naming the three new read permissions),
+  `docs-structure.test.ts` (24 item sections in step order, a "Content management" part heading
+  before item 19, item 2 listing the R2, KV and Access read permissions) and
+  `skill-behaviour.test.ts` (the walkthrough has a content-management step that shows the hand-off
+  script only for Don to run himself and never names `versions secret put` or `versions deploy`).
+  Rewrite the "only sends the one fixed SELECT" assertion in
+  `tests/unit/setup-check/providers/read-only.test.ts` to S2 in `contracts/configuration.md`: the
+  D1 query endpoint receives only the fixed set of SELECT constants (today's
+  `APPLIED_MIGRATIONS_SQL` plus item 24's two), each a `SELECT`, none naming an email column; the
+  other read-only assertions are unchanged. Add a case to
+  `tests/unit/setup-check/providers/behaviour.test.ts` that a 401 or 403 from each of the three new
+  list reads maps to a `ProviderAccessError` naming the missing permission. Add a test to
+  `tests/unit/site-check/crawl.test.ts` that the crawl address set has no path under `/_emdash/`
+  (FR-012a). **Layer: unit.** Run; see the registry, docs, skill, read-only and behaviour
+  assertions fail.
 
 ### Implementation
 
 - [ ] T029 [US4] Add `listR2Buckets`, `listKvNamespaces` and `listAccessApplications` to the reader
   interface in `scripts/setup-check/types.ts` and implement them in
   `scripts/setup-check/providers/cloudflare.ts` (read-only, through the existing
-  `CloudflareReader`; reuse the existing name-only secret listers).
+  `CloudflareReader`; reuse the existing name-only secret listers), plus one D1 read for item 24
+  that sends only its two fixed SELECT constants (S2). The three permission names come from
+  research R13, which cites no Cloudflare page for them: check them against Cloudflare's current
+  API token permissions documentation before writing them, and record the page and the date read
+  in the task notes. Run T028's read-only and behaviour tests; see green.
 - [ ] T030 [US4] Create the six checks in `scripts/setup-check/checks/{content-database,media-bucket,session-store,emdash-secrets,admin-access,admin-sign-in}.ts`
   and register items 19 to 24 in `scripts/setup-check/items.ts` (order and `dependsOn` per
-  setup-items.md; messages plain and naming the next action). Run T027 and T028's registry tests;
-  see green.
+  setup-items.md; messages plain and naming the next action). Confirm item 24's table and column
+  names (`options`, `users`, `role`, Admin = 50) in the installed `emdash` 1.7.0 source before
+  writing the SQL. In `scripts/setup-check/secrets.ts`, add the new items to the `usedBy` of the
+  entries they read and the three new read permissions to `CLOUDFLARE_API_TOKEN`'s `permissions`.
+  Run T027 and T028's registry tests; see green.
 - [ ] T031 [US4] Edit `docs/setup.md`: a "Content management" part with sections for items 19 to
-  24 (anchors matching `items.ts`), the intro count, the note that the two audience tags and the
-  two encryption keys must differ and where each comes from, and the item 2 token permissions
-  (Zone-independent read permissions for D1, R2, KV and Access that the new readers need). Run the
-  drift test; see green.
+  24 (anchors matching `items.ts`), the intro count, and the item 2 token permissions (the three
+  read permissions T029 confirmed). It also says (FR-008, FR-022, FR-024, FR-012b):
+  - that the two audience tags and the two encryption keys must differ, and where each comes from;
+  - how to replace a lost or exposed encryption key, and to back the key up before anything is
+    ever encrypted with it;
+  - never to use `versions secret put` or `versions deploy`;
+  - the order of the seven steps in spec FR-022 and why each comes where it does;
+  - for each dashboard step, the Cloudflare documentation page it was written from and the date it
+    was read (research R7 gives the pages);
+  - the remaining exposure of `dcc-web-preview` until slice 3 (#216);
+  - in item 24's section, where the recovery steps for a wrong or half-done setup are (spec
+    FR-012b).
+
+  Run the docs and drift tests; see green.
 - [ ] T032 [P] [US4] Edit `.claude/skills/setup-walkthrough/SKILL.md`: sections for items 19 to 24
-  and the hand-off, matching `docs/setup.md`.
+  and the hand-off, matching `docs/setup.md`, in the FR-022 order, with the same documentation
+  pages and dates, the `dcc-web-preview` exposure note and the ban on `versions secret put` and
+  `versions deploy`. Run T028's skill test; see green.
 - [ ] T033 [US4] Run the Phase 5 tests and commit locally. Known red: W6 only.
 
 ## Phase 6: The guarded setup script (US4)
@@ -280,8 +345,12 @@ registry and docs drift tests pass.
   creates, two separately generated encryption keys piped from `pnpm exec emdash secrets generate`,
   `read -rs` for the two audience tags with empty and identical values refused, `printf '%s' | …`
   puts, `.cache/setup/cms-resources.json` with IDs and statuses, `.cache/setup/cms-resources.log`
-  of command names and outcomes only, one-line summary at the end). Make it executable. Run
-  T034; see green. Do **not** run the script itself: it is Don's.
+  of command names and outcomes only, one-line summary at the end). Make it executable. The D1 and
+  `preview base-config secret put` forms are already used in `docs/setup.md`; research does not
+  cite a source for the R2 and KV create and list forms (`r2 bucket create --location`,
+  `kv namespace create`, their list commands and `--json` output), so check each against the
+  current Wrangler command reference (`wrangler <cmd> --help` on the pinned 4.169.1) and note it
+  in the task notes. Run T034; see green. Do **not** run the script itself: it is Don's.
 - [ ] T036 [US4] Run the Phase 6 tests, the lint and the changed-paths tier. Known red: W6 only.
   Commit locally. **Do not push.**
 
@@ -295,8 +364,8 @@ Don does". Nothing is pushed, so no preview exists yet.
 - [ ] T037 **[DON]** Step 1, dashboard. In Zero Trust > Access controls > Applications, create
   `dcc-web admin` (self-hosted, `www.doncoleman.ca`, path `_emdash`, policy Allow with Don's
   address only, the identity provider already used for previews) and `dcc-web media` (path
-  `_emdash/api/media/file`, policy Bypass for Everyone). Keep each Application Audience (AUD) tag
-  for T039 without pasting it into chat. Copy the AUD tag of the "Previews only" application from
+  `_emdash/api/media/file`, policy Bypass for Everyone). Keep the `dcc-web admin` application's
+  Application Audience (AUD) tag for T038 without pasting it into chat. Copy the AUD tag of the "Previews only" application from
   slice 2 the same way. Confirm the team domain (`<team>.cloudflareaccess.com`).
 - [ ] T038 **[DON]** Step 2, guarded script. In the repository root on branch `053-emdash-install`,
   with the nvm Node, run `! bash scripts/setup/cms-resources.sh`. It creates the six resources,
@@ -349,23 +418,30 @@ must be green.
   `gh auth switch --user drc-agents`, push, `gh pr create`, then `gh auth switch --user drcdev`
   straight after. The PR body states: the expected added cost ($0 a month; fallback Workers Paid
   at $5 a month inside the $13 ceiling), the HTML comparison result from T025, that no baseline or
-  threshold moved, the pnpm release-age note (no exclusion), and every `[PREVIEW-CHECK]` item
-  below under its own heading.
+  threshold moved, the pnpm release-age note (no exclusion), that Dependabot security alerts cover
+  the new packages through the lockfile (FR-027), and every `[PREVIEW-CHECK]` item below under its
+  own heading, split into two groups (FR-022c): "On the preview, before approving" (T048 to T052,
+  preview setup first) and "On production, straight after the merge" (T053 to T057), with the
+  rule that Don approves only after the first group and only when he can do the production setup
+  the same day.
 - [ ] T047 Arm auto-merge with `gh pr merge --auto --merge` after the final push (a late commit is
   carried in a docs-only follow-up PR). Watch the `verify` run by run id, not with
-  `gh pr checks --watch`. CI green is the gate.
-- [ ] T048 [P] [PREVIEW-CHECK] On the PR's preview (quickstart check 1, FR-012, FR-012a, FR-012b,
+  `gh pr checks --watch`. CI green is the gate. If the gate fails, fix the cause on the branch and
+  keep the resources (FR-029).
+- [ ] T048 [PREVIEW-CHECK] On the PR's preview (quickstart check 1, FR-012, FR-012a, FR-012b,
   SC-001): open `https://<alias>-dcc-web.drc-dev.workers.dev/_emdash/admin`; Access asks for
   sign-in; complete setup with "include sample content" unticked; confirm you are the only user,
   your own account, role Admin.
-- [ ] T049 [P] [PREVIEW-CHECK] The model (quickstart check 2, FR-003, FR-014a, FR-017, SC-001): six
+- [ ] T049 [PREVIEW-CHECK] After T048, the model (quickstart check 2, FR-003, FR-014a, FR-017, SC-001): six
   collections, two taxonomies and two menus, all empty; no scheduling, comments or plugin page; the
   project `diagram` field accepts an SVG and a body image does not; the uploaded SVG's media
   address downloads and carries a `sandbox` policy; delete the test SVG.
-- [ ] T050 [P] [PREVIEW-CHECK] Re-tests (quickstart check 3, FR-011, FR-012a, FR-026): the account
-  step offers no passkey sign-up; with only the service token `/_emdash/api/content/posts` answers
-  401; a second setup call answers `ALREADY_CONFIGURED`.
-- [ ] T051 [P] [PREVIEW-CHECK] The admin's own policy (quickstart check 4, FR-013, FR-014): the
+- [ ] T050 [PREVIEW-CHECK] After T048, re-tests (quickstart check 3, FR-011, FR-012a, FR-026): the
+  account step offered no passkey sign-up; with only the service token
+  `/_emdash/api/content/posts` answers 401; and a second setup call made with only the service
+  token answers `ALREADY_CONFIGURED`, which records whether the service token can still complete
+  setup.
+- [ ] T051 [PREVIEW-CHECK] After T048, the admin's own policy (quickstart check 4, FR-013, FR-014): the
   admin works with no console errors except EmDash's own policy messages; a public page's source
   on the preview has no `'unsafe-inline'` and no `Server-Timing` header.
 - [ ] T052 [P] [PREVIEW-CHECK] The CI crawl (quickstart check 5, FR-011): the `verify` crawl of the
@@ -383,21 +459,23 @@ must be green.
   FR-025, SC-007, R10): tail `dcc-web` with `--env-file /dev/null` into
   `.cache/measure/tail.json`, create a test post, save, wait a minute, publish, stop the tail; note
   each request's `cpuTime` and `outcome` and the D1 read and write queries; delete the test post;
-  record the figures in `docs/emdash-roadmap.md` under slice 5; if either request was refused, move
-  to Workers Paid ($5 a month, as Principle VIII allows).
+  report the figures to the orchestrator, which records them in T058; if either request was
+  refused, move to Workers Paid ($5 a month, as Principle VIII allows) and report the move.
 - [ ] T056 [PREVIEW-CHECK] Setup check after setup (quickstart check 9, FR-023, SC-006): run
   `pnpm setup:check --item admin-sign-in`; it reports complete for both databases.
 - [ ] T057 [PREVIEW-CHECK] Public pages on production (quickstart check 10, FR-016, SC-003): the home
-  page, a post, the contact form with a preview submission and the questions panel look and behave
-  as before.
+  page, a post, the contact form with one test message from Don, and the questions panel look and
+  behave as before.
 - [ ] T058 After T053 to T057 have results, open the docs-only follow-up PR from `drc-agents` that
-  writes the measurement and the re-test results into `docs/emdash-roadmap.md` (FR-025, FR-026,
-  FR-034). The slice is not done until each `[PREVIEW-CHECK]` item has a result.
+  writes the measurement, the re-test results and any admin barrier into `docs/emdash-roadmap.md`
+  under slice 5 (FR-025, FR-026, FR-033, FR-034). If a request was refused and Don moved to
+  Workers Paid, the PR records the move and states the new monthly cost, $5 (FR-025). The slice is
+  not done until each `[PREVIEW-CHECK]` item has a result.
 
 ## Dependencies and order
 
 - Phase 1 (T001 time gate) blocks everything. Phase 2 follows Phase 1. Phase 3 needs the install
-  (T002) and the Phase 2 config. Phase 4 needs Phases 2 and 3. Phases 5 and 6 need only Phase 2
+  (T003) and the Phase 2 config. Phase 4 needs Phases 2 and 3. Phases 5 and 6 need only Phase 2
   and can follow Phase 4 in order; Phase 6 comes after Phase 5 because the script's wording
   matches `docs/setup.md`.
 - Phase 7 needs Phases 1 to 6 complete and committed. Phase 8 needs Phase 7. Phases 9 and 10
@@ -407,9 +485,10 @@ must be green.
 
 ## Parallel opportunities
 
-- T003 beside T002's follow-up checks; T005 to T010 (different test files); T012 beside T011;
-  T019 and T020; T027 and T028; T032 beside T031; T043 and T044; T048 to T052 are Don's
-  independent checks.
+- T005 to T010 (different test files); T012 beside T011; T019 and T020; T027 and T028; T032
+  beside T031; T043 and T044. Don's preview checks are not all independent: T048 (setup) comes
+  first, then T049 to T051 in any order; T052 needs only the CI run. On production, T053 comes
+  first and T054 before T055 and T056.
 
 ## Implementation strategy
 

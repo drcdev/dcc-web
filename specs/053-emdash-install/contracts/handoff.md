@@ -118,10 +118,12 @@ Its preview builds with the preview bindings and the Previews Base secrets.
 
 See `quickstart.md` "Preview checks". Briefly:
 
-- **Before the merge**, on the preview: setup, sign-in and the full model. Don approves only
-  after these, and only when he can set up production the same day (FR-012a, FR-022c).
-- **Straight after the merge**, on production: the anonymous Access check first, then setup,
-  sign-in, media open, the save and publish measurement, and the FR-026 re-tests.
+- **Before the merge**, on the preview (checks 1 to 5): setup, sign-in, the full model, the
+  FR-026 re-tests, the admin's own policy and the CI crawl. Don approves only after these, and
+  only when he can set up production the same day (FR-012a, FR-022c).
+- **Straight after the merge**, on production (checks 6 to 10): the anonymous Access check and
+  media open first, then setup and sign-in, the save and publish measurement, and the public
+  pages.
 - **Then** `pnpm setup:check --item admin-sign-in`.
 - **Then** the agent opens the docs-only follow-up pull request with the results (FR-034).
 

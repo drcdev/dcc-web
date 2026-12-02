@@ -122,8 +122,10 @@ summarised at the end of this page.
   - It refuses the code routes `/writing/...`, `/projects/...`, `/api/...`, `/files/...` and
     `/404/` (roadmap "lost" 3). `_emdash` and `_astro` can never match, because `_` is not
     allowed.
-  - The reserved list is held in one exported constant (`src/lib/content-model.ts`, below), and
-    the test checks it against `src/pages/*` and `public/*`.
+  - The reserved list is held in one exported constant (`src/lib/content-model.ts`, below). The
+    test holds it equal to the top-level entries of `src/pages/` and `public/` whose names
+    (without the file extension) could be a path segment, plus `api`, the Worker's own route
+    (`run_worker_first`). Today that gives `writing`, `projects`, `404` and `files`, plus `api`.
 - **`LINK_TARGET`** is `^(\/(?![\/\\])|https:\/\/)`, today's `linkTarget`.
 
 ### `projects`: Project story (filled in slice 10)

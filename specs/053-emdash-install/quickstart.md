@@ -65,7 +65,8 @@ The tier includes these, and none of them changes a threshold or a snapshot:
 - `deploy-preview`
 - `no-content-reads`
 - the `content-model` tests
-- the setup-check tests
+- the setup-check tests, including the registry, docs, walkthrough and provider tests
+- the crawl test (`tests/unit/site-check/crawl.test.ts`)
 - the E2E specs `admin`, `no-content-reads` and `header-contract`
 - the budget, CSP, visual and a11y projects
 
@@ -105,7 +106,9 @@ merge stays listed and is walked after it; the slice is not done until each has 
 3. **Re-tests** (FR-011, FR-012a, FR-026).
    - The account step offered no passkey sign-up.
    - With only the service token, `/_emdash/api/content/posts` answers 401.
-   - A second setup call answers `ALREADY_CONFIGURED`.
+   - A second setup call (`POST /_emdash/api/setup`) made with only the service token answers
+     `ALREADY_CONFIGURED`. This records whether the service token can still complete setup.
+     Send the service token's two headers from your own store; never paste them into chat.
 4. **The admin's own policy** (FR-013, FR-014). The admin works with no console errors except
    EmDash's own policy messages. View the source of a public page on the preview: there is no
    `'unsafe-inline'` and no `Server-Timing` header.
@@ -125,12 +128,15 @@ merge stays listed and is walked after it; the slice is not done until each has 
    2. Create a test post, save it once, wait a minute, then publish it.
    3. Stop the tail.
    4. Note each request's `cpuTime` and `outcome`, and the read and write queries in that
-      minute from D1 > `dcc-web-content` > Metrics.
+      minute from D1 > `dcc-web-content` > Metrics (research R10; if the dashboard has moved, use
+      the database's metrics page in the current Cloudflare D1 documentation).
    5. Delete the test post.
-   6. Record the figures in `docs/emdash-roadmap.md` under slice 5.
-   7. If either request was refused, record it and move to Workers Paid ($5 a month), as
-      Principle VIII allows.
+   6. Report the figures to the agent, which records them in `docs/emdash-roadmap.md` under
+      slice 5 in the docs-only follow-up pull request (FR-034).
+   7. If either request was refused, move to Workers Paid ($5 a month), as Principle VIII
+      allows, and report it; the follow-up pull request records the move and the new monthly
+      cost.
 9. **Setup check** (FR-023, SC-006). `pnpm setup:check --item admin-sign-in` reports complete
    for both databases.
 10. **Public pages** (FR-016, SC-003). The site looks and behaves as before: the home page, a
-    post, the contact form with a preview submission, and the questions panel.
+    post, the contact form with one test message from you, and the questions panel.

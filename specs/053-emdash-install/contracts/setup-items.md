@@ -1,6 +1,7 @@
 # Contract: setup items 19 to 24 ("Content management")
 
-The six items are added to the registry (`scripts/setup-check/items.ts`). Each also gets a
+The six items are added to the registry (`scripts/setup-check/items.ts`). Every `dependsOn`
+names an earlier item, as the existing registry test requires. Each also gets a
 section in `docs/setup.md` and a section in `.claude/skills/setup-walkthrough/SKILL.md`, written
 in the same shape as items 1 to 18. Each check returns `complete`, `missing` or `couldNotCheck`
 through the helpers in `checks/shared.ts`. It never prints a secret value: it reads names,
@@ -18,17 +19,23 @@ The `CloudflareReader` gains three reads:
 - `listKvNamespaces(accountId)`
 - `listAccessApplications(accountId)`
 
-The existing `listD1Databases`, `listWorkerSecretNames`, `listPreviewBaseSecretNames` and D1
-query reads are reused.
+The existing `listD1Databases`, `listWorkerSecretNames` and `listPreviewBaseSecretNames` reads
+are reused. Item 24 needs one new D1 read that sends only its two fixed SELECT constants. The
+existing read-only test that allows one fixed SELECT is rewritten to allow exactly this set
+(`contracts/configuration.md` S2).
+
+The three permission names above come from research R13, which cites no Cloudflare page for
+them. The implement phase checks them against Cloudflare's current API token permissions
+documentation before writing them into item 2 and the manifest.
 
 | Order | id | title | phase | needsDon | principles | secrets (names) | dependsOn |
 |---|---|---|---|---|---|---|---|
 | 19 | `content-database` | Content database | before-merge | yes | VI, VIII, IX | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `local-credentials`, `cloudflare-worker` |
 | 20 | `media-bucket` | Media bucket | before-merge | yes | VI, VIII, IX | same | `local-credentials` |
 | 21 | `session-store` | Session store | before-merge | yes | VII, VIII | same | `local-credentials` |
-| 22 | `emdash-secrets` | CMS secrets | before-merge | yes | VII, VIII | `EMDASH_ENCRYPTION_KEY`, `CF_ACCESS_AUDIENCE` (names only) | `cloudflare-worker`, `admin-access` |
+| 22 | `emdash-secrets` | CMS secrets | before-merge | yes | VII, VIII | `EMDASH_ENCRYPTION_KEY`, `CF_ACCESS_AUDIENCE` (names only) | `cloudflare-worker` |
 | 23 | `admin-access` | Admin sign-in rules | before-merge | yes | VIII | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `preview-access` |
-| 24 | `admin-sign-in` | Admin set up | after-merge | yes | III, VII, VIII | same | 19, 22, 23 |
+| 24 | `admin-sign-in` | Admin set up | after-merge | yes | III, VII, VIII | same | `content-database`, `emdash-secrets`, `admin-access` |
 
 ## What each check confirms (`confirmedBy`)
 
@@ -88,13 +95,21 @@ query reads are reused.
 Item 16 (`contact-bindings`) keeps reporting any Cron Trigger as a problem. Its wording does not
 change (FR-020).
 
-## Tests (unit, `tests/unit/setup-check/checks/<id>.test.ts`)
+## Tests (unit)
 
-- **Each item** has a passing case and at least one failing case, both through fake providers,
-  and a `couldNotCheck` case for a missing token.
-- **The existing registry tests** cover the new rows. Every item has a check, its order is
-  unique, and its `dependsOn` refers to known ids.
-- **The existing drift test** checks that `docs/setup.md` has one section per item with
-  matching number and anchor. The intro's count changes from 18 to 24.
+- **Each item** (`tests/unit/setup-check/checks/<id>.test.ts`) has a passing case and at least
+  one failing case, both through fake providers, a `couldNotCheck` case for a missing token, and,
+  where it uses a new read permission, a `couldNotCheck` case naming that permission.
+- **The existing registry tests** (`tests/unit/setup/items.test.ts`) cover the new rows. Every
+  item has a check, its order is unique, and its `dependsOn` refers to earlier ids. The item
+  count changes from 18 to 24.
+- **The existing docs tests** (`tests/unit/setup/drift.test.ts` and `docs-structure.test.ts`)
+  check that `docs/setup.md` has one section per item with matching number and anchor. The
+  intro's count changes from 18 to 24.
+- **The walkthrough test** (`tests/unit/setup/skill-behaviour.test.ts`) checks the new step shows
+  the hand-off script only for Don to run himself and never names the version-level secret or
+  deploy commands.
+- **The provider tests** (`tests/unit/setup-check/providers/`) hold the new reads read-only (S2)
+  and map a missing permission to an error that names it.
 - **Item 24** has a test that its SQL reads no column other than `value`, `role` and the count.
   That guards Principle VII.

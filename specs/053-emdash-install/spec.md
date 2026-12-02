@@ -601,7 +601,7 @@ field in the seed (a test holds the three equal, FR-021).
   - **Method.** On the production database with only the model in it, Don saves one throw-away
     post once, then publishes it, each alone in a quiet minute. He reads each request's CPU time
     and outcome from the Worker's live log and the minute's read and write queries from the
-    database's metrics, then deletes the post. Quickstart step 8 gives the commands.
+    database's metrics, then deletes the post. Quickstart preview check 8 gives the commands.
   - **A refused save.** Don treats a refused request as not saved: he reloads the entry and
     records what was kept, if anything. The post is a throw-away, so nothing is lost.
   - **The fallback.** Don moves the account to Workers Paid in the dashboard (constitution VIII
@@ -716,7 +716,8 @@ because no page is theirs alone. Rules marked "lost" below are listed under FR-0
     start with a reserved first segment: `writing`, `projects`, `api`, `files` or `404`, which are
     today's top-level code routes and public folders. A path can never begin with `_`, so
     `/_emdash/` and `/_astro/` cannot be taken. The list is held in one constant, and a test holds
-    it equal to the top-level entries of `src/pages/` and `public/`.
+    it equal to the top-level entries of `src/pages/` and `public/` whose names (without the
+    file extension) could be a path segment, plus `api`, the Worker's own route.
   - **Templates.** `default` draws the title, description, feature image and body. `home` also
     draws the intro fields, leaving out any that are empty. `about` also draws the career
     timeline and then the second body. `contact` also draws the contact form and the contact

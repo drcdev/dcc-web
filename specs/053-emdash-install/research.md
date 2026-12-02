@@ -531,7 +531,9 @@ its own tests, for a one-off check that the spike's method covers.
 ## R12. Tests: one primary layer per behaviour
 
 Layer names are those of `docs/testing.md` ("Where a test goes"). A second layer is used only
-where the reason is given.
+where the reason is given. `contracts/configuration.md` is the current statement of each
+invariant; where this table is shorter (N1, N2, and the rows F3, S1 and S2 added at analysis),
+the contract wins.
 
 | Behaviour (requirement) | Primary layer and file | Notes |
 |---|---|---|
