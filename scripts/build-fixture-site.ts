@@ -9,7 +9,8 @@
 // sample posts used to cover, and a post that shows every part of the post template, the lead
 // story and the subject of the post-template snapshot (FIXTURE_POSTS). Each fixture file brings only the pictures it references, from
 // tests/fixtures/<collection>/images/<entry>/ (scripts/fixture-images.ts), so the build meets no
-// unused image. Written to .cache/fixture-site/dist.
+// unused image. Written to .cache/fixture-site/dist/client and dist/server; served by `wrangler dev`
+// from dist/server/wrangler.json, the adapter's default config (playwright.config.ts).
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -223,6 +224,10 @@ export function prepareFixtureSite(siteRoot: string): void {
   }
   const postFixtures = resolve(repoRoot, "tests/fixtures/posts");
   copyWithImages(FIXTURE_POSTS, resolve(postFixtures, "valid"), postsDir, resolve(postFixtures, "images"));
+
+  // The header probe is the one server-rendered page, here only: no real route is server-rendered
+  // in this slice and the real build must not change (tests/e2e/header-contract.spec.ts).
+  cpSync(resolve(repoRoot, "tests/fixtures/server/header-probe.astro"), resolve(siteRoot, "src/pages/header-probe.astro"));
 
   // Fixture projects (with their images) go into the projects collection.
   const projectFixtures = resolve(repoRoot, "tests/fixtures/projects");

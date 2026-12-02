@@ -1,5 +1,6 @@
 // Stubs POST /api/questions for the panel journeys. The fixture site on port 4322 is served by
-// `astro preview` with no Worker, so no real model is ever called (specs/022 research R12).
+// `wrangler dev` from the fixture build's generated config, which binds no AI model, so no real
+// model is ever called (specs/022 research R12).
 import type { Page } from "@playwright/test";
 
 export interface StubResponse {

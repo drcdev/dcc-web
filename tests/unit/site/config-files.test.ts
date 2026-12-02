@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
-import { toE2eWranglerConfig } from "../../../scripts/lib/e2e-wrangler-config.ts";
+import { e2eConfigPaths, generateE2eConfig, toE2eWranglerConfig } from "../../../scripts/lib/e2e-wrangler-config.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { FALLBACK_ORIGIN } from "../../../src/lib/site-origin.ts";
 import { CONTACT_DESTINATION, CONTACT_SENDER } from "../../../worker/src/contact/email.ts";
 
@@ -76,9 +78,29 @@ describe("wrangler.jsonc", () => {
     expect(e2e).toMatchObject(kept);
   });
 
-  it("runs the Worker only for /api/* (Principle VIII)", () => {
-    expect(config.main).toBe("worker/src/index.ts");
+  it("reads the build's generated config and writes the e2e copy next to it", () => {
+    const root = new URL("file:///site/");
+    expect(e2eConfigPaths(root)).toEqual({
+      input: "/site/dist/server/wrangler.json",
+      output: "/site/dist/server/wrangler.e2e.json",
+    });
+  });
+
+  it("says to build first when the generated config is missing", () => {
+    const dir = mkdtempSync(`${tmpdir()}/e2e-config-`);
+    try {
+      expect(() => generateE2eConfig(new URL(`file://${dir}/`))).toThrow(
+        "Run `pnpm run build` first: the E2E server serves the built Worker.",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("has one Worker entry, and runs it only for /api/* (Principle VIII)", () => {
+    expect(config.main).toBe("./src/worker.ts");
     expect(config.assets?.run_worker_first).toEqual(["/api/*"]);
+    expect(config.assets?.not_found_handling).toBe("404-page");
   });
 
   // The D1 assertions check shape and internal consistency, never live ids or names, so they hold
@@ -222,10 +244,11 @@ describe("wrangler.jsonc", () => {
 const HEAVY_IMPORT_TIMEOUT = 60_000;
 
 describe("astro.config.mjs", () => {
-  it("sets no adapter and no server output (static by default, Principle V)", async () => {
+  it("uses the Cloudflare adapter with server output and no sessions", async () => {
     const config = (await import("../../../astro.config.mjs")).default;
-    expect(config.adapter).toBeUndefined();
-    expect(config.output).not.toBe("server");
+    expect(config.adapter?.name).toBe("@astrojs/cloudflare");
+    expect(config.output).toBe("server");
+    expect(config.session).toBe(false);
   }, HEAVY_IMPORT_TIMEOUT);
 });
 
@@ -287,6 +310,19 @@ describe("playwright.config.ts", () => {
   it("never auto-updates snapshots (a missing baseline fails, FR-005b)", async () => {
     const config = await loadConfig();
     expect(config.updateSnapshots).toBe("none");
+  });
+
+  // `astro preview` under the adapter sends every response uncompressed, so the budget project's
+  // total-transfer check measured the fixture pages at four times what production sends. Wrangler
+  // serves the fixture build the way the real site's test server does, compressed (#217).
+  it("serves the fixture site with wrangler dev on the fixture build's generated config (#217)", async () => {
+    const config = await loadConfig();
+    const fixture = config.webServer.find((server) => server.url.endsWith(":4322"));
+    expect(fixture, "a fixture-site server on port 4322").toBeDefined();
+    expect(fixture!.command).toMatch(/^pnpm run build:fixtures && /);
+    expect(fixture!.command).toContain("wrangler dev --config .cache/fixture-site/dist/server/wrangler.json");
+    expect(fixture!.command).toContain("--port 4322");
+    expect(fixture!.command).not.toContain("astro preview");
   });
 
   it("matches every existing tests/e2e/*.spec.ts file to exactly one project (FR-030a)", async () => {

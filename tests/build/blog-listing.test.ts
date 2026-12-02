@@ -34,6 +34,7 @@ const post = (n: number, extra: { date?: string; title?: string; topics?: string
 };
 
 const summariesRoute = `import { getPostSummaries } from "../lib/posts.ts";
+export const prerender = true;
 export async function GET() {
   const posts = await getPostSummaries();
   return new Response(JSON.stringify(posts.map((p) => ({ slug: p.slug, draft: p.draft, minutesRead: p.minutesRead, href: p.href }))));

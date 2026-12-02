@@ -17,7 +17,7 @@ export async function render(
   return container.renderToString(component, {
     props,
     slots: { ...(slot === undefined ? {} : { default: slot }), ...slots },
-    ...(locals ? { locals: locals as App.Locals } : {}),
+    ...(locals ? { locals: locals as unknown as App.Locals } : {}),
   });
 }
 

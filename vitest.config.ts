@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { getViteConfig } from "astro/config";
 
-export default getViteConfig({
+const siteConfig = getViteConfig({
   test: {
     environment: "node",
     projects: [
@@ -26,3 +26,18 @@ export default getViteConfig({
     ],
   },
 });
+
+const isCloudflarePlugin = (plugin: unknown): boolean =>
+  /cloudflare/i.test((plugin as { name?: string } | null)?.name ?? "");
+
+/** Plugins can be nested in arrays; flatten them one level at a time. */
+const flatten = (plugins: unknown[]): unknown[] => plugins.flatMap((p) => (Array.isArray(p) ? flatten(p) : [p]));
+
+// The Cloudflare adapter adds Vite plugins that resolve packages for workerd (a browser build of
+// Sätteri, a Wasm import of Shiki), which the Node test runner cannot load. The tests need the
+// site's Markdown and content config, not the adapter, so they run without those plugins. The
+// adapter itself is checked in tests/unit/site/config-files.test.ts and by the real build.
+export default async (env: Parameters<typeof siteConfig>[0]) => {
+  const config = await siteConfig(env);
+  return { ...config, plugins: flatten(config.plugins ?? []).filter((p) => !isCloudflarePlugin(p)) as typeof config.plugins };
+};

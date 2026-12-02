@@ -13,5 +13,5 @@
     "resolveJsonModule": true,
     "types": ["./worker-configuration.d.ts", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["./**/*.ts"]
+  "include": ["./**/*.ts", "../src/worker.ts", "../src/lib/worker-entry.ts"]
 }

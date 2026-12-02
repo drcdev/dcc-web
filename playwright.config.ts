@@ -9,11 +9,13 @@ const FIXTURE_SITE_SPECS = [
   /questions\.spec\.ts$/,
   /home\.spec\.ts$/,
   /career-timeline\.spec\.ts$/,
+  /header-contract\.spec\.ts$/,
 ];
 
 // E2E always runs against the production build served by Cloudflare's own
 // local runtime (`wrangler dev`), never `astro dev`/`astro preview`, so
-// `public/_headers` and `wrangler.jsonc`'s `not_found_handling` are applied
+// `public/_headers` and the generated config's `not_found_handling` (dist/server/wrangler.json, from
+// wrangler.jsonc) are applied
 // the same way they are in production (specs/002-site-foundation/tasks.md,
 // "Execution environment"; research R11).
 export default defineConfig({
@@ -30,7 +32,7 @@ export default defineConfig({
     {
       // Fresh local D1 state on every start, then the site plus the Worker (research R4).
       command:
-        "rm -rf .cache/e2e-state && node scripts/e2e-wrangler-config.ts && pnpm exec wrangler d1 migrations apply DB --local --persist-to .cache/e2e-state && pnpm exec wrangler dev --config wrangler.e2e.json --ip 127.0.0.1 --port 4321 --persist-to .cache/e2e-state --env-file tests/fixtures/worker/e2e.env --var ALLOW_TURNSTILE_TESTING:true",
+        "rm -rf .cache/e2e-state && node scripts/e2e-wrangler-config.ts && pnpm exec wrangler d1 migrations apply DB --local --config dist/server/wrangler.e2e.json --persist-to .cache/e2e-state && pnpm exec wrangler dev --config dist/server/wrangler.e2e.json --ip 127.0.0.1 --port 4321 --persist-to .cache/e2e-state --env-file tests/fixtures/worker/e2e.env --var ALLOW_TURNSTILE_TESTING:true",
       url: "http://127.0.0.1:4321",
       reuseExistingServer: !process.env.CI,
       timeout: 120 * 1000,
@@ -38,14 +40,18 @@ export default defineConfig({
     },
     // Fixture site for the section-component tests (tests/e2e/sections.spec.ts):
     // the repository's site plus tests/fixtures/pages/sections.mdx, built by
-    // scripts/build-fixture-site.ts and served with `astro preview`, so every
-    // Playwright run has it without any other script or workflow change.
+    // scripts/build-fixture-site.ts and served by `wrangler dev` from the build's own generated
+    // config (no `wrangler.jsonc` there, so no `not_found_handling` and the probe page reaches the
+    // Worker), so every Playwright run has it without any other script or workflow change.
+    // Not `astro preview`: under the adapter it sends every response uncompressed, which put the
+    // budget project's fixture pages at four times what production sends (#217).
     {
       command:
-        "pnpm run build:fixtures && pnpm exec astro preview --root .cache/fixture-site --port 4322",
+        "pnpm run build:fixtures && pnpm exec wrangler dev --config .cache/fixture-site/dist/server/wrangler.json --ip 127.0.0.1 --port 4322",
       url: "http://localhost:4322",
       reuseExistingServer: !process.env.CI,
       timeout: 300 * 1000,
+      env: { WRANGLER_SEND_METRICS: "false" },
     },
   ],
   use: {

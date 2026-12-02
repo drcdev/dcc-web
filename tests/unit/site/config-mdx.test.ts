@@ -22,7 +22,7 @@ describe("MDX and fixture-site configuration", () => {
   it("serves the fixture site on port 4322 and isolates the sections project", () => {
     const config = read("playwright.config.ts");
     expect(config).toContain("pnpm run build:fixtures");
-    expect(config).toContain("astro preview");
+    expect(config).toContain("wrangler dev --config .cache/fixture-site/dist/server/wrangler.json");
     expect(config).toContain("--port 4322");
     expect(config).toMatch(/name:\s*"sections"/);
   });

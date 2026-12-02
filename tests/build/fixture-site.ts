@@ -302,7 +302,8 @@ export async function buildFixtureSite(
     writeFileSync(resolve(root, path), content);
   }
 
-  const dist = resolve(root, "dist");
+  // The Cloudflare adapter writes the static files to dist/client and the server bundle to dist/server.
+  const dist = resolve(root, "dist/client");
   const message = await runAstro(root, options.mode === "sync" ? "sync" : "build", options.env);
   const ok = message === "";
 

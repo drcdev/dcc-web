@@ -35,6 +35,7 @@ const projects = ["minimal.mdx", draftWithAssets, retiredPointingAtDraft];
 // A throwaway route written into the copied site prints what getPostSummaries() returns
 // (tasks T017, T020; research R3, R6).
 const summariesRoute = `import { getPostSummaries } from "../lib/posts.ts";
+export const prerender = true;
 export async function GET() {
   const posts = await getPostSummaries();
   return new Response(JSON.stringify(posts.map((p) => ({ slug: p.slug, draft: p.draft, minutesRead: p.minutesRead, href: p.href }))));

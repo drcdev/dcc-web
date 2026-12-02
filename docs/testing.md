@@ -27,6 +27,44 @@ gate times (see "Measured gate times").
 | Budget | Playwright `budget` project, `pnpm run test:budget` | LCP, CLS, long tasks and bytes under throttling | Per template, own invocation with one worker (`pnpm run test:budget`) | Keep. Slow by design. |
 | Preview site-check | `scripts/site-check`, run against the preview deployment | Sitemap and links on the deployed preview | Once per PR; the crawl runs in the `e2e` job on pull requests | Keep. |
 
+## Servers and the build layout (#217)
+
+The site builds with the Cloudflare adapter. `pnpm run build` writes the pages and assets to
+`dist/client` and the Worker to `dist/server`; the build harness's `dist` is the client folder.
+Every route is still prerendered, so a request that matches no file never reaches Astro.
+
+- **E2E server (port 4321).** `scripts/e2e-wrangler-config.ts` makes `dist/server/wrangler.e2e.json`
+  from the adapter's generated `dist/server/wrangler.json`, and `wrangler dev` serves it with local
+  D1. The server needs `pnpm run build` first.
+- **Fixture site (port 4322).** `scripts/build-fixture-site.ts` builds it with the same adapter and
+  `wrangler dev --config .cache/fixture-site/dist/server/wrangler.json` serves it, so its static
+  pages now carry the `public/_headers` headers. That config is the adapter's default (the fixture
+  site has no `wrangler.jsonc`), with no `not_found_handling`, so a request that matches no file
+  reaches the Worker. The build also copies `tests/fixtures/server/header-probe.astro`, the one
+  server-rendered page, which exists only there.
+- **Why not `astro preview`.** Under the adapter, `astro preview` runs the Worker in workerd but
+  sends every response uncompressed (no `Content-Encoding`), where Vite's static preview and
+  `wrangler dev` gzip text. The budget project's total-transfer check then measured
+  `/writing/all/` at 349,619 bytes against 74,239 on the static preview, nearly all of it the
+  fixture's 261 KB stylesheet arriving whole (37 KB gzipped). `wrangler dev` measures 77,465, the
+  difference being the `_headers` headers. A page measured for the budget has to be served by
+  Wrangler, which compresses as Cloudflare does in production.
+- **Worker tests.** They run the API router directly through the pool's `main`
+  (`./src/index.ts`, set in `worker/vitest.config.ts`), not the built Worker entry
+  (`src/worker.ts`, made by `createWorkerEntry` in `src/lib/worker-entry.ts`, which
+  `tests/unit/site/worker-entry.test.ts` covers).
+- **Header contract, two layers.** `public/_headers` is the one source. `header-contract.test.ts`
+  checks the parser and `middleware.test.ts` checks that the middleware applies the same rules to
+  a server-rendered response and skips a prerendered one; both are functions, so they are unit
+  tests. `tests/e2e/header-contract.spec.ts` (project `sections`) is the second layer, with its
+  reason: only the running adapter build shows that Astro runs the middleware on an on-demand
+  response, that `_headers` does not also reach it, and that a static and a server-rendered page
+  end up with equal headers on the wire.
+- **Unit runner.** `vitest.config.ts` drops Vite plugins named `cloudflare`, because the adapter's
+  plugins make Node load the workerd builds of Sätteri and Shiki, which it cannot.
+- **`indexing.test.ts`** builds inside the repository (`.cache/build-env-*`), because the adapter's
+  prerender chunks cannot resolve `satteri` from the operating system's temp directory.
+
 ## CI jobs
 
 `.github/workflows/ci.yml` runs the layers above as parallel jobs. Each job installs its own
