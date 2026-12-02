@@ -1,4 +1,5 @@
-// Non-main branches are served by the preview Worker (007-contact-form contracts/worker-config.md).
+// Non-main branches are served by Worker Previews on the production Worker, at
+// <alias>-<worker>.<subdomain>.workers.dev (docs/emdash-roadmap.md slice 2).
 // Pure resolver for the address a build is served from (contracts/site-origin.md,
 // specs/002-site-foundation/research.md R2). Called from astro.config.mjs (which
 // reads process.env, not import.meta.env — Astro's config file runs before
@@ -17,16 +18,14 @@ export type SiteOriginEnv = BuildEnv;
 
 export interface SiteOriginConfig {
   workerName: string;
-  /** The preview Worker (`dcc-web-preview`); non-main branch builds are served from it. */
-  previewWorkerName?: string;
   workersSubdomain?: string;
 }
 
 const DNS_LABEL_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
-/** Preview Worker whose name bounds the alias when the caller gives none. */
-export const PREVIEW_WORKER_NAME = "dcc-web-preview";
+/** The Worker that serves previews, and whose name bounds the alias. */
+export const PREVIEW_SERVING_WORKER_NAME = "dcc-web";
 /** Cloudflare alias rule: alias + "-" + worker name must be <= 63 characters. */
-const MAX_ALIAS_LENGTH = 63 - `-${PREVIEW_WORKER_NAME}`.length;
+const MAX_ALIAS_LENGTH = 63 - `-${PREVIEW_SERVING_WORKER_NAME}`.length;
 
 /**
  * Derives a Cloudflare Workers preview alias from a branch name: lowercase,
@@ -59,6 +58,21 @@ function isValidHost(host: unknown): host is string {
 }
 
 /**
+ * The preview address of a branch on the Worker that serves previews, or `null` when the branch
+ * has no usable alias or the config has no usable Worker name or subdomain. The build's `site`
+ * and the CI crawl both call this, so they cannot drift.
+ */
+export function previewOrigin(branch: string, config: SiteOriginConfig): string | null {
+  if (!isValidHost(config.workerName)) return null;
+  if (!isValidHost(config.workersSubdomain) || !DNS_LABEL_PATTERN.test(config.workersSubdomain)) {
+    return null;
+  }
+  const alias = previewAlias(branch);
+  if (!alias) return null;
+  return `https://${alias}-${config.workerName}.${config.workersSubdomain}.workers.dev`;
+}
+
+/**
  * Resolves the origin a build should treat as its own served address, per the
  * resolution table in contracts/site-origin.md. Always falls back to
  * `FALLBACK_ORIGIN` rather than guessing.
@@ -72,14 +86,5 @@ export function resolveSiteOrigin(env: SiteOriginEnv, config: SiteOriginConfig):
 
   if (branch === "main") return FALLBACK_ORIGIN;
 
-  if (!isValidHost(config.previewWorkerName)) return FALLBACK_ORIGIN;
-
-  if (!isValidHost(config.workersSubdomain) || !DNS_LABEL_PATTERN.test(config.workersSubdomain)) {
-    return FALLBACK_ORIGIN;
-  }
-
-  const alias = previewAlias(branch);
-  if (!alias) return FALLBACK_ORIGIN;
-
-  return `https://${alias}-${config.previewWorkerName}.${config.workersSubdomain}.workers.dev`;
+  return previewOrigin(branch, config) ?? FALLBACK_ORIGIN;
 }

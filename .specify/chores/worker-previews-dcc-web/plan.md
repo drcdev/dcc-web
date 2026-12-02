@@ -80,7 +80,9 @@ on that pull request, or as a `[PREVIEW-CHECK]` that Don walks.
    other setup item changes, so the crawl on PR 1 still waits for
    `Workers Builds: dcc-web-preview` and passes against `dcc-web-preview` as today. `pnpm run
    verify` is green: the local changed-paths tier, then the full gate in CI. (CI on PR 1)
-7. - [ ] After PR 1 merges and its `main` build deploys: an anonymous `curl -sI` to the current
+7. - [x] (Checked 2026-12-02 after #230 merged: version `f4baefbc` answered 302 to the team's
+      `cloudflareaccess.com` address, `www.doncoleman.ca` answered 200.)
+      After PR 1 merges and its `main` build deploys: an anonymous `curl -sI` to the current
       production version address `https://<8 characters>-dcc-web.drc-dev.workers.dev/` answers
       with a redirect to `<team>.cloudflareaccess.com`, and `https://www.doncoleman.ca/` serves as
       before. [PREVIEW-CHECK]
@@ -319,7 +321,7 @@ function; no second layer is added.
 
 ### W4 Preview address on `dcc-web` and the 55-character alias
 
-- [ ] Done
+- [x] Done
 - Files: `src/lib/site-origin.ts`, `tests/unit/site/site-origin.test.ts`.
 - `resolveSiteOrigin` builds `https://<alias>-<workerName>.<workersSubdomain>.workers.dev` for a
   branch build. `SiteOriginConfig` drops `previewWorkerName` (no caller needs it).
