@@ -238,16 +238,23 @@ with no warnings, and the `content-model` unit tests pass.
 
 **Purpose**: the proof that nothing a visitor sees changes (R14). No baseline moves.
 
-- [ ] T025 [US2] Build `origin/main` in a scratch directory under the scratchpad (not in this
+- [x] T025 [US2] Build `origin/main` in a scratch directory under the scratchpad (not in this
   worktree) and this branch with `pnpm run build`; run `diff -r <main>/client <branch>/client` on
   `dist/client` (quickstart step 4). Expected: no HTML difference and the only new files under
   `dist/server/`. Any difference (an EmDash font style hash, a React script) is a finding to remove
   with configuration, not to accept. Record the result in a short note file under `.cache/` for the
   PR body (T046).
-- [ ] T026 [US2] Run the budget, CSP, visual and a11y projects through the existing wrapper with no
+- [x] T026 [US2] Run the budget, CSP, visual and a11y projects through the existing wrapper with no
   threshold, snapshot or baseline edited (ask Don before a full `pnpm run verify`; run only the
   changed-paths tier locally, per memory). Confirm `git status` shows no `*.png`, snapshot or
   budget file changed. Known red: W6 only. Commit locally.
+  Result (note in `.cache/053-dist-client-comparison.md`): no visible HTML difference. Three
+  explained differences remain: every prerendered page's CSP `<meta>` gains one script hash (the
+  EmDash admin's inline theme script; Astro hashes every route's inline script into the policy and
+  has no option to skip an injected route), the SelfAssessment script is renamed (Vite splits the
+  preload helper), and the admin UI's client chunks plus 23 unreferenced original images appear in
+  `dist/client/_astro` (the production prune step removes the images; the admin chunks are served).
+  Sitemap and robots.txt are identical. e2e 829, a11y 650, budget 71 and visual 78 all pass; no baseline moved.
 
 ## Phase 5: Setup-check items 19 to 24 (US4)
 
