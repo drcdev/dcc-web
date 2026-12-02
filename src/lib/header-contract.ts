@@ -61,3 +61,25 @@ export function headersFor(url: URL, rules: HeaderRules): Map<string, string> {
   }
   return result;
 }
+
+/**
+ * Applies the contract to a server-rendered response: `content-security-policy` is appended, so a
+ * policy the page already sent stays enforced beside the contract's; every other header is set,
+ * so the contract wins. Returns a copy when the response's headers are immutable.
+ */
+export function applyHeaderContract(response: Response, url: URL, rules: HeaderRules): Response {
+  const apply = (headers: Headers) => {
+    for (const [name, value] of headersFor(url, rules)) {
+      if (name === "content-security-policy") headers.append(name, value);
+      else headers.set(name, value);
+    }
+  };
+  try {
+    apply(response.headers);
+    return response;
+  } catch {
+    const copy = new Response(response.body, response);
+    apply(copy.headers);
+    return copy;
+  }
+}

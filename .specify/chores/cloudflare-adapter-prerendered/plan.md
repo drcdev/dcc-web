@@ -465,7 +465,7 @@ call.
 
 ### W5 Middleware that applies the contract to server-rendered responses
 
-- [ ] Done
+- [x] Done (`?raw` import of `public/_headers`; red run: middleware.test.ts failed on the missing `src/middleware`; green 6/6; build HTML differs only by the two listed differences)
 - Files: `src/middleware.ts` (new), `src/lib/header-contract.ts` (one function added), new
   `tests/unit/site/middleware.test.ts`.
 - `src/lib/header-contract.ts` gains `applyHeaderContract(response, url, rules)`. For each header
