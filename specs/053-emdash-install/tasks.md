@@ -40,24 +40,24 @@ walkthrough (P2). US5 = the content model is written down and reviewable (P3).
 first. The gate at the end of this phase is the existing suites still passing and T002's test
 green.
 
-- [ ] T001 Time gate. Run `date -u`. pnpm's release-age rule admits `emdash` 1.7.0 and
+- [x] T001 Time gate. Run `date -u`. pnpm's release-age rule admits `emdash` 1.7.0 and
   `@emdash-cms/cloudflare` 1.7.0 only from **2026-12-02 19:42 UTC**. If the time is earlier, stop
   and report that Phase 1 is waiting for the window; do not continue and do not work around it.
   **No release-age exclusion (`minimumReleaseAgeExclude`) may be added** to `pnpm-workspace.yaml`,
   `package.json` or anywhere else.
-- [ ] T002 Test first (FR-001, P1): add a "package.json" block to
+- [x] T002 Test first (FR-001, P1): add a "package.json" block to
   `tests/unit/site/config-files.test.ts` stating that `emdash` and `@emdash-cms/cloudflare` are
   dependencies; that every dependency and dev dependency in `package.json` is an exact version
   (no `^`, `~`, `*` or range); and that no `minimumReleaseAgeExclude` entry in
   `pnpm-workspace.yaml` or `package.json` names `emdash`, an `@emdash-cms/` package, `react`,
   `react-dom`, `@astrojs/react` or `@types/react*` (F3). **Layer: unit** (file contents need no
   runtime). Run; see the "EmDash is a dependency" assertion fail because nothing is installed.
-- [ ] T003 After T001 passes, install with exact pins in `package.json` and `pnpm-lock.yaml`:
+- [x] T003 After T001 passes, install with exact pins in `package.json` and `pnpm-lock.yaml`:
   `pnpm add -E emdash@1.7.0 @emdash-cms/cloudflare@1.7.0 @astrojs/react@7.1.9 react@19.3.1 react-dom@19.3.1`
   and `pnpm add -DE @types/react@19.3.3 @types/react-dom@19.3.0` (quickstart step 1). Expected: no
   release-age refusal. Run T002; see green. Record any peer warning in the task notes.
   `@astrojs/cloudflare` and Wrangler stay unchanged (R1).
-- [ ] T004 Run `pnpm install --frozen-lockfile` and the cheapest existing check (`pnpm run lint` and
+- [x] T004 Run `pnpm install --frozen-lockfile` and the cheapest existing check (`pnpm run lint` and
   the `unit` project) to confirm the install broke nothing before any configuration changes. Commit
   locally.
 

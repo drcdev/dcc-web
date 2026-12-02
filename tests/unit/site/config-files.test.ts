@@ -484,3 +484,37 @@ describe("contact Worker files", () => {
     expect(text).not.toContain("ALLOW_TURNSTILE_TESTING");
   });
 });
+
+describe("package.json", () => {
+  const read = (file: string) =>
+    readFileSync(fileURLToPath(new URL(`../../../${file}`, import.meta.url)), "utf-8");
+  const pkg = JSON.parse(read("package.json")) as {
+    dependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
+    pnpm?: { minimumReleaseAgeExclude?: string[] };
+  };
+
+  it("EmDash is a dependency", () => {
+    expect(pkg.dependencies).toHaveProperty("emdash");
+    expect(pkg.dependencies).toHaveProperty("@emdash-cms/cloudflare");
+  });
+
+  it("pins every dependency and dev dependency to an exact version", () => {
+    const all = { ...pkg.dependencies, ...pkg.devDependencies };
+    for (const [name, version] of Object.entries(all)) {
+      expect(version, name).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
+    }
+  });
+
+  it("never excludes EmDash, React or their types from the release-age rule (F3)", () => {
+    const entries = [
+      ...(pkg.pnpm?.minimumReleaseAgeExclude ?? []),
+      ...[...read("pnpm-workspace.yaml").matchAll(/^\s*-\s*['"]?([^'"\s#]+)/gm)]
+        .map((m) => m[1])
+        .filter(() => /minimumReleaseAgeExclude:/.test(read("pnpm-workspace.yaml"))),
+    ];
+    const banned = /^(emdash|@emdash-cms\/.*|react|react-dom|@astrojs\/react|@types\/react.*)(@.*)?$/;
+    for (const entry of entries) expect(entry).not.toMatch(banned);
+    expect(read("pnpm-workspace.yaml")).not.toMatch(/^\s*minimumReleaseAgeExclude:[\s\S]*?(emdash|react)/m);
+  });
+});
