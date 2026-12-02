@@ -128,3 +128,114 @@ None.
 - Two Wrangler versions sit in the lockfile until the Vitest plugin moves (L4).
 - Out of scope: W4 to W9 (PR 2); deleting `dcc-web-preview` and `env.preview` (slice 3, #216);
   `SESSION` KV under `previews` (slice 4, #217); the Access audience tag (slice 5, #218).
+
+---
+
+# Review: worker-previews-dcc-web, pull request 2 (W4 to W9)
+
+Fresh-eyes review of `chore/worker-previews-dcc-web-2` at 6943cb43 against `origin/main`
+(86f036f1, after #230). It covers commits 4b64a601 (W4), 4d05e3e8 (W5), b18abc88 (W6), e02680f4
+(W7), 16de6984 (W8) and 6943cb43 (W9). The review subagent could not write this file, so the
+orchestrator committed its text.
+
+## Verdict (round 1)
+
+No CRITICAL findings, one HIGH and six LOW. A fix round follows for H1 and for L1 to L5.
+
+## What was checked
+
+- **Scope.** The 36 changed files match the plan's lists for W4 to W9. Nothing changed in
+  `wrangler.jsonc`, `package.json`, the lockfile or the Worker types.
+- **Tests run, all green.** `pnpm run test:unit` (197 files, 2,963 tests), `pnpm run test:worker`
+  (16 files, 241 tests), `pnpm run typecheck` and `pnpm run lint`.
+- **Tests the plan names** are all present at the unit layer. No layer moved, so
+  `docs/testing.md` needs no change.
+- **No check skipped or disabled.** Two assertions in `workflows.test.ts` were widened (L2).
+- **Item ids, anchors and skill agree.** `preview-access` is the same in `items.ts`,
+  `docs/setup.md`, and the docs-structure, next-action and items tests.
+- **Roadmap limits for slice 3 are kept.** `env.preview`, `previewWorkerName` and the Worker
+  `preview` Vitest project stay.
+- **PR 1 findings.** L1 is closed (item 14 now checks Access). L3 is closed (the e2e config
+  header names the `previews` block). L4 stands as a follow-up.
+- **Crawl fetcher (W6).** `crawl.ts` is unchanged and `fetchOnce` used `redirect: "manual"`
+  before, so same-origin redirects behave as before. The crawl only calls the fetcher with paths
+  on the preview origin and never fetches external links, and `accessFetcher` compares origins on
+  every call, so the headers cannot reach another host. The token is read before any request.
+  No log line or error text can carry a value.
+- **Production database (W5).** The migrations step reads `env.preview`, whose `DB` is
+  `dcc-web-preview`. `wrangler preview` reads the `previews` block, whose `DB` is the same.
+  Neither step can touch `dcc-web`. The alias is one function (`previewAlias`) for the deploy,
+  the build's `site` and the crawl.
+- **Readers (W8).** Every removed assertion has a destination. The readers keep names only.
+- **Docs (W9).** `docs/setup.md` gives no `versions secret put` or `versions deploy` command.
+- **Live, read-only.** `preview-access`, `contact-bindings` and `pipeline-secrets` each report
+  complete.
+
+## Coverage mappings
+
+| Removed or moved guarantee | Now lives in | True? |
+| --- | --- | --- |
+| Old item 14: the preview host sends `X-Robots-Tag: noindex` | Crawl `expectNoindex: true` (`scripts/site-check/preview.ts`), asserted per page in `tests/unit/site-check/crawl.test.ts`. The `public/_headers` rule is pinned by `headers.test.ts` and covers the new address shape. | Yes |
+| No production version reachable anonymously on `workers.dev` (PR 1) | `preview-access` item, live complete | Yes |
+| `site-origin` "falls back when previewWorkerName is missing" | The `workerName` case | Yes |
+| `deploy-preview` "on main, deploys the preview Worker" | "refuses main" | Yes |
+| Item 13 "currently none" | Two named secrets in both stores, live complete | Yes |
+| Item 16: secret on `dcc-web-preview`, site key on every trigger of both Workers | Previews Base secret name; production and previews variable names; preview command | Yes |
+| Item 9 docs: "names dcc-web-preview", "dcc-web builds no non-production branches" | "preview command on dcc-web", "dcc-web-preview builds disconnected" | Yes |
+| `site-check/preview.test.ts` `previewOrigin` tests | `site-origin.test.ts`, through the shared helper | Partly (L5) |
+
+## Findings (round 1)
+
+### CRITICAL
+
+None.
+
+### HIGH
+
+- **H1. W7 was never run red, and two faults pass its tests.**
+  `tests/unit/setup-check/checks/preview-access.test.ts` against
+  `scripts/setup-check/checks/preview-access.ts`. Four of six temporary mutations were caught.
+  Two survived: dropping the 3xx status test, so a 200 that carries a `Location` header would
+  count as complete; and always using the "no open pull request" summary. Untested but handled
+  correctly: a missing `CLOUDFLARE_ACCOUNT_ID` alone, and a look-alike host such as
+  `evilcloudflareaccess.com`.
+
+### LOW
+
+- **L1.** The crawl's wiring in `run()` is untested (`scripts/site-check/preview.ts`): removing
+  the `verifyAccess` call, or passing `fetchOnce` to `crawl`, leaves the tests green.
+- **L2.** The file-wide secret assertion in `tests/unit/ci/workflows.test.ts` would accept the
+  Access names in another job. The crawl-step test is exact.
+- **L3.** Stale text: the `TURNSTILE_SECRET_KEY` purpose in `scripts/setup-check/secrets.ts`,
+  the `previewWorkerName` comment in `scripts/setup-check/types.ts`, and "item 10" for Workers
+  Builds in the header of `scripts/deploy/preview.ts` (it is item 9).
+- **L4.** Item 16's part is still labelled "Production deploy" in
+  `scripts/setup-check/checks/contact-bindings.ts` and `docs/setup.md`. W8 says "Deploy commands".
+- **L5.** `run()`'s fatal path for an unusable branch name has no test since the crawl's own
+  `previewOrigin` tests were removed.
+- **L6** (PR 1's L4). `@cloudflare/vitest-plugin` still pins Wrangler 4.164.0. Follow-up only.
+
+## Before and after (whole chore)
+
+| | Before (ee4b2251) | After (this branch, plus Don's rounds 1 and 2) |
+| --- | --- | --- |
+| Workers | `dcc-web` (production) and `dcc-web-preview` (previews) | `dcc-web` serves production and Worker Previews. `dcc-web-preview` is kept with builds disconnected until slice 3. |
+| Preview address | `https://<alias>-dcc-web-preview.drc-dev.workers.dev`, public | `https://<alias>-dcc-web.drc-dev.workers.dev`, behind "Previews only" Access |
+| Crawl | Waits for `Workers Builds: dcc-web-preview`, no headers | Waits for `Workers Builds: dcc-web`, sends the two Access headers to the preview origin only |
+| Alias limit | 47 characters | 55 characters |
+| Preview deploy | `versions upload --env preview --preview-alias` | Preview migrations, then `wrangler preview --name <alias>` |
+| GitHub secrets | None | `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` in Actions and Dependabot |
+| Setup item 14 | "Preview no-index" | "Preview sign-in" (`preview-access`) |
+| Wrangler | 4.164.0 | 4.169.1 |
+| Unit and Worker tests | not run | 2,963 unit and 241 Worker tests passed |
+
+## Follow-ups for the PR 2 body
+
+- The service token's expiry date belongs in a calendar. When it expires, every crawl fails with
+  "Access did not accept the service token".
+- `dcc-web-preview` stays public on its own `workers.dev` address with its last build until
+  slice 3.
+- Any older branch must merge `main` before its next push.
+- Out of scope: deleting `dcc-web-preview`, `env.preview`, `previewWorkerName` and the Worker
+  `preview` project (slice 3, #216); `SESSION` KV under `previews` (slice 4, #217); the Access
+  audience tag (slice 5, #218); the Vitest plugin's Wrangler 4.164.0 (L6).
