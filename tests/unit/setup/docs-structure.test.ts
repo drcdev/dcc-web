@@ -26,6 +26,12 @@ const ITEM_IDS = [
   "contact-bindings",
   "contact-email",
   "live-hosts",
+  "content-database",
+  "media-bucket",
+  "session-store",
+  "emdash-secrets",
+  "admin-access",
+  "admin-sign-in",
 ];
 
 // Single-section extractor (distinct from extractSections below), matching
@@ -52,7 +58,7 @@ function extractSections(markdown: string): { id: string; body: string }[] {
 }
 
 describe("docs/setup.md structure", () => {
-  it("has exactly 18 item sections whose anchors are the spec's fixed item IDs in step order", () => {
+  it("has exactly 24 item sections whose anchors are the spec's fixed item IDs in step order", () => {
     const sections = extractSections(contents);
     expect(sections.map((s) => s.id)).toEqual(ITEM_IDS);
   });
@@ -186,6 +192,55 @@ describe("docs/setup.md contact-form part", () => {
     expect(s).toContain("PUBLIC_TURNSTILE_SITE_KEY");
     expect(s).toContain("pnpm run deploy:production");
     expect(s.toLowerCase()).toContain("after");
+  });
+});
+
+// spec 053 FR-008, FR-012b, FR-022, FR-023, FR-024.
+describe("docs/setup.md content management part", () => {
+  it("has a Content management part heading before item 19, after the Main address part", () => {
+    const part = contents.indexOf("\n# Content management\n");
+    expect(part).toBeGreaterThan(contents.indexOf("{#live-hosts}"));
+    expect(part).toBeLessThan(contents.indexOf("{#content-database}"));
+    expect(contents.indexOf("\n# Edge protections\n")).toBeGreaterThan(contents.indexOf("{#admin-sign-in}"));
+  });
+
+  it("item 2 lists the R2, KV and Access read permissions", () => {
+    const s = extractSection(contents, "local-credentials");
+    expect(s).toContain("Workers R2 Storage Read");
+    expect(s).toContain("Workers KV Storage Read");
+    expect(s).toContain("Access: Apps and Policies Read");
+  });
+
+  it("the part explains the distinct tags and keys, key replacement and backup, and bans the version-level commands", () => {
+    const part = contents.slice(contents.indexOf("\n# Content management\n"), contents.indexOf("\n# Edge protections\n"));
+    expect(part).toMatch(/audience tags? (must|have to) differ|two audience tags[^.]*differ/i);
+    expect(part).toMatch(/encryption keys?[^.]*differ/i);
+    expect(part).toMatch(/back (it|the key) up/i);
+    expect(part).toMatch(/replac/i);
+    expect(part).toContain("versions secret put");
+    expect(part).toContain("versions deploy");
+    expect(part).toMatch(/never[^.\n]*versions secret put/i);
+    expect(part).toContain("dcc-web-preview");
+    expect(part).toContain("#216");
+    expect(part).toContain("scripts/setup/cms-resources.sh");
+  });
+
+  it("the part cites each Cloudflare documentation page with the date it was read", () => {
+    const part = contents.slice(contents.indexOf("\n# Content management\n"), contents.indexOf("\n# Edge protections\n"));
+    expect(part).toContain("developers.cloudflare.com");
+    expect(part).toContain("2026-12-02");
+  });
+
+  it("item 24 says where the recovery steps are, and each new section lists the seven-step order", () => {
+    const s = extractSection(contents, "admin-sign-in");
+    expect(s).toMatch(/recover/i);
+    expect(s).toMatch(/FR-012b|wrong or half-done/i);
+    expect(s).toContain("/_emdash/admin");
+  });
+
+  it("no new section shows a secret-shaped value", () => {
+    const part = contents.slice(contents.indexOf("\n# Content management\n"), contents.indexOf("\n# Edge protections\n"));
+    expect(part).not.toMatch(/\b(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{32,}\b/);
   });
 });
 

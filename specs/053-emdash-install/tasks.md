@@ -307,7 +307,7 @@ registry and docs drift tests pass.
 
 ### Tests first
 
-- [ ] T027 [P] [US4] Add six test files under `tests/unit/setup-check/checks/`:
+- [x] T027 [P] [US4] Add six test files under `tests/unit/setup-check/checks/`:
   `content-database.test.ts`, `media-bucket.test.ts`, `session-store.test.ts`,
   `emdash-secrets.test.ts`, `admin-access.test.ts`, `admin-sign-in.test.ts`, per
   `contracts/setup-items.md`. Each has a passing case, at least one failing case and a
@@ -316,7 +316,7 @@ registry and docs drift tests pass.
   fake providers. `admin-sign-in` also asserts its SQL reads no column other than `value`, `role`
   and the count (Principle VII), and checks both databases plus the anonymous media probe.
   **Layer: unit** (setup-check unit). Run; see them fail because the checks do not exist.
-- [ ] T028 [P] [US4] Extend the existing registry and docs tests in `tests/unit/setup/`:
+- [x] T028 [P] [US4] Extend the existing registry and docs tests in `tests/unit/setup/`:
   `items.test.ts` (24 items, items 19 to 23 before-merge and 24 after-merge, unique order, known
   `dependsOn`, item 2 and the token's manifest entry naming the three new read permissions),
   `docs-structure.test.ts` (24 item sections in step order, a "Content management" part heading
@@ -336,7 +336,7 @@ registry and docs drift tests pass.
 
 ### Implementation
 
-- [ ] T029 [US4] Add `listR2Buckets`, `listKvNamespaces` and `listAccessApplications` to the reader
+- [x] T029 [US4] Add `listR2Buckets`, `listKvNamespaces` and `listAccessApplications` to the reader
   interface in `scripts/setup-check/types.ts` and implement them in
   `scripts/setup-check/providers/cloudflare.ts` (read-only, through the existing
   `CloudflareReader`; reuse the existing name-only secret listers), plus one D1 read for item 24
@@ -344,14 +344,19 @@ registry and docs drift tests pass.
   research R13, which cites no Cloudflare page for them: check them against Cloudflare's current
   API token permissions documentation before writing them, and record the page and the date read
   in the task notes. Run T028's read-only and behaviour tests; see green.
-- [ ] T030 [US4] Create the six checks in `scripts/setup-check/checks/{content-database,media-bucket,session-store,emdash-secrets,admin-access,admin-sign-in}.ts`
+  *Notes (2026-12-02):* read <https://developers.cloudflare.com/fundamentals/api/reference/permissions/>.
+  The names are "Workers R2 Storage Read", "Workers KV Storage Read" and "Access: Apps and Policies
+  Read" (account scope), with no colon in the first two. Reader forms, from the installed `cloudflare`
+  7.3.0 SDK: `r2.buckets.list`, `kv.namespaces.list`, `zeroTrust.access.applications.list`. EmDash
+  1.7.0 tables `options(name, value)` and `users(role)` confirmed; Admin is 50.
+- [x] T030 [US4] Create the six checks in `scripts/setup-check/checks/{content-database,media-bucket,session-store,emdash-secrets,admin-access,admin-sign-in}.ts`
   and register items 19 to 24 in `scripts/setup-check/items.ts` (order and `dependsOn` per
   setup-items.md; messages plain and naming the next action). Confirm item 24's table and column
   names (`options`, `users`, `role`, Admin = 50) in the installed `emdash` 1.7.0 source before
   writing the SQL. In `scripts/setup-check/secrets.ts`, add the new items to the `usedBy` of the
   entries they read and the three new read permissions to `CLOUDFLARE_API_TOKEN`'s `permissions`.
   Run T027 and T028's registry tests; see green.
-- [ ] T031 [US4] Edit `docs/setup.md`: a "Content management" part with sections for items 19 to
+- [x] T031 [US4] Edit `docs/setup.md`: a "Content management" part with sections for items 19 to
   24 (anchors matching `items.ts`), the intro count, and the item 2 token permissions (the three
   read permissions T029 confirmed). It also says (FR-008, FR-022, FR-024, FR-012b):
   - that the two audience tags and the two encryption keys must differ, and where each comes from;
@@ -366,11 +371,11 @@ registry and docs drift tests pass.
     FR-012b).
 
   Run the docs and drift tests; see green.
-- [ ] T032 [P] [US4] Edit `.claude/skills/setup-walkthrough/SKILL.md`: sections for items 19 to 24
+- [x] T032 [P] [US4] Edit `.claude/skills/setup-walkthrough/SKILL.md`: sections for items 19 to 24
   and the hand-off, matching `docs/setup.md`, in the FR-022 order, with the same documentation
   pages and dates, the `dcc-web-preview` exposure note and the ban on `versions secret put` and
   `versions deploy`. Run T028's skill test; see green.
-- [ ] T033 [US4] Run the Phase 5 tests and commit locally. Known red: W6 only.
+- [x] T033 [US4] Run the Phase 5 tests and commit locally. Known red: W6 only.
 
 ## Phase 6: The guarded setup script (US4)
 

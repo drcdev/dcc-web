@@ -11,7 +11,7 @@ export const secretManifest: SecretRef[] = [
     store: "local-env",
     purpose: "Read-only token the setup check uses for Cloudflare reads",
     permissions:
-      "Cloudflare: Zone Read, DNS Read, Workers Scripts Read, Account Settings Read, D1 Read, Workers Builds Configuration Read, Turnstile Sites Read, Email Routing Addresses Read, Zone Settings Read (drc.dev zone)",
+      "Cloudflare: Zone Read, DNS Read, Workers Scripts Read, Account Settings Read, D1 Read, Workers Builds Configuration Read, Turnstile Sites Read, Email Routing Addresses Read, Zone Settings Read (drc.dev zone), Workers R2 Storage Read, Workers KV Storage Read, Access: Apps and Policies Read",
     usedBy: [
       "local-credentials",
       "cloudflare-zone",
@@ -21,6 +21,11 @@ export const secretManifest: SecretRef[] = [
       "web-analytics",
       "contact-bindings",
       "contact-email",
+      "content-database",
+      "media-bucket",
+      "session-store",
+      "admin-access",
+      "admin-sign-in",
     ],
   },
   {
@@ -29,7 +34,19 @@ export const secretManifest: SecretRef[] = [
     store: "local-env",
     purpose: "Account the check reads",
     permissions: null,
-    usedBy: ["local-credentials", "cloudflare-worker", "preview-access", "web-analytics", "contact-bindings", "contact-email"],
+    usedBy: [
+      "local-credentials",
+      "cloudflare-worker",
+      "preview-access",
+      "web-analytics",
+      "contact-bindings",
+      "contact-email",
+      "content-database",
+      "media-bucket",
+      "session-store",
+      "admin-access",
+      "admin-sign-in",
+    ],
   },
   {
     name: "CLOUDFLARE_ZONE_ID",
@@ -61,7 +78,7 @@ export const secretManifest: SecretRef[] = [
     store: "cloudflare-worker",
     purpose: "Key EmDash encrypts its stored secrets with; a Worker secret on dcc-web only, set by the guarded setup script (the old preview Worker serves no admin), and in dcc-web's Previews Base configuration with wrangler preview base-config secret put. Never the same value in the two",
     permissions: null,
-    usedBy: [],
+    usedBy: ["emdash-secrets"],
   },
   {
     name: "CF_ACCESS_AUDIENCE",
@@ -69,7 +86,7 @@ export const secretManifest: SecretRef[] = [
     store: "cloudflare-worker",
     purpose: "Audience tag of the Cloudflare Access application in front of the admin, which EmDash checks on every admin request; a Worker secret on dcc-web and, with the preview application's tag, in dcc-web's Previews Base configuration. Never the same value in the two",
     permissions: null,
-    usedBy: [],
+    usedBy: ["emdash-secrets"],
   },
   {
     name: "EMDASH_SITE_URL",

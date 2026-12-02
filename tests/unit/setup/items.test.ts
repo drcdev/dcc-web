@@ -12,12 +12,62 @@ const docsAnchors = new Set(
 const secretNames = new Set(secretManifest.map((s) => s.name));
 
 describe("setupItems registry invariants", () => {
-  it("has exactly 18 items, mail-records at 5, contact-bindings at 16, contact-email at 17 and live-hosts last", () => {
-    expect(setupItems).toHaveLength(18);
+  it("has exactly 24 items, mail-records at 5, contact-bindings at 16, contact-email at 17, live-hosts at 18 and admin-sign-in last", () => {
+    expect(setupItems).toHaveLength(24);
     expect(setupItems[17]!.id).toBe("live-hosts");
+    expect(setupItems.slice(18).map((i) => i.id)).toEqual([
+      "content-database",
+      "media-bucket",
+      "session-store",
+      "emdash-secrets",
+      "admin-access",
+      "admin-sign-in",
+    ]);
     expect(setupItems[4]!.id).toBe("mail-records");
     expect(setupItems[15]!.id).toBe("contact-bindings");
     expect(setupItems[16]!.id).toBe("contact-email");
+  });
+
+  it("items 19 to 23 are before-merge and item 24 is after-merge, all needing Don", () => {
+    for (const item of setupItems.slice(18, 23)) expect(item.phase).toBe("before-merge");
+    expect(setupItems[23]!.phase).toBe("after-merge");
+    for (const item of setupItems.slice(18)) expect(item.needsDon).toBe(true);
+  });
+
+  it("items 19 to 24 depend on the earlier items the contract names", () => {
+    const deps = Object.fromEntries(setupItems.slice(18).map((i) => [i.id, i.dependsOn]));
+    expect(deps).toEqual({
+      "content-database": ["local-credentials", "cloudflare-worker"],
+      "media-bucket": ["local-credentials"],
+      "session-store": ["local-credentials"],
+      "emdash-secrets": ["cloudflare-worker"],
+      "admin-access": ["preview-access"],
+      "admin-sign-in": ["content-database", "emdash-secrets", "admin-access"],
+    });
+  });
+
+  it("items 19 to 24 name only manifest secrets, and 22 names the two CMS secrets", () => {
+    expect(setupItems.find((i) => i.id === "emdash-secrets")!.secrets).toEqual([
+      "EMDASH_ENCRYPTION_KEY",
+      "CF_ACCESS_AUDIENCE",
+    ]);
+    for (const id of ["content-database", "media-bucket", "session-store", "admin-access", "admin-sign-in"]) {
+      expect(setupItems.find((i) => i.id === id)!.secrets).toEqual(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]);
+    }
+  });
+
+  it("item 2 and the token's manifest entry name the three new read permissions", () => {
+    const item2 = setupItems.find((i) => i.id === "local-credentials")!;
+    const token = secretManifest.find((s) => s.name === "CLOUDFLARE_API_TOKEN")!;
+    for (const p of ["Workers R2 Storage Read", "Workers KV Storage Read", "Access: Apps and Policies Read"]) {
+      expect(item2.where).toContain(p);
+      expect(token.permissions).toContain(p);
+    }
+    for (const id of ["content-database", "media-bucket", "session-store", "admin-access", "admin-sign-in"]) {
+      expect(token.usedBy).toContain(id);
+    }
+    expect(secretManifest.find((s) => s.name === "EMDASH_ENCRYPTION_KEY")!.usedBy).toEqual(["emdash-secrets"]);
+    expect(secretManifest.find((s) => s.name === "CF_ACCESS_AUDIENCE")!.usedBy).toEqual(["emdash-secrets"]);
   });
 
   it("preview-access and web-analytics depend on no other item", () => {

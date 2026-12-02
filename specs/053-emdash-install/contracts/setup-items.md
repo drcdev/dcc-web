@@ -9,24 +9,38 @@ counts and states only.
 
 The read-only token in `.env` gains three permissions, which item 2 ("Local credentials") lists:
 
-- Workers R2 Storage: Read
-- Workers KV Storage: Read
+- Workers R2 Storage Read
+- Workers KV Storage Read
 - Access: Apps and Policies Read
+
+These are the names on Cloudflare's API token permissions page, read 2026-12-02
+(<https://developers.cloudflare.com/fundamentals/api/reference/permissions/>), all at account
+scope. The plan wrote the first two with a colon ("Workers R2 Storage: Read"); the page has none.
 
 The `CloudflareReader` gains three reads:
 
-- `listR2Buckets(accountId)`
-- `listKvNamespaces(accountId)`
-- `listAccessApplications(accountId)`
+- `listR2Buckets(accountId)`: names and location only (the `cloudflare` SDK's `r2.buckets.list`)
+- `listKvNamespaces(accountId)`: ids and titles only (`kv.namespaces.list`)
+- `listAccessApplications(accountId)`: name, type, public destination URIs and, per policy, its
+  decision and whether an Include rule is Everyone (`zeroTrust.access.applications.list`). Policy
+  rule values, such as emails, are dropped in the reader.
 
 The existing `listD1Databases`, `listWorkerSecretNames` and `listPreviewBaseSecretNames` reads
-are reused. Item 24 needs one new D1 read that sends only its two fixed SELECT constants. The
+are reused. Item 24 needs one new D1 read, `readEmdashSetupState(accountId, databaseUuid)`, that
+sends only its two fixed SELECT constants, `EMDASH_SETUP_SQL` and `EMDASH_USERS_SQL`. The
 existing read-only test that allows one fixed SELECT is rewritten to allow exactly this set
 (`contracts/configuration.md` S2).
 
-The three permission names above come from research R13, which cites no Cloudflare page for
-them. The implement phase checks them against Cloudflare's current API token permissions
-documentation before writing them into item 2 and the manifest.
+Research R13 cited no Cloudflare page for the three permission names. The implement phase checked
+them against the page above on 2026-12-02 and wrote them into item 2 and the manifest.
+
+**Verified against the installed sources (2026-12-02).** EmDash 1.7.0 creates `options(name, value)`
+and `users(id, email, ..., role)`; `emdash:setup_complete` is stored as JSON `true`; the Admin role
+is 50. In Access mode setup completes without creating a user (the first identity Access admits
+becomes Admin), so "setup complete with no user" is a real half-done state that item 24 reports as
+missing. R2's list call returns `{ buckets }` in one response (not paged); KV and Access lists are
+paged. The policies page calls the refusing action **Block**; the API's value is `deny`. The setup
+check needs only `allow` and `bypass`.
 
 | Order | id | title | phase | needsDon | principles | secrets (names) | dependsOn |
 |---|---|---|---|---|---|---|---|

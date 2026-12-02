@@ -193,6 +193,51 @@ pnpm exec wrangler secret delete CONTACT_READ_TOKEN --env "" --env-file /dev/nul
 pnpm exec wrangler secret delete IP_HASH_SALT --env "" --env-file /dev/null
 pnpm exec wrangler secret delete CONTACT_READ_TOKEN --env preview --env-file /dev/null
 pnpm exec wrangler secret delete IP_HASH_SALT --env preview --env-file /dev/null
+```
+
+## Content management (items 19 to 24)
+
+Items 19 to 23 are `phase: before-merge`: they are done before the branch's first push, so no preview
+of this branch can exist before Access, the resources and the secrets do. Item 24 is `phase:
+after-merge`. Use `docs/setup.md#content-database` (and the sections after it) for every step. The
+dashboard steps there were written from Cloudflare's current documentation; each names its page and
+the date it was read (2026-12-02), so the skill shows those pages and does not write click paths of
+its own. If the check says the token lacks Workers R2 Storage Read, Workers KV Storage Read or Access:
+Apps and Policies Read, send Don back to `local-credentials` (item 2) to add them.
+
+Walk the steps in this order (the seven-step order of the spec), pausing with the usual three answers
+after each:
+
+1. Access applications (item 23). Don creates `dcc-web admin` (Allow, his one address) and `dcc-web
+   media` (Bypass, Everyone) in the dashboard himself, then the skill runs `pnpm setup:check --json
+   --item admin-access`. Don checks by eye that the Allow policy lists only his address; the check
+   does not read it.
+2. Resources and secrets (items 19, 20, 21 and 22). One guarded script creates the six resources
+   and sets the four secrets. The skill never runs it. Shown for Don to run himself, from the
+   repository root on the branch `053-emdash-install`:
+
+```sh
+bash scripts/setup/cms-resources.sh
+```
+
+   Before he runs it, tell him to have both audience tags ready (the AUD tag of `dcc-web admin` and
+   the AUD tag of the Worker's "Previews only" application), and that the two must differ, as must the
+   two encryption keys the script generates. The script asks for the tags with hidden input; he never
+   pastes a value into the chat, and the skill never asks for one. Afterwards the skill reads the four
+   non-secret IDs from `.cache/setup/cms-resources.json` and copies them into `wrangler.jsonc`, then runs
+   `pnpm setup:check --json --item content-database`, and the same for `media-bucket`, `session-store`
+   and `emdash-secrets`. If the script stops partway, Don fixes the cause and runs it again: it skips
+   what exists.
+3. First push, then the merge. After the push the preview serves the preview database and Don
+   completes its setup in the admin; after the merge production serves its database and he completes
+   setup straight after, on the same day, with "include sample content" off.
+4. Item 24. `pnpm setup:check --json --item admin-sign-in`. For a wrong or half-done setup, point Don
+   to the recovery steps in `docs/setup.md#admin-sign-in`.
+
+Never show or run `wrangler versions secret put` or `wrangler versions deploy` for `dcc-web`: they
+have wiped every secret on the Worker. Tell Don that `dcc-web-preview` stays reachable on its
+`workers.dev` address, serving no admin, until slice 3 (#216) removes it. The skill never signs in,
+never changes the Access applications and never runs a Wrangler command for these items.
 
 ## Live hosts (item 18)
 

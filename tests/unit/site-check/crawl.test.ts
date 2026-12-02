@@ -83,6 +83,13 @@ describe("crawl", () => {
     expect(result.linksChecked).toBeGreaterThan(0);
   });
 
+  it("never asks for a path under /_emdash/ (FR-012a)", async () => {
+    const { options, calls } = opts(okSite());
+    await crawl(options);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.some((c) => c.includes("/_emdash"))).toBe(false);
+  });
+
   it("drops fragments and ignores mailto, other origins and fragment-only links", async () => {
     const { options, calls } = opts(okSite());
     await crawl(options);

@@ -5,7 +5,7 @@
 // cannot tell us that scope, so a 401/403 is reported as a missing-access
 // `could-not-check`, never assumed to be a scope problem specifically.
 import Cloudflare from "cloudflare";
-import { ProviderAccessError, type CloudflareReader } from "../types.ts";
+import { ProviderAccessError, type CloudflareAccessApplication, type CloudflareReader } from "../types.ts";
 import { redact } from "../redact.ts";
 
 /**
@@ -13,6 +13,14 @@ import { redact } from "../redact.ts";
  * carry SQL, so the D1 query endpoint is used strictly as a read of the migrations table.
  */
 export const APPLIED_MIGRATIONS_SQL = "SELECT name FROM d1_migrations ORDER BY id";
+
+/**
+ * The two reads item 24 makes of a content database. Each is a fixed constant, so the D1 query
+ * endpoint receives only these and `APPLIED_MIGRATIONS_SQL`. Neither names an email column: the
+ * check reads a flag, a count and the lowest role (50 is Admin), never who the user is.
+ */
+export const EMDASH_SETUP_SQL = "SELECT value FROM options WHERE name = 'emdash:setup_complete'";
+export const EMDASH_USERS_SQL = "SELECT COUNT(*) AS n, MIN(role) AS low FROM users";
 
 function isNotFound(err: unknown): boolean {
   return (err as { status?: number } | undefined)?.status === 404;
@@ -32,6 +40,34 @@ function stringList(value: unknown): string[] {
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** Public destinations as `host/path`, with no scheme and no trailing slash; the legacy `domain` field counts too. */
+function accessUris(app: { domain?: unknown; destinations?: unknown }): string[] {
+  const uris: unknown[] = [];
+  if (Array.isArray(app.destinations)) {
+    for (const d of app.destinations) {
+      const dest = d as { type?: unknown; uri?: unknown };
+      if (dest.type === undefined || dest.type === "public") uris.push(dest.uri);
+    }
+  }
+  if (uris.length === 0) uris.push(app.domain);
+  return uris
+    .filter((u): u is string => typeof u === "string" && u.length > 0)
+    .map((u) => u.replace(/^https?:\/\//, "").replace(/\/+$/, "").toLowerCase());
+}
+
+type RawPolicy = { decision?: unknown; include?: unknown };
+
+function accessPolicies(policies: unknown): CloudflareAccessApplication["policies"] {
+  if (!Array.isArray(policies)) return [];
+  return (policies as RawPolicy[])
+    .filter((p) => p && typeof p === "object")
+    .map((p) => ({
+      decision: typeof p.decision === "string" ? p.decision : "",
+      // Only whether an `everyone` rule is present: the values of any email rule are never read.
+      includesEveryone: Array.isArray(p.include) && p.include.some((rule) => rule && typeof rule === "object" && "everyone" in rule),
+    }));
 }
 
 export interface CloudflareReaderOptions {
@@ -329,6 +365,73 @@ export function createCloudflareReader(options: CloudflareReaderOptions): Cloudf
           productionVariableNames: names(settings.production_settings?.environment_variables),
           previewsVariableNames: names(settings.previews_base_config?.environment_variables),
         };
+      });
+    },
+
+    async listR2Buckets(accountId: string) {
+      return guarded("Workers R2 Storage Read", async () => {
+        const result = (await client.r2.buckets.list({ account_id: accountId })) as { buckets?: Array<{ name?: string; location?: string }> };
+        return (result.buckets ?? []).map((b) => ({
+          name: b.name ?? "",
+          ...(typeof b.location === "string" ? { location: b.location.toLowerCase() } : {}),
+        }));
+      });
+    },
+
+    async listKvNamespaces(accountId: string) {
+      return guarded("Workers KV Storage Read", async () => {
+        const namespaces: Array<{ id?: string; title?: string }> = [];
+        for await (const namespace of client.kv.namespaces.list({ account_id: accountId })) {
+          namespaces.push(namespace as never);
+        }
+        return namespaces.map((n) => ({ id: n.id ?? "", title: n.title ?? "" }));
+      });
+    },
+
+    async listAccessApplications(accountId: string) {
+      return guarded("Access: Apps and Policies Read", async () => {
+        const apps: Array<{ name?: string; type?: string; domain?: unknown; destinations?: unknown; policies?: unknown }> = [];
+        for await (const app of client.zeroTrust.access.applications.list({ account_id: accountId })) {
+          apps.push(app as never);
+        }
+        return apps.map((a) => ({
+          name: a.name ?? "",
+          type: a.type ?? "",
+          uris: accessUris(a),
+          policies: accessPolicies(a.policies),
+        }));
+      });
+    },
+
+    async readEmdashSetupState(accountId: string, databaseUuid: string) {
+      return guarded("D1 Read", async () => {
+        const collect = async (pages: AsyncIterable<unknown>): Promise<Array<Record<string, unknown>>> => {
+          const out: Array<Record<string, unknown>> = [];
+          for await (const page of pages) {
+            out.push(...((page as { results?: Array<Record<string, unknown>> }).results ?? []));
+          }
+          return out;
+        };
+        try {
+          const setup = await collect(client.d1.database.query(databaseUuid, { account_id: accountId, sql: EMDASH_SETUP_SQL }));
+          const users = await collect(client.d1.database.query(databaseUuid, { account_id: accountId, sql: EMDASH_USERS_SQL }));
+          const raw = setup[0]?.value;
+          const setupComplete = raw === "true" || raw === true || raw === 1;
+          const count = users[0]?.n;
+          const low = users[0]?.low;
+          return {
+            tablesExist: true,
+            setupComplete,
+            userCount: typeof count === "number" ? count : 0,
+            lowestRole: typeof low === "number" ? low : null,
+          };
+        } catch (err) {
+          // A database EmDash has never served has no options or users table.
+          if (/no such table/i.test(err instanceof Error ? err.message : String(err))) {
+            return { tablesExist: false, setupComplete: false, userCount: 0, lowestRole: null };
+          }
+          throw err;
+        }
       });
     },
 

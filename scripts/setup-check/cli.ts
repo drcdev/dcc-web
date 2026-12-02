@@ -100,6 +100,18 @@ export function noNetworkContext(base: ProviderContext): ProviderContext {
     getEmailRoutingSettings: async () => {
       throw networkDisabledError();
     },
+    listR2Buckets: async () => {
+      throw networkDisabledError();
+    },
+    listKvNamespaces: async () => {
+      throw networkDisabledError();
+    },
+    listAccessApplications: async () => {
+      throw networkDisabledError();
+    },
+    readEmdashSetupState: async () => {
+      throw networkDisabledError();
+    },
     listD1Databases: async () => {
       throw networkDisabledError();
     },

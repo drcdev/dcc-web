@@ -4,11 +4,12 @@ This is the plain-language record of every account-side setup item this reposito
 what each item is for, where Don does it, how it is confirmed, which constitution principle it
 serves, and the names (never values) of any secrets involved. It is the no-agent fallback for
 the `/setup-walkthrough` Claude Code skill, and the two must never disagree — both read the same
-18-item registry in `scripts/setup-check/items.ts`, confirmed by `pnpm setup:check`.
+24-item registry in `scripts/setup-check/items.ts`, confirmed by `pnpm setup:check`.
 
-Run `pnpm setup:check` at any time to see which of the 18 items below are complete. Each item's
+Run `pnpm setup:check` at any time to see which of the 24 items below are complete. Each item's
 step number and anchor match the registry in `scripts/setup-check/items.ts`; items 16 and 17 are the
-"Contact form" part and item 18 is the "Main address" part. The edge protections Don set up in the Cloudflare dashboard are recorded
+"Contact form" part, item 18 is the "Main address" part and items 19 to 24 are the "Content
+management" part. The edge protections Don set up in the Cloudflare dashboard are recorded
 in the Edge protections part at the end; they are not setup items.
 
 A term used below: a **ruleset** is GitHub's mechanism for protecting a branch (blocking force-pushes, requiring
@@ -50,8 +51,11 @@ with permissions Zone → Zone: Read, Zone → DNS: Read, Account → Workers Sc
 Analytics" token permission), and, for the contact form (item 16), Account → D1: Read,
 Account → Workers Builds Configuration: Read and Account → Turnstile Sites: Read, and, for the
 contact email (item 17), Account → Email Routing Addresses: Read, plus the `drc.dev` zone with
-Zone → Zone: Read and Zone → Zone Settings: Read. If you made the token before the contact
-form, edit it and add those. Then copy `.env.example` to `.env` in the repository root and fill in the values in your own
+Zone → Zone: Read and Zone → Zone Settings: Read, and, for content management (items 19 to
+24), Account → **Workers R2 Storage Read**, Account → **Workers KV Storage Read** and Account →
+**Access: Apps and Policies Read**. If you made the token before the contact form or the CMS,
+edit it and add those. (Permission names are as Cloudflare's API token permissions page lists
+them, read 2026-12-02: <https://developers.cloudflare.com/fundamentals/api/reference/permissions/>.) Then copy `.env.example` to `.env` in the repository root and fill in the values in your own
 editor.
 
 **How it will be confirmed**
@@ -717,7 +721,7 @@ the bare-domain redirect then carries no HSTS, and the setup check reports this 
    `concat("https://www.doncoleman.ca", http.request.uri.path)`, status 301, and
    Preserve query string on. Precondition: step 4. Done when: the record shows proxied and the rule is enabled.
    About 5 minutes.
-6. Run `pnpm setup:check`. Precondition: step 5. Done when: all 18 items are complete. Item 18 may
+6. Run `pnpm setup:check`. Precondition: step 5. Done when: items 1 to 18 are complete. Item 18 may
    show `pending` for a few minutes while the `www` certificate issues; run it again. About 3
    minutes, including one rerun.
 7. Search Console → the domain property → Sitemaps → submit
@@ -768,11 +772,261 @@ VIII (Cloudflare Best Practices) and X (Accessible, Fast and Private).
 **Secrets**
 None.
 
+# Content management
+
+Items 19 to 24 cover the content management system (EmDash) that slice 5 installs. Items 19 to 23 are
+done before the pull request's first push; item 24 is done after it, once the preview and then
+production have served their content databases. The admin is at `/_emdash/admin`. Nothing here
+changes what visitors see.
+
+**The order matters.** Each step comes where it does for a reason:
+
+1. **The two production Access applications (item 23).** The admin must be protected before anything
+   can serve it.
+2. **The six resources (items 19, 20 and 21).** Their IDs have to exist before they can be committed.
+3. **The secrets (item 22).** A production deploy fails while a required secret is missing.
+4. **The IDs committed**, and items 19 to 23 complete. The configuration now names real resources, and
+   Access is confirmed before any database is first served.
+5. **The first push.** The preview builds and first serves the preview database. Don completes its
+   setup.
+6. **Don's approval and the merge.** Production deploys and first serves the production database.
+7. **Production setup (item 24), straight after,** on the same day.
+
+Rules that apply throughout:
+
+- **You never paste a secret into the chat or into a repository file.** The guarded script
+  `scripts/setup/cms-resources.sh` asks for each value without echoing it. The setup check only ever
+  confirms a secret by name.
+- **The two audience tags must differ, and the two encryption keys must differ.** Production and
+  previews each get their own, so a leak in one place cannot open the other. The setup check sees
+  names only, so it cannot compare values; this page is where that rule lives. The production
+  encryption key is generated by the script. The production audience tag is the AUD tag of the
+  `dcc-web admin` application (item 23). The previews audience tag is the AUD tag of the Worker's
+  "Previews only" application from item 14.
+- **Back the key up before anything is encrypted with it.** Nothing is encrypted yet, so
+  today a lost or exposed key is replaced by running the script again, which sets a new one. Once
+  the CMS has stored anything encrypted, losing the key loses that data, so save the production key in
+  Don's password manager the first time anything is stored. The script never prints it, so generate
+  and store a copy yourself when that day comes.
+- **To replace a lost or exposed encryption key:** run the guarded script again (it generates and puts
+  a new key for each environment and skips the resources that already exist). If anything encrypted
+  with the old key exists by then, it cannot be read with the new one.
+- **Never use `wrangler versions secret put` or `wrangler versions deploy` on `dcc-web`.** They have
+  wiped every secret on the Worker before. The script uses `wrangler secret put` and `wrangler preview
+  base-config secret put` only.
+- **`dcc-web-preview` stays exposed until slice 3 (#216).** The old preview Worker is still reachable
+  on its `workers.dev` address and serves no admin. It does not get the CMS secrets or bindings, so it
+  cannot serve content management. Slice 3 removes it.
+- **Every step can be repeated safely.** The check names what is still missing, so a half-done step
+  shows exactly what is left. A check that cannot reach Cloudflare, or whose token lacks a permission,
+  says "could not check" with the permission to add; it is never shown as complete.
+
+The Cloudflare dashboard steps below were written from these pages, each read on 2026-12-02 (the
+page's own modified date is in brackets):
+
+- Applications: <https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/> (2026-04-17)
+- Application paths: <https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/> (2026-04-17)
+- Policy actions and the Everyone selector: <https://developers.cloudflare.com/cloudflare-one/access-controls/policies/> (2026-11-17)
+- Audience (AUD) tag: <https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/> (2026-11-17)
+- API token permission names: <https://developers.cloudflare.com/fundamentals/api/reference/permissions/> (read 2026-12-02)
+
+If the dashboard no longer matches a step, check the page again before guessing. One naming note: the
+policies page calls the refusing action **Block**, while Cloudflare's API (and the setup check) call
+it `deny`. The setup check only needs **Allow** and **Bypass**.
+
+## 19. Content database {#content-database}
+
+**What it is for**
+The CMS keeps the site's content in its own D1 database, apart from the questions database. There is
+one for production (`dcc-web-content`) and one for previews (`dcc-web-content-preview`), so a preview
+can never touch live content. Both are created in Western North America (`wnam`), like the other
+databases; the location cannot be changed after creation.
+
+**Where to do it**
+After the Access applications (item 23) exist, Don runs the guarded script himself from the
+repository root, on the branch `053-emdash-install`:
+
+```sh
+bash scripts/setup/cms-resources.sh
+```
+
+It creates each database that does not exist yet, then writes the two IDs (not secret) to
+`.cache/setup/cms-resources.json`. Copy them into `wrangler.jsonc`: `dcc-web-content` as the
+`CONTENT_DB` `database_id` at the top level, and `dcc-web-content-preview` as the `CONTENT_DB`
+`database_id` under `previews`.
+
+**How it will be confirmed**
+`pnpm setup:check --item content-database` reports complete when D1 lists both databases, both report
+region WNAM, their IDs equal `wrangler.jsonc` (a placeholder ID counts as missing) and the two differ.
+It needs the D1 Read permission on the token.
+
+**Constitution principle**
+VI (Content in the CMS, Code in Git), VIII (Cloudflare Best Practices) and IX (Cost Ceiling).
+
+**Secrets**
+None are set here. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env`
+(names only).
+
+## 20. Media bucket {#media-bucket}
+
+**What it is for**
+Uploaded images and files are kept in an R2 bucket: `dcc-web-media` for production and
+`dcc-web-media-preview` for previews.
+
+**Where to do it**
+The same guarded script creates both buckets in `wnam` when they do not exist (see
+[Content database](#content-database)). The bucket names are fixed in `wrangler.jsonc`, so no ID is
+copied back.
+
+**How it will be confirmed**
+`pnpm setup:check --item media-bucket` reports complete when R2 lists both buckets and
+`wrangler.jsonc` names them for `MEDIA` at the top level and under `previews`. It needs **Workers R2
+Storage Read** on the token.
+
+**Constitution principle**
+VI (Content in the CMS, Code in Git), VIII (Cloudflare Best Practices) and IX (Cost Ceiling).
+
+**Secrets**
+None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
+
+## 21. Session store {#session-store}
+
+**What it is for**
+The CMS keeps sign-in sessions in a Workers KV namespace: `dcc-web-session` for production and
+`dcc-web-session-preview` for previews.
+
+**Where to do it**
+The same guarded script creates both namespaces when they do not exist. Copy the two IDs from
+`.cache/setup/cms-resources.json` into `wrangler.jsonc`: `dcc-web-session` as the `SESSION` `id` at
+the top level, and `dcc-web-session-preview` as the `SESSION` `id` under `previews`.
+
+**How it will be confirmed**
+`pnpm setup:check --item session-store` reports complete when KV lists both namespaces, their IDs
+equal `wrangler.jsonc` and the two differ. It needs **Workers KV Storage Read** on the token.
+
+**Constitution principle**
+VII (Private Data: Minimal and Protected) and VIII (Cloudflare Best Practices).
+
+**Secrets**
+None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
+
+## 22. CMS secrets {#emdash-secrets}
+
+**What it is for**
+The CMS needs two secrets: an encryption key (`EMDASH_ENCRYPTION_KEY`) and the audience tag of the
+Access application in front of the admin (`CF_ACCESS_AUDIENCE`, which EmDash checks on every admin
+request). Each is set on `dcc-web` and, with a different value, in its Previews Base configuration.
+
+**Where to do it**
+The same guarded script puts them. It generates the two encryption keys itself and never shows them.
+It asks for the two audience tags with hidden input, so you paste each into the terminal and nothing
+is echoed. Get them first, from the Cloudflare dashboard (page and date in the part introduction):
+
+1. Zero Trust → Access controls → Applications → select **Edit** for `dcc-web admin` → Additional
+   settings → copy the **Application Audience (AUD) Tag**. That is the production tag.
+2. Do the same for the Worker's "Previews only" application (item 14). That is the previews tag.
+
+Never paste either into the chat or a file. The script refuses an empty value and refuses two
+identical values. Never use `wrangler versions secret put` or `wrangler versions deploy`.
+
+**How it will be confirmed**
+`pnpm setup:check --item emdash-secrets` reports complete when both names exist on `dcc-web` and in
+its Previews Base configuration. It reads names only and cannot compare values; the rule that the two
+tags and the two keys must differ is in the part introduction.
+
+**Constitution principle**
+VII (Private Data: Minimal and Protected) and VIII (Cloudflare Best Practices).
+
+**Secrets**
+`EMDASH_ENCRYPTION_KEY` and `CF_ACCESS_AUDIENCE` (both secrets, set in Cloudflare only).
+
+## 23. Admin sign-in rules {#admin-access}
+
+**What it is for**
+Cloudflare Access puts a sign-in in front of the admin at `www.doncoleman.ca/_emdash`, so nothing can
+reach it before Don signs in. A second application leaves the media path open, so public pages can
+show uploaded images.
+
+**Where to do it**
+This is done first, before any resource exists (step 1 of the order). In the Cloudflare dashboard
+(pages and date in the part introduction):
+
+1. Zero Trust → Access controls → Applications → **Create new application** → **Self-hosted and
+   private** → **Add public hostname**.
+2. Domain `www.doncoleman.ca`, **Path** `_emdash`. Name it `dcc-web admin`.
+3. Access policy: create one with action **Allow**, Include rule type **Emails**, with Don's address.
+   Choose the identity provider already used for previews. Select **Create**.
+4. Create a second application the same way: Path `_emdash/api/media/file`, name `dcc-web media`.
+   Its policy has action **Bypass** and Include **Everyone** (Bypass cannot use an email rule).
+   Select **Create**.
+
+Then run `pnpm setup:check --item admin-access`. Keep the AUD tag of `dcc-web admin` to hand for
+item 22, and check yourself that the Allow policy lists only your one address: the setup check does
+not read it.
+
+**How it will be confirmed**
+`pnpm setup:check --item admin-access` reports complete when Access lists a self-hosted application on
+`www.doncoleman.ca/_emdash` with only Allow policies, one on `www.doncoleman.ca/_emdash/api/media/file`
+with a Bypass policy that includes Everyone, and an anonymous request for `/_emdash/admin` (without
+following the redirect) is sent to `cloudflareaccess.com`. It never reads the Allow policy's emails.
+It needs **Access: Apps and Policies Read** on the token.
+
+**Constitution principle**
+VIII (Cloudflare Best Practices).
+
+**Secrets**
+None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
+
+## 24. Admin set up {#admin-sign-in}
+
+**What it is for**
+EmDash finishes its own setup the first time Don opens the admin on a host, and the first identity
+Access admits becomes its one Admin. Setup is done on the preview database after the first push (so
+before the merge), and on production straight after the merge, on the same day. Choose "include
+sample content" **off** on both.
+
+**Where to do it**
+Open `/_emdash/admin` on the preview address, then (after the merge) on `www.doncoleman.ca`, and
+sign in through Access as yourself. Do production the same day as the merge, and approve the pull
+request only when you can. Before you open the production admin, confirm that an anonymous request
+is still sent to Access (`pnpm setup:check --item admin-access`).
+
+If setup was completed by someone else, or left half-done, recover like this (spec FR-012b). The
+database holds no content in this slice, so recovery costs only setup:
+
+- **Wrong identity (the user is not Don, or there is more than one).** First find out why Access
+  admitted them and fix the policy. Then empty the database: delete it and create it again under the
+  same name, commit the new ID, clear the matching session store, generate a new encryption key for
+  that environment (run the guarded script again), and complete setup again.
+- **Setup marked complete but no user.** Sign in. As the first identity Access admits, you become the
+  Admin.
+- **Setup failed partway, so the admin does not list the whole model.** Empty the database as above and
+  run setup again.
+- **Access found missing or wrong after the production deploy.** Correct the application in the
+  dashboard at once; it takes effect without a deploy. If you cannot, revert the merge so production
+  serves no admin. Either way run `pnpm setup:check --item admin-sign-in`, and apply the
+  wrong-identity steps if anyone else completed setup.
+
+**How it will be confirmed**
+`pnpm setup:check --item admin-sign-in` reports complete when each content database reports setup
+complete and exactly one user, with the Admin role, and an anonymous request for a media file on
+production is not sent to Access sign-in. It runs two fixed read-only queries per database, reading
+a flag, a count and the lowest role, and never an email address, so it cannot tell whether the one
+Admin is you: confirm that in the admin. A database that has no EmDash tables yet has not been
+served, and the check says "could not check". It needs the D1 Read permission on the token.
+
+**Constitution principle**
+III (Human Review of Every Change), VII (Private Data: Minimal and Protected) and VIII (Cloudflare Best
+Practices).
+
+**Secrets**
+None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
+
 # Edge protections
 
 These are dashboard settings Don made by hand on 2026-10-09, for
 issue #91. They are recorded here for reference. They are not setup items, they are not in the
-18-item registry, and `pnpm setup:check` does not check them.
+24-item registry, and `pnpm setup:check` does not check them.
 
 ### API rate-limiting rule
 

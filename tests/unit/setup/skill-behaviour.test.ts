@@ -115,6 +115,38 @@ describe(".claude/skills/setup-walkthrough/SKILL.md", () => {
     expect(section).not.toMatch(/\bwrangler\b/);
   });
 
+  it("has a content management step that shows the hand-off script only for Don to run himself and never names the version-level commands", () => {
+    const start = contents.indexOf("## Content management (items 19 to 24)");
+    expect(start).toBeGreaterThan(-1);
+    const section = contents.slice(start);
+    expect(section).toContain("docs/setup.md#content-database");
+    expect(section).toContain("pnpm setup:check --json --item admin-sign-in");
+    expect(section).toContain("dcc-web-preview");
+    const script = section.indexOf("scripts/setup/cms-resources.sh");
+    expect(script).toBeGreaterThan(-1);
+    const fence = /```[a-z]*\n[\s\S]*?```/g;
+    let m: RegExpExecArray | null;
+    let inFence = 0;
+    let last = 0;
+    while ((m = fence.exec(section))) {
+      if (m[0].includes("cms-resources.sh")) {
+        inFence++;
+        expect(section.slice(last, m.index)).toMatch(/shown for Don to run himself/i);
+      }
+      last = m.index + m[0].length;
+    }
+    expect(inFence).toBeGreaterThan(0);
+    // The skill never runs it: every other mention is prose that says so.
+    expect(section).toMatch(/never runs (it|the script)/i);
+    // The whole file may only name the version-level commands to forbid them.
+    for (const banned of ["versions secret put", "versions deploy"]) {
+      for (const hit of contents.matchAll(new RegExp(banned, "g"))) {
+        const line = contents.slice(contents.lastIndexOf("\n", hit.index) + 1, contents.indexOf("\n", hit.index));
+        expect(line, `${banned} must only appear as a ban`).toMatch(/never|do not|must not/i);
+      }
+    }
+  });
+
   it("never signs in, changes DNS or handles credentials", () => {
     const lower = contents.toLowerCase();
     expect(lower).toMatch(/never signs in/);
