@@ -5,8 +5,10 @@ review that rechecked each one against the repository and the EmDash, Astro and 
 (see "Answers and review findings"). Later that day Don added decision 15: a body holds standard
 prose and EmDash's built-in blocks only, with no custom blocks and no renderers of the site's
 own. It replaces the answers to decisions 3 and 11 and simplifies the post, project and
-assessment work (see "Decision 15: what a body may contain"). Nothing in this plan has been
-started. No code, configuration, content or Cloudflare resource has been changed.
+assessment work (see "Decision 15: what a body may contain"). The spike (slice 0, #214) ran the
+same day on a scratch Worker that has since been deleted; its sixteen answers and the two
+decisions Don made on them are under "Slice 0 results". No other slice has started. No code,
+configuration or content of the site has been changed, and `dcc-web` was not touched.
 
 This page plans two changes that Don asked for together:
 
@@ -40,10 +42,12 @@ Terms used below:
 - **The constitution forbids it as written.** Principle VI says "There is no CMS and no database
   for public content", and Principle V says every public page is prerendered. A major amendment
   (4.0.0 to 5.0.0) is the first real slice.
-- **A throwaway spike comes before everything.** Sixteen questions decide whether the plan holds,
-  chiefly the performance budget and CPU time under server rendering, the strict CSP, Worker
-  Previews with the full set of bindings, and Cloudflare Access in front of the admin and the
-  previews. The spike has pass and fail criteria (see "Slice 0").
+- **The spike has run and the plan holds.** Of its sixteen questions, one failed (14), three
+  passed in part (3, 5 and 6) and the rest passed, several with a setting or workaround that the
+  later slices now carry. The budget, the strict CSP, Worker Previews with every binding, and
+  Access in front of the admin and the previews all work. The failure that matters: with preview
+  URLs on, every production version of a Worker is reachable on `workers.dev`, so slice 2 now
+  turns on Access for previews at the same time (see "Slice 0 results").
 - **Fourteen slices in six groups:** prove it (0), ground rules (1), one Worker (2 and 3), CMS
   foundation (4 to 7), move content (8 to 11) and clean up (12 and 13). Production works after
   every slice, and each content slice deletes the files, validators and tests it replaces.
@@ -59,14 +63,15 @@ Terms used below:
 - **Tests:** about 6,000 of 38,500 lines are deleted outright, about 5,200 are rewritten against
   seeded data, and the `build` Vitest project (20 real Astro builds per gate) goes away.
   Decision 15 deletes about 1,200 lines of tests that the earlier plan mostly kept.
-- **Cost:** stay on Workers Free until the spike measures CPU time. If an admin save or an
-  uncached page goes over the Free limit of 10 ms, move to Workers Paid (USD 5 a month) before
-  slice 5. The repository records current recurring spend as USD 0, so USD 5 fits under the
-  USD 13 ceiling.
+- **Cost:** the site stays on Workers Free (USD 0), by Don's decision after the spike. The spike
+  measured an admin save at 37 to 56 ms of CPU and 46 to 47 D1 queries against Free's 10 ms and
+  50 queries a request. Nothing was refused, and Don accepts the risk that a save or publish is.
+  The fallback is Workers Paid (USD 5 a month, under the USD 13 ceiling).
 - **All fifteen decisions are answered** (2026-12-01). "Decisions" lists the options and the
   answers. Three answers differ from the draft recommendation: 6 (plan), 7 (sign-in on previews)
   and 9 (the preview admin is used for testing). Decision 15 came after the other fourteen and
-  replaces the answers to 3 (custom blocks) and 11 (diagrams).
+  replaces the answers to 3 (custom blocks) and 11 (diagrams). After the spike Don settled
+  decision 6 (stay on Free) and moved Access on previews into slice 2.
 
 ## Where the site is today
 
@@ -243,9 +248,9 @@ recommendation.
 | 3 | (a), templates and at most three custom blocks. **Decision 15 replaces the second half: there are no custom blocks.** Templates still place the single-use widgets. | Counted: the home body is only `Now`, `StartHere` and `RecentWriting`; About has `CareerTimeline` between two prose sections and `SideImage` three times; the Wayfinder post has `PracticalApplication` five times and `SelfAssessment` once. So **About's body splits into two fields around the timeline**. `Lead` and `CallToAction` are used by the hidden Work with me page, so **that page is rewritten without them before #122**. |
 | 4 | (a), only Don publishes. | This is done by role, not by token scope: an agent's user is a Contributor. A Contributor cannot edit a published entry, so **agents draft new entries only** and edits to live entries are Don's. emdash#4028 is still open. |
 | 5 | (a), no mirror. | 98 of 1,348 commits touch `src/content`. A mirror would need an Admin-role token in a pipeline and would commit Portable Text JSON, since there is no Markdown export. |
-| 6 | **Stay on Workers Free until the spike measures.** Move to Workers Paid before slice 5 only if an admin save or an uncached page goes over 10 ms of CPU. | The repository records recurring spend as USD 0 (every plan states $0 added, and `docs/setup.md` records Workers Free, chosen 2026-10-04), so USD 5 fits. The maintainer's measurement in emdash#4218 (a save at about 22 ms) suggests the spike will find Paid is needed. Paid does not raise the purge limit. |
+| 6 | **Stay on Workers Free until the spike measures.** Move to Workers Paid before slice 5 only if an admin save or an uncached page goes over 10 ms of CPU. **After the spike (2026-12-01): stay on Free and accept the risk**, although the measurements are over that line. | The repository records recurring spend as USD 0 (every plan states $0 added, and `docs/setup.md` records Workers Free, chosen 2026-10-04), so USD 5 fits. The maintainer's measurement in emdash#4218 (a save at about 22 ms) suggests the spike will find Paid is needed. Paid does not raise the purge limit. The spike measured a save at 37 to 56 ms and 46 to 47 D1 queries; see "Slice 0 results". |
 | 7 | (a), Access, **on production and on previews, and the preview admin must be usable** so that things such as model changes can be tested there. Production: an Access application on `/_emdash/*` with a bypass for media. Previews: every page behind Access ("Previews only"), and the CI crawl passes with an Access service token held as two GitHub secrets. | EmDash has a built-in Access mode. Path-only protection is documented for hostnames in the zone, not for `workers.dev` previews, and passkeys cannot serve previews because each has its own hostname. Previews stop being public. They probably cannot use the edge cache, so caching is tested in the spike and on production. |
-| 8 | (a), `workers.dev`. | A custom preview domain is a documented option whose certificate cost is unknown. `docs/setup.md` says the API rate-limit rule covers everything only because production's `workers.dev` address and preview URLs are off (#89); slice 2 rewords that note. Preview API traffic is outside the rule, as it is on `dcc-web-preview` today, until previews go behind Access in slice 5. The alias limit grows from 47 to 55 characters. |
+| 8 | (a), `workers.dev`. | A custom preview domain is a documented option whose certificate cost is unknown. `docs/setup.md` says the API rate-limit rule covers everything only because production's `workers.dev` address and preview URLs are off (#89); slice 2 rewords that note. Preview API traffic is outside the rule, as it is on `dcc-web-preview` today, until previews go behind Access. The spike found that preview URLs also publish every production version on `workers.dev`, so Access for previews moved from slice 5 into slice 2 (Don, 2026-12-01). The alias limit grows from 47 to 55 characters. |
 | 9 | (a), a copy of production in one preview database that all previews share. **The preview admin is a place to test**, not a place to write. | A model change tested for one branch shows on every open preview. Don runs `pnpm content:pull` when he chooses, never on a schedule, because a refresh wipes a test in progress. The site package brings production drafts with it and needs an Admin-role token on Don's machine. |
 | 10 | (a), a separate content database. | EmDash's unprefixed table names, and its own migrations run on the first request, make sharing risky. That makes four databases, against a Free-plan limit of ten. |
 | 11 | (a), diagrams stay in Git. **Decision 15 reverses this: diagrams are uploaded to the media library** and placed in the story's body like any other picture. | Six stories have one SVG diagram each, 9.7 to 10.7 KB against the 16 KB cap, and the story template has a seventh. Each already carries its Inter glyphs, so it can be uploaded as it is. The by-slug lookup is not built. |
@@ -306,7 +311,7 @@ name; a session takes one slice and starts from that issue.
 
 | # | Slice | Size | Pipeline | Depends on | Production after it |
 |---|---|---|---|---|---|
-| 0 | Spike: prove the risky parts (#214) | M | none (throwaway branch) | Decisions 2, 6, 7, 15 as hypotheses | Unchanged |
+| 0 | Spike: prove the risky parts (#214). **Done 2026-12-01**; see "Slice 0 results" | M | none (throwaway branch) | Decisions 2, 6, 7, 15 as hypotheses | Unchanged |
 | 1 | Constitution 5.0.0 (#215) | S | `speckit-constitution` | 0, all decisions | Unchanged |
 | 2 | Worker Previews on `dcc-web` (#82) | M | `/chore` | 0 | Unchanged; previews move |
 | 3 | Retire `dcc-web-preview` (#216) | S | `/chore` plus Don in the dashboard | 2, 4 and a soak period | Unchanged |
@@ -360,6 +365,97 @@ two-Worker shape (EmDash documents that shape as well). If question 6 fails for 
 block gets a site renderer in the slice that first needs it, and every other block stays
 built-in.
 
+### Slice 0 results (spike run 2026-12-01)
+
+The spike ran on a throwaway branch and a scratch Worker (`dcc-web-spike`, with its own two D1
+databases, R2 bucket, KV namespace, hostname `spike.doncoleman.ca` and a private scratch
+repository). It never touched `dcc-web` or `dcc-web-preview`. Everything scratch was deleted
+afterwards (see "Clean-up" below).
+
+**What was tested.** EmDash 1.6.0 with `@emdash-cms/cloudflare` 1.6.0, `@astrojs/cloudflare`
+14.4.9, Astro 7.4.12, Wrangler 4.169.1 and React 19.3.1, on Workers Free. EmDash 1.7.0 and adapter
+14.4.10 were published the same day and pnpm's one-day release-age rule held them back, so the
+slice that installs EmDash re-runs the checks marked "re-test" on the release current at the time.
+
+| # | Result | Answer |
+|---|---|---|
+| 1 | **Pass, with a workaround** | The site builds and deploys with the adapter and EmDash, and 28 of 29 existing pages come out identical apart from two extra style hashes in the CSP (the Wayfinder page also loads its assessment script through a new shared chunk). Neither prerender environment works as shipped: in `workerd` the build fails on the site's own render-time code (the Sätteri processor and the `node:fs` readers), and in `node` EmDash's middleware imports `cloudflare:workers`. A 12-line Vite plugin that swaps that import for a stub during prerendering makes `node` work. Every slice needs it while file content remains (4 to 10). |
+| 2 | **Pass** | `markdownToPortableText` keeps headings, nested lists, bold, inline code, links, quotations, code blocks and images in all four real posts. The repairs are mechanical and can be scripted: split the code info string into language and file name (10 blocks), remove each `<Figure>` wrapper and move its caption to the image (5 figures), upload and relink 5 images, and replace the Wayfinder's six component lines by hand. |
+| 3 | **Pass on budget; over the Free-plan line** | A server-rendered post meets the budget: LCP 0.6 s cached and 0.9 s uncached, no JavaScript, 54 KB (110 KB with a body image once question 11's setting is in). On Workers Free, an uncached post used 17 to 34 ms of CPU on first hits and 6 to 8 ms warm; an admin save 37 to 56 ms and 46 to 47 D1 queries; a publish 45 ms and 51 queries. Free allows 10 ms and 50 queries a request. Nothing was cut off, but save and publish sit on the query limit. By the rule set before the spike that means Workers Paid; Don chose to stay on Free (decision 6, below). |
+| 4 | **Pass** | Prerendered pages keep the CSP `<meta>` with hashes; server-rendered pages carry the same policy as a response header; neither has `'unsafe-inline'`. The admin sends its own header (`'unsafe-inline'` for scripts and styles, `frame-ancestors 'none'`, `no-store`) on `/_emdash/*` only, and works under it: the one report is a blocked `eval` probe. |
+| 5 | **Pass, except the pull-request comment** | `wrangler preview` works with the adapter and every binding (two D1, R2, KV, `ai`, `images`, `send_email`, vars) once the `SESSION` namespace has an id under `previews`, and `wrangler deploy` accepts the `previews` block. A branch with a slash becomes a dash in the address (`spike/emdash-214` gives `spike-emdash-214-<worker>…`). The contact form and questions panel work on a preview. From Workers Builds, a push to `spike/builds-test` built the preview `spike-builds-test` with the `previews` bindings and the base-config secrets, under a check run named `Workers Builds: <worker>`, and a push to `main` deployed production. **No comment was posted on the pull request** in three builds; the preview address is behind the check run's Details link only. The CI crawl works the address out from the branch name, so it does not need the comment. A newly connected Worker showed no "Set up Worker Previews" banner; `dcc-web` is an existing connection, so it will. |
+| 6 | **Code and image pass; table needs a site renderer; isolated HTML fails** | With about 40 lines of site CSS and no markup of the site's own, the code block (with file name), captioned image, table and inline HTML block read well in both themes and pass axe at 390 and 1280 px. One CSP violation remains: the table writes `style="min-width: …"`, which the policy blocks, so by decision 15's exception **the table gets a site renderer** (`<PortableText>` accepts one through `components`). The image block's blur placeholder is also an inline style; `imagePlaceholders: false` removes it. The *isolated* HTML block does not work under the CSP (its frame inherits the policy) and is not used. The inline HTML block strips `style`, scripts and `<details>`. |
+| 7 | **Pass** | An entry's slug cannot hold a slash. A page keeps its whole address in a unique `path` field and a catch-all server route looks it up, so `/privacy/tempo/` resolves. A server route cannot rewrite to the prerendered 404 page; it returns a bare 404 response and the site's 404 page is served. |
+| 8 | **Pass** | A fresh local D1 is seeded on the production build in about 4 s: start `astro preview` on empty state and post the first setup step with content on. Today's fixture build takes 12 s. One server. The `emdash seed` command writes SQLite files only, and seed images given as local files do not load under the Cloudflare runtime, so fixture images are uploaded through the API or referenced by URL. |
+| 9 | **Pass, with a condition** | The media library refuses SVG. An image field that lists `image/svg+xml` in `allowedMimeTypes` accepts it, and from the library it can be placed in a body (checked in the editor by Don). A stored SVG is served as a download with a sandbox policy, so opened directly it runs no script; as an `<img>` it draws with its fonts. The content model needs one SVG-enabled image field for diagrams. |
+| 10 | **Pass** | On the zone hostname an Access application on `/_emdash` plus a Bypass application on `/_emdash/api/media/file` leaves pages, media, `/_image` and `/api/*` open and sends everything else under `/_emdash/` to sign-in. "Previews only" Access on the Worker puts whole previews behind sign-in, lets Don into the preview admin, and admits a service token (`CF-Access-Client-Id` and `CF-Access-Client-Secret`) for the crawl. Production and previews have different audience tags, held as `CF_ACCESS_AUDIENCE` in each. |
+| 11 | **Pass, with a required setting** | Out of the box every body image is the full-size original (one post weighed 1,144 KB): EmDash only asks for resized media when the media address is authorised at build time. With `image.remotePatterns` for the media route on each served host (or `EMDASH_SITE_URL` in the build environment) it emits WebP at 640 to 1920 px, and a 1200 × 630 JPEG sharing image works (80 KB). `sizes` is derived from the image's own width, not the column, so slice 8 sets display widths. About seven transforms an image, far inside the free 5,000. |
+| 12 | **Pass** | The handler is unchanged. The Worker entry gives it an `ASSETS` stand-in that falls back to an in-Worker call to a server route built from the slug, so the caller supplies only a slug and a hash. A real generation ran from an EmDash post and ignored text sent by the caller; drafts and unknown slugs answer 404. |
+| 13 | **Pass** | With the Access application covering only `/_emdash`, public pages on the zone hostname are served from Workers Cache (a hit does not run the Worker), a saved draft leaves the live page alone and a publish purges it at once. Worker Previews are not cached at all, even with the cache enabled for them. |
+| 14 | **Fail** | With `workers_dev: false` the Worker's main `workers.dev` address is off, but with `preview_urls: true` every production *version* has its own address (`<8 hex>-<worker>.<subdomain>.workers.dev`), runs with the production bindings and secrets (a production version answered with production's settings), and stays reachable after newer deploys, an older build's sign-in rules included. "Previews only" Access covers these addresses. Without Access they are public. |
+| 15 | **Answered** | Importing a site package replaces the target's model with the package's: it removes the seeded scaffold and writes the package's collections and fields, and a field that existed only on the target is gone. It refuses (`TRANSFER_TARGET_NOT_EMPTY`) a target that holds entries or a model changed by hand after setup, and a refused import leaves a write block until it is abandoned. Drafts, revisions and media files travel; users do not. |
+| 16 | **Pass** | With no users, the first person who signs in through Access becomes Admin; Don did, and is the only user. The service token alone got 401 from every admin route. It could, however, finish the setup step and choose sample content, because EmDash does not authenticate setup, and on 1.6.0 the account step still answered with passkey options in Access mode (the 1.7.0 source refuses it: re-test). |
+
+**What the results change in the plan**
+
+- **Decision 6: Don stays on Workers Free and accepts the risk (2026-12-01).** By the rule set
+  before the spike the measurements call for Workers Paid: saves and publishes use four to five
+  times the CPU figure and sit on the 50-query limit. Cloudflare refused none of them in testing.
+  The risk accepted is that it starts to, most likely on an entry with more fields than the test
+  post, and that a save or publish then fails outright. Slice 5 re-measures on the EmDash release
+  current at the time, and the fallback is Workers Paid (USD 5 a month). The size of the Worker is
+  not a factor: 12.6 MB against a 64 MiB limit on both plans (20 MB with all 38 admin languages;
+  `admin: { locales: ["en"] }` trims it).
+- **Slice 2 cannot ship as written (question 14).** Turning `preview_urls` on publishes every
+  production version of `dcc-web` on `workers.dev`, outside the zone's API rate-limit rule (#89),
+  until Access covers previews, which the plan placed in slice 5. **Don's decision (2026-12-01):
+  slice 2 turns on "Previews only" Access for `dcc-web` together with `preview_urls`, and the
+  service token for the CI crawl moves from slice 5 into slice 2.** Previews stop being public
+  from slice 2.
+- **Slice 4** carries the prerender stub, sets `prerenderEnvironment: "node"` and
+  `imageService: { build: "compile", runtime: "cloudflare-binding" }`, and its header middleware has
+  to override what EmDash sets on server-rendered responses (`X-Frame-Options: SAMEORIGIN`, a
+  shorter `Permissions-Policy`, and a public `Server-Timing` header with query counts).
+- **Slice 5** sets `imagePlaceholders: false`, `admin: { locales: ["en"] }`, `mcp: false`, the
+  image patterns from question 11, one SVG-enabled image field, and a `path` field on pages. It
+  adds the two Access applications on the production hostname; the Worker's "Previews only"
+  Access and the service token exist since slice 2, and the preview audience tag goes into the
+  Preview base config. Setup is completed on production and on the preview database the same
+  day, since anyone Access admits can finish it.
+- **Slice 6** seeds through the setup call, not `emdash seed`, and keeps fixture content out of
+  `seed/seed.json`: the seed is built into the production bundle.
+- **Slice 7**: `pnpm content:pull` has to empty the preview database first (a package only goes
+  into an empty site), and a pull resets the model as well as the content, so a model change
+  under test is re-applied afterwards. Emptying a database means dropping EmDash's 75 tables in
+  foreign-key order, or deleting and recreating the database.
+- **Slices 8 to 10**: the table block is drawn by a site renderer; the isolated HTML block is not
+  offered; route rules name each public route (the EmDash docs warn that a rule on a root
+  catch-all also matches `/_emdash/`; not tried); body images get display widths.
+- **Previews are never edge-cached**, so a preview shows uncached timings. The budget is judged on
+  production.
+- **A half-finished passkey setup locks a database**: it leaves an admin row with no credential and
+  setup then refuses to continue. This only matters outside Access mode.
+
+**Not tested**
+
+- EmDash 1.7.0 and adapter 14.4.10 (held back by the release-age rule).
+- The budget with Access on previews: a preview cannot be measured as a visitor would see it.
+- The purge rate limit, restoring a revision, and changing media (the roadmap's notes on these
+  come from the docs).
+- Signed preview links for drafts, scheduling, menus and taxonomies.
+
+**Clean-up.** Done on 2026-12-01. Deleted: the Worker `dcc-web-spike` with its previews, build
+connection, secrets and the hostname `spike.doncoleman.ca`; the D1 databases
+`dcc-web-spike-content` and `dcc-web-spike-questions`; the R2 bucket `dcc-web-spike-media`; the
+KV namespace `dcc-web-spike-session`; the Access applications, policies and service token made
+for the spike; and the private repository `drcdev/dcc-web-spike`. Checked from outside
+afterwards: the account lists only the `dcc-web` and `dcc-web-preview` databases, no buckets and
+no namespaces, the scratch hostname no longer resolves, and no scratch address runs the Worker.
+The Access pieces were removed by Don in the dashboard and could not be checked from outside. Two
+things remain on the account by design: R2 is enabled (slice 5 needs it) and the Zero Trust team
+exists (slice 2 needs it). The spike's code is on a local, unpushed branch (`spike/emdash-214`)
+until slice 4 has taken what it needs from it.
+
 ### Slice 1: constitution 5.0.0
 
 Made with the `speckit-constitution` skill, in its own pull request, before any slice that would
@@ -381,19 +477,31 @@ Issue #82 was rewritten on 2026-12-01 and is this slice's issue.
 - `src/lib/site-origin.ts`, `scripts/site-check/preview.ts` and `setup/config.json`: new preview
   address, new check-run name (`Workers Builds: dcc-web`), new alias length.
 - Don sets the preview Turnstile secret with `wrangler preview base-config secret put`.
+- **Access for previews, moved here from slice 5 after the spike (question 14).** With
+  `preview_urls: true`, every production version of `dcc-web` gets its own `workers.dev` address
+  that runs with production's bindings and secrets. So in the same change Don turns on Access for
+  the Worker with the scope "Previews only" (Worker > Access tab), which covers previews and
+  version addresses alike, with a policy that admits him and a Service Auth policy for one
+  service token. The token's two values become GitHub secrets, and `scripts/site-check/preview.ts`
+  sends them as `CF-Access-Client-Id` and `CF-Access-Client-Secret`. Previews stop being public.
+  Access goes on before the deploy that turns `preview_urls` on.
+- Workers Builds posts no comment on the pull request (spike question 5); the preview address
+  is worked out from the branch name, as today, and a slash in a branch name becomes a dash.
 - Setup check items 6, 9, 14, 15 and 16, their sections in `docs/setup.md`, the
   `setup-walkthrough` skill, and the tests that pin the two-Worker shape (`config-files`,
   `site-origin`, `deploy-preview`, `site-check/preview`, the setup-check tests, and the Worker
   `environments` test).
 - Clean-up: rely on the 100-preview eviction. A clean-up job on pull-request close would need a
-  Cloudflare token in GitHub, which the repository deliberately does not hold. Check whether
-  Workers Builds' per-preview `auto_delete` (remove the preview when its branch is deleted) is on.
+  Cloudflare token in GitHub, which the repository deliberately does not hold. The Workers Builds
+  docs describe no automatic deletion when a branch is deleted.
 - `docs/setup.md` "API rate-limiting rule": reword the note that production's preview URLs are
-  off. Preview API traffic on `workers.dev` is outside the zone rule, as it is on
-  `dcc-web-preview` today, until previews go behind Access in slice 5.
+  off. With Access on previews from this slice, preview and version addresses on `workers.dev`
+  answer only to Don and the service token, so the zone rule still covers every public address.
 
-**Done when** a pull request's preview is served from `dcc-web`, the CI crawl passes against it,
-a preview contact submission arrives marked as preview, and production is untouched.
+**Done when** a pull request's preview is served from `dcc-web`, the CI crawl passes against it
+with the service token, an anonymous request to a preview and to a production version address is
+sent to sign-in, a preview contact submission arrives marked as preview, and production is
+untouched.
 
 ### Slice 3: retire `dcc-web-preview`
 
@@ -423,12 +531,14 @@ works.
 - Packages: `emdash`, `@emdash-cms/cloudflare`, `@astrojs/react`, `react`, `react-dom`.
 - Resources, created by Don through the setup walkthrough: D1 `dcc-web-content` and its preview
   twin, R2 `dcc-web-media` and its preview twin, KV session namespaces, the
-  `EMDASH_ENCRYPTION_KEY` secret, `EMDASH_SITE_URL`, and Workers Paid if the spike called for it
-  (decision 6).
+  `EMDASH_ENCRYPTION_KEY` secret and `EMDASH_SITE_URL`. The site stays on Workers Free (decision
+  6, settled after the spike); this slice re-measures a save and a publish on the EmDash release
+  it installs, and Workers Paid is the fallback if either is refused.
 - `src/live.config.ts`, the Worker entry re-export, and the admin sign-in from decision 7:
-  EmDash's Access mode, an Access application on production `/_emdash/*` with a bypass for media,
-  "Previews only" Access on the previews, and an Access service token held as two GitHub secrets
-  so that `scripts/site-check/preview.ts` can still crawl a preview.
+  EmDash's Access mode, and an Access application on production `/_emdash` with a second, Bypass
+  application on `/_emdash/api/media/file`. "Previews only" Access and the service token exist
+  since slice 2. Production and previews have different audience tags: each is stored as
+  `CF_ACCESS_AUDIENCE`, as a Worker secret and in the Preview base config.
 - **The full content model, designed in this slice's plan** and committed as `seed/seed.json`
   (model only) with `docs/content-model.md`. It has to exist before the first production
   request, because the seed applies only to an empty database.
@@ -595,14 +705,14 @@ Work with me becomes a click) and re-scopes the open content issues (#160, #161,
 
 | # | Today | After | Mitigation |
 |---|---|---|---|
-| 19 | No page view runs code or touches a database. Nothing to be down except the asset layer. | An uncached view runs the Worker and reads D1. A D1 or Worker fault can now take pages down. Each deploy starts with an empty cache unless `cross_version_cache` is set. | Edge caching with purge on publish. Workers Paid. Spike question 3. |
+| 19 | No page view runs code or touches a database. Nothing to be down except the asset layer. | An uncached view runs the Worker and reads D1. A D1 or Worker fault can now take pages down. Each deploy starts with an empty cache unless `cross_version_cache` is set. | Edge caching with purge on publish. Spike question 3: a cached page does not run the Worker. |
 | 20 | Published changes appear when the deploy finishes, deterministically. | A purge is rate limited (5 a minute, burst 25, on any plan), a limited purge fails silently and is not retried, and restoring a revision or changing media purges nothing. A page may stay stale until its cache lifetime ends. | A short cache lifetime with revalidation. |
 | 21 | Every image is resized at build by sharp, at widths and qualities tuned to the budget, with dimensions known. Sharing images are generated at 1200 px. | Images are resized on request by Cloudflare Images. The free allowance is 5,000 unique transformations a month; past it, new transformations fail with an error and nothing is charged. | The site has few images; watch the allowance. Budget re-tuned in slice 8. |
 | 22 | One strict CSP everywhere: hashes, no `'unsafe-inline'`. | The public pages keep it. The admin under `/_emdash/` runs with EmDash's own policy, which allows inline scripts and styles. | Scoped to the admin path and behind sign-in. Spike question 4. Needs constitution wording. |
 | 23 | `public/_headers`, `public/_redirects` and the static 404 page are applied by the asset layer for free. | Server-rendered responses get none of them automatically. | Middleware for headers, Astro `redirects`, a server 404; each with a test. |
 | 24 | No sign-in surface. The only server code is two small endpoints. | An admin UI and about 216 API routes on the production hostname, plus React in the build and a dependency that releases every one to two weeks. No security advisories published so far. | Decision 7. Dependabot scope widened to npm for these packages. |
 | 25 | Whether a build is indexable, and whether drafts exist in it, is fixed at build time and cannot be wrong at run time. | Both are request-time decisions. | A test that preview responses are `noindex` and never serve unpublished entries to visitors. |
-| 26 | Runs within Cloudflare's free plans. | Workers Paid (USD 5 a month) if the spike shows the Free CPU limit is exceeded. Images does not charge past its free allowance. | Decision 6. |
+| 26 | Runs within Cloudflare's free plans. | Still Workers Free, but an admin save and a publish run at four to five times Free's CPU figure and at its limit of 50 D1 queries a request (spike question 3). Cloudflare may refuse one. Images does not charge past its free allowance. | Decision 6: the risk is accepted; Workers Paid (USD 5 a month) is the fallback. |
 | 27 | The only stored data is a question cache. | The content database also stores Don's admin account, sessions and an activity record. No visitor data, provided comments and forms plugins stay off. | Stated in the constitution and checked in slice 5. |
 
 ### Previews, tests and workflow
@@ -689,7 +799,7 @@ No number is promised before the spike shows how long a seeded server takes to s
 | `docs/content-model.md` | new | Every collection and field, what the templates expect, and which rules are enforced on save. The reviewed description of a model that no longer lives in code. |
 | `docs/operations.md` | new | Backups and restore, copying content between environments, changing the model on production, upgrading EmDash, what to check after a publish. |
 | `docs/testing.md` | 631 | Rewrite, as above. |
-| `docs/setup.md` | 785 | Rewrite the sections for the Worker, Workers Builds, preview no-index, analytics and contact bindings; add sections for the content database, media bucket, session store, encryption secret, admin sign-in and Workers Paid. Stays one section per setup-check item. |
+| `docs/setup.md` | 785 | Rewrite the sections for the Worker, Workers Builds, preview no-index, analytics and contact bindings; add sections for the content database, media bucket, session store, encryption secret, admin sign-in and Access on previews. Stays one section per setup-check item. |
 | `docs/design-source.md` | 123 | Light edit: the "Content structure" section. |
 | `docs/design/*` | 457 plus 60 images | Closed design comparisons with old preview addresses. Proposal: delete. Don's call. |
 | `docs/emdash-roadmap.md` | this page | Delete when slice 13 merges; its lasting content moves to `docs/operations.md` and `docs/content-model.md`. |
@@ -712,13 +822,13 @@ change must achieve; the skill produces the wording.
 | V. Static by Default: "Every public page is prerendered at build time. There is no server-side rendering for public content", and the closed list of `/api/` endpoints | Pages are rendered on request; the admin and its API are new server code. | Public pages are server-rendered and served from the edge cache, with the same no-JavaScript and minimal-script rules. Name the admin under `/_emdash/` as permitted server code, limited to signed-in use. Keep the endpoint list and add to it. |
 | VIII. "Only `/api/*` invokes Worker code; every other request is served as a static asset" | False after slice 8. | Say what runs Worker code and that static files are still served directly. |
 | VIII. "Worker configuration, D1 migrations and Cron Triggers are committed and applied through CI, never by hand" | Content and model changes are made in an admin UI; EmDash applies its own migrations. | Scope the rule to code and infrastructure. Say how the model is changed and recorded. |
-| VIII. "Usage stays within Cloudflare's free plan limits" and the product list | R2, KV, Images and Access are added, and Workers Paid if the spike calls for it. | Name the products and the plan; keep the indexed-query rule. |
+| VIII. "Usage stays within Cloudflare's free plan limits" and the product list | R2, KV, Images and Access are added. The site stays on Workers Free (decision 6), with admin saves at the edge of its limits. | Name the products and the plan; keep the indexed-query rule. |
 | II. Automated Release Gate: "Nothing reaches production unless…" and "Every branch gets a preview deployment" | A publish reaches production with no CI run. | Scope the gate to code and configuration. Keep the preview rule, worded without naming a mechanism. |
 | III. Human Review of Every Change | Content changes are no longer pull requests. | Add: content is reviewed by the act of publishing, which only Don does; agents create drafts. |
 | I. Test-First: "content schemas" and the list of layers | The schema and build layers lose their subject. | Replace with the seeded integration layer; keep everything else. |
 | IV. First-Party Before Custom | EmDash replaces a first-party Astro feature. | No change to the principle. The amendment records the reason: content collections cannot give an editor, drafts with preview, or publishing without a deploy. Decision 15 applies the same principle inside a body: EmDash's built-in blocks come before a custom block or a site renderer. |
 | VII. Private Data | An admin account and sessions are stored. | Say that the only stored account is the site owner's and that no visitor data is added. |
-| IX. Cost Ceiling | Workers Paid, if the spike calls for it. | Probably no wording change; the amendment states the new monthly cost (USD 0 or USD 5). |
+| IX. Cost Ceiling | No new cost: the site stays on Workers Free (decision 6). | Probably no wording change; the amendment states the monthly cost (USD 0) and names Workers Paid (USD 5) as the fallback. |
 | X. Accessible, Fast and Private | A new surface that is not a public page. | Say that the standards apply to public pages and that the admin is outside them. |
 | Technology Constraints, Security Baseline, Development Workflow | They name static hosting, `public/_headers` and build tests. | Bring into line: adapter and EmDash in the stack, the header contract applied to both paths, admin sign-in as a control, the test placement wording. |
 
@@ -734,7 +844,8 @@ change must achieve; the skill produces the wording.
 | Project stories drift from the four-part shape once nothing checks it | Medium over time | Stories that read unevenly | A reusable section as the starting point; the shape written down in `docs/writing.md`; Don reads every story before publishing |
 | Model drift between production, preview and local databases | High over time | Pages that work on a preview and fail on production | Committed baseline and a written routine; previews seeded from production |
 | A bad publish with no gate | Certain to happen eventually | A broken or wrong page, live | Defensive templates, revisions, preview links |
-| Monthly cost exceeds USD 13 | Low | A constitution breach | Decision 6 confirmed before slice 5 |
+| Monthly cost exceeds USD 13 | Low | A constitution breach | The site stays on Free; the fallback, Workers Paid, is USD 5 |
+| Cloudflare refuses an admin save or publish on Workers Free | Medium: both run at four to five times the CPU figure and at the 50-query limit | Don cannot save or publish until the plan changes | Accepted by Don (decision 6). Slice 5 re-measures; Workers Paid is one dashboard change |
 | The migration loses or mangles content | Medium for 5 posts with rich bodies | Hand repair | Drafts first, Don reads every entry before publishing, files are deleted only after the switch |
 | The work stalls half way | Medium | Two content systems and two test fixtures at once, which is worse than either | Every slice leaves production working; slices 8 to 11 are planned as one run |
 
@@ -768,12 +879,22 @@ change course.
   <https://developers.cloudflare.com/workers/previews/> before it is relied on. The open-beta
   label was confirmed in the installed Wrangler's own help output, and the open state of
   workers-sdk#16775 by direct query.
-- **Not verified by anyone, and so in the spike:** performance and CPU cost of server rendering
-  for this site; the size of the Worker bundle; whether the strict CSP survives; nested page
-  addresses; seeding a local D1 for tests; whole-preview Access with a service token for the CI
-  crawl; whether public pages still cache with Access in front of the admin; `send_email` under a
-  `previews` block (documented as supported, not yet tried); how Workers Builds names a preview for a
-  branch with a slash; whether a mistake in the `previews` block can fail a production deploy.
+- **Left to the spike, and now answered there** ("Slice 0 results"): performance and CPU cost of
+  server rendering for this site; the size of the Worker bundle; whether the strict CSP survives;
+  nested page addresses; seeding a local D1 for tests; whole-preview Access with a service token
+  for the CI crawl; whether public pages still cache with Access in front of the admin;
+  `send_email` under a `previews` block; how Workers Builds names a preview for a branch with a
+  slash. Not tried: whether a mistake in the `previews` block can fail a production deploy (a
+  correct block did not).
+- **The spike (2026-12-01)** ran EmDash 1.6.0, `@astrojs/cloudflare` 14.4.9 and Wrangler 4.169.1
+  on a scratch Worker on Workers Free, with scratch D1, R2 and KV resources, a scratch hostname
+  and a private scratch repository connected to Workers Builds. CPU times are from
+  `wrangler tail`, query counts from EmDash's `Server-Timing` header, the budget from the
+  repository's own measurement pointed at the scratch Worker, and accessibility from axe with the
+  suite's tags. Questions 15 and 16 were first read from the EmDash source and then run. Cloudflare
+  limits (64 MiB Worker size, 10 ms CPU and 50 D1 queries a request on Free) were read from the
+  Cloudflare docs the same day. The measurements are single runs of a few requests each, on one
+  day, from one location.
 - **Decision 15 (2026-12-01)** counted component use in `src/content` on this branch, which
   holds the same content as `main` 553cb617. The built-in blocks come from the EmDash docs
   source (working with content, blocks, sections, field types, Portable Text rendering
@@ -790,7 +911,8 @@ change course.
   "Answers and review findings". Three points there are inference, not documentation: that a
   Contributor cannot stage edits to a published entry; that a preview behind Access cannot use
   the edge cache; and that a production version stays unreachable on `workers.dev` once
-  `preview_urls` is on. The spike checks the last two.
+  `preview_urls` is on. The spike checked the last two: previews are not edge-cached at all, with
+  or without Access, and the third inference was wrong (question 14).
 
 Key pages:
 [EmDash on an existing project](https://docs.emdashcms.com/existing-project/),
