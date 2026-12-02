@@ -1,5 +1,5 @@
 // The header contract on the two paths a response can take: a static page (Cloudflare's `_headers`
-// on the asset layer) and a server-rendered page (src/middleware.ts), on the fixture site (port
+// on the asset layer) and a server-rendered page (src/lib/header-middleware.ts), on the fixture site (port
 // 4322, the `sections` project). The unit tests (tests/unit/site/header-contract.test.ts and
 // middleware.test.ts) cover the rules and the middleware as functions. This second layer exists
 // because only the running adapter build shows that Astro runs the middleware on an on-demand
@@ -30,6 +30,11 @@ test("a server-rendered page carries the same headers as a static page", async (
   const policies = (serverResponse.headers()["content-security-policy"] ?? "").split(",").map((p) => p.trim());
   expect(policies).toContain(contract.get("content-security-policy"));
   expect(policies.some((p) => /script-src[^;]*'sha(256|384|512)-/.test(p) && !p.includes("'unsafe-inline'"))).toBe(true);
+
+  // EmDash's own query-count timing is not for visitors (M2): the outer middleware removes it from a
+  // server-rendered public response, and a static page never had one.
+  expect(serverResponse.headers()["server-timing"]).toBeUndefined();
+  expect(staticResponse.headers()["server-timing"]).toBeUndefined();
 
   // localhost is not the preview host, so neither path is marked noindex.
   expect(staticResponse.headers()["x-robots-tag"]).toBeUndefined();

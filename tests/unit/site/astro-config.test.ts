@@ -230,3 +230,79 @@ describe("astro.config.mjs PUBLIC_TURNSTILE_SITE_KEY (research R6)", () => {
     expect(key?.optional).not.toBe(true);
   });
 });
+
+// The CMS in the Astro config (slice 5, contracts/configuration.md A2 to A5). EmDash keeps the
+// options it was given private, so they are read from src/lib/emdash-options.ts, the module that
+// astro.config.mjs passes to `emdash()`.
+describe("EmDash in astro.config.mjs", () => {
+  const setup = JSON.parse(readFileSync(fileURLToPath(new URL("../../../setup/config.json", import.meta.url)), "utf-8")) as {
+    accessTeamDomain: string;
+  };
+
+  it("registers the React and EmDash integrations (A2)", async () => {
+    const config = (await importFreshConfig()) as unknown as { integrations: Array<{ name?: string }> };
+    const names = config.integrations.map((integration) => integration?.name);
+    expect(names).toContain("@astrojs/react");
+    expect(names).toContain("emdash");
+  }, 60_000);
+
+  it("passes emdash() the options module, so the tests read what the build uses (A2)", () => {
+    const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
+    expect(source).toMatch(/emdash\(\s*emdashOptions\(/);
+  });
+
+  it("holds the CMS to D1, R2 and Cloudflare Access, with every optional feature off (A3)", async () => {
+    const { emdashOptions } = await import("../../../src/lib/emdash-options.ts");
+    const options = emdashOptions(setup.accessTeamDomain) as unknown as { database: { entrypoint: string }; storage: { entrypoint: string } } & Record<string, unknown>;
+    expect(options.database).toMatchObject({ config: { binding: "CONTENT_DB" } });
+    expect(options.database.entrypoint).toMatch(/d1$/);
+    expect(options.storage).toMatchObject({ config: { binding: "MEDIA" } });
+    expect(options.storage.entrypoint).toMatch(/r2$/);
+    expect(options.auth).toMatchObject({
+      type: "cloudflare-access",
+      config: { teamDomain: setup.accessTeamDomain, audienceEnvVar: "CF_ACCESS_AUDIENCE", defaultRole: 10 },
+    });
+    for (const off of ["mcp", "coEditing", "registry", "toolbar", "fonts", "imagePlaceholders"]) {
+      expect(options[off], off).toBe(false);
+    }
+    expect(options.admin).toEqual({ locales: ["en"] });
+    expect(options.updateCheck).toEqual({ minimumReleaseAge: "24h" });
+    for (const absent of ["plugins", "sandboxed", "sandboxRunner", "siteUrl"]) {
+      expect(options, absent).not.toHaveProperty(absent);
+    }
+    expect(options.middleware).toEqual({ outer: "./src/lib/header-middleware.ts" });
+  }, 60_000);
+
+  it("takes the Access team domain from setup/config.json, never a literal in the config (A3)", () => {
+    expect(setup.accessTeamDomain).toMatch(/^[a-z0-9-]+\.cloudflareaccess\.com$/);
+    const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
+    expect(source).not.toContain("cloudflareaccess.com");
+    expect(source).toContain("accessTeamDomain");
+  });
+
+  it("lets the image service resize media served from the site's own media route only (A4)", async () => {
+    const config = (await importFreshConfig()) as unknown as {
+      image?: { remotePatterns?: { protocol?: string; hostname?: string; pathname?: string }[] };
+    };
+    const patterns = config.image?.remotePatterns ?? [];
+    expect(patterns.map((p) => p.hostname).sort()).toEqual(["**.drc-dev.workers.dev", "www.doncoleman.ca"]);
+    for (const pattern of patterns) {
+      expect(pattern.protocol).toBe("https");
+      expect(pattern.pathname).toBe("/_emdash/api/media/file/**");
+    }
+  }, 60_000);
+
+  it("stands in for cloudflare:workers in the prerender environment only (A5)", async () => {
+    const config = (await importFreshConfig()) as unknown as { vite?: { plugins?: unknown[] } };
+    const flat = (config.vite?.plugins ?? []).flat(Infinity) as {
+      name?: string;
+      applyToEnvironment?: (environment: { name: string }) => boolean;
+      resolveId?: { handler: (id: string) => string };
+    }[];
+    const stub = flat.find((plugin) => plugin?.applyToEnvironment && plugin.resolveId);
+    expect(stub, "the stub plugin").toBeDefined();
+    expect(stub!.applyToEnvironment!({ name: "prerender" })).toBe(true);
+    for (const name of ["ssr", "client", "node"]) expect(stub!.applyToEnvironment!({ name }), name).toBe(false);
+    expect(stub!.resolveId!.handler("cloudflare:workers")).toMatch(/src\/lib\/prerender\/cloudflare-workers-stub\.mjs$/);
+  }, 60_000);
+});

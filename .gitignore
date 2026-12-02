@@ -70,3 +70,6 @@ Thumbs.db
 .reference/
 
 .claude/worktrees/
+
+# EmDash's local migration record (generated; emdash-env.d.ts is committed)
+.emdash/migrations.json

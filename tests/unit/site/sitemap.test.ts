@@ -69,6 +69,13 @@ describe("astro.config.mjs sitemap", () => {
     expect(entries).toEqual([`${site}/contact/`, `${site}/writing/a-post/`]);
   });
 
+  // EmDash injects its admin and visual-editing routes under /_emdash/, and the sitemap integration
+  // lists a route that is not prerendered. The admin is never a page to index (slice 5, R14).
+  it("excludes every route under /_emdash/", async () => {
+    const { site, entries } = await buildSitemap({}, ["contact/", "_emdash/visual-editing/comments/", "_emdash/admin/"]);
+    expect(entries).toEqual([`${site}/contact/`]);
+  });
+
   it.each([
     ["local build", {}, "https://www.doncoleman.ca"],
     ["main branch build", { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }, "https://www.doncoleman.ca"],

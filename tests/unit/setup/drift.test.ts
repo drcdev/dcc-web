@@ -152,11 +152,13 @@ describe("Worker secrets <-> manifest drift", () => {
     env?: Record<string, { secrets?: { required?: string[] } }>;
   };
 
-  it("every secrets.required name in both environments is a secret in the manifest, and both require the same names", () => {
+  // S1: the old preview Worker serves no admin, so it needs neither CMS secret (W8, FR-024).
+  it("every secrets.required name in both environments is a secret in the manifest, and the preview needs production's minus the CMS secrets", () => {
     const production = config.secrets?.required ?? [];
     const preview = config.env?.preview?.secrets?.required ?? [];
     expect(production.length).toBeGreaterThan(0);
-    expect([...preview].sort()).toEqual([...production].sort());
+    const cmsOnly = ["EMDASH_ENCRYPTION_KEY", "CF_ACCESS_AUDIENCE"];
+    expect([...preview].sort()).toEqual(production.filter((name) => !cmsOnly.includes(name)).sort());
     for (const name of new Set([...production, ...preview])) {
       const entry = secretManifest.find((s) => s.name === name);
       expect(entry, `${name} is required by wrangler.jsonc but missing from the manifest`).toBeDefined();

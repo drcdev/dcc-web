@@ -73,7 +73,7 @@ S1 pass except W6; the E2E specs `admin`, `no-content-reads` and `header-contrac
 
 ### Tests first (all fail before T017)
 
-- [ ] T005 [P] [US2] Rewrite `tests/unit/site/config-files.test.ts` to state contract rows W1 to
+- [x] T005 [P] [US2] Rewrite `tests/unit/site/config-files.test.ts` to state contract rows W1 to
   W12, F1 and F2 plus A1 (sessions on, so the existing "no sessions" assertion is rewritten), as
   rules and not copies (docs/testing.md "Invariants, not mirrors"). Keep every old assertion for
   shared keys. W6 asserts real UUID and 32-hex IDs, all distinct, and is **expected to stay red
@@ -86,7 +86,7 @@ S1 pass except W6; the E2E specs `admin`, `no-content-reads` and `header-contrac
   before and after the change; the red for the new secrets is W8's. **Layer: unit** (file contents
   need no runtime). Run; see W1 to W5, W7 to W11, F1 and F2 fail because the config does not exist
   yet, and W6 fail on the placeholders later.
-- [ ] T006 [P] [US2] Add `tests/unit/site/astro-config.test.ts` rows A2 to A5: integrations include
+- [x] T006 [P] [US2] Add `tests/unit/site/astro-config.test.ts` rows A2 to A5: integrations include
   `@astrojs/react` and `emdash`; the EmDash options match A3 (D1 on `CONTENT_DB`, R2 on `MEDIA`,
   Access with `CF_ACCESS_AUDIENCE` and `defaultRole: 10`, `mcp`, `coEditing`, `registry`,
   `toolbar`, `fonts` and `imagePlaceholders` all false, `admin.locales: ["en"]`,
@@ -94,17 +94,17 @@ S1 pass except W6; the E2E specs `admin`, `no-content-reads` and `header-contrac
   `middleware.outer` set); `image.remotePatterns` per A4; the `prerender`-only
   `cloudflare:workers` stub plugin per A5. **Layer: unit.** If EmDash keeps its options private,
   read them from `src/lib/emdash-options.ts` as R12 allows. Run; see it fail.
-- [ ] T007 [P] [US2] Rewrite `tests/unit/site/middleware.test.ts` for the outer header middleware
+- [x] T007 [P] [US2] Rewrite `tests/unit/site/middleware.test.ts` for the outer header middleware
   (M1 to M3): a prerendered response and any `/_emdash/` response (the media route included) pass
   unchanged; any other server-rendered response, error responses included (FR-014), gets the
   `public/_headers` contract with `Server-Timing` removed;
   `src/middleware.ts` does not exist. **Layer: unit.** Second layer is T010 (E2E): only the built
   Worker runs EmDash's real pipeline around the probe page. Run; see it fail.
-- [ ] T008 [P] [US2] Extend `tests/unit/site/worker-entry.test.ts` for E1: `/api/*` goes to the API
+- [x] T008 [P] [US2] Extend `tests/unit/site/worker-entry.test.ts` for E1: `/api/*` goes to the API
   router, everything else to `@emdash-cms/cloudflare/worker`'s `fetch`, and no `scheduled`
   handler, `PluginBridge`, `EmDashRoom` or `EmDashRoomSite` export. **Layer: unit.** Run; see it
   fail.
-- [ ] T009 [P] [US2] Add `tests/unit/site/no-content-reads.test.ts` (N1): scan `src/pages/**`,
+- [x] T009 [P] [US2] Add `tests/unit/site/no-content-reads.test.ts` (N1): scan `src/pages/**`,
   `src/components/**`, `src/layouts/**`, `src/lib/**` and `worker/src/**`; none imports `emdash`,
   `emdash/*` or an `@emdash-cms/*` package, calls `getLiveCollection` or `getLiveEntry`, or names
   `CONTENT_DB` or `MEDIA`. The allowed exceptions are `src/live.config.ts`, `src/worker.ts`, the
@@ -117,7 +117,7 @@ S1 pass except W6; the E2E specs `admin`, `no-content-reads` and `header-contrac
   `["preview","--name",alias,"--var","EMDASH_SITE_URL:<previewOrigin(alias)>"]`, migrations still
   target `DB` only) and confirm `deploy-production.test.ts` states D2 (unchanged). **Layer:
   unit.** Run; see the D1 assertion fail.
-- [ ] T010 [P] [US1] Add `tests/e2e/admin.spec.ts` and `tests/e2e/no-content-reads.spec.ts`, and add
+- [x] T010 [P] [US1] Add `tests/e2e/admin.spec.ts` and `tests/e2e/no-content-reads.spec.ts`, and add
   the `Server-Timing` assertion to `tests/e2e/header-contract.spec.ts`. Each new spec must be in
   exactly one Playwright project (the existing invariant: assign `admin` and `no-content-reads` to
   the e2e project, not the visual or a11y projects). `admin` covers L1 to L3: with no
@@ -137,7 +137,7 @@ S1 pass except W6; the E2E specs `admin`, `no-content-reads` and `header-contrac
 
 ### Implementation
 
-- [ ] T011 [US1] Edit `wrangler.jsonc`: add `CONTENT_DB` (`dcc-web-content`, no `migrations_dir`),
+- [x] T011 [US1] Edit `wrangler.jsonc`: add `CONTENT_DB` (`dcc-web-content`, no `migrations_dir`),
   `MEDIA` (`dcc-web-media`) and `SESSION` at the top level; the `previews` twins
   (`dcc-web-content-preview`, `dcc-web-media-preview`, `dcc-web-session-preview`); `nodejs_compat`;
   `assets.run_worker_first` exactly `["/api/*", "/_emdash/*"]`; `secrets.required` gains
@@ -151,31 +151,31 @@ S1 pass except W6; the E2E specs `admin`, `no-content-reads` and `header-contrac
   `wrangler.jsonc`), names only, so the drift test's manifest assertions hold; their `usedBy` gains
   the new items in T030. Run the T005 tests and `tests/unit/setup/drift.test.ts`; all but W6 turn
   green.
-- [ ] T012 [P] [US2] Create `src/lib/prerender/cloudflare-workers-stub.mjs` (the spike's 12-line
+- [x] T012 [P] [US2] Create `src/lib/prerender/cloudflare-workers-stub.mjs` (the spike's 12-line
   stub, R5) and `src/live.config.ts` (EmDash's `emdashLoader()` through `defineLiveCollection`;
   one of the N1 exceptions, read by no public route).
-- [ ] T013 [US1] Edit `astro.config.mjs`: add `react()` and `emdash({...})` with the A3 options
+- [x] T013 [US1] Edit `astro.config.mjs`: add `react()` and `emdash({...})` with the A3 options
   (read `teamDomain` from `setup/config.json`), `image.remotePatterns` (A4), the `prerender`-only
   stub Vite plugin (A5), and remove `session: false` from the adapter (A1). If the options must
   be testable, put them in `src/lib/emdash-options.ts` (T006). Cite the Astro docs page found
   through the Astro Docs MCP in a comment where an Astro choice is made. Run T006 and T005; see
   green.
-- [ ] T014 [US1] Edit `src/worker.ts` so the site handler is `@emdash-cms/cloudflare/worker`'s
+- [x] T014 [US1] Edit `src/worker.ts` so the site handler is `@emdash-cms/cloudflare/worker`'s
   fetch, wrapped by the existing `createWorkerEntry` (`/api/*` stays on the site router; no
   `scheduled`, no extra class exports, E1). Run T008; see green.
-- [ ] T015 [US2] Run `tests/e2e/header-contract.spec.ts` now that EmDash is configured and the
+- [x] T015 [US2] Run `tests/e2e/header-contract.spec.ts` now that EmDash is configured and the
   old `src/middleware.ts` is still in place. **See the `Server-Timing` assertion go red** and
   record it. This is the order R12 requires.
-- [ ] T016 [US2] Create `src/lib/header-middleware.ts` (applies the `public/_headers` contract on
+- [x] T016 [US2] Create `src/lib/header-middleware.ts` (applies the `public/_headers` contract on
   server-rendered public responses, removes `Server-Timing`, leaves `/_emdash/*` and prerendered
   responses alone, imports no EmDash runtime) and register it as `middleware.outer` in the EmDash
   options. Delete `src/middleware.ts` (M3). Run T007 and T015's spec; see green.
-- [ ] T017 [US2] Edit `scripts/deploy/preview.ts` to pass `--var EMDASH_SITE_URL:<previewOrigin(alias)>`
+- [x] T017 [US2] Edit `scripts/deploy/preview.ts` to pass `--var EMDASH_SITE_URL:<previewOrigin(alias)>`
   (D1). Run the T009 deploy test; see green. If `vitest.config.ts` fails because EmDash's Vite
   plugins break the Node runner, widen the plugin filter to names matching `emdash` and state the
   names in the existing "vitest.config.ts" assertion in `config-files.test.ts` (R12 "Vitest
   plugin filter").
-- [ ] T018 [US2] Run the full set of Phase 2 tests and the three E2E specs (use
+- [x] T018 [US2] Run the full set of Phase 2 tests and the three E2E specs (use
   `ASTRO_PREVIEW_BACKGROUND=1`, the nvm wrapper and a perl alarm per the repo's verify notes; if
   sibling worktrees hold ports 4321 and 4322, report it and leave the E2E to CI). Everything is
   green except W6. Commit locally.

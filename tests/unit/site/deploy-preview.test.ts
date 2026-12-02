@@ -4,14 +4,32 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { previewOrigin } from "../../../src/lib/site-origin.ts";
+import setupConfig from "../../../setup/config.json" with { type: "json" };
 import { previewDeploySteps } from "../../../scripts/deploy/preview.ts";
+
+const origin = (branch: string) => previewOrigin(branch, setupConfig);
 
 describe("previewDeploySteps", () => {
   it("on a branch, applies preview migrations then runs wrangler preview named for the alias", () => {
     expect(previewDeploySteps({ WORKERS_CI_BRANCH: "002-site-foundation" })).toEqual([
       ["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"],
-      ["preview", "--name", "br-002-site-foundation"],
+      ["preview", "--name", "br-002-site-foundation", "--var", `EMDASH_SITE_URL:${origin("002-site-foundation")}`],
     ]);
+  });
+
+  // D1: a preview's origin is its own address, so EmDash's passkey, CSRF and redirect checks use it.
+  it("ends with the preview step, passing the preview's own origin as EMDASH_SITE_URL (D1)", () => {
+    const steps = previewDeploySteps({ WORKERS_CI_BRANCH: "053-emdash-install" });
+    expect(steps.at(-1)).toEqual([
+      "preview",
+      "--name",
+      "br-053-emdash-install",
+      "--var",
+      `EMDASH_SITE_URL:${origin("053-emdash-install")}`,
+    ]);
+    // The migrations step is unchanged and targets the site database only: EmDash migrates its own.
+    expect(steps.slice(0, -1)).toEqual([["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"]]);
   });
 
   it("refuses main, which runs the production deploy command on dcc-web", () => {

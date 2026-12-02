@@ -13,7 +13,7 @@ in brackets.
 | W3 | `previews` equals `env.preview` on each key `env.preview` has. Within `d1_databases` that comparison is by the `DB` entry. [R11] | same |
 | W4 | `previews` adds exactly `CONTENT_DB` (`dcc-web-content-preview`), `r2_buckets` (`MEDIA` on `dcc-web-media-preview`) and `kv_namespaces` (`SESSION`). Each differs from its production twin by name and ID. [R6, R11] | same |
 | W5 | `env.preview` has no `CONTENT_DB`, no `r2_buckets` and no `kv_namespaces` (FR-024). [R11] | same |
-| W6 | Each D1 `database_id` and KV `id` is real: a UUID for D1, 32 hex characters for KV, not a placeholder of zeros. All are distinct. **This is red until the hand-off** (handoff.md). | same |
+| W6 | Each D1 `database_id` and KV `id` is real: a UUID for D1, 32 hex characters for KV, not a placeholder (the first 28 hex digits all zero). All are distinct. **This is red until the hand-off** (handoff.md). | same |
 | W7 | `compatibility_flags` includes `nodejs_compat`, at the top level only. [R5] | same |
 | W8 | Top-level `secrets.required` lists `TURNSTILE_SECRET_KEY`, `EMDASH_ENCRYPTION_KEY` and `CF_ACCESS_AUDIENCE`. `env.preview` still lists only `TURNSTILE_SECRET_KEY`. No `secrets` key under `previews`. [R6] | same |
 | W9 | Top-level `vars.EMDASH_SITE_URL` is the production origin from `setup/config.json` and `src/lib/site-origin.ts`. `previews.vars` has no `EMDASH_SITE_URL`. No var looks like a secret (the existing test). [R6] | same |
@@ -31,12 +31,13 @@ in brackets.
 | A4 | `image.remotePatterns` authorise `/_emdash/api/media/file/**` on `www.doncoleman.ca` and `**.drc-dev.workers.dev`, both over https. [R6] | same |
 | A5 | A Vite plugin replaces `cloudflare:workers` in the `prerender` environment only, pointing at `src/lib/prerender/cloudflare-workers-stub.mjs`. [R5] | same, plus the real build |
 | A6 | The CSP config is unchanged. | the existing `csp.test.ts` |
+| A7 | The sitemap filter drops every path under `/_emdash/`. **Found in 1.7.0:** EmDash injects a server-rendered `/_emdash/visual-editing/comments` route and the sitemap integration lists it, which put an address that answers 401 in `sitemap-0.xml`. | `sitemap.test.ts`, E2E `seo.spec.ts` |
 
 ## Worker entry and middleware
 
 | # | Invariant | Test |
 |---|---|---|
-| E1 | `src/worker.ts` builds its export with `createWorkerEntry`. `/api/*` goes to the API router, and everything else goes to `@emdash-cms/cloudflare/worker`'s `fetch`. It exports no `scheduled` handler and no `PluginBridge`, `EmDashRoom` or `EmDashRoomSite`. [R5] | `worker-entry.test.ts` |
+| E1 | `src/worker.ts` builds its export with `createWorkerEntry`. `/api/*` goes to the API router, and everything else goes to `@emdash-cms/cloudflare/worker`'s `fetch` (the default export's `fetch` only: 1.7.0's default export also carries a `scheduled` handler, which this site does not re-export). It exports no `scheduled` handler and no `PluginBridge`, `EmDashRoom` or `EmDashRoomSite`. [R5] | `worker-entry.test.ts` |
 | M1 | The outer middleware leaves a prerendered response and any response under `/_emdash/`, the media route included, unchanged. [R8] | `middleware.test.ts` |
 | M2 | On any other server-rendered response, error responses included (FR-014), it applies the `public/_headers` contract, replacing what EmDash set, and removes `Server-Timing`. [R8] | same, and E2E `header-contract.spec.ts` |
 | M3 | `src/middleware.ts` does not exist, so the contract is applied once. | `middleware.test.ts` |
@@ -52,9 +53,9 @@ in brackets.
 
 | # | Invariant | Test |
 |---|---|---|
-| L1 | With no Access token, `/_emdash/admin`, `/_emdash/api/manifest` and `/_emdash/api/content/posts` return no admin page or data, and the status is 4xx. | E2E `admin.spec.ts` |
+| L1 | With no Access token, `/_emdash/api/manifest` and `/_emdash/api/content/posts` return no data and answer 401. `/_emdash/admin` returns no admin page: on an empty content database (the E2E state) EmDash 1.7.0 answers 302 to `/_emdash/admin/setup` before it checks sign-in, and that setup page is served to anyone (EmDash does not authenticate first-time setup), so Access must be in front of `/_emdash/*` before a database is first served. Once setup is done it is 4xx. **Found in 1.7.0:** an earlier draft of this row said 4xx for the admin page too. | E2E `admin.spec.ts` |
 | L2 | `/_emdash/api/mcp` answers 404, because the MCP route is not injected. | same |
-| L3 | A response under `/_emdash/` carries EmDash's admin CSP. No public response carries `'unsafe-inline'`. | same, plus the existing CSP suites |
+| L3 | A response under `/_emdash/` that reaches EmDash's auth or setup middleware (`/_emdash/api/manifest`, `/_emdash/admin/setup`) carries EmDash's admin CSP. The 302 from `/_emdash/admin` does not. No public response carries `'unsafe-inline'`. | same, plus the existing CSP suites |
 
 ## Deploy scripts
 

@@ -1,11 +1,13 @@
-// src/middleware.ts: applies the public/_headers contract to server-rendered responses.
-// Expected values come from the parsed contract, never literals.
+// src/lib/header-middleware.ts: EmDash's `middleware.outer`, which applies the public/_headers
+// contract to server-rendered public responses and removes `Server-Timing` (M1 to M3). Expected
+// values come from the parsed contract, never literals.
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { APIContext } from "astro";
 import { headersPath } from "../../helpers/headers";
 import { headersFor, parseHeaderRules } from "../../../src/lib/header-contract";
-import { onRequest } from "../../../src/middleware";
+import { onRequest } from "../../../src/lib/header-middleware";
 
 const rules = parseHeaderRules(readFileSync(headersPath, "utf-8"));
 const URLS = ["https://www.doncoleman.ca/x/", "https://br-x-dcc-web.drc-dev.workers.dev/x/"];
@@ -13,9 +15,9 @@ const URLS = ["https://www.doncoleman.ca/x/", "https://br-x-dcc-web.drc-dev.work
 const run = (url: string, response: Response, isPrerendered = false) =>
   onRequest({ isPrerendered, url: new URL(url) } as unknown as APIContext, async () => response) as Promise<Response>;
 
-describe("middleware on an on-demand page", () => {
-  it.each(URLS)("sends exactly the contract headers for %s", async (url) => {
-    const out = await run(url, new Response("body", { headers: { "content-type": "text/html" } }));
+describe("header middleware on a server-rendered public response (M2)", () => {
+  it.each(URLS)("sends exactly the contract headers for %s, and no Server-Timing", async (url) => {
+    const out = await run(url, new Response("body", { headers: { "content-type": "text/html", "server-timing": "db;dur=3" } }));
     const expected = headersFor(new URL(url), rules);
     for (const [name, value] of expected) expect(out.headers.get(name)).toBe(value);
     const extra = [...out.headers.keys()].filter((k) => !expected.has(k) && k !== "content-type");
@@ -42,13 +44,41 @@ describe("middleware on an on-demand page", () => {
     expect(out2.status).toBe(301);
     expect(out2.headers.get("x-frame-options")).toBeTruthy();
   });
+
+  it.each([404, 500])("also covers a %s error response (FR-014)", async (status) => {
+    const out = await run(URLS[0], new Response("", { status, headers: { "server-timing": "x" } }));
+    expect(out.status).toBe(status);
+    expect(out.headers.get("server-timing")).toBeNull();
+    expect(out.headers.get("x-frame-options")).toBeTruthy();
+  });
 });
 
-describe("middleware on a prerendered page", () => {
-  it("returns the same response untouched", async () => {
+describe("header middleware leaves other responses alone (M1)", () => {
+  it("returns a prerendered response untouched", async () => {
     const response = new Response("x");
     const out = await run(URLS[0], response, true);
     expect(out).toBe(response);
     expect([...out.headers.keys()]).toEqual(["content-type"]);
+  });
+
+  it.each(["/_emdash/admin", "/_emdash/api/manifest", "/_emdash/api/media/file/abc.png"])(
+    "returns %s untouched, so EmDash's own headers stand",
+    async (path) => {
+      const response = new Response("x", { headers: { "content-security-policy": "default-src 'self' 'unsafe-inline'", "server-timing": "x" } });
+      const out = await run(`https://www.doncoleman.ca${path}`, response);
+      expect(out).toBe(response);
+      expect(out.headers.get("server-timing")).toBe("x");
+    },
+  );
+});
+
+describe("one place applies the contract (M3)", () => {
+  it("has no src/middleware.ts, so the contract is not applied twice", () => {
+    expect(existsSync(fileURLToPath(new URL("../../../src/middleware.ts", import.meta.url)))).toBe(false);
+  });
+
+  it("imports no EmDash runtime", () => {
+    const source = readFileSync(fileURLToPath(new URL("../../../src/lib/header-middleware.ts", import.meta.url)), "utf-8");
+    expect(source).not.toMatch(/from\s+["'](emdash|@emdash-cms)/);
   });
 });
