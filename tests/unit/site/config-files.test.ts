@@ -312,6 +312,19 @@ describe("playwright.config.ts", () => {
     expect(config.updateSnapshots).toBe("none");
   });
 
+  // `astro preview` under the adapter sends every response uncompressed, so the budget project's
+  // total-transfer check measured the fixture pages at four times what production sends. Wrangler
+  // serves the fixture build the way the real site's test server does, compressed (#217).
+  it("serves the fixture site with wrangler dev on the fixture build's generated config (#217)", async () => {
+    const config = await loadConfig();
+    const fixture = config.webServer.find((server) => server.url.endsWith(":4322"));
+    expect(fixture, "a fixture-site server on port 4322").toBeDefined();
+    expect(fixture!.command).toMatch(/^pnpm run build:fixtures && /);
+    expect(fixture!.command).toContain("wrangler dev --config .cache/fixture-site/dist/server/wrangler.json");
+    expect(fixture!.command).toContain("--port 4322");
+    expect(fixture!.command).not.toContain("astro preview");
+  });
+
   it("matches every existing tests/e2e/*.spec.ts file to exactly one project (FR-030a)", async () => {
     const config = await loadConfig();
     const e2eDir = fileURLToPath(new URL("../../../tests/e2e/", import.meta.url));

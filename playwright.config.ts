@@ -40,14 +40,18 @@ export default defineConfig({
     },
     // Fixture site for the section-component tests (tests/e2e/sections.spec.ts):
     // the repository's site plus tests/fixtures/pages/sections.mdx, built by
-    // scripts/build-fixture-site.ts and served with `astro preview`, so every
-    // Playwright run has it without any other script or workflow change.
+    // scripts/build-fixture-site.ts and served by `wrangler dev` from the build's own generated
+    // config (no `wrangler.jsonc` there, so no `not_found_handling` and the probe page reaches the
+    // Worker), so every Playwright run has it without any other script or workflow change.
+    // Not `astro preview`: under the adapter it sends every response uncompressed, which put the
+    // budget project's fixture pages at four times what production sends (#217).
     {
       command:
-        "pnpm run build:fixtures && pnpm exec astro preview --root .cache/fixture-site --port 4322",
+        "pnpm run build:fixtures && pnpm exec wrangler dev --config .cache/fixture-site/dist/server/wrangler.json --ip 127.0.0.1 --port 4322",
       url: "http://localhost:4322",
       reuseExistingServer: !process.env.CI,
       timeout: 300 * 1000,
+      env: { WRANGLER_SEND_METRICS: "false" },
     },
   ],
   use: {

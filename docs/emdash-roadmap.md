@@ -569,6 +569,10 @@ works.
   (Node cannot load the workerd builds of Sätteri and Shiki), and `indexing.test.ts` builds inside
   the repository. The e2e Worker config is made from `dist/server/wrangler.json` into
   `dist/server/wrangler.e2e.json`, and the E2E server needs `pnpm run build` first.
+- **`astro preview` does not compress.** Under the adapter it sends every response without
+  `Content-Encoding`, so the fixture site's budget pages measured about 345 KB instead of about
+  77 KB. The fixture site is now served by `wrangler dev` on its build's generated config, like the
+  E2E server. A later slice that measures server-rendered pages uses Wrangler too.
 - **Output.** 29 HTML pages, identical to before apart from one duplicated
   `https://challenges.cloudflare.com` token dropped from the contact page's CSP meta tag, plus a
   new `.assetsignore`.

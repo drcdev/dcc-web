@@ -125,3 +125,30 @@ The orchestrator closed two of the LOW findings in the same commit as this repor
 
 - LOW-5: `tests/e2e/header-contract.spec.ts` now also asserts the static path's CSP equals the contract's.
 - LOW-8: the comment in `src/pages/404.astro` names `dist/client/404.html`.
+
+## Fix round after the gate
+
+The full gate failed two `budget` tests on the fixture site: `/writing/all/` (345,993 bytes) and
+`/writing/text-only/` (347,615) against the 153,600-byte total-transfer limit.
+
+- **Cause.** Under the adapter, `astro preview` serves the build through workerd with no
+  compression: every response came back without `Content-Encoding`. Measured per resource on
+  `/writing/all/`: the fixture stylesheet `pages.BpEjL6FW.css` transferred 262,020 bytes, the
+  document 51,138, `sections.DPz5UIQ-.css` 6,713 (total 349,619). The same build of `origin/main`
+  on Astro's static preview sent them gzipped: 37,459, 8,605 and 1,575 (total 74,239). The files
+  are identical (same hashes and sizes); fonts and images were never compressed in either.
+- **Real site unchanged.** Only the Playwright fixture server changed. The real site's test server
+  (`wrangler dev` on `dist/server/wrangler.e2e.json`) already gzips, which is why its budget tests
+  passed, and nothing in the build, `wrangler.jsonc` or the deployed Worker changed in this round.
+- **Fix.** `playwright.config.ts` serves the fixture site with
+  `wrangler dev --config .cache/fixture-site/dist/server/wrangler.json --ip 127.0.0.1 --port 4322`.
+  That generated config has no `not_found_handling`, so `/header-probe/` still reaches the Worker.
+  The measured totals are 77,465 and 90,697 bytes. Unit tests in `config-files.test.ts` and
+  `config-mdx.test.ts` pin the command (red first, then green).
+- **Tests run.** The two budget tests red (345,993 and 347,615), then the whole `budget` project
+  71 passed; `sections` 206 passed (with `header-contract.spec.ts`); `blog-fixture.a11y.spec.ts`
+  and `career-timeline.a11y.spec.ts` 90 passed; the fixture-site visual shots 64 passed with no
+  baseline change; `fonts.spec.ts` 23 passed; `verify:quick` green.
+- **Open.** The fixture build's stylesheet is 261 KB where the real site's is 89 KB, on `main` as
+  well: Tailwind's source scan reaches `node_modules` through the fixture site's symlink. It does
+  not affect production and the budget passes compressed, but it is a separate follow-up.

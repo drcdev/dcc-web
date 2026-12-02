@@ -37,9 +37,18 @@ Every route is still prerendered, so a request that matches no file never reache
   from the adapter's generated `dist/server/wrangler.json`, and `wrangler dev` serves it with local
   D1. The server needs `pnpm run build` first.
 - **Fixture site (port 4322).** `scripts/build-fixture-site.ts` builds it with the same adapter and
-  `astro preview` runs it in workerd, so its static pages now carry the `public/_headers` headers.
-  It also copies `tests/fixtures/server/header-probe.astro`, the one server-rendered page, which
-  exists only there.
+  `wrangler dev --config .cache/fixture-site/dist/server/wrangler.json` serves it, so its static
+  pages now carry the `public/_headers` headers. That config is the adapter's default (the fixture
+  site has no `wrangler.jsonc`), with no `not_found_handling`, so a request that matches no file
+  reaches the Worker. The build also copies `tests/fixtures/server/header-probe.astro`, the one
+  server-rendered page, which exists only there.
+- **Why not `astro preview`.** Under the adapter, `astro preview` runs the Worker in workerd but
+  sends every response uncompressed (no `Content-Encoding`), where Vite's static preview and
+  `wrangler dev` gzip text. The budget project's total-transfer check then measured
+  `/writing/all/` at 349,619 bytes against 74,239 on the static preview, nearly all of it the
+  fixture's 261 KB stylesheet arriving whole (37 KB gzipped). `wrangler dev` measures 77,465, the
+  difference being the `_headers` headers. A page measured for the budget has to be served by
+  Wrangler, which compresses as Cloudflare does in production.
 - **Worker tests.** They run the API router directly through the pool's `main`
   (`./src/index.ts`, set in `worker/vitest.config.ts`), not the built Worker entry
   (`src/worker.ts`, made by `createWorkerEntry` in `src/lib/worker-entry.ts`, which
