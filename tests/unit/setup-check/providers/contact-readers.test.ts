@@ -135,88 +135,111 @@ describe("listWorkerCrons", () => {
   });
 });
 
-describe("listBuildTriggers", () => {
+describe("getBuildSettings", () => {
   const scripts = {
     list: vi.fn(() =>
       iterate([
-        { id: "dcc-web-preview", tag: "tag123" },
+        { id: "dcc-web", tag: "tag123" },
         { id: "other", tag: "zzz" },
       ]),
     ),
   };
-
-  it("resolves the Worker tag and keeps only the documented trigger fields", async () => {
-    const get = vi.fn(async () => ({
-      result: [
-        {
-          trigger_uuid: "t1",
-          trigger_name: "Deploy default branch",
-          branch_includes: ["main"],
-          branch_excludes: [],
-          build_command: "pnpm run build",
-          deploy_command: "pnpm run deploy:preview",
-          build_token_uuid: "secret-token-uuid",
-          environment_variables: { PUBLIC_TURNSTILE_SITE_KEY: { value: "leaked" } },
-        },
-      ],
-    }));
-    const result = await reader({ workers: { scripts }, get }).listBuildTriggers("acct", "dcc-web-preview");
-    expect(result).toEqual([
-      {
-        uuid: "t1",
-        name: "Deploy default branch",
-        branchIncludes: ["main"],
-        branchExcludes: [],
-        buildCommand: "pnpm run build",
-        deployCommand: "pnpm run deploy:preview",
+  const body = {
+    result: {
+      script_tag: "tag123",
+      git_repository: { repo_name: "dcc-web", grant_id: "secret-grant" },
+      auto_build_enabled: true,
+      previews_enabled: true,
+      production_settings: {
+        build_command: "pnpm run build",
+        deploy_command: "pnpm run deploy:production",
+        build_token_uuid: "secret-token-uuid",
+        environment_variables: { PUBLIC_TURNSTILE_SITE_KEY: { is_secret: false, value: "leaked-site-key" } },
       },
-    ]);
-    expect(get).toHaveBeenCalledWith("/accounts/acct/builds/workers/tag123/triggers");
-    expect(JSON.stringify(result)).not.toMatch(/leaked|secret-token/);
+      previews_base_config: {
+        build_command: "pnpm run build",
+        deploy_command: "pnpm run deploy:preview",
+        environment_variables: { PUBLIC_TURNSTILE_SITE_KEY: { is_secret: false, value: "leaked-preview-key" }, OTHER: { value: "x" } },
+      },
+    },
+  };
+
+  it("keeps production and previews apart and drops every variable value", async () => {
+    const get = vi.fn(async () => body);
+    const result = await reader({ workers: { scripts }, get }).getBuildSettings("acct", "dcc-web");
+    expect(result).toEqual({
+      productionDeployCommand: "pnpm run deploy:production",
+      previewsEnabled: true,
+      previewsDeployCommand: "pnpm run deploy:preview",
+      productionVariableNames: ["PUBLIC_TURNSTILE_SITE_KEY"],
+      previewsVariableNames: ["PUBLIC_TURNSTILE_SITE_KEY", "OTHER"],
+    });
+    expect(get).toHaveBeenCalledWith("/accounts/acct/builds/workers/tag123");
+    expect(JSON.stringify(result)).not.toMatch(/leaked|secret-token|secret-grant/);
   });
 
-  it("returns [] when the Worker is not in the account", async () => {
+  it("reads previews as off with no commands or variables when the settings omit them", async () => {
+    const get = vi.fn(async () => ({ result: { production_settings: { deploy_command: "x" } } }));
+    expect(await reader({ workers: { scripts }, get }).getBuildSettings("acct", "dcc-web")).toEqual({
+      productionDeployCommand: "x",
+      previewsEnabled: false,
+      previewsDeployCommand: null,
+      productionVariableNames: [],
+      previewsVariableNames: [],
+    });
+  });
+
+  it("returns null when the Worker is not in the account or has no build configuration", async () => {
     const get = vi.fn();
-    expect(await reader({ workers: { scripts }, get }).listBuildTriggers("acct", "nope")).toEqual([]);
+    expect(await reader({ workers: { scripts }, get }).getBuildSettings("acct", "nope")).toBeNull();
     expect(get).not.toHaveBeenCalled();
+    const missing = vi.fn(async () => {
+      throw new HttpError(404);
+    });
+    expect(await reader({ workers: { scripts }, get: missing }).getBuildSettings("acct", "dcc-web")).toBeNull();
   });
 
   it("gives the permission hint on 403", async () => {
     const get = vi.fn(async () => {
       throw new HttpError(403);
     });
-    await expect(reader({ workers: { scripts }, get }).listBuildTriggers("acct", "dcc-web-preview")).rejects.toThrow(
+    await expect(reader({ workers: { scripts }, get }).getBuildSettings("acct", "dcc-web")).rejects.toThrow(
       /Workers Builds Configuration/,
     );
   });
 });
 
-describe("listBuildVariableNames", () => {
-  it("returns keys only from an object map", async () => {
+describe("listPreviewBaseSecretNames", () => {
+  const path = "/accounts/acct/workers/workers/dcc-web";
+
+  it("returns only the names of secret_text entries in previews_base_config", async () => {
     const get = vi.fn(async () => ({
-      result: { PUBLIC_TURNSTILE_SITE_KEY: { value: "leaked-site-key", is_secret: false }, OTHER: { value: "x" } },
+      result: {
+        id: "w1",
+        previews_base_config: {
+          env: {
+            TURNSTILE_SECRET_KEY: { type: "secret_text", text: "leaked-secret" },
+            PLAIN: { type: "plain_text", text: "leaked-plain" },
+          },
+        },
+      },
     }));
-    const result = await reader({ get }).listBuildVariableNames("acct", "t1");
-    expect([...result].sort()).toEqual(["OTHER", "PUBLIC_TURNSTILE_SITE_KEY"]);
+    const result = await reader({ get }).listPreviewBaseSecretNames("acct", "dcc-web");
+    expect(result).toEqual(["TURNSTILE_SECRET_KEY"]);
     expect(JSON.stringify(result)).not.toContain("leaked");
-    expect(get).toHaveBeenCalledWith("/accounts/acct/builds/triggers/t1/environment_variables");
+    expect(get).toHaveBeenCalledWith(path);
   });
 
-  it("also accepts a list of named entries and an unwrapped body", async () => {
-    const get = vi.fn(async () => [
-      { key: "A", value: "v1" },
-      { name: "B", value: "v2" },
-    ]);
-    expect([...(await reader({ get }).listBuildVariableNames("acct", "t1"))].sort()).toEqual(["A", "B"]);
-  });
-
-  it("gives the permission hint on 403", async () => {
-    const get = vi.fn(async () => {
+  it("returns [] when there is no previews_base_config or the Worker does not exist, and hints on 403", async () => {
+    expect(await reader({ get: vi.fn(async () => ({ result: { id: "w1" } })) }).listPreviewBaseSecretNames("acct", "dcc-web")).toEqual([]);
+    const missing = vi.fn(async () => {
+      throw new HttpError(404);
+    });
+    expect(await reader({ get: missing }).listPreviewBaseSecretNames("acct", "dcc-web")).toEqual([]);
+    const denied = vi.fn(async () => {
       throw new HttpError(403);
     });
-    await expect(reader({ get }).listBuildVariableNames("acct", "t1")).rejects.toThrow(
-      /Workers Builds Configuration/,
-    );
+    await expect(reader({ get: denied }).listPreviewBaseSecretNames("acct", "dcc-web")).rejects.toThrow(/Workers Scripts: Read/);
   });
 });
 
@@ -295,7 +318,7 @@ describe("new reader failures are ProviderAccessError", () => {
       throw new Error(`boom ${TOKEN}`);
     });
     const err = await reader({ get })
-      .listBuildVariableNames("a", "t")
+      .listPreviewBaseSecretNames("a", "t")
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ProviderAccessError);
     expect((err as Error).message).not.toContain(TOKEN);

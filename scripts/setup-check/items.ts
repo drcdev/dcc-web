@@ -294,9 +294,9 @@ const seeds: ItemSeed[] = [
     purpose:
       "The contact form needs its Cloudflare pieces in place: the two D1 databases (for the critical thinking questions), the Turnstile widget, the Turnstile secret, the site key build variable and the production deploy that applies migrations.",
     where:
-      "Five parts, each described in docs/setup.md: the D1 databases (created in Western North America, wnam), the Turnstile widget, the Turnstile secret on each Worker, the PUBLIC_TURNSTILE_SITE_KEY build variable, and the production deploy command pnpm run deploy:production.",
+      "Five parts, each described in docs/setup.md: the D1 databases (created in Western North America, wnam), the Turnstile widget, the Turnstile secret on dcc-web and in its Previews Base config, the PUBLIC_TURNSTILE_SITE_KEY build variable, and the deploy commands (pnpm run deploy:production, and pnpm run deploy:preview for previews).",
     confirmedBy:
-      "Both databases exist in WNAM and match wrangler.jsonc; the dcc-web contact widget is managed and covers www.doncoleman.ca (the main address) and the preview hostname; the TURNSTILE_SECRET_KEY name exists on both Workers (names only); PUBLIC_TURNSTILE_SITE_KEY exists on every build trigger; dcc-web deploys with pnpm run deploy:production, has every migration applied and has no Cron Trigger registered",
+      "Both databases exist in WNAM and match wrangler.jsonc; the dcc-web contact widget is managed and covers www.doncoleman.ca (the main address) and the preview hostname; the TURNSTILE_SECRET_KEY name exists on dcc-web and in its Previews Base config (names only); PUBLIC_TURNSTILE_SITE_KEY exists in dcc-web's production and previews build variables; dcc-web deploys with pnpm run deploy:production, builds previews with pnpm run deploy:preview, has every migration applied and has no Cron Trigger registered",
     needsDon: true,
     principles: ["VII", "VIII", "IX"],
     requirements: ["FR-012", "FR-017", "FR-018", "FR-023", "FR-024", "FR-027a", "FR-028"],

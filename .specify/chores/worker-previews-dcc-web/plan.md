@@ -428,7 +428,7 @@ function; no second layer is added.
 
 ### W8 Setup item 16 reads `dcc-web`'s previews settings
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/setup-check/checks/contact-bindings.ts`, `contact-shared.ts`,
   `scripts/setup-check/types.ts`, `providers/cloudflare.ts`, `scripts/setup-check/items.ts`
   (item 16 text), `docs/setup.md` section 16, `tests/unit/setup-check/checks/contact-bindings.test.ts`,

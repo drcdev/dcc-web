@@ -112,10 +112,10 @@ export function noNetworkContext(base: ProviderContext): ProviderContext {
     listWorkerCrons: async () => {
       throw networkDisabledError();
     },
-    listBuildTriggers: async () => {
+    getBuildSettings: async () => {
       throw networkDisabledError();
     },
-    listBuildVariableNames: async () => {
+    listPreviewBaseSecretNames: async () => {
       throw networkDisabledError();
     },
     listTurnstileWidgets: async () => {

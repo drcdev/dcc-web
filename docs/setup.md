@@ -555,11 +555,14 @@ deploy), and the next action is the fix for the first failing part.
   could not be confirmed" and stays missing.
 - **Turnstile widget:** a widget named `dcc-web contact` exists in managed mode and its domains
   include `doncoleman.ca`, plus either `drc-dev.workers.dev` or the preview fallback.
-- **Worker secrets:** `TURNSTILE_SECRET_KEY` exists on both `dcc-web` and `dcc-web-preview`. Only
-  the secret **name** is read.
-- **Site key:** the name `PUBLIC_TURNSTILE_SITE_KEY` exists on every build trigger of both Workers.
-- **Production deploy:** `dcc-web`'s production trigger uses `pnpm run deploy:production`, its
-  database has applied every file in `migrations/`, and no Cron Trigger is registered on it.
+- **Worker secrets:** `TURNSTILE_SECRET_KEY` exists on `dcc-web` and in `dcc-web`'s Previews Base
+  config. Only the secret **name** is read.
+- **Site key:** the name `PUBLIC_TURNSTILE_SITE_KEY` exists in `dcc-web`'s production and previews
+  build variables.
+- **Production deploy:** `dcc-web`'s production deploy command is `pnpm run deploy:production`,
+  preview builds are on with the preview command `pnpm run deploy:preview`, its database has
+  applied every file in `migrations/`, and no Cron Trigger is registered on it. `dcc-web-preview` is
+  no longer checked here.
 
 It needs the D1: Read, Turnstile Sites: Read, Workers Builds Configuration: Read and Workers Scripts:
 Read permissions (step 2), and never reads a key or a secret value.
@@ -568,7 +571,7 @@ Read permissions (step 2), and never reads a key or a secret value.
 VII (Private Data: Minimal and Protected), VIII (Secure by Default) and IX (Free-Tier First).
 
 **Secrets**
-`TURNSTILE_SECRET_KEY` (a Worker secret, on both Workers), and `PUBLIC_TURNSTILE_SITE_KEY` (a public
+`TURNSTILE_SECRET_KEY` (a Worker secret on `dcc-web`, and in its Previews Base config), and `PUBLIC_TURNSTILE_SITE_KEY` (a public
 build variable, not a secret).
 
 ## 17. Contact email {#contact-email}

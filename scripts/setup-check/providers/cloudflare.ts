@@ -278,7 +278,24 @@ export function createCloudflareReader(options: CloudflareReaderOptions): Cloudf
       });
     },
 
-    async listBuildTriggers(accountId: string, scriptName: string) {
+    async listPreviewBaseSecretNames(accountId: string, scriptName: string) {
+      return guarded("Workers Scripts: Read", async () => {
+        try {
+          const body = await client.get<unknown>(`/accounts/${accountId}/workers/workers/${scriptName}`);
+          const env = (unwrapResult(body) as { previews_base_config?: { env?: unknown } } | null)?.previews_base_config?.env;
+          if (!env || typeof env !== "object") return [];
+          // Names of secret entries only: a secret's value is never in the answer, and a plain entry's is not read.
+          return Object.entries(env as Record<string, { type?: unknown }>)
+            .filter(([, entry]) => entry?.type === "secret_text")
+            .map(([name]) => name);
+        } catch (err) {
+          if (isNotFound(err)) return [];
+          throw err;
+        }
+      });
+    },
+
+    async getBuildSettings(accountId: string, scriptName: string) {
       return guarded("Workers Builds Configuration: Read", async () => {
         let tag: string | undefined;
         for await (const script of client.workers.scripts.list({ account_id: accountId })) {
@@ -288,35 +305,30 @@ export function createCloudflareReader(options: CloudflareReaderOptions): Cloudf
             break;
           }
         }
-        if (!tag) return [];
-        const body = await client.get<unknown>(`/accounts/${accountId}/builds/workers/${tag}/triggers`);
-        const triggers = unwrapResult(body);
-        if (!Array.isArray(triggers)) return [];
-        return triggers.map((t: Record<string, unknown>) => ({
-          uuid: typeof t.trigger_uuid === "string" ? t.trigger_uuid : "",
-          name: typeof t.trigger_name === "string" ? t.trigger_name : "",
-          branchIncludes: stringList(t.branch_includes),
-          branchExcludes: stringList(t.branch_excludes),
-          buildCommand: stringOrNull(t.build_command),
-          deployCommand: stringOrNull(t.deploy_command),
-        }));
-      });
-    },
-
-    async listBuildVariableNames(accountId: string, triggerUuid: string) {
-      return guarded("Workers Builds Configuration: Read", async () => {
-        const body = await client.get<unknown>(
-          `/accounts/${accountId}/builds/triggers/${triggerUuid}/environment_variables`,
-        );
-        const variables = unwrapResult(body);
-        // Keys only: the value of a variable is never read out of the response.
-        if (Array.isArray(variables)) {
-          return variables
-            .map((v: Record<string, unknown>) => v.key ?? v.name)
-            .filter((k): k is string => typeof k === "string");
+        if (!tag) return null;
+        let body: unknown;
+        try {
+          body = await client.get<unknown>(`/accounts/${accountId}/builds/workers/${tag}`);
+        } catch (err) {
+          if (isNotFound(err)) return null;
+          throw err;
         }
-        if (variables && typeof variables === "object") return Object.keys(variables);
-        return [];
+        const settings = unwrapResult(body) as {
+          previews_enabled?: unknown;
+          production_settings?: { deploy_command?: unknown; environment_variables?: unknown };
+          previews_base_config?: { deploy_command?: unknown; environment_variables?: unknown };
+        } | null;
+        if (!settings || typeof settings !== "object") return null;
+        // Variable keys only: the value of a variable is never read out of the response.
+        const names = (variables: unknown) =>
+          variables && typeof variables === "object" ? Object.keys(variables) : [];
+        return {
+          productionDeployCommand: stringOrNull(settings.production_settings?.deploy_command),
+          previewsEnabled: settings.previews_enabled === true,
+          previewsDeployCommand: stringOrNull(settings.previews_base_config?.deploy_command),
+          productionVariableNames: names(settings.production_settings?.environment_variables),
+          previewsVariableNames: names(settings.previews_base_config?.environment_variables),
+        };
       });
     },
 

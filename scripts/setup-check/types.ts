@@ -235,13 +235,14 @@ export interface CloudflareD1Database {
   runningInRegion?: string;
 }
 
-export interface CloudflareBuildTrigger {
-  uuid: string;
-  name: string;
-  branchIncludes: string[];
-  branchExcludes: string[];
-  buildCommand: string | null;
-  deployCommand: string | null;
+/** A Worker's Workers Builds settings. Build variable VALUES are never carried, only names. */
+export interface CloudflareBuildSettings {
+  productionDeployCommand: string | null;
+  /** Whether builds of non-production branches run (Worker Previews). */
+  previewsEnabled: boolean;
+  previewsDeployCommand: string | null;
+  productionVariableNames: string[];
+  previewsVariableNames: string[];
 }
 
 export interface CloudflareEmailAddress {
@@ -280,10 +281,10 @@ export interface CloudflareReader {
   listWorkerSecretNames(accountId: string, scriptName: string): Promise<string[]>;
   /** Cron expressions registered on a Worker (`[]` when the Worker does not exist). */
   listWorkerCrons(accountId: string, scriptName: string): Promise<string[]>;
-  /** Workers Builds triggers of a Worker (`[]` when the Worker does not exist). */
-  listBuildTriggers(accountId: string, scriptName: string): Promise<CloudflareBuildTrigger[]>;
-  /** Build variable NAMES on one Workers Builds trigger. Values are never returned. */
-  listBuildVariableNames(accountId: string, triggerUuid: string): Promise<string[]>;
+  /** Names of the secrets in a Worker's Previews Base config (`[]` when it has none or the Worker does not exist). Values are never read. */
+  listPreviewBaseSecretNames(accountId: string, scriptName: string): Promise<string[]>;
+  /** Workers Builds settings of a Worker, production and previews apart (`null` when it has no build configuration). Drops every variable value. */
+  getBuildSettings(accountId: string, scriptName: string): Promise<CloudflareBuildSettings | null>;
   /** Turnstile widgets by name, domains and mode. `sitekey` and `secret` are dropped. */
   listTurnstileWidgets(accountId: string): Promise<CloudflareTurnstileWidget[]>;
   /** Email Routing destination addresses: email and verified timestamp (null when unverified). */

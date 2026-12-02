@@ -1,6 +1,6 @@
 // Shared helpers for the contact-bindings setup item (checks/contact-bindings.ts).
 // Everything here is read-only and names-only: no helper returns a secret or variable value.
-import type { CheckResult, CloudflareBuildTrigger, ProviderContext, SetupConfig } from "../types.ts";
+import type { CheckResult, ProviderContext, SetupConfig } from "../types.ts";
 import { stripJsonc } from "../../lib/jsonc.ts";
 import { couldNotCheck, type ItemLabel } from "./shared.ts";
 
@@ -9,6 +9,7 @@ export const PREVIEW_DB_NAME = "dcc-web-preview";
 export const REQUIRED_WORKER_SECRETS = ["TURNSTILE_SECRET_KEY"] as const;
 export const SITE_KEY_VARIABLE = "PUBLIC_TURNSTILE_SITE_KEY";
 export const PRODUCTION_DEPLOY_COMMAND = "pnpm run deploy:production";
+export const PREVIEW_DEPLOY_COMMAND = "pnpm run deploy:preview";
 export const EXPECTED_REGION = "WNAM";
 
 interface WranglerDatabase {
@@ -85,12 +86,9 @@ export function readEmailConfig(ctx: ProviderContext): EmailConfig | null {
   return { destination, sendingDomain };
 }
 
-export function workerNames(ctx: ProviderContext): { production: string; preview: string } {
+export function workerNames(ctx: ProviderContext): { production: string } {
   const config = ctx.fs.readJson<SetupConfig>("setup/config.json");
-  return {
-    production: config?.workerName ?? "dcc-web",
-    preview: config?.previewWorkerName ?? "dcc-web-preview",
-  };
+  return { production: config?.workerName ?? "dcc-web" };
 }
 
 /** The account ID, or a could-not-check result naming the missing .env entry. */
@@ -130,11 +128,6 @@ export function wranglerUnreadable(item: ItemLabel, summary: string): CheckResul
     "wrangler.jsonc could not be read or parsed.",
     "Restore wrangler.jsonc from the repository (git checkout wrangler.jsonc), then try again.",
   );
-}
-
-/** Non-production branch builds match every branch ("*"); the production trigger names the production branch. */
-export function isNonProductionTrigger(trigger: CloudflareBuildTrigger): boolean {
-  return trigger.branchIncludes.includes("*");
 }
 
 /** Migration files committed in migrations/, sorted. */

@@ -5,22 +5,24 @@
 //                     Cloudflare's published schema, so an absent region is "could not be confirmed",
 //                     never a pass.
 //   Turnstile widget  "dcc-web contact" exists in managed mode and covers www.doncoleman.ca (the main address), and
-//                     drc-dev.workers.dev unless the preview site-key fallback is in use.
-//   Worker secrets    the one secret NAME (TURNSTILE_SECRET_KEY) exists on both Workers. Values are never read.
-//   Site key          the PUBLIC_TURNSTILE_SITE_KEY build variable exists on every build trigger of
-//                     both Workers (names only).
-//   Production deploy dcc-web's production trigger runs `pnpm run deploy:production`, its database has
-//                     every migration, and no Cron Trigger is still registered (the retention job is gone).
-// The preview Worker's builds and migrations are covered by the CI preview wait and
-// tests/unit/site/config-files.test.ts, not here.
-import type { CheckResult, ProviderContext } from "../types.ts";
+//                     drc-dev.workers.dev unless the preview site-key fallback (the site key among dcc-web's
+//                     previews build variables) is in use.
+//   Worker secrets    the one secret NAME (TURNSTILE_SECRET_KEY) exists on dcc-web and in dcc-web's Previews
+//                     Base config. Values are never read.
+//   Site key          the PUBLIC_TURNSTILE_SITE_KEY build variable exists in dcc-web's production and
+//                     previews build variables (names only).
+//   Deploy commands   dcc-web's production deploy command is `pnpm run deploy:production`, previews are
+//                     enabled with preview command `pnpm run deploy:preview`, its database has every
+//                     migration, and no Cron Trigger is still registered (the retention job is gone).
+// dcc-web-preview is not checked here: its builds are disconnected and the Worker goes in slice 3.
+import type { CheckResult, CloudflareBuildSettings, ProviderContext } from "../types.ts";
 import {
   EXPECTED_REGION,
+  PREVIEW_DEPLOY_COMMAND,
   PRODUCTION_DEPLOY_COMMAND,
   REQUIRED_WORKER_SECRETS,
   SITE_KEY_VARIABLE,
   isCheckResult,
-  isNonProductionTrigger,
   readContactConfig,
   requireCloudflareAccess,
   unappliedMigrations,
@@ -47,6 +49,7 @@ interface PartResult {
 }
 
 type Reader = ProviderContext["cloudflare"];
+type Settings = CloudflareBuildSettings | null;
 
 async function checkDatabases(cloudflare: Reader, accountId: string, config: ContactConfig): Promise<PartResult> {
   const problems: string[] = [];
@@ -78,7 +81,7 @@ async function checkDatabases(cloudflare: Reader, accountId: string, config: Con
 async function checkWidget(
   cloudflare: Reader,
   accountId: string,
-  previewWorker: string,
+  settings: Settings,
 ): Promise<PartResult> {
   const fix = `Edit the widget in Cloudflare dashboard → Turnstile: name "${WIDGET_NAME}", managed mode, hostnames ${PRODUCTION_HOST} and ${PREVIEW_HOST}. If the dashboard refuses ${PREVIEW_HOST}, use the preview fallback with test keys (${DOCS}).`;
   const widgets = await cloudflare.listTurnstileWidgets(accountId);
@@ -94,12 +97,7 @@ async function checkWidget(
   if (!hosts.includes(PRODUCTION_HOST)) problems.push(`The widget's hostnames do not include ${PRODUCTION_HOST}.`);
   if (!hosts.includes(PREVIEW_HOST)) {
     // The fallback is recognised by the preview site-key build variable existing.
-    let fallback = false;
-    for (const trigger of await cloudflare.listBuildTriggers(accountId, previewWorker)) {
-      const variables = await cloudflare.listBuildVariableNames(accountId, trigger.uuid);
-      if (variables.includes(SITE_KEY_VARIABLE)) fallback = true;
-    }
-    if (fallback) {
+    if (settings?.previewsVariableNames.includes(SITE_KEY_VARIABLE)) {
       notes.push(`The widget does not list ${PREVIEW_HOST}; the preview fallback (test keys, preview only) is in use.`);
     } else {
       problems.push(`The widget's hostnames do not include ${PREVIEW_HOST}.`);
@@ -108,73 +106,85 @@ async function checkWidget(
   return { problems, notes, fix };
 }
 
-async function checkSecrets(
-  cloudflare: Reader,
-  accountId: string,
-  names: { production: string; preview: string },
-): Promise<PartResult> {
+async function checkSecrets(cloudflare: Reader, accountId: string, worker: string): Promise<PartResult> {
   const problems: string[] = [];
-  for (const [worker, env] of [
-    [names.production, ""],
-    [names.preview, " --env preview"],
-  ] as const) {
-    if (!(await cloudflare.getWorkerScript(accountId, worker))) {
-      problems.push(
-        `${worker} does not exist yet, so none of its secrets are set${env ? " (the first preview secret command creates it)" : ""}.`,
-      );
-      continue;
-    }
+  let productionMissing = false;
+  let previewMissing = false;
+  if (!(await cloudflare.getWorkerScript(accountId, worker))) {
+    problems.push(`${worker} does not exist yet, so none of its secrets are set.`);
+    productionMissing = true;
+  } else {
     const present = new Set(await cloudflare.listWorkerSecretNames(accountId, worker));
     const absent = REQUIRED_WORKER_SECRETS.filter((s) => !present.has(s));
-    if (absent.length > 0) problems.push(`${worker} is missing: ${absent.join(", ")}.`);
+    if (absent.length > 0) {
+      problems.push(`${worker} is missing: ${absent.join(", ")}.`);
+      productionMissing = true;
+    }
+  }
+  const previewPresent = new Set(await cloudflare.listPreviewBaseSecretNames(accountId, worker));
+  const previewAbsent = REQUIRED_WORKER_SECRETS.filter((s) => !previewPresent.has(s));
+  if (previewAbsent.length > 0) {
+    problems.push(`${worker}'s Previews Base config is missing: ${previewAbsent.join(", ")}.`);
+    previewMissing = true;
+  }
+  const fixes: string[] = [];
+  if (productionMissing) {
+    fixes.push(`Run pnpm exec wrangler secret put <NAME> --env-file /dev/null for each name missing on ${worker}`);
+  }
+  if (previewMissing) {
+    fixes.push(
+      previewAbsent
+        .map((name) => `Run pnpm exec wrangler preview base-config secret put ${name} --worker-name ${worker} --env-file /dev/null`)
+        .join("; "),
+    );
   }
   return {
     problems,
     notes: [],
-    fix: `Run pnpm exec wrangler secret put <NAME> for each missing name (add --env preview for dcc-web-preview) as described in ${DOCS}. Type the value at the prompt; never paste it into a chat or a file.`,
+    fix: `${fixes.join("; ")}, as described in ${DOCS}. Type the value at the prompt; never paste it into a chat or a file.`,
   };
 }
 
-async function checkSiteKey(
-  cloudflare: Reader,
-  accountId: string,
-  names: { production: string; preview: string },
-): Promise<PartResult> {
+function checkSiteKey(worker: string, settings: Settings): PartResult {
   const problems: string[] = [];
-  for (const worker of [names.production, names.preview]) {
-    const triggers = await cloudflare.listBuildTriggers(accountId, worker);
-    if (triggers.length === 0) {
-      problems.push(`${worker} has no build trigger yet, so the variable cannot be set.`);
-      continue;
+  if (!settings) {
+    problems.push(`${worker} has no build configuration yet, so the variable cannot be set.`);
+  } else {
+    if (!settings.productionVariableNames.includes(SITE_KEY_VARIABLE)) {
+      problems.push(`${worker}'s production build variables have no ${SITE_KEY_VARIABLE}.`);
     }
-    for (const trigger of triggers) {
-      const variables = await cloudflare.listBuildVariableNames(accountId, trigger.uuid);
-      if (!variables.includes(SITE_KEY_VARIABLE)) {
-        problems.push(`${worker} trigger "${trigger.name}" has no ${SITE_KEY_VARIABLE} build variable.`);
-      }
+    if (!settings.previewsVariableNames.includes(SITE_KEY_VARIABLE)) {
+      problems.push(`${worker}'s previews build variables have no ${SITE_KEY_VARIABLE}.`);
     }
   }
   return {
     problems,
     notes: [],
-    fix: `Add ${SITE_KEY_VARIABLE} as a plain-text build variable under Settings → Build → Variables and secrets on each Worker (${DOCS}).`,
+    fix: `Add ${SITE_KEY_VARIABLE} as a plain-text build variable under Settings → Build → Variables and secrets on ${worker}, in both the production and the previews variables (${DOCS}).`,
   };
 }
 
-async function checkProductionDeploy(
+async function checkDeployCommands(
   ctx: ProviderContext,
   accountId: string,
   config: ContactConfig,
   worker: string,
+  settings: Settings,
 ): Promise<PartResult> {
   const { cloudflare } = ctx;
   const problems: string[] = [];
 
-  const triggers = (await cloudflare.listBuildTriggers(accountId, worker)).filter((t) => !isNonProductionTrigger(t));
-  if (triggers.length === 0) {
-    problems.push(`${worker} has no production build trigger.`);
-  } else if (triggers.some((t) => t.deployCommand !== PRODUCTION_DEPLOY_COMMAND)) {
-    problems.push(`${worker}'s production deploy command is not "${PRODUCTION_DEPLOY_COMMAND}".`);
+  if (!settings) {
+    problems.push(`${worker} has no build configuration.`);
+  } else {
+    if (settings.productionDeployCommand !== PRODUCTION_DEPLOY_COMMAND) {
+      problems.push(`${worker}'s production deploy command is not "${PRODUCTION_DEPLOY_COMMAND}".`);
+    }
+    if (!settings.previewsEnabled) {
+      problems.push(`${worker}'s preview builds are off: previews are not enabled.`);
+    } else if (settings.previewsDeployCommand !== PREVIEW_DEPLOY_COMMAND) {
+      problems.push(`${worker}'s preview command is not "${PREVIEW_DEPLOY_COMMAND}".`);
+    }
   }
 
   const databases = await cloudflare.listD1Databases(accountId);
@@ -196,7 +206,7 @@ async function checkProductionDeploy(
   return {
     problems,
     notes: [],
-    fix: `Set dcc-web's production deploy command to ${PRODUCTION_DEPLOY_COMMAND} (Settings → Build), then Retry the latest main build; that deploy applies migrations and removes any old Cron Trigger (${DOCS}).`,
+    fix: `Set dcc-web's production deploy command to ${PRODUCTION_DEPLOY_COMMAND} and turn on preview builds with the preview command ${PREVIEW_DEPLOY_COMMAND} (Settings → Build), then Retry the latest main build; that deploy applies migrations and removes any old Cron Trigger (${DOCS}).`,
   };
 }
 
@@ -209,12 +219,13 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
   const { cloudflare } = ctx;
 
   try {
+    const settings = await cloudflare.getBuildSettings(access.accountId, names.production);
     const parts: Array<[string, PartResult]> = [
       ["Databases", await checkDatabases(cloudflare, access.accountId, config)],
-      ["Turnstile widget", await checkWidget(cloudflare, access.accountId, names.preview)],
-      ["Worker secrets", await checkSecrets(cloudflare, access.accountId, names)],
-      ["Site key", await checkSiteKey(cloudflare, access.accountId, names)],
-      ["Production deploy", await checkProductionDeploy(ctx, access.accountId, config, names.production)],
+      ["Turnstile widget", await checkWidget(cloudflare, access.accountId, settings)],
+      ["Worker secrets", await checkSecrets(cloudflare, access.accountId, names.production)],
+      ["Site key", checkSiteKey(names.production, settings)],
+      ["Production deploy", await checkDeployCommands(ctx, access.accountId, config, names.production, settings)],
     ];
 
     const problems = parts.flatMap(([label, part]) => part.problems.map((line) => `${label}: ${line}`));
@@ -225,7 +236,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
     }
     return complete(
       ITEM,
-      `The databases, Turnstile widget, secret, site key variable and production deploy are in place.`,
+      `The databases, Turnstile widget, secrets, site key variable and deploy commands are in place.`,
       notes,
     );
   } catch (err) {

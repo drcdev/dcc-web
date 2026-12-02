@@ -11,15 +11,13 @@ import {
   PLACEHOLDER_IDS,
   PREVIEW_ID,
   PROD_ID,
+  buildSettings,
   contactContext,
-  nonProdTrigger,
-  trigger,
   wranglerText,
 } from "./contact-helpers.ts";
 
 const KEY = "PUBLIC_TURNSTILE_SITE_KEY";
 const ALL_SECRETS = ["TURNSTILE_SECRET_KEY"];
-const production = trigger({ deployCommand: "pnpm run deploy:production" });
 const widget = { name: "dcc-web contact", domains: ["www.doncoleman.ca", "doncoleman.ca", "drc-dev.workers.dev"], mode: "managed" };
 const databases = [
   { uuid: PROD_ID, name: "dcc-web", runningInRegion: "WNAM" },
@@ -33,9 +31,8 @@ function cloud(overrides: Record<string, unknown> = {}) {
     listTurnstileWidgets: async () => [widget],
     getWorkerScript: async (_a: string, name: string) => ({ id: name }),
     listWorkerSecretNames: async () => ALL_SECRETS,
-    listBuildTriggers: async (_a: string, script: string) =>
-      script === "dcc-web" ? [production] : [trigger({ uuid: "v1" }), nonProdTrigger({ uuid: "v2" })],
-    listBuildVariableNames: async () => [KEY],
+    listPreviewBaseSecretNames: async () => ALL_SECRETS,
+    getBuildSettings: async () => buildSettings(),
     listD1AppliedMigrations: async () => MIGRATIONS,
     listWorkerCrons: async () => [],
     ...overrides,
@@ -93,7 +90,7 @@ describe("checks/contact-bindings", () => {
 
     it("is could-not-check when Cloudflare cannot be read", async () => {
       const result = await run({
-        listBuildTriggers: async () => {
+        getBuildSettings: async () => {
           throw new ProviderAccessError("Cloudflare had a server error (500): x");
         },
       });
@@ -205,7 +202,7 @@ describe("checks/contact-bindings", () => {
     it("is missing when drc-dev.workers.dev is absent and no preview fallback is in use", async () => {
       const result = await run({
         listTurnstileWidgets: async () => [{ ...widget, domains: ["www.doncoleman.ca"] }],
-        listBuildVariableNames: async () => [],
+        getBuildSettings: async () => buildSettings({ previewsVariableNames: [] }),
       });
       expect(result.status).toBe("missing");
       expect(result.details.join("\n")).toMatch(/Turnstile widget: .*drc-dev\.workers\.dev/);
@@ -220,28 +217,42 @@ describe("checks/contact-bindings", () => {
   });
 
   describe("Worker secrets", () => {
-    const secretsFor = (byWorker: Record<string, string[]>) => async (_a: string, script: string) =>
-      byWorker[script] ?? [];
-
-    it("lists missing names per Worker", async () => {
-      const result = await run({
-        listWorkerSecretNames: secretsFor({ "dcc-web": ALL_SECRETS, "dcc-web-preview": ["OTHER"] }),
-      });
+    it("is missing when dcc-web lacks the secret, naming the production Worker", async () => {
+      const result = await run({ listWorkerSecretNames: async () => ["OTHER"] });
       expect(result.status).toBe("missing");
       const details = result.details.join("\n");
-      expect(details).toMatch(/Worker secrets: dcc-web-preview is missing: TURNSTILE_SECRET_KEY/);
-      expect(details).not.toMatch(/Worker secrets: dcc-web is missing/);
+      expect(details).toMatch(/Worker secrets: dcc-web is missing: TURNSTILE_SECRET_KEY/);
+      expect(details).not.toMatch(/Previews Base/);
       expect(result.nextAction).toMatch(/wrangler secret put/);
-      expect(result.nextAction).toMatch(/--env preview/);
     });
 
-    it("says when the preview Worker does not exist yet, without stopping the other parts", async () => {
-      const result = await run({
-        getWorkerScript: async (_a: string, name: string) => (name === "dcc-web" ? { id: name } : null),
-        listWorkerSecretNames: secretsFor({ "dcc-web": ALL_SECRETS }),
-      });
+    it("is missing when the Previews Base config lacks the secret, with the base-config command", async () => {
+      const result = await run({ listPreviewBaseSecretNames: async () => ["OTHER"] });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Worker secrets: dcc-web-preview does not exist/);
+      expect(result.details.join("\n")).toMatch(/Worker secrets: dcc-web's Previews Base config is missing: TURNSTILE_SECRET_KEY/);
+    });
+
+    it("points at wrangler preview base-config secret put when only the preview secret is missing", async () => {
+      const result = await run({ listPreviewBaseSecretNames: async () => [] });
+      expect(result.nextAction).toMatch(/wrangler preview base-config secret put TURNSTILE_SECRET_KEY --worker-name dcc-web/);
+      expect(result.nextAction).not.toMatch(/--env preview|dcc-web-preview/);
+    });
+
+    it("says when dcc-web does not exist yet, without stopping the other parts", async () => {
+      const result = await run({ getWorkerScript: async () => null });
+      expect(result.status).toBe("missing");
+      expect(result.details.join("\n")).toMatch(/Worker secrets: dcc-web does not exist/);
+    });
+
+    it("never reads or asks about dcc-web-preview", async () => {
+      const asked: string[] = [];
+      await run({
+        getWorkerScript: async (_a: string, name: string) => {
+          asked.push(name);
+          return { id: name };
+        },
+      });
+      expect(asked).toEqual(["dcc-web"]);
     });
 
     it("reads names only and never puts a credential in its output", async () => {
@@ -251,26 +262,24 @@ describe("checks/contact-bindings", () => {
   });
 
   describe("Site key", () => {
-    const triggersFor = (byWorker: Record<string, ReturnType<typeof trigger>[]>) => async (_a: string, script: string) =>
-      byWorker[script] ?? [];
-
-    it("names the trigger missing the variable, per Worker", async () => {
-      const result = await run({
-        listBuildVariableNames: async (_a: string, uuid: string) => (uuid === "v2" ? [] : [KEY]),
-      });
+    it("names the variable set missing the key", async () => {
+      const result = await run({ getBuildSettings: async () => buildSettings({ previewsVariableNames: ["OTHER"] }) });
       expect(result.status).toBe("missing");
       const details = result.details.join("\n");
-      expect(details).toMatch(/Site key: dcc-web-preview trigger "Deploy non-production branches" has no PUBLIC_TURNSTILE_SITE_KEY/);
-      expect(details).not.toMatch(/Site key: dcc-web trigger/);
+      expect(details).toMatch(/Site key: dcc-web's previews build variables have no PUBLIC_TURNSTILE_SITE_KEY/);
+      expect(details).not.toMatch(/production build variables/);
       expect(result.nextAction).toContain(KEY);
     });
 
-    it("is missing when a Worker has no build trigger at all", async () => {
-      const result = await run({
-        listBuildTriggers: triggersFor({ "dcc-web": [production] }),
-      });
+    it("names the production variable set when that one lacks the key", async () => {
+      const result = await run({ getBuildSettings: async () => buildSettings({ productionVariableNames: [] }) });
+      expect(result.details.join("\n")).toMatch(/Site key: dcc-web's production build variables have no PUBLIC_TURNSTILE_SITE_KEY/);
+    });
+
+    it("is missing when dcc-web has no build configuration at all", async () => {
+      const result = await run({ getBuildSettings: async () => null });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Site key: dcc-web-preview has no build trigger/i);
+      expect(result.details.join("\n")).toMatch(/Site key: dcc-web has no build configuration/i);
     });
   });
 
@@ -286,31 +295,34 @@ describe("checks/contact-bindings", () => {
       expect(asked).toBe(PROD_ID);
     });
 
-    it("is missing when the production trigger still uses another deploy command", async () => {
+    it("is missing when the production deploy command is another command", async () => {
       const result = await run({
-        listBuildTriggers: async (_a: string, script: string) =>
-          script === "dcc-web" ? [trigger({ deployCommand: "npx wrangler deploy" })] : [trigger(), nonProdTrigger()],
+        getBuildSettings: async () => buildSettings({ productionDeployCommand: "npx wrangler deploy" }),
       });
       expect(result.status).toBe("missing");
       expect(result.details.join("\n")).toMatch(/Production deploy: .*pnpm run deploy:production/);
       expect(result.nextAction).toMatch(/pnpm run deploy:production/);
     });
 
-    it("is missing when dcc-web has no production trigger", async () => {
-      const result = await run({
-        listBuildTriggers: async (_a: string, script: string) =>
-          script === "dcc-web" ? [nonProdTrigger()] : [trigger(), nonProdTrigger()],
-      });
+    it("is missing when previews are not enabled", async () => {
+      const result = await run({ getBuildSettings: async () => buildSettings({ previewsEnabled: false }) });
       expect(result.status).toBe("missing");
-      expect(result.details.join("\n")).toMatch(/Production deploy: .*no production build trigger/);
+      expect(result.details.join("\n")).toMatch(/Production deploy: .*previews are not enabled/i);
     });
 
-    it("ignores non-production triggers when judging the production deploy command", async () => {
+    it("is missing when the preview command is not pnpm run deploy:preview", async () => {
       const result = await run({
-        listBuildTriggers: async (_a: string, script: string) =>
-          script === "dcc-web" ? [production, nonProdTrigger()] : [trigger(), nonProdTrigger()],
+        getBuildSettings: async () => buildSettings({ previewsDeployCommand: "npx wrangler versions upload" }),
       });
-      expect(result.status).toBe("complete");
+      expect(result.status).toBe("missing");
+      expect(result.details.join("\n")).toMatch(/Production deploy: .*preview command is not "pnpm run deploy:preview"/);
+      expect(result.nextAction).toMatch(/pnpm run deploy:preview/);
+    });
+
+    it("is missing when dcc-web has no build configuration", async () => {
+      const result = await run({ getBuildSettings: async () => null });
+      expect(result.status).toBe("missing");
+      expect(result.details.join("\n")).toMatch(/Production deploy: .*no build configuration/);
     });
 
     it("is missing when migrations are not applied, naming the files", async () => {
