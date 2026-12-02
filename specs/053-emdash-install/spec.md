@@ -46,6 +46,22 @@ and Cloudflare Access for sign-in.
 Items marked **(Don verifies on the deployed site)** cannot be checked by an agent locally. Later
 phases carry them as `[PREVIEW-CHECK]` items.
 
+## Clarifications
+
+### Session 2026-12-02
+
+- Q: Should this slice turn on EmDash's scheduled publishing (a Cron Trigger on the Worker), or
+  leave it off so Don publishes by hand? → A: Leave it off. No timed job is added; the setup check
+  keeps reporting any cron as a problem; scheduling can be added in a later change.
+- Q: When does Don create the new resources and the production Access applications? → A: Before
+  the PR. Partway through the build the agent hands Don the walkthrough; he creates every resource
+  and the production Access applications then, their IDs go into this one pull request, he sets up
+  the preview admin while checking the PR's preview, and he sets up production straight after the
+  merge.
+- Q: Should project themes stay typed text on each story or become a managed list? → A: Managed
+  list. Themes become a second taxonomy, picked from a list, each with one spelling and one
+  address; the Projects filter and tags read from it.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Don signs in to the admin on production (Priority: P1)
@@ -117,7 +133,7 @@ crawl still reaches every preview with its service token.
 
 **Why this priority**: Decision 7 requires the preview admin to be usable, and decision 9 makes it
 the place where model changes are tried before production. It is second because production comes
-first and the preview copy must be set up the same day.
+first; the preview copy is set up during review of this slice's pull request, before production.
 
 **Independent Test**: On this slice's own preview, Don opens `/_emdash/admin`, completes setup on
 the preview database and sees the full model; the CI crawl of the same preview passes. **(Don
@@ -128,8 +144,8 @@ verifies on the deployed site)**
 1. **Given** a preview of a branch that includes EmDash, **When** Don opens `/_emdash/admin` on
    it, **Then** he reaches the admin of the preview content database, never production's.
 2. **Given** the preview content database is empty, **When** Don signs in to it for the first
-   time, **Then** he completes setup and becomes its only administrator, on the same day as
-   production's setup.
+   time, **Then** he completes setup and becomes its only administrator, as soon as the pull
+   request's preview first serves it and before the merge.
 3. **Given** a preview with EmDash, **When** the CI crawl requests its pages with the service
    token, **Then** the crawl passes as it did before this slice, and the service token alone
    receives no admin data.
@@ -158,7 +174,12 @@ plain instruction, and the setup tests cover each new item with a passing and a 
    resources.
 3. **Given** the walkthrough order, **When** Don follows it, **Then** the Access applications are
    in place before the deploy that first serves a content database, and the walkthrough tells him
-   to complete setup on production and on the preview database the same day.
+   to complete setup on each database as soon as it is first served: the preview database while
+   he checks this slice's preview, and production straight after the merge.
+4. **Given** the build of this slice, **When** it reaches the point where the configuration needs
+   the resource IDs, **Then** the agent hands Don the walkthrough, he creates every resource and
+   the production Access applications, and their IDs are committed in this same pull request,
+   before its preview is checked.
 
 ---
 
@@ -193,7 +214,8 @@ equal).
 - **First person through becomes administrator.** EmDash does not authenticate first-time setup,
   and in Access mode the first person admitted becomes administrator. The Access policy admits
   only Don (and, on previews, the service token) before either database is first served, and Don
-  completes setup the same day on both.
+  completes setup on each as soon as it is first served (the preview database during review, the
+  production database straight after the merge).
 - **The service token reaches setup.** In the spike the service token could finish the setup
   step. Setup is completed by Don before the CI crawl has reason to call it, and the re-test
   records whether the installed release still allows it.
@@ -215,8 +237,12 @@ equal).
   `/privacy/tempo/` needs its full address stored in a field of its own, unique across pages.
 - **Now is a single entry.** EmDash has no single-entry collection; the model cannot enforce
   exactly one Now entry, and later templates must cope with none or several.
-- **Scheduled publishing.** The site has no cron today and the setup check reports any cron as a
-  problem; whether EmDash's scheduler is turned on is FR-020.
+- **Scheduled publishing.** EmDash's scheduler is off (FR-020). An entry given a future publish
+  time is not published on its own; Don publishes by hand, and the setup check still reports any
+  cron as a problem.
+- **Theme spelling.** Themes are taxonomy terms, so a story picks an existing theme or Don adds a
+  term; two spellings of one theme are two terms, and the description notes that today's
+  spelling-variant matching is replaced by picking from the list.
 
 ## Requirements *(mandatory)*
 
@@ -263,7 +289,9 @@ equal).
   2) MUST continue to cover every preview page, including the preview admin. The service token
   MUST reach preview pages for the CI crawl and MUST receive no admin data.
 - **FR-012**: Don MUST be able to sign in to the admin on production and on a preview, and to
-  complete first-time setup on each database the same day as the first deploy that serves it.
+  complete first-time setup on each database as soon as it is first served: the preview database
+  on this slice's pull-request preview, before the merge, and production straight after the merge.
+  The Access policy admits only Don (and, on previews, the service token) before either is opened.
   **(Don verifies on the deployed site)**
 
 **Headers and content security**
@@ -297,10 +325,9 @@ equal).
   range, unique, a fixed list of options), the model MUST carry the rule that today's file schema
   enforces for that field. Rules that span entries or need code are not carried, and the model
   description names them as lost (roadmap "Functionality that may be lost", items 1 to 4).
-- **FR-020**: EmDash's scheduled-publishing job MUST be [NEEDS CLARIFICATION: turned on or left
-  off? The roadmap adds EmDash's cron only "if scheduled publishing is wanted". On means a Cron
-  Trigger on the Worker and a change to the setup check, which today reports any cron as a
-  problem; off means Don publishes by hand and scheduling waits for a later change.]
+- **FR-020**: EmDash's scheduled-publishing job MUST be left off: the Worker gains no Cron Trigger,
+  and the setup check keeps reporting any cron as a problem. Don publishes by hand; scheduling is
+  follow-up work if he wants it.
 - **FR-021**: The model baseline that EmDash generates from the model MUST be committed beside the
   seed, so that a later model change shows as a diff in a pull request.
 
@@ -310,6 +337,8 @@ equal).
   resource and its preview twin, setting the secrets and the preview base configuration, creating
   the two production Access applications and their policy, and completing first-time setup on both
   databases, in an order that puts Access in place before any content database is first served.
+  Don runs it partway through this slice's build, before its pull request's preview is checked, so
+  the resource IDs are committed in the same pull request.
 - **FR-023**: The setup check MUST gain an item for each of: the content database, the media
   bucket and the session store (each with its twin), the EmDash secrets, the production Access
   applications, and admin sign-in, each reporting present or missing with a plain instruction.
@@ -346,8 +375,8 @@ gives each field's purpose and rules; the lists here say what each collection mu
   address), the contact page's note, and the body. About's body is split in two around the career
   timeline, so a page has a second body used only by that template.
 - **Project story** (slice 10): the short form (title, slug, problem as one sentence of at most 140
-  characters, description, one to four themes, status from shipped, experiment, in progress or
-  retired, date, the list picture with alt text and an optional diagram description, an optional
+  characters, description, one to four themes from the Themes taxonomy, status from shipped,
+  experiment, in progress or retired, date, the list picture with alt text and an optional diagram description, an optional
   sharing picture, an optional demo link on drc.dev with a title, an optional stand-in link with a
   label, an optional source link, an optional invitation sentence, and for a retired project either
   a relation to the project that replaced it or a name with an optional link), one image field that
@@ -365,6 +394,10 @@ gives each field's purpose and rules; the lists here say what each collection mu
   the contact page. One entry is expected; the model cannot enforce it.
 - **Topics** (taxonomy, used from slice 8): one term per topic, whose slug is the topic's address.
   Colours, descriptions and series flags stay in the site's code (decision 12).
+- **Themes** (taxonomy, used from slice 10): one term per project theme, each with one spelling
+  (its label) and one address (its slug). Project stories pick their themes from it, and the
+  Projects page's tags and filter read from it. It replaces today's free-text themes and their
+  spelling-variant matching.
 - **Menus** (slice 9): a header menu and a footer menu, which replace today's menu settings on
   pages and the two settings-only landing files.
 - **Media**: pictures placed in entries, held in the media bucket.
@@ -374,7 +407,8 @@ gives each field's purpose and rules; the lists here say what each collection mu
 ### Measurable Outcomes
 
 - **SC-001**: Don signs in to the admin on production and on one preview and sees every collection
-  of the model in each, on the day of the first deploy. **(Don verifies on the deployed site)**
+  of the model in each: on this slice's preview before the merge, and on production straight after
+  it. **(Don verifies on the deployed site)**
 - **SC-002**: A request to any admin address other than published media, from someone the Access
   policy does not admit, reaches no admin page or data on production or on a preview (0 of the
   addresses tried). **(Don verifies on the deployed site)**
