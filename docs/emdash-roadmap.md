@@ -7,8 +7,9 @@ prose and EmDash's built-in blocks only, with no custom blocks and no renderers 
 own. It replaces the answers to decisions 3 and 11 and simplifies the post, project and
 assessment work (see "Decision 15: what a body may contain"). The spike (slice 0, #214) ran the
 same day on a scratch Worker that has since been deleted; its sixteen answers and the two
-decisions Don made on them are under "Slice 0 results". No other slice has started. No code,
-configuration or content of the site has been changed, and `dcc-web` was not touched.
+decisions Don made on them are under "Slice 0 results". Slice 1 (#215) amended the constitution
+to 5.0.0 the same day. No other slice has started. No code, configuration or content of the site
+has been changed, and `dcc-web` was not touched.
 
 This page plans two changes that Don asked for together:
 
@@ -39,9 +40,9 @@ Terms used below:
   today: no Astro adapter, and the Worker runs only for `/api/*`. EmDash needs server rendering,
   so the site gains the Cloudflare adapter, a content database (D1), a media bucket (R2), a
   session store (KV) and an admin UI at `/_emdash/admin`.
-- **The constitution forbids it as written.** Principle VI says "There is no CMS and no database
-  for public content", and Principle V says every public page is prerendered. A major amendment
-  (4.0.0 to 5.0.0) is the first real slice.
+- **The constitution forbade it as written.** In 4.0.0, Principle VI said "There is no CMS and
+  no database for public content", and Principle V said every public page is prerendered. A
+  major amendment (4.0.0 to 5.0.0) was the first real slice, and it is made (slice 1).
 - **The spike has run and the plan holds.** Of its sixteen questions, one failed (14), three
   passed in part (3, 5 and 6) and the rest passed, several with a setting or workaround that the
   later slices now carry. The budget, the strict CSP, Worker Previews with every binding, and
@@ -312,7 +313,7 @@ name; a session takes one slice and starts from that issue.
 | # | Slice | Size | Pipeline | Depends on | Production after it |
 |---|---|---|---|---|---|
 | 0 | Spike: prove the risky parts (#214). **Done 2026-12-01**; see "Slice 0 results" | M | none (throwaway branch) | Decisions 2, 6, 7, 15 as hypotheses | Unchanged |
-| 1 | Constitution 5.0.0 (#215) | S | `speckit-constitution` | 0, all decisions | Unchanged |
+| 1 | Constitution 5.0.0 (#215). **Done 2026-12-01** | S | `speckit-constitution` | 0, all decisions | Unchanged |
 | 2 | Worker Previews on `dcc-web` (#82) | M | `/chore` | 0 | Unchanged; previews move |
 | 3 | Retire `dcc-web-preview` (#216) | S | `/chore` plus Don in the dashboard | 2, 4 and a soak period | Unchanged |
 | 4 | Server foundation: adapter, no CMS (#217) | L | `/chore` | 1, 2 | Same pages, now built with the adapter |
@@ -461,6 +462,12 @@ until slice 4 has taken what it needs from it.
 Made with the `speckit-constitution` skill, in its own pull request, before any slice that would
 break the current text. "Constitution amendment" below lists the clauses. `CLAUDE.md` gets a
 one-line pointer update. No code changes.
+
+**Done 2026-12-01.** The amendment follows the table, and adds three things the table did not
+name. Principle V is retitled "Cached by Default", and Principle VI "Content in the CMS, Code in
+Git". A "Transition to the CMS" section keeps the file and prerender rules in force for whatever
+a slice has not yet moved, and is removed when slice 11 lands. Principle VIII lets the Worker
+move to Workers Paid with no further amendment if Cloudflare refuses a save or publish.
 
 ### Slice 2: Worker Previews on `dcc-web`
 

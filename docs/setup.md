@@ -113,7 +113,7 @@ reports `missing` with a summary starting "Problem:". It stays `missing` while t
 records, so parity can never pass vacuously.
 
 **Constitution principle**
-VI (Content as Files) and X (Accessible, Fast and Private) — the baseline is a committed,
+VI (Content in the CMS, Code in Git) and X (Accessible, Fast and Private) — the baseline is a committed,
 reviewed file, not a one-time manual comparison.
 
 **Secrets**
