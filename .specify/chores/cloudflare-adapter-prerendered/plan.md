@@ -530,7 +530,7 @@ call.
 
 ### W7 Docs and the roadmap
 
-- [ ] Done
+- [x] Done (the roadmap says "Built 2026-12-02; preview check recorded in the pull request" instead of "Done", since the preview is not yet proven; the 241 Worker tests are noted beside the roadmap's 171)
 - Files: `docs/testing.md`, `docs/emdash-roadmap.md`, `docs/setup.md` (only if needed, see Scope).
 - `docs/testing.md`:
   - the E2E server serves the built Worker from `dist/server/wrangler.e2e.json`, made from the

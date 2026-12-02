@@ -8,8 +8,10 @@ own. It replaces the answers to decisions 3 and 11 and simplifies the post, proj
 assessment work (see "Decision 15: what a body may contain"). The spike (slice 0, #214) ran the
 same day on a scratch Worker that has since been deleted; its sixteen answers and the two
 decisions Don made on them are under "Slice 0 results". Slice 1 (#215) amended the constitution
-to 5.0.0 the same day, and slice 2 (#82) moved branch previews onto `dcc-web`. No other slice has started. Apart from
-that move, no code, configuration or content of the site has been changed.
+to 5.0.0 the same day, and slice 2 (#82) moved branch previews onto `dcc-web`. Slice 4 (#217) was built on 2026-12-02: the site builds with
+the Cloudflare adapter and serves the same pages (its preview check is recorded in the pull
+request). No other slice has started. Apart from those two changes, no code, configuration or
+content of the site has been changed.
 
 This page plans two changes that Don asked for together:
 
@@ -81,7 +83,7 @@ Facts from reading the repository at `main` 553cb617. Dependency versions are as
 
 | Area | Today |
 |---|---|
-| Rendering | Astro 7.4.12, static output, no adapter. `wrangler.jsonc` serves `dist/` as static assets and runs the hand-written Worker (`worker/src/index.ts`) only for `/api/*`. |
+| Rendering | Astro 7.4.12 with `@astrojs/cloudflare` 14.4.9 and `output: "server"` (slice 4, built 2026-12-02), every route still prerendered. `wrangler.jsonc` serves `dist/client` as static assets and runs one Worker entry (`src/worker.ts`) only for `/api/*`, which it sends to the hand-written router (`worker/src/index.ts`). |
 | Worker endpoints | `/api/contact` (Turnstile, then `send_email`; stores nothing) and `/api/questions` (Workers AI, cached in D1). No cron. |
 | Content | 8 pages and 2 menu-only landing files, 5 posts (one is a draft sample), 6 project stories and a template, 7 career steps, 2 reading paths, 1 Now file, 1 self-assessment, 32 images under `src/content`. |
 | Content rules | 8 collections with strict schemas, about 30 build-time validators, 13 components usable inside MDX bodies, and a Markdown parser that reads each project story's Options table. |
@@ -316,7 +318,7 @@ name; a session takes one slice and starts from that issue.
 | 1 | Constitution 5.0.0 (#215). **Done 2026-12-01** | S | `speckit-constitution` | 0, all decisions | Unchanged |
 | 2 | Worker Previews on `dcc-web` (#82). **Done 2026-12-01** | M | `/chore` | 0 | Unchanged; previews move |
 | 3 | Retire `dcc-web-preview` (#216) | S | `/chore` plus Don in the dashboard | 2, 4 and a soak period | Unchanged |
-| 4 | Server foundation: adapter, no CMS (#217) | L | `/chore` | 1, 2 | Same pages, now built with the adapter |
+| 4 | Server foundation: adapter, no CMS (#217). **Built 2026-12-02**; preview check recorded in the pull request | L | `/chore` | 1, 2 | Same pages, now built with the adapter |
 | 5 | EmDash installed: model, admin, resources (#218) | L | `/deliver` | 4 | Admin live; public pages unchanged |
 | 6 | Fixture seed, test harness, migration tools (#219) | L | `/chore` | 5 | Unchanged |
 | 7 | Backups, restore drill, copying content between environments (#220) | M | `/chore` | 5 | Unchanged |
@@ -413,10 +415,10 @@ slice that installs EmDash re-runs the checks marked "re-test" on the release cu
   slice 2 turns on "Previews only" Access for `dcc-web` together with `preview_urls`, and the
   service token for the CI crawl moves from slice 5 into slice 2.** Previews stop being public
   from slice 2.
-- **Slice 4** carries the prerender stub, sets `prerenderEnvironment: "node"` and
-  `imageService: { build: "compile", runtime: "cloudflare-binding" }`, and its header middleware has
-  to override what EmDash sets on server-rendered responses (`X-Frame-Options: SAMEORIGIN`, a
-  shorter `Permissions-Policy`, and a public `Server-Timing` header with query counts).
+- **Slice 4** sets `prerenderEnvironment: "node"`. Its findings are under "What slice 4 found". Its
+  header middleware is written for the header contract; slice 5 has to check that it overrides what
+  EmDash sets on server-rendered responses (`X-Frame-Options: SAMEORIGIN`, a shorter
+  `Permissions-Policy`, and a public `Server-Timing` header with query counts).
 - **Slice 5** sets `imagePlaceholders: false`, `admin: { locales: ["en"] }`, `mcp: false`, the
   image patterns from question 11, one SVG-enabled image field, and a `path` field on pages. It
   adds the two Access applications on the production hostname; the Worker's "Previews only"
@@ -518,13 +520,13 @@ the Worker in the dashboard; the pull request removes `env.preview`, `previewWor
 last tests and docs that name it. The `dcc-web-preview` D1 database stays (D1 has no rename).
 Closes #216.
 
-### Slice 4: server foundation
+### Slice 4: server foundation. **Built 2026-12-02**; the preview check is recorded in the pull request
 
 Adds the adapter with no CMS, so adapter problems are found apart from CMS problems.
 
 - `@astrojs/cloudflare`, `output: "server"`, and `prerender = true` on every existing route.
 - One Worker entry: the adapter's, with `/api/contact` and `/api/questions` passed to the
-  existing handlers. The handler code and its 171 Worker tests stay as they are.
+  existing handlers. The handler code and its Worker tests stay as they are (241 tests in 16 files at slice 4).
 - `wrangler.jsonc` follows the adapter (entry point, assets, `SESSION` KV in production and under
   `previews`); the generated e2e config follows.
 - The header contract in `public/_headers` is applied to server-rendered responses by middleware
@@ -532,6 +534,46 @@ Adds the adapter with no CMS, so adapter problems are found apart from CMS probl
 
 **Done when** the visual baselines, the budget and the API tests pass unchanged, and a preview
 works.
+
+**What slice 4 found**
+
+- **Adapter and settings.** `@astrojs/cloudflare` 14.4.9 (14.4.10 was inside pnpm's one-day
+  release-age window at install). `output: "server"`, `prerenderEnvironment: "node"`,
+  `remoteBindings: false`, `session: false` and `imageService: "compile"`. Without EmDash the
+  `cloudflare:workers` stub was not needed; slice 5 still needs it.
+- **No `SESSION` namespace and no `IMAGES` binding.** `session: false` means no KV namespace was
+  created and `wrangler preview` has no namespace id to need. Slice 5 creates the session
+  namespaces when EmDash needs sessions and adds them to `previews`. `imageService` is
+  `"compile"`, not `{ build: "compile", runtime: "cloudflare-binding" }`; the first slice whose
+  server-rendered page serves an image (slice 8) must revisit it and add the `IMAGES` binding.
+- **The Worker still runs only for `/api/*`.** The `assets` block is kept (`directory`
+  `./dist/client`, `not_found_handling: "404-page"`, `run_worker_first: ["/api/*"]`). With
+  `404-page`, a request that matches no asset never reaches the Worker, so no real route reaches
+  Astro's renderer or the middleware yet. The first server-rendered page has to be listed in
+  `run_worker_first`, or `not_found_handling` has to be dropped and Astro serve the 404 page.
+- **Server-rendered pages cannot import the file-content render path.** An on-demand route that
+  reaches the Sätteri Markdown processor (through `getPostSummaries`, for example) fails to
+  bundle ("Rolldown failed to resolve @bruits/satteri-wasm32-wasi"). This constrains slices 8 to 10;
+  three throwaway build-test routes needed `export const prerender = true`.
+- **Wrangler commands read different configs.** `deploy`, `dev`, `preview` and `versions` read the
+  generated `dist/server/wrangler.json`; `d1 migrations` and `wrangler types` read
+  `wrangler.jsonc`. `wrangler deploy --env` is ignored after an adapter build, because the
+  environment is fixed at build time. The two deploy scripts work unchanged.
+- **Worker entry and tests.** `src/worker.ts` is built by `createWorkerEntry`
+  (`src/lib/worker-entry.ts`) on the adapter's `handle()`. The Worker tests run the API router
+  directly through the Vitest pool's `main: "./src/index.ts"`.
+- **Header contract.** `src/lib/header-contract.ts` parses `public/_headers`; `src/middleware.ts`
+  applies it to server-rendered responses and skips prerendered ones. A fixture-only page and
+  `tests/e2e/header-contract.spec.ts` prove a static and a server-rendered page end up equal.
+- **Test tooling.** The unit runner filters the adapter's Vite plugins out of `vitest.config.ts`
+  (Node cannot load the workerd builds of Sätteri and Shiki), and `indexing.test.ts` builds inside
+  the repository. The e2e Worker config is made from `dist/server/wrangler.json` into
+  `dist/server/wrangler.e2e.json`, and the E2E server needs `pnpm run build` first.
+- **Output.** 29 HTML pages, identical to before apart from one duplicated
+  `https://challenges.cloudflare.com` token dropped from the contact page's CSP meta tag, plus a
+  new `.assetsignore`.
+- **Not yet proven when this was written:** the branch preview on `dcc-web` and the production
+  deploy after the merge. Slice 3 still waits for both.
 
 ### Slice 5: EmDash installed
 
