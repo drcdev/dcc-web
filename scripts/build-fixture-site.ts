@@ -225,6 +225,10 @@ export function prepareFixtureSite(siteRoot: string): void {
   const postFixtures = resolve(repoRoot, "tests/fixtures/posts");
   copyWithImages(FIXTURE_POSTS, resolve(postFixtures, "valid"), postsDir, resolve(postFixtures, "images"));
 
+  // The header probe is the one server-rendered page, here only: no real route is server-rendered
+  // in this slice and the real build must not change (tests/e2e/header-contract.spec.ts).
+  cpSync(resolve(repoRoot, "tests/fixtures/server/header-probe.astro"), resolve(siteRoot, "src/pages/header-probe.astro"));
+
   // Fixture projects (with their images) go into the projects collection.
   const projectFixtures = resolve(repoRoot, "tests/fixtures/projects");
   if (existsSync(projectFixtures)) {

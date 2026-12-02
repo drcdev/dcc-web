@@ -9,6 +9,7 @@ const FIXTURE_SITE_SPECS = [
   /questions\.spec\.ts$/,
   /home\.spec\.ts$/,
   /career-timeline\.spec\.ts$/,
+  /header-contract\.spec\.ts$/,
 ];
 
 // E2E always runs against the production build served by Cloudflare's own

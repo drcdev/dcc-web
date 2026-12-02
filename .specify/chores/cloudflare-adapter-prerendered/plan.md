@@ -497,7 +497,7 @@ call.
 
 ### W6 Fixture-site check that the static and server paths send the same headers
 
-- [ ] Done
+- [x] Done
 - Files: `tests/fixtures/server/header-probe.astro` (new), `scripts/build-fixture-site.ts`
   (copy it to the fixture site's `src/pages/header-probe.astro`), new
   `tests/e2e/header-contract.spec.ts`, `playwright.config.ts` (add the spec to the fixture-site
