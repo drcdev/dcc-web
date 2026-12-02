@@ -222,10 +222,11 @@ describe("wrangler.jsonc", () => {
 const HEAVY_IMPORT_TIMEOUT = 60_000;
 
 describe("astro.config.mjs", () => {
-  it("sets no adapter and no server output (static by default, Principle V)", async () => {
+  it("uses the Cloudflare adapter with server output and no sessions", async () => {
     const config = (await import("../../../astro.config.mjs")).default;
-    expect(config.adapter).toBeUndefined();
-    expect(config.output).not.toBe("server");
+    expect(config.adapter?.name).toBe("@astrojs/cloudflare");
+    expect(config.output).toBe("server");
+    expect(config.session).toBe(false);
   }, HEAVY_IMPORT_TIMEOUT);
 });
 

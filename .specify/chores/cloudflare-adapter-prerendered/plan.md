@@ -291,7 +291,7 @@ call.
 
 ### W1 Add the adapter with server output and every route prerendered
 
-- [ ] Done
+- [x] Done (14.4.9 installed: 14.4.10 was about 21 hours old. Added to `vitest.config.ts`: the adapter's Vite plugins are filtered out, because they made the unit tests resolve workerd builds of Sätteri and Shiki, which Node cannot load. The plan did not foresee this.)
 - First, before any edit: run `pnpm run build` on the untouched tree and copy `dist/` to
   `.cache/slice-4-before/` (gitignored). Record in the summary `pnpm run test:worker`'s test and
   file counts and the HTML page count.

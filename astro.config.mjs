@@ -8,6 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 import sitemap from "@astrojs/sitemap";
 import mdx from "@astrojs/mdx";
 import { satteri } from "@astrojs/markdown-satteri";
+import cloudflare from "@astrojs/cloudflare";
 
 import { imageFolderCheck } from "./src/lib/content/images.ts";
 import { pruneDraftAssets } from "./src/lib/prune-unreferenced-assets.ts";
@@ -54,6 +55,22 @@ export default defineConfig({
   // Fail the build when two routes make the same URL (configuration reference, prerenderConflictBehavior).
   // The custom route check in the pages route still runs first, so its message names the files.
   prerenderConflictBehavior: "error",
+
+  // Server output with the Cloudflare adapter, and every page prerendered (each file under
+  // src/pages exports `prerender = true`; tests/unit/site/prerender.test.ts holds that), so the
+  // built pages are the static ones as before (Principle V).
+  output: "server",
+  // No sessions and so no SESSION KV namespace until EmDash needs them (docs.astro.build/en/guides/sessions/#disabling-sessions).
+  session: false,
+  adapter: cloudflare({
+    // The site's render-time code uses node:fs and the Sätteri processor, which fail in workerd.
+    prerenderEnvironment: "node",
+    // Every image is built at build time, so no IMAGES binding is needed until a server-rendered
+    // page serves an image.
+    imageService: "compile",
+    // No local or CI build or preview opens a remote session for the `ai` binding, matching the Worker tests.
+    remoteBindings: false,
+  }),
 
   vite: {
     plugins: [tailwindcss()],

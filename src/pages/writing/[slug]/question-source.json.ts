@@ -3,6 +3,7 @@
 // generates only for a post the build published. getStaticPaths() uses getPosts(), as the post
 // page does, so drafts exist only in builds that publish them
 // (docs.astro.build/en/guides/endpoints/#static-file-endpoints).
+export const prerender = true;
 import type { APIRoute } from "astro";
 import { assessmentsNamedIn } from "../../../content/collections/assessment-rules";
 import { loadAssessments } from "../../../lib/assessment/lookup";
