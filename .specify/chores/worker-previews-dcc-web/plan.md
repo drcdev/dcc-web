@@ -1,8 +1,10 @@
 # Chore plan: worker-previews-dcc-web (issue #82)
 
 Branch: `chore/worker-previews-dcc-web`, from `main` at ee4b2251 (after #229, constitution 5.0.0).
-Issue: https://github.com/drcdev/dcc-web/issues/82. The last pull request of this slice says
-`Closes #82`. This is slice 2 of `docs/emdash-roadmap.md`. Where the issue and the roadmap differ,
+Issue: https://github.com/drcdev/dcc-web/issues/82. The slice lands as two pull requests (Don's
+decision of 2026-12-01, see "Rollout order"). **PR 1** carries W1 to W3 from this branch and says
+`Part of #82`. **PR 2** carries W4 to W9 from a new branch off `main`, cut after PR 1 has merged
+and Don has done round 2, and says `Closes #82`. This is slice 2 of `docs/emdash-roadmap.md`. Where the issue and the roadmap differ,
 the roadmap governs (it moved Access for previews into this slice after the spike).
 
 Terms used below:
@@ -57,41 +59,60 @@ those tools, and the setup check reading documented Cloudflare and GitHub APIs.
 - No GitHub Actions secrets; setup item 13 expects none.
 - No open pull requests (`gh pr list` on 2026-12-01).
 
-**Criteria.** Each says how it is checked: by a test, by the CI run on the pull request, or as a
-`[PREVIEW-CHECK]` that Don walks.
+**Criteria.** Each names its pull request and says how it is checked: by a test, by the CI run
+on that pull request, or as a `[PREVIEW-CHECK]` that Don walks.
 
-1. New and changed assertions are run red before their implementation, and each implement
-   summary records the red run. (test)
+**PR 1 (W1 to W3, `Part of #82`)**
+
+1. New and changed assertions in W2 and W3 are run red before their implementation, and each
+   implement summary records the red run. (test)
 2. `wrangler.jsonc` has `workers_dev: false`, `preview_urls: true`, and a `previews` block whose
    `vars`, `ai`, `send_email`, `d1_databases` and `secrets.required` equal those of `env.preview`,
-   with no `routes` or `triggers`. (test: `tests/unit/site/config-files.test.ts`)
+   with no `routes` or `triggers`. `env.preview` is unchanged. (test:
+   `tests/unit/site/config-files.test.ts`)
 3. The generated e2e Wrangler config has no `previews` block, `ai`, `routes` or `$schema`. (test)
 4. `pnpm run typecheck` passes with `worker/worker-configuration.d.ts` regenerated, and both
    Worker Vitest projects pass. (test)
-5. A branch build's `site` and the crawl both use `https://<alias>-dcc-web.drc-dev.workers.dev`,
+5. Setup item 6, its `docs/setup.md` section and the "API rate-limiting rule" note describe
+   preview addresses on `dcc-web` behind Access; the setup-check, drift and docs-structure tests
+   pass. (test)
+6. W1 to W3 leave the whole suite green on their own: no deploy script, crawl, site-origin or
+   other setup item changes, so the crawl on PR 1 still waits for
+   `Workers Builds: dcc-web-preview` and passes against `dcc-web-preview` as today. `pnpm run
+   verify` is green: the local changed-paths tier, then the full gate in CI. (CI on PR 1)
+7. - [ ] After PR 1 merges and its `main` build deploys: an anonymous `curl -sI` to the current
+      production version address `https://<8 characters>-dcc-web.drc-dev.workers.dev/` answers
+      with a redirect to `<team>.cloudflareaccess.com`, and `https://www.doncoleman.ca/` serves as
+      before. [PREVIEW-CHECK]
+
+**PR 2 (W4 to W9, `Closes #82`)**
+
+8. New and changed assertions in W4 to W9 are run red before their implementation, and each
+   implement summary records the red run. (test)
+9. A branch build's `site` and the crawl both use `https://<alias>-dcc-web.drc-dev.workers.dev`,
    with the alias cut to 55 characters. (test: `site-origin.test.ts`, `site-check/preview.test.ts`)
-6. `pnpm run deploy:preview` applies the migrations to the preview database, then runs
-   `wrangler preview --name <alias>`; it refuses `main` and any Worker other than `dcc-web`.
-   (test: `deploy-preview.test.ts`)
-7. The crawl waits for `Workers Builds: dcc-web`, sends the two Access headers to the preview
-   origin only, fails at once with a plain message when either secret is missing, and fails with
-   a plain message when Access refuses the token. (test: `site-check/preview.test.ts`)
-8. Setup items 6, 9, 13, 14 and 16, their `docs/setup.md` sections and the `setup-walkthrough`
-   skill describe the one-Worker shape; the drift, docs-structure and setup-check tests pass. (test)
-9. `pnpm run verify` is green: the local changed-paths tier, then the full gate in CI. (CI on each
-   pull request)
-10. The pull request's preview is served from `dcc-web` and the crawl passes against it with the
-    service token. (CI on the pull request that carries W4 to W9)
-11. - [ ] Signed in through Access, Don opens the pull request's preview at
+10. `pnpm run deploy:preview` applies the migrations to the preview database, then runs
+    `wrangler preview --name <alias>`; it refuses `main` and any Worker other than `dcc-web`.
+    (test: `deploy-preview.test.ts`)
+11. The crawl waits for `Workers Builds: dcc-web`, sends the two Access headers to the preview
+    origin only, fails at once with a plain message when either secret is missing, and fails with
+    a plain message when Access refuses the token. (test: `site-check/preview.test.ts`)
+12. Setup items 9, 13, 14 and 16, their `docs/setup.md` sections and the `setup-walkthrough` skill
+    describe the one-Worker shape; the drift, docs-structure and setup-check tests pass. (test)
+13. `pnpm run verify` is green: the local changed-paths tier, then the full gate in CI. (CI on
+    PR 2)
+14. PR 2's preview is served from `dcc-web` and the crawl passes against it with the service
+    token. (CI on PR 2)
+15. - [ ] Signed in through Access, Don opens PR 2's preview at
       `https://<alias>-dcc-web.drc-dev.workers.dev/` and it loads. [PREVIEW-CHECK]
-12. - [ ] An anonymous `curl -sI` to the pull request's preview address and to a production
-      version address answers with a redirect to `<team>.cloudflareaccess.com`. After merge,
+16. - [ ] An anonymous `curl -sI` to PR 2's preview address and to a production version address
+      answers with a redirect to `<team>.cloudflareaccess.com`. After merge,
       `pnpm setup:check --item preview-access` reports complete. [PREVIEW-CHECK]
-13. - [ ] A contact form submission on the preview arrives at Don's inbox with the `[Preview]`
+17. - [ ] A contact form submission on PR 2's preview arrives at Don's inbox with the `[Preview]`
       subject. [PREVIEW-CHECK]
-14. - [ ] Production is untouched: after merge, `https://www.doncoleman.ca/` serves as before,
-      and `pnpm setup:check` reports `live-hosts`, `contact-bindings` and `workers-builds`
-      complete. [PREVIEW-CHECK]
+18. - [ ] Production is untouched: after PR 2 merges, `https://www.doncoleman.ca/` serves as
+      before, and `pnpm setup:check` reports `live-hosts`, `contact-bindings` and
+      `workers-builds` complete. [PREVIEW-CHECK]
 
 ## Scope
 
@@ -102,6 +123,10 @@ lines); `scripts/setup-check/` (items 6, 9, 13, 14, 16, the secret manifest, two
 `docs/setup.md` sections 6, 9, 13, 14, 15, 16 and the "API rate-limiting rule" note;
 `.claude/skills/setup-walkthrough/SKILL.md`; the tests that pin the two-Worker shape; the slice 2
 row of `docs/emdash-roadmap.md`.
+
+Split between the two pull requests: **PR 1** holds the Wrangler update, `wrangler.jsonc`, the e2e
+config transform, the regenerated Worker types, setup item 6 and its section, and the "API
+rate-limiting rule" note (W1 to W3). **PR 2** holds everything else (W4 to W9).
 
 **Out, with follow-ups for the pull request body:**
 
@@ -135,8 +160,8 @@ row of `docs/emdash-roadmap.md`.
 - **VIII. Cloudflare Best Practices:** configuration is committed and applied by a CI deploy;
   Access, its policies and the service token are Don's one-time account setup, which VIII lists as
   allowed. Every preview and version address sits behind Access with a policy admitting Don and
-  one service token. Previews bind only the preview database. See the `[NEEDS DECISION]` under
-  "Rollout order" for the one dashboard toggle that would otherwise be needed.
+  one service token. Previews bind only the preview database. `preview_urls` is turned on by PR 1's
+  CI deploy, never by hand in the dashboard (see "Rollout order").
 - **IX. Cost Ceiling:** USD 0 added. Access on the Free Zero Trust plan, Worker Previews on
   Workers Free (100 previews), no new resources.
 - **X. Accessible, Fast and Private:** previews keep `X-Robots-Tag: noindex` (Cloudflare adds it
@@ -144,16 +169,16 @@ row of `docs/emdash-roadmap.md`.
 - **XI. Spec Kit Workflow:** run as `/chore`; no user-visible behaviour on production changes.
 - **Transition to the CMS, Previews bullet:** "Cloudflare Access for previews is turned on before
   preview addresses are turned on for the production Worker." The rollout below does exactly
-  that: Access in Don's round 1, then the deploy (or toggle) that turns `preview_urls` on.
+  that: Access in Don's round 1, then PR 1's deploy, which turns `preview_urls` on.
 
 ## Rollout order
 
 Facts the order has to satisfy:
 
 - (a) Access first, then `preview_urls` on (constitution).
-- (b) A preview gets an address only once `preview_urls: true` is applied. The docs give two ways:
-  `wrangler deploy` with `preview_urls: true`, or the dashboard toggle **Domains** > **Worker
-  URL** > **Preview**. `wrangler preview` does not apply it. A merge to `main` is what deploys
+- (b) A preview gets an address only once `preview_urls: true` is applied by a `wrangler deploy`
+  (the docs also offer a dashboard toggle, which Principle VIII rules out here). `wrangler
+  preview` does not apply it. A merge to `main` is what deploys
   production, and any later production deploy from a branch that still says `false` turns it off
   again ("If `preview_urls` is omitted, Wrangler does not change an existing Preview URL setting";
   ours is set explicitly).
@@ -169,39 +194,22 @@ Facts the order has to satisfy:
 - (e) No other pull request is open today. Any branch cut from `main` before the new scripts land
   must merge `main` before its next push once Don has switched builds.
 - Principle VIII: "Worker configuration ... applied through CI, never by hand in the dashboard."
-  The **Preview** toggle is Worker configuration and is not in VIII's list of one-time account
-  setup. The Transition section says each slice lands "in its own pull request".
 
-The order of Don's steps follows from these in either option. The choice between the two options
-is Don's, because each bends a different constitution sentence.
+**Decision (Don, 2026-12-01): two pull requests.** PR 1 carries W1 to W3: the Wrangler update, the
+`wrangler.jsonc` change (`preview_urls: true` and the `previews` block) and the item 6 and
+rate-limit wording, and says `Part of #82`. Its crawl still runs on `dcc-web-preview`, which is
+unchanged, so it passes. Its merge is the CI deploy that turns `preview_urls` on, after Access
+(fact a), with no hand change to Worker configuration (VIII). Then Don switches Workers Builds,
+and PR 2 carries W4 to W9 on a new branch from `main` and says `Closes #82`. PR 1 is a small,
+low-risk production change that Don checks with one `curl` before anything else moves.
 
-**[NEEDS DECISION] One pull request or two for slice 2?**
-
-- **(A, recommended) Two pull requests.** PR 1 carries W1 to W3: the Wrangler update, the
-  `wrangler.jsonc` change (`preview_urls: true` and the `previews` block) and the item 6 and
-  rate-limit wording. Its crawl still runs on `dcc-web-preview`, which is unchanged, so it passes.
-  Its merge is the CI deploy that turns `preview_urls` on, after Access (fact a), with no hand
-  change to Worker configuration (VIII). Then Don switches Workers Builds, and PR 2 carries W4 to
-  W9 and closes #82. Cost: the slice is two pull requests; the orchestrator opens PR 1, waits for
-  its merge and Don's round 2, then opens PR 2 from a fresh branch off `main`.
-- **(B) One pull request.** All of W1 to W9 on this branch. Before the first push Don also turns
-  on **Domains** > **Worker URL** > **Preview** for `dcc-web` by hand (after Access), so the
-  branch's preview has an address; the merge's deploy then applies the same committed value. Cost:
-  one hand change to Worker configuration that VIII does not list, and no other branch may merge
-  to `main` between the toggle and this merge (its deploy would set `preview_urls` back to false).
-
-Recommended: (A). It follows the constitution's words in both places that matter (Access before
-the deploy that turns preview addresses on; configuration applied by CI), and PR 1 is a small,
-low-risk production change that Don can check with one `curl` before anything else moves. The
-breakage window for other branches (fact c) is the same in both options and is empty today.
-
-**Sequence under (A).** Rounds are Don's steps (details in "Don's steps").
+**Sequence.** Rounds are Don's steps (details in "Don's steps").
 
 1. Agent: W1 to W3 on this branch; local changed-paths gate green. Do not push yet.
 2. Don, round 1: two reusable Access policies, the service token, both values into GitHub Actions
    and Dependabot secrets at once, then "Previews only" Access on `dcc-web`. Nothing public
    changes.
-3. Agent: push and open PR 1 (`drc-agents`), arm auto-merge. CI and the crawl run on
+3. Agent: push and open PR 1 (`drc-agents`, body says `Part of #82`), arm auto-merge. CI and the crawl run on
    `dcc-web-preview` as today. Don approves; it merges; the production deploy applies
    `preview_urls: true`.
 4. Don, round 1 check: anonymous `curl -sI` to the new production version address answers with an
@@ -211,25 +219,23 @@ breakage window for other branches (fact c) is the same in both options and is e
    command `pnpm run deploy:preview` and the site-key build variable for previews; then
    **Disconnect** builds on `dcc-web-preview`. Don holds other branch pushes until step 7 merges.
 6. Agent: new branch from `main` (for example `chore/worker-previews-dcc-web-2`), W4 to W9, local
-   gate green, push, open PR 2, arm auto-merge. The `dcc-web` preview build runs; the crawl waits
-   for `Workers Builds: dcc-web` and crawls with the token.
+   gate green, push, open PR 2 (`drc-agents`, body says `Closes #82`), arm auto-merge. The
+   `dcc-web` preview build runs; the crawl waits for `Workers Builds: dcc-web` and crawls with the
+   token.
 7. Don, round 3: the `[PREVIEW-CHECK]` items on PR 2's preview, approve; merge. Then
    `pnpm setup:check` for items 6, 9, 13, 14 (`preview-access`) and 16.
 
-**Sequence under (B).** Steps 1, 2 and 5 happen before the first push, with the **Preview**
-toggle between 2 and 5 (and the curl check of step 4 right after the toggle); then one push, one
-pull request carrying W1 to W9, round 3 as above. The W items are the same; only the split
-changes.
-
-**Rollback** (either option, until slice 3): turn off **Enable Preview Builds** on `dcc-web`,
-reconnect builds on `dcc-web-preview` (repository, build command `pnpm run build`, deploy command
-`pnpm run deploy:preview`, the site-key variable), and revert the pull request that carries W4 to
-W9. Under (A), PR 1 can stay: version addresses remain behind Access.
+**Rollback** (until slice 3): turn off **Enable Preview Builds** on `dcc-web`, reconnect builds
+on `dcc-web-preview` (repository, build command `pnpm run build`, deploy command
+`pnpm run deploy:preview`, the site-key variable), and revert PR 2. PR 1 can stay: version
+addresses remain behind Access.
 
 ## Work items
 
-Each item is done by one fresh subagent, in order, and leaves the suite green. Under option (A),
-W1 to W3 are PR 1 and W4 to W9 are PR 2. Layers follow "Where a test goes" in `docs/testing.md`:
+Each item is done by one fresh subagent, in order, and leaves the suite green. W1 to W3 are PR 1
+and must leave the suite green on their own, with the crawl still running against
+`dcc-web-preview` (no change to the deploy script, crawl, site origin or any setup item but 6).
+W4 to W9 are PR 2. Layers follow "Where a test goes" in `docs/testing.md`:
 every new test here is a unit test, the cheapest layer that can read a config file or call a pure
 function; no second layer is added.
 
@@ -278,7 +284,7 @@ function; no second layer is added.
     "no production version is reachable on `workers.dev`" cannot be seen by a config test once
     Access carries it. It now lives in setup item `preview-access` (W7: an anonymous request to a
     production version address and to a preview address is sent to sign-in), in Don's round 1
-    `curl` check, and in criterion 12.
+    `curl` check (criterion 7, PR 1), and in criterion 16 (PR 2).
   - Changed: the "exactly two `database_name`" count becomes three, with a comment that the third
     is `previews` and equals `env.preview` (guarded by the new test above).
   - Changed: "never makes the AI binding remote", "send_email", "requires only the Turnstile
@@ -501,7 +507,7 @@ command passes `--env-file /dev/null`. Never run `wrangler versions secret put` 
 `wrangler versions deploy` against `dcc-web`. Don sends back only "done" or the exact error text,
 never a value.
 
-**Round 1: Access and the service token** (before the first push).
+**Round 1: Access and the service token** (before PR 1 is pushed).
 
 1. Policy for Don. Zero Trust > **Access controls** > **Policies** > **Add a policy**. Name
    `dcc-web previews: Don`, action **Allow**, rule Include > **Emails** > Don's sign-in address.
@@ -533,10 +539,8 @@ never a value.
    Check: the Worker's Access tab shows Previews only, and the application lists both policies.
    Nothing can be fetched yet, because preview addresses are still off.
 
-**Option (B) only, between rounds 1 and 2:** Workers & Pages > `dcc-web` > **Domains** > **Worker
-URL** > turn on **Preview**. Then do the round 1 check below at once.
-
-**Round 1 check** (under (A), right after PR 1 merges and its `main` build has deployed).
+**Round 1 check** (PR 1's `[PREVIEW-CHECK]`, criterion 7: right after PR 1 merges and its `main`
+build has deployed).
 
 ```sh
 pnpm exec wrangler deployments status --env-file /dev/null
@@ -552,7 +556,8 @@ Expected: a `302` whose `location` is on `<team>.cloudflareaccess.com`. If it is
 **Preview** off on the Domains tab straight away and report it. Send back "redirects to Access"
 or the status line.
 
-**Round 2: previews on `dcc-web`** (before the branch with W4 to W9 is pushed).
+**Round 2: previews on `dcc-web`** (after PR 1 has merged and the round 1 check passed, before
+PR 2's branch is cut and pushed).
 
 6. Previews Base secret, typing the preview Turnstile secret (the value `dcc-web-preview` uses
    today, or the test secret under the Turnstile preview fallback) at the prompt:
@@ -580,12 +585,12 @@ or the status line.
    so if the section shows a Production / Previews choice, pick Previews, and confirm the
    production set still has the variable.
 9. Workers & Pages > `dcc-web-preview` > **Settings** > **Builds** > **Disconnect**. Keep the
-   Worker. From here until the closing pull request merges, push no other branch.
+   Worker. From here until PR 2 merges, push no other branch.
    Check for steps 6 to 9: send back "done"; the agent's push then produces a
    `Workers Builds: dcc-web` check run on the pull request.
 
-**Round 3** (on the closing pull request, then after merge): walk the `[PREVIEW-CHECK]` items
-(criteria 11 to 14), approve, and after merge run
+**Round 3** (on PR 2, then after its merge): walk PR 2's `[PREVIEW-CHECK]` items
+(criteria 15 to 18), approve, and after merge run
 `pnpm setup:check --item cloudflare-worker --item workers-builds --item pipeline-secrets --item preview-access --item contact-bindings`
 (or the plain `pnpm setup:check`). Send back the summary lines.
 
@@ -638,11 +643,11 @@ or the status line.
   are stored there too (step 3) and item 13 checks both stores. When the token expires, every
   crawl fails with "Access did not accept the service token"; Don rotates it and resets the four
   secrets. Put the expiry date in a calendar.
-- **Other branches during the transition.** From step 7 until the closing pull request merges,
-  any branch without the new scripts fails its build and crawl. No pull request is open today;
-  Don holds other pushes in that window, and any branch cut earlier merges `main` first.
-- **Option (B) only:** a merge to `main` from another branch between the **Preview** toggle and
-  this merge would turn preview addresses off again.
+- **Other branches during the transition.** From step 7 until PR 2 merges, any
+  branch without the new scripts fails its build and crawl. No pull request is open today; Don
+  holds other pushes in that window, and any branch cut earlier merges `main` first. Between PR 1's
+  merge and step 7 nothing changes for other branches: their builds and crawl still use
+  `dcc-web-preview`.
 - **100-preview eviction.** On Workers Free, the 101st preview evicts the least recently deployed
   one. With one author and short-lived branches this is far off; an evicted preview comes back on
   the next push to its branch.
@@ -651,6 +656,6 @@ or the status line.
   the build, the deploy script and the crawl share one function.
 - **`dcc-web-preview` stays public** on its own `workers.dev` address, with its last build, until
   slice 3. Same exposure as today; its builds are disconnected, so it no longer changes.
-- **Pipeline-secrets shows two "extra" names** between step 3 and the merge of W6. Expected.
+- **Pipeline-secrets shows two "extra" names** between step 3 and the merge of PR 2 (W6). Expected.
 - **Access and the API rate-limit rule.** Preview and version addresses are outside the zone rule
   but behind Access, so only Don and the token reach them (W3 rewords the note).
