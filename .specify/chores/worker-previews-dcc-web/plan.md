@@ -241,7 +241,7 @@ function; no second layer is added.
 
 ### W1 Update Wrangler to the newest release that is at least one day old
 
-- [ ] Done
+- [x] Done
 - Files: `package.json` (`wrangler`), `pnpm-lock.yaml`, `worker/worker-configuration.d.ts` (only
   if `pnpm run types:worker` output changes), and `worker/package.json`
   (`@cloudflare/vitest-plugin`) only if pnpm reports a peer conflict.
