@@ -239,3 +239,27 @@ None.
 - Out of scope: deleting `dcc-web-preview`, `env.preview`, `previewWorkerName` and the Worker
   `preview` project (slice 3, #216); `SESSION` KV under `previews` (slice 4, #217); the Access
   audience tag (slice 5, #218); the Vitest plugin's Wrangler 4.164.0 (L6).
+
+## Round 2 (after fix commit 74c07d16)
+
+Open findings: 0 CRITICAL, 0 HIGH, 1 new LOW. L6 stays a follow-up.
+
+- **H1: closed.** `tests/unit/setup-check/checks/preview-access.test.ts` gained the open-pull-request
+  summary assertion, the 200-with-Location case, two look-alike hosts and the missing account id
+  case (8 tests to 12). Four mutations of `preview-access.ts` each turn at least one test red:
+  drop the 3xx condition (1), always the "no open pull request" summary (1), accept any redirect
+  host (3), return complete unconditionally (5). The reviewer re-ran two of them.
+- **L1: closed.** Two `run()` tests in `tests/unit/site-check/preview.test.ts`. Removing the
+  `verifyAccess` call, or passing the plain fetcher to `crawl`, each turns one red.
+- **L2: closed.** `tests/unit/ci/workflows.test.ts` asserts each Access secret is referenced
+  exactly once in `ci.yml`, inside the crawl step.
+- **L3: closed.** The three stale texts are reworded.
+- **L4: closed.** Item 16's part is "Deploy commands" in the check, its test and `docs/setup.md`.
+- **L5: closed.** A `run()` test covers an unusable branch name.
+- **L7 (new, LOW).** Two tests in `tests/unit/site-check/preview.test.ts` spy on `fetch` without a
+  mock implementation. If `run()` regressed and called `fetch`, the test would go red but would
+  first send a real request to api.github.com with a fake token. Follow-up: give the spy an
+  implementation that throws.
+
+No assertion was deleted, loosened or skipped in the fix commit. `pnpm run test:unit`: 197 files,
+2,971 tests. `pnpm run typecheck` and `pnpm run lint` clean.
