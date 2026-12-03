@@ -566,3 +566,7 @@ Stories US1 and US2 (P1) are delivered by Phases 2 and 4 plus the production che
 3; US4 by Phases 5 to 8; US3 by T048 to T052. The MVP is Phases 1 to 4: EmDash installed and
 configured with no change to any public page. Everything before Phase 7 is local, so a failure
 costs no Cloudflare state.
+
+## Phase 11: Convergence
+
+- [ ] T059 In `tests/unit/content-model/description.test.ts`, add the missing direction of the three-way check: the collection names in the `EmDashCollections` block of `emdash-env.d.ts` equal the seed's collection slugs, and each generated interface's own fields (leaving out the fields EmDash adds to every entry, such as `id`, `slug`, `status`, `createdAt`, `updatedAt`, `publishedAt`, `byline`, `bylines` and `terms`) together with its `References` fields equal that collection's seed fields. Today the test checks only that each seed field appears in the types, so a collection or field left in a stale `emdash-env.d.ts` passes. Test-only work: first confirm the new check fails on a copy of the types with one extra field, then confirm it passes on the committed file. Run it before T042 per FR-021 (partial)
