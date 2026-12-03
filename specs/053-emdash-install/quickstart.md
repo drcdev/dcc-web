@@ -127,7 +127,11 @@ merge stays listed and is walked after it; the slice is not done until each has 
         ```
 
         Each line should end in 200.
-     3. Reload the admin. A new post and a new project each offer Categories and Tags.
+     3. Reload the admin and open a project that has been saved at least once. Its side panel
+        shows a "Taxonomies" heading with Categories and Tags. The admin shows this panel only
+        on a saved entry, so a new, unsaved post or project never has it. For a test draft, the
+        Problem field takes one sentence of at most 140 characters that ends with a full stop,
+        question mark or exclamation mark. Delete the draft afterwards.
    - No collection offers scheduling, comments or a plugin page.
    - The `diagram` field on a project accepts an SVG, and a body image does not.
    - Open the uploaded SVG's media address directly: it downloads rather than opening as a page,
