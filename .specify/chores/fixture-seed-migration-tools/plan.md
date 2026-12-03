@@ -317,7 +317,33 @@ CI.
 - **Run:** `bash scripts/run-guarded.sh 900 pnpm exec astro dev --port 4330` in the background,
   stopped afterwards; the CLI calls each under `bash scripts/run-guarded.sh 300`. The review phase
   re-runs it.
-- [ ] W4 done
+- **Results (2026-12-03):**
+  - Run 1 (empty local database, `--dev-bypass`, posts then all): created posts 5, projects 6,
+    pages 8, career_steps 7, reading_paths 2, now 1 (29 drafts; all stored as `draft`). 24 uploads
+    (13 with the posts, 11 with the rest), 22 media items stored (the library reused 2 by content
+    hash), 17 terms created (6 with the posts, 11 with the rest).
+  - Report lines by kind and collection: component 8 (posts) and 9 (pages: `<SideImage>` dropped
+    from the About body); inline-html 11 (posts) and 3 (pages, the contact `<div slot="note">`);
+    nav 7 (pages, "menu header, position N: slice 9 writes the menus"); story-visuals 6 (projects);
+    draft 1 (posts) and 1 (pages); visible 1 (pages: `visible: false` written as a draft);
+    code-caption 1 (posts). Examples: "component <WideImage> dropped",
+    "2 story visuals (today, architecture) are not carried".
+  - Run 2 (same database, all collections): created 0, skipped 29, uploaded 0, terms created 0.
+  - W3 questions, checked in the stored entries: `references: { replaced_by: [id] }` on the child
+    works (Tempo's `replaced_by` reads back as Cadence); `references: { related_posts: [ids] }` on
+    the parent works (a career step reads back its posts); `taxonomies: { category|tag: [slug] }`
+    works (checked through `/content/<collection>/<id>/terms/<taxonomy>`); the image field shape
+    `{ provider: "local", id, src, alt, caption }` is stored and EmDash fills in filename, size and
+    mime type; body images `asset: { url, _ref }` are kept as written.
+  - Two defects found and fixed test-first in `write.ts` (red run: 2 failed, then 14 passed):
+    (1) `createTerm` answers `{ term }` but the client's type says a bare term, so the new term's
+    slug was undefined and the create was rejected; the writer now accepts both. (2) A picture in
+    the second body field (`content_after`, the About page) replaced that whole field with an
+    image object, which the server rejected; pictures in any array (body) field are now only
+    swapped in place.
+  - Minor, not changed: a new category label is title-cased from its slug, so `agentic-ai` is
+    stored as "Agentic Ai"; Don can rename it in the admin when he checks the drafts.
+- [x] W4 done
 
 ### W5 Fixture seed and the fixture build that bundles it
 

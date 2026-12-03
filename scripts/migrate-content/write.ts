@@ -10,6 +10,8 @@ import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
 import type { MappedEntry } from "./entries.ts";
 
+type TermInfo = { id: string; slug: string; label: string };
+
 /** What the writer may call. `EmDashClient` satisfies it. */
 export interface WriterClient {
 	list(collection: string, options?: { limit?: number; cursor?: string }): Promise<{
@@ -35,7 +37,13 @@ export interface WriterClient {
 		items: Array<{ id: string; slug: string; label: string }>;
 		nextCursor?: string;
 	}>;
-	createTerm(taxonomy: string, input: { slug: string; label: string }): Promise<{ id: string; slug: string; label: string }>;
+	/**
+	 * The endpoint answers `{ term }`; the client's type says a bare term, so the writer takes either.
+	 */
+	createTerm(
+		taxonomy: string,
+		input: { slug: string; label: string },
+	): Promise<TermInfo | { term: TermInfo }>;
 }
 
 export interface WriteOptions {
@@ -119,10 +127,11 @@ export async function writeEntries(
 		const wanted = slugify(raw);
 		const found = terms.find((t) => t.slug === raw || t.slug === wanted || t.label.toLowerCase() === raw.toLowerCase());
 		if (found) return found.slug;
-		const created = await client.createTerm(taxonomy, {
+		const response = await client.createTerm(taxonomy, {
 			slug: wanted,
 			label: taxonomy === "category" ? titleCase(wanted) : raw,
 		});
+		const created = "term" in response ? response.term : response;
 		terms.push(created);
 		summary.termsCreated++;
 		return created.slug;
@@ -171,7 +180,8 @@ export async function writeEntries(
 				dropped.add(image.src);
 				continue;
 			}
-			if (image.field === "content") continue;
+			// A picture inside a body field (content, content_after) is swapped in below, not stored as an image field.
+			if (Array.isArray(data[image.field])) continue;
 			data[image.field] = {
 				provider: "local",
 				id: item.id,

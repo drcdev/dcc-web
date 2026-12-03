@@ -44,7 +44,8 @@ function fakeClient() {
 			calls.push("createTerm");
 			const term = { id: `t${++n}`, slug: input.slug, label: input.label };
 			terms.set(taxonomy, [...(terms.get(taxonomy) ?? []), term]);
-			return term;
+			// EmDash's term endpoint wraps the new term: the client hands back { term }, not the term.
+			return { term };
 		},
 	};
 	return { client, calls, entries, terms, created, uploads };
@@ -103,6 +104,19 @@ describe("writeEntries", () => {
 		const data = fake.created[0].input.data as Record<string, { id?: string; src?: string; alt?: string }>;
 		expect(data.feature_image.id).toMatch(/^media/);
 		expect(data.feature_image.alt).toBe("An A");
+	});
+
+	it("leaves a second body field (content_after) as blocks when its picture is uploaded", async () => {
+		const fake = fakeClient();
+		const path = join(dir, "a.png");
+		const after = [{ _type: "image", asset: { url: path }, alt: "x" }];
+		await writeEntries(
+			[entry("pages", "p", { data: { content: [], content_after: after }, images: [{ field: "content_after", src: path, alt: "x" }] })],
+			fake.client,
+		);
+		const data = fake.created[0].input.data as { content_after: typeof after };
+		expect(Array.isArray(data.content_after)).toBe(true);
+		expect(data.content_after[0].asset).toMatchObject({ url: "/_emdash/api/media/file/a.png" });
 	});
 
 	it("swaps a body picture's local path for the uploaded url and media id, and uploads a file once", async () => {
