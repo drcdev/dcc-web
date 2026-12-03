@@ -23,9 +23,10 @@ Nothing a visitor sees changes.
 
 ## Decisions
 
-- [ ] **[NEEDS DECISION] 1. When the real restore drill runs.** The roadmap and the issue say a
-  drill is done in this slice, but not whether the pull request may merge before it.
-  - **(A, recommended)** **During the pipeline, before the gate.** After W5 the orchestrator stops
+- [x] **1. When the real restore drill runs. Decided by Don on 2026-12-03: "During the pipeline
+  (Recommended)", option A.** The roadmap and the issue say a drill is done in this slice, but not
+  whether the pull request may merge before it. Both options are kept below as the record.
+  - **(A, chosen)** **During the pipeline, before the gate.** After W5 the orchestrator stops
     and hands Don `! bash scripts/operations/restore-drill.sh` (one round, log teed to `.cache/`).
     An agent reads the log and writes the drill record (W6). Any defect the real run finds in the
     scripts is fixed test-first in the same pull request. The PR says `Closes #220` truthfully,
@@ -35,9 +36,10 @@ Nothing a visitor sees changes.
     empty drill record; Don runs the drill when he chooses and the record lands in a docs-only
     follow-up PR. The PR says `Part of #220`, and #220 and slice 8 stay blocked until the
     follow-up merges. Cost: a script defect found by the drill needs a third PR.
-- [ ] **[NEEDS DECISION] 2. What the drill restores into.** The roadmap names the three parts
-  (Time Travel, offsite SQL dump, media copy) but not the target.
-  - **(A, recommended)** **Scratch resources only; production and the preview are only read.** The
+- [x] **2. What the drill restores into. Decided by Don on 2026-12-03: "Scratch resources only
+  (Recommended)", option A.** The roadmap names the three parts (Time Travel, offsite SQL dump,
+  media copy) but not the target. The options are kept below as the record.
+  - **(A, chosen)** **Scratch resources only; production and the preview are only read.** The
     drill dumps production's content database (read only), creates a recovery database
     `dcc-web-content-drill`, imports the four files into it (EmDash's guide: "never run the dump
     against the production database"; restore into an empty recovery database), compares row
@@ -53,8 +55,7 @@ Nothing a visitor sees changes.
   - **(C)** As (A), but Time Travel is drilled on production `dcc-web-content` itself. Near-empty
     today, so the most "real" drill is cheapest now; a mistaken bookmark could lose the completed
     setup and Don's admin user, and a restore cancels in-flight production queries.
-  - The work items below are written for 2(A); 2(B) or 2(C) change only the Time Travel step of W5
-    and its test.
+  - The work items below are written for 2(A), the option Don chose.
 
 Judgment calls made in this plan (no decision needed; listed for the PR body):
 
@@ -139,7 +140,7 @@ Criteria (mechanical; this chore has no numeric measurement):
    present; every `pnpm` script and repository path the doc names exists; the copying section says a
    preview pull wipes the test in progress and is never scheduled.
 6. The drill record in `docs/operations.md` is filled from Don's drill log: date, EmDash and
-   Wrangler versions, each part's result and the time it took (timing depends on decision 1).
+   Wrangler versions, each part's result and the time it took, before the gate (decision 1).
 7. `pnpm run lint`, `pnpm run typecheck`, `pnpm lint:secrets` and
    `tests/unit/site/config-files.test.ts` pass (`verify` and `verify:quick` are unchanged).
 
@@ -308,7 +309,8 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
 - **Files:** `scripts/operations/restore-drill.sh` (new), `tests/unit/scripts/restore-drill.test.ts`
   (new).
 - **What:** fetch the D1 Time Travel, D1 import/export and Super Slurper pages and EmDash's backups
-  guide ("Restore order") first. For decision 2(A): run W4's backup (or take `--from <dir>`);
+  guide ("Restore order") first. Per decision 2(A), production and the preview are only read: run
+  W4's backup (or take `--from <dir>`);
   refuse if `dcc-web-content-drill` or `dcc-web-media-drill` exists; `wrangler d1 create
   dcc-web-content-drill`; import the four files in the guide's order with `d1 execute ... --remote
   --file`; compare row counts per table between production and the recovery database (read-only
@@ -319,8 +321,7 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
   with `dcc-web-media`; delete both scratch resources (their names are constants; nothing else is
   ever deleted). Stop on the first failure and leave the scratch resources for inspection, printing
   how to delete them. Every step and its duration goes to `.cache/operations/restore-drill-<UTC>.log`,
-  which W6 reads. 2(B) or 2(C) change only the Time Travel step's target, behind a typed
-  confirmation of that database's name.
+  which W6 reads.
 - **Test:** new-first. Primary layer **unit** against a stub `pnpm`: writes go only to the two
   scratch names; refusal when either exists; import order; a count mismatch stops the run before
   any delete; the marker check; the deletes name only the scratch resources; no forbidden command.
@@ -351,19 +352,26 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
   `pnpm <script>` named is in `package.json` and every repository path named exists; the copying
   section contains the never-scheduled and wipes-the-preview rules. It checks invariants, not
   wording. The doc stays in the docs tier: only unit tests read it (`docs/testing.md`).
-- **Drill record:** under decision 1(A) the orchestrator gives Don the drill command after W5, and
-  this item fills the record from `.cache/operations/restore-drill-<UTC>.log`. Under 1(B) the record
-  is left as a dated placeholder and the item below is the `[PREVIEW-CHECK]`.
+- **Drill record:** per decision 1(A), W6 starts only after Don's drill run (the pause below) has
+  written `.cache/operations/restore-drill-<UTC>.log`, and this item fills the record from that
+  log. The log exists before W6 runs; W6 does not leave a placeholder.
 - **Run:** `bash scripts/run-guarded.sh 300 pnpm exec vitest run --project unit tests/unit/site/docs-operations-structure.test.ts`
 
-Order: W1, W2, W3; W4, W5 (independent of W1 to W3, may run in parallel if no shared file); W6 last
-(needs W3's results and, under 1(A), Don's drill log).
+Order: W1, W2, W3; W4, W5 (independent of W1 to W3, may run in parallel if no shared file); then
+the pause for Don's drill run; then W6; then the orchestrator's gate.
+
+**Where the orchestrator pauses (decision 1(A)).** When W1 to W5 are done and their named tests
+pass, and before W6 starts and before the verify gate, the orchestrator stops and hands Don one
+command to run himself: `! bash scripts/operations/restore-drill.sh` (it takes W4's backup, then
+restores into the scratch resources; output teed to `.cache/operations/restore-drill-<UTC>.log`).
+An agent then reads the log. If the run found a defect, it is fixed test-first in W4 or W5, and Don
+re-runs the drill before W6. W6 then writes the drill record from the log of the successful run, and
+the PR says `Closes #220`.
 
 ### Items for Don
 
-- [ ] Don runs the restore drill, `! bash scripts/operations/restore-drill.sh`, and the record in
-  `docs/operations.md` is filled from its log. [PREVIEW-CHECK] (only under decision 1(B); under
-  1(A) this is a pipeline step before the gate)
+- [ ] Don runs the restore drill, `! bash scripts/operations/restore-drill.sh`, at the pause above;
+  a pipeline step before W6 and the gate, not a preview check.
 - [ ] Don runs `pnpm content:pull --to local` with his Admin token and the Access headers in his
   shell, and the local admin under `astro dev` shows production's entries and media. [PREVIEW-CHECK]
 - [ ] When no preview test is in progress, Don runs `pnpm content:pull --to preview --reset
