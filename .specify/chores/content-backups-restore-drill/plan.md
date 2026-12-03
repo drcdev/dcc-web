@@ -231,7 +231,7 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
 
 ### W2 The `content:pull` runner and its package entry
 
-- [ ] W2 done
+- [x] W2 done
 - **Files:** `scripts/content-pull.ts` (new), `package.json` (`"content:pull": "node
   scripts/content-pull.ts"`), `tests/unit/scripts/content-pull-runner.test.ts` (new).
 - **What:** the entry runs W1's steps with `child_process` through `pnpm exec wrangler ...
