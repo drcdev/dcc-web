@@ -53,7 +53,9 @@ fixture seed stays. This is the fork recorded under "Decisions" below.
 
 ## Decisions
 
-- [ ] **[NEEDS DECISION] Which server survives as the single Playwright server.**
+- [x] **Which server survives as the single Playwright server. Decided by Don on 2026-12-03:
+  option A**, the fixture build on 4322, with the fixture seed bundled as `.emdash/seed.json` and
+  applied by the setup call. The two options and their costs are kept below as the record.
   - **(A, recommended, and the one this plan builds)** The fixture build on 4322, with the fixture
     seed bundled as `.emdash/seed.json` and applied by the setup call. It follows the roadmap's
     recorded slice 0 result ("seeds through the setup call, not `emdash seed`"), uses only
@@ -67,7 +69,7 @@ fixture seed stays. This is the fork recorded under "Decisions" below.
     `astro dev`, `src/astro/routes/api/auth/dev-bypass.ts`). Keeps one build identical to
     production. Cost: the harness depends on EmDash's internal token table and hashing, which can
     change in any minor release, and W5 and W6 are rebuilt around 4321.
-  - The work items below are written for (A). Choosing (B) changes W5 and W6 only.
+  - The work items below are written for (A), the option Don chose.
 
 Judgment calls made in this plan (no decision needed; listed for the PR body):
 
@@ -289,6 +291,9 @@ CI.
   counts and the hand-repair report, writes it to `.cache/migrate-content/report.json`, and never
   prints the token. `--help` says who runs it against what (Don, with his own token, in slices 8 to
   11) and that it is deleted in slice 12.
+- **Notes from W1:** `convertBody`'s `resolveImage` callback returns `{ url, mediaId? }`, so W3's
+  upload step returns that shape (the uploaded file's URL and its media id). A code fence's file
+  name is read from `caption=`, `title=` or `filename=` in the info string.
 - **Test:** new-first. Primary layer **unit**, with an in-memory fake of the interface: a second run
   creates and uploads nothing; an existing entry is never changed; every create is a draft; no
   publish-like call is made; relations resolve within one run and across runs. The CLI's argument
