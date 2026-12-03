@@ -19,15 +19,17 @@ export const projectStatuses = ["shipped", "experiment", "in-progress", "retired
 export type ProjectStatus = (typeof projectStatuses)[number];
 
 // ---- Schema ------------------------------------------------------------------------------------
+export const PROBLEM_MAX = 140;
+
 const httpsUrl = z.url({ protocol: /^https$/, error: "use an address that starts with https://" });
 
-// FR-042: HTTPS on drc.dev or a subdomain, with no port and no user-info part.
-const DRC_DEV = /^https:\/\/([a-z0-9-]+\.)*drc\.dev(\/[^\s]*)?$/;
+// FR-042: HTTPS on drc.dev or a subdomain, with no port and no user-info part. Held equal to DRC_DEV in src/lib/content-model.ts by tests/unit/content-model/seed.test.ts.
+export const DRC_DEV = /^https:\/\/([a-z0-9-]+\.)*drc\.dev(\/[^\s]*)?$/;
 
 const idPattern = /^[a-z][a-z0-9-]*$/;
 
 const problem = text
-  .max(140, "write the problem as one sentence of at most 140 characters")
+  .max(PROBLEM_MAX, "write the problem as one sentence of at most 140 characters")
   .regex(/[.?!]$/, "write the problem as one sentence of at most 140 characters that ends with . ? or !")
   .refine((value) => !/[.?!]\s+\S/.test(value), "write the problem as one sentence of at most 140 characters, not several sentences");
 

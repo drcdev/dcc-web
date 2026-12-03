@@ -42,6 +42,14 @@ Every route is still prerendered, so a request that matches no file never reache
   site has no `wrangler.jsonc`), with no `not_found_handling`, so a request that matches no file
   reaches the Worker. The build also copies `tests/fixtures/server/header-probe.astro`, the one
   server-rendered page, which exists only there.
+- **Fixture site roots (#218).** Neither fixture builder (`tests/build/fixture-site.ts` for the
+  `build` Vitest project, `scripts/build-fixture-site.ts` for the Playwright site) puts a
+  `node_modules` link in the site root: packages resolve by walking up to the repository's own.
+  Each site's Astro and Vite caches go in a folder beside the root (`<root>-cache`, from
+  `fixtureCaches`), one per site, and the harness's `cleanup` removes it with the site. A build scans its root
+  for class names, so a link or a cache inside it made a fixture build read EmDash's sources:
+  about 10 GB and 30 s a build, with admin classes in the site's stylesheet. Now one build takes
+  about 3.4 GB and 9 s.
 - **Why not `astro preview`.** Under the adapter, `astro preview` runs the Worker in workerd but
   sends every response uncompressed (no `Content-Encoding`), where Vite's static preview and
   `wrangler dev` gzip text. The budget project's total-transfer check then measured
@@ -544,9 +552,13 @@ filtered states in `e2e/career-timeline.a11y.spec.ts`, and the placement and lau
 
 ## Build budget
 
-The `build` Vitest project (`tests/build/**`) runs real Astro work, so it is capped. The target
-is **20 full builds or fewer**, and `sync` runs are listed separately because a `sync` takes
-about a second where a build takes tens of seconds.
+The `build` Vitest project (`tests/build/**`) runs real Astro work, so it is capped. It runs at
+most **two workers** (`maxWorkers` in `vitest.config.ts`), each running one build at a time, so
+the project stays near 7 GB on a laptop and inside a CI runner's 16 GB. Without the cap Vitest
+started a build on every core and once ran a 32 GB machine out of memory. Because Vitest refuses
+two projects with different caps in one group, the `build` project runs after the `unit` project
+in `pnpm test`. The target is **20 full builds or fewer**, and `sync` runs are listed separately
+because a `sync` takes about a second where a build takes tens of seconds.
 
 **Counting rule.** Count each `buildFixtureSite(` call that runs in `mode: "build"` (the
 default), each real `astro build` in `indexing.test.ts`, and each call in `mode: "sync"`

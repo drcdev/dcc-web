@@ -262,6 +262,46 @@ export interface CloudflareTurnstileWidget {
   mode: string;
 }
 
+export interface CloudflareR2Bucket {
+  name: string;
+  /** Lower-case location hint (e.g. "wnam") when Cloudflare reports one. */
+  location?: string;
+}
+
+export interface CloudflareKvNamespace {
+  id: string;
+  title: string;
+}
+
+/** One policy of an Access application: its action and whether its Include rules name Everyone. No emails or other rule values are carried. */
+export interface CloudflareAccessPolicy {
+  /** "allow", "deny", "bypass" or "non_identity". */
+  decision: string;
+  includesEveryone: boolean;
+}
+
+/** An Access application as the setup check needs it. Policy rule values (emails and the like) are dropped. */
+export interface CloudflareAccessApplication {
+  name: string;
+  /** e.g. "self_hosted". */
+  type: string;
+  /** Public destinations as `host/path` with no scheme (e.g. "www.doncoleman.ca/_emdash"). */
+  uris: string[];
+  policies: CloudflareAccessPolicy[];
+}
+
+/** What EmDash's own tables say about setup, read with two fixed SELECTs. Never carries an email. */
+export interface EmdashSetupState {
+  /** False when the `options` or `users` table does not exist yet (the database has never been served). */
+  tablesExist: boolean;
+  /** `options.emdash:setup_complete` is true. */
+  setupComplete: boolean;
+  /** Number of rows in `users`. */
+  userCount: number;
+  /** Lowest `users.role` (50 is Admin); null when there are no users. */
+  lowestRole: number | null;
+}
+
 export interface CloudflareReader {
   /** Confirms the configured API token is active (does not read its permission list). */
   verifyToken(): Promise<{ status: string }>;
@@ -289,6 +329,14 @@ export interface CloudflareReader {
   listTurnstileWidgets(accountId: string): Promise<CloudflareTurnstileWidget[]>;
   /** Email Routing destination addresses: email and verified timestamp (null when unverified). */
   listEmailRoutingAddresses(accountId: string): Promise<CloudflareEmailAddress[]>;
+  /** R2 buckets of the account: name and location only. */
+  listR2Buckets(accountId: string): Promise<CloudflareR2Bucket[]>;
+  /** Workers KV namespaces of the account: id and title only. */
+  listKvNamespaces(accountId: string): Promise<CloudflareKvNamespace[]>;
+  /** Access applications with their destinations and each policy's action; no policy rule values. */
+  listAccessApplications(accountId: string): Promise<CloudflareAccessApplication[]>;
+  /** EmDash's setup state in one content database. Runs only the two fixed SELECTs `EMDASH_SETUP_SQL` and `EMDASH_USERS_SQL`. */
+  readEmdashSetupState(accountId: string, databaseUuid: string): Promise<EmdashSetupState>;
   /** Email Routing settings of one zone: whether it is enabled and its status. */
   getEmailRoutingSettings(zoneId: string): Promise<CloudflareEmailRoutingSettings>;
 }

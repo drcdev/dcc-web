@@ -86,6 +86,10 @@ export function fakeProviderContext(overrides: FakeProviderOverrides = {}): Prov
     listPreviewBaseSecretNames: notConfigured("cloudflare.listPreviewBaseSecretNames"),
     listTurnstileWidgets: notConfigured("cloudflare.listTurnstileWidgets"),
     listEmailRoutingAddresses: notConfigured("cloudflare.listEmailRoutingAddresses"),
+    listR2Buckets: notConfigured("cloudflare.listR2Buckets"),
+    listKvNamespaces: notConfigured("cloudflare.listKvNamespaces"),
+    listAccessApplications: notConfigured("cloudflare.listAccessApplications"),
+    readEmdashSetupState: notConfigured("cloudflare.readEmdashSetupState"),
     getEmailRoutingSettings: notConfigured("cloudflare.getEmailRoutingSettings"),
     ...overrides.cloudflare,
   };

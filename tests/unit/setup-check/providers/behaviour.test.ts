@@ -57,6 +57,28 @@ describe("Cloudflare provider error handling", () => {
     await expect(reader.getZone("zone-id")).rejects.toThrow(/permission|access|read/i);
   });
 
+  it.each([
+    ["listR2Buckets", "r2", "Workers R2 Storage Read"],
+    ["listKvNamespaces", "kv", "Workers KV Storage Read"],
+    ["listAccessApplications", "access", "Access: Apps and Policies Read"],
+  ] as const)("maps a 401 or 403 from %s to a ProviderAccessError naming %s", async (method, kind, permission) => {
+    for (const status of [401, 403]) {
+      const error = Object.assign(new Error(`${status}`), { status });
+      const reject = vi.fn().mockRejectedValue(error);
+      // The paged lists are async iterables: the failure arrives on the first page.
+      const paged = () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(error) }) });
+      const fakeClient = {
+        r2: { buckets: { list: reject } },
+        kv: { namespaces: { list: paged } },
+        zeroTrust: { access: { applications: { list: paged } } },
+      };
+      const reader = createCloudflareReader({ client: fakeClient as never, token: "secret-token-value" });
+      const thrown = await reader[method]("acct").catch((e: unknown) => e);
+      expect(thrown, kind).toBeInstanceOf(ProviderAccessError);
+      if (status === 403) expect((thrown as ProviderAccessError).reason).toContain(permission);
+    }
+  });
+
   it("redacts the configured API token out of any thrown error message", async () => {
     const fakeClient = {
       zones: {

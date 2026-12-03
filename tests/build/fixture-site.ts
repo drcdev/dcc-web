@@ -13,10 +13,11 @@
 // The programmatic API is experimental; only tests use it.
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { fixtureCaches } from "../../scripts/build-fixture-site.ts";
 import { copyReferencedImages } from "../../scripts/fixture-images.ts";
 import { filesUnder } from "../helpers/files.ts";
 
@@ -108,7 +109,7 @@ export interface FixtureSiteResult {
   read: (path: string) => string;
   /** Every built HTML file under `dist`, keyed by its path relative to `dist`. */
   htmlFiles: () => Map<string, string>;
-  /** Delete the temporary site. */
+  /** Delete the temporary site and its caches. */
   cleanup: () => void;
 }
 
@@ -200,8 +201,7 @@ export async function buildFixtureSite(
   // The question source preparer imports the input cap from the questions config.
   mkdirSync(resolve(root, "worker/src/questions"), { recursive: true });
   cpSync(resolve(repoRoot, "worker/src/questions/config.ts"), resolve(root, "worker/src/questions/config.ts"));
-  // Dependencies resolve through the repository's node_modules.
-  symlinkSync(resolve(repoRoot, "node_modules"), resolve(root, "node_modules"), "dir");
+  // No node_modules link: packages resolve by walking up to the repository's own (fixtureCaches).
 
   if (!options.realPosts) {
     // Leave out the real posts and their image folders.
@@ -321,6 +321,9 @@ export async function buildFixtureSite(
       }
       return map;
     },
-    cleanup: () => rmSync(root, { recursive: true, force: true }),
+    cleanup: () => {
+      rmSync(root, { recursive: true, force: true });
+      rmSync(fixtureCaches(root).base, { recursive: true, force: true });
+    },
   };
 }

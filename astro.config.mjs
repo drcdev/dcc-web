@@ -9,7 +9,10 @@ import sitemap from "@astrojs/sitemap";
 import mdx from "@astrojs/mdx";
 import { satteri } from "@astrojs/markdown-satteri";
 import cloudflare from "@astrojs/cloudflare";
+import react from "@astrojs/react";
+import emdash from "emdash/astro";
 
+import { emdashOptions } from "./src/lib/emdash-options.ts";
 import { imageFolderCheck } from "./src/lib/content/images.ts";
 import { pruneDraftAssets } from "./src/lib/prune-unreferenced-assets.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK, SYSTEM_FONT_STACK } from "./src/lib/fonts/charset.ts";
@@ -55,13 +58,19 @@ export default defineConfig({
   // Fail the build when two routes make the same URL (configuration reference, prerenderConflictBehavior).
   // The custom route check in the pages route still runs first, so its message names the files.
   prerenderConflictBehavior: "error",
+  // Stylesheets are always files, never inlined. Astro puts the hashes of every inlined stylesheet in
+  // the build into one list that every page's policy carries, so the CMS admin page's small inline
+  // stylesheet would add its hash to every public page. No public page had an inlined stylesheet, so
+  // public HTML is unchanged (docs.astro.build/en/reference/configuration-reference/#buildinlinestylesheets;
+  // specs/053-emdash-install/spec.md FR-016, contracts/configuration.md A8).
+  build: { inlineStylesheets: "never" },
 
   // Server output with the Cloudflare adapter, and every page prerendered (each file under
   // src/pages exports `prerender = true`; tests/unit/site/prerender.test.ts holds that), so the
   // built pages are the static ones as before (Principle V).
   output: "server",
-  // No sessions and so no SESSION KV namespace until EmDash needs them (docs.astro.build/en/guides/sessions/#disabling-sessions).
-  session: false,
+  // Sessions are on, as the adapter's default: EmDash's admin sessions live in the SESSION KV namespace
+  // the adapter binds (docs.astro.build/en/guides/sessions/; docs.astro.build/en/guides/integrations-guide/cloudflare/#sessions).
   adapter: cloudflare({
     // The site's render-time code uses node:fs and the Sätteri processor, which fail in workerd.
     prerenderEnvironment: "node",
@@ -72,8 +81,35 @@ export default defineConfig({
     remoteBindings: false,
   }),
 
+  // EmDash serves uploaded media from /_emdash/api/media/file/. The image service may resize files
+  // from that route on the site's own host and on a preview's address, over https, and from nowhere
+  // else (docs.astro.build/en/guides/images/#authorizing-remote-images).
+  image: {
+    remotePatterns: [
+      { protocol: "https", hostname: "www.doncoleman.ca", pathname: "/_emdash/api/media/file/**" },
+      { protocol: "https", hostname: "**.drc-dev.workers.dev", pathname: "/_emdash/api/media/file/**" },
+    ],
+  },
+
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      {
+        // EmDash's modules import `cloudflare:workers` at the top level, which Node cannot load while
+        // the pages are prerendered (`prerenderEnvironment: "node"`). A prerendered page never reads a
+        // binding, so the prerender environment gets an empty stand-in; the built Worker gets the real
+        // module. Astro's environments: docs.astro.build/en/reference/adapter-reference/ and the Vite
+        // Environment API, which `applyToEnvironment` belongs to.
+        name: "dcc-web:cloudflare-workers-prerender-stub",
+        enforce: "pre",
+        applyToEnvironment: (environment) => environment.name === "prerender",
+        resolveId: {
+          order: "pre",
+          filter: { id: /^cloudflare:workers$/ },
+          handler: () => fileURLToPath(new URL("./src/lib/prerender/cloudflare-workers-stub.mjs", import.meta.url)),
+        },
+      },
+    ],
   },
 
   // Sätteri is Astro's default Markdown processor; it is named here only to add
@@ -186,10 +222,20 @@ export default defineConfig({
       filter: (page) => {
         const { pathname } = new URL(page);
         // The per-post question source files are data for the questions API, not pages (specs/022).
-        return !pathname.startsWith("/404") && !pathname.endsWith("/question-source.json") && !draftPages.has(pathname);
+        // EmDash's admin and editing routes under /_emdash/ are never pages to index.
+        return (
+          !pathname.startsWith("/404") &&
+          !pathname.startsWith("/_emdash/") &&
+          !pathname.endsWith("/question-source.json") &&
+          !draftPages.has(pathname)
+        );
       },
     }),
     mdx(),
+    // The admin is a React app; EmDash's islands need the renderer
+    // (docs.astro.build/en/guides/integrations-guide/react/).
+    react(),
+    emdash(emdashOptions(setupConfig.accessTeamDomain)),
     // Fails the build for an image outside its entry's folder or one no entry uses (#201).
     imageFolderCheck(),
     pruneDraftAssets(process.env),

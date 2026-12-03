@@ -46,11 +46,22 @@ describe("providers/cloudflare.ts exposes only read (list/get/verify) SDK method
     }
   });
 
-  it("only sends the one fixed SELECT to the D1 query endpoint", () => {
+  it("only sends a fixed set of SELECT constants to the D1 query endpoint (S2)", () => {
     const queries = [...source.matchAll(/database\.query\(([^)]*)\)/g)];
-    expect(queries).toHaveLength(1);
-    expect(queries[0]![1]).toContain("sql: APPLIED_MIGRATIONS_SQL");
-    expect(source).toMatch(/APPLIED_MIGRATIONS_SQL\s*=\s*"SELECT [^"]*"/);
+    expect(queries.length).toBeGreaterThan(0);
+    // The query call takes a bare constant or a `sql` parameter that only fixed constants reach.
+    for (const q of queries) expect(q[1]).toMatch(/sql(: [A-Z_]+_SQL)?\b/);
+    const constants = [...source.matchAll(/export const ([A-Z_]+_SQL)\s*=\s*"([^"]*)"/g)];
+    expect(constants.map((c) => c[1])).toEqual(["APPLIED_MIGRATIONS_SQL", "EMDASH_SETUP_SQL", "EMDASH_USERS_SQL"]);
+    for (const [, name, sql] of constants) {
+      expect(sql, `${name} must be a SELECT`).toMatch(/^SELECT /);
+      expect(sql, `${name} must not name an email column`).not.toMatch(/email/i);
+    }
+    // Every value reaching the endpoint is one of those constants, never built from a parameter.
+    const sent = [...source.matchAll(/sql:\s*([A-Za-z_]+)/g)].map((m) => m[1]);
+    expect(sent.length).toBeGreaterThan(0);
+    for (const name of sent) expect(constants.map((c) => c[1]), `sql: ${name}`).toContain(name);
+    expect(source).not.toMatch(/sql:\s*`/);
     expect(source).not.toMatch(/"(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE) /);
   });
 

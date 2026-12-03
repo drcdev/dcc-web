@@ -1,0 +1,260 @@
+// The seed (seed/seed.json) is the committed baseline of the content model (specs/053-emdash-install,
+// data-model.md, FR-017 to FR-021). It holds the model only: no entries, terms or menu items. Rules
+// are checked one field at a time against the constants the file schemas export, so a pattern or limit
+// that drifts from today's rules fails here. Layer: unit.
+import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { validateSeed } from "emdash/seed";
+import { linkTarget } from "../../../src/lib/content/schema-fields.ts";
+import { DRC_DEV, HTTPS, LINK_TARGET, ONE_SENTENCE, PAGE_PATH, PAGE_RESERVED_SEGMENTS } from "../../../src/lib/content-model.ts";
+import { DRC_DEV as FILE_DRC_DEV, projectStatuses, PROBLEM_MAX } from "../../../src/content/collections/project-rules.ts";
+import { MAX_ITEMS, MAX_PATHS, MAX_DESCRIPTION } from "../../../src/content/collections/reading-path-rules.ts";
+import { CAREER_ITEM_MAX, CAREER_LONG_MAX, CAREER_SHORT_MAX, MONTH } from "../../../src/content/collections/career-rules.ts";
+import { NOW_TOPIC_MAX, nowTopics } from "../../../src/content/collections/now-rules.ts";
+
+const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
+
+interface Field {
+  slug: string;
+  type: string;
+  required?: boolean;
+  unique?: boolean;
+  defaultValue?: unknown;
+  validation?: Record<string, unknown> & { subFields?: Field[] };
+}
+interface Collection {
+  slug: string;
+  supports?: string[];
+  commentsEnabled?: boolean;
+  editLocking?: boolean;
+  urlPattern?: string;
+  routable?: boolean;
+  fields: Field[];
+}
+interface Seed {
+  collections: Collection[];
+  relations: { slug: string; parentCollection: string; childCollection: string; maxParentsPerChild?: number | null }[];
+  taxonomies: { name: string; collections: string[]; hierarchical: boolean; terms?: unknown[] }[];
+  menus: { name: string; items: unknown[] }[];
+  [key: string]: unknown;
+}
+
+const seed = JSON.parse(readFileSync(root("seed/seed.json"), "utf-8")) as Seed;
+const collection = (slug: string) => seed.collections.find((c) => c.slug === slug)!;
+const field = (collectionSlug: string, slug: string) => collection(collectionSlug).fields.find((f) => f.slug === slug)!;
+
+describe("seed/seed.json", () => {
+  it("passes EmDash's own validator with no errors and no warnings", () => {
+    const result = validateSeed(seed);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    expect(result.valid).toBe(true);
+  });
+
+  it("holds the model only: no content, bylines, sections, taxonomy terms or menu items", () => {
+    for (const key of ["content", "bylines", "sections"]) expect(seed, key).not.toHaveProperty(key);
+    for (const taxonomy of seed.taxonomies) expect(taxonomy.terms ?? [], taxonomy.name).toEqual([]);
+    for (const menu of seed.menus) expect(menu.items, menu.name).toEqual([]);
+  });
+
+  it("has the six collections, two relations, two taxonomies and two menus of data-model.md", () => {
+    expect(seed.collections.map((c) => c.slug)).toEqual(["posts", "pages", "projects", "career_steps", "reading_paths", "now"]);
+    expect(seed.relations.map((r) => [r.slug, r.parentCollection, r.childCollection])).toEqual([
+      ["project_replacement", "projects", "projects"],
+      ["career_posts", "career_steps", "posts"],
+    ]);
+    expect(seed.relations[0]!.maxParentsPerChild).toBe(1);
+    expect(seed.taxonomies.map((t) => [t.name, t.collections, t.hierarchical])).toEqual([
+      ["topics", ["posts"], false],
+      ["themes", ["projects"], false],
+    ]);
+    expect(seed.menus.map((m) => m.name)).toEqual(["header", "footer"]);
+  });
+
+  // FR-017 and FR-020: checked on every collection one by one, not through a default.
+  for (const slug of ["posts", "pages", "projects", "career_steps", "reading_paths", "now"]) {
+    it(`${slug}: comments off, no scheduling, no search, edit locking on`, () => {
+      const c = collection(slug);
+      expect(c.commentsEnabled).toBe(false);
+      expect(c.supports).toContain("no-scheduling");
+      expect(c.supports).not.toContain("scheduling");
+      expect(c.supports).not.toContain("search");
+      expect(c.editLocking).not.toBe(false);
+      expect(c.supports).toContain("drafts");
+    });
+  }
+
+  it("routes posts and projects by their slug, pages by their path, and the rest not at all", () => {
+    expect(collection("posts").urlPattern).toBe("/writing/{slug}/");
+    expect(collection("projects").urlPattern).toBe("/projects/{slug}/");
+    expect(collection("pages")).not.toHaveProperty("urlPattern");
+    for (const slug of ["career_steps", "reading_paths", "now"]) expect(collection(slug).routable, slug).toBe(false);
+  });
+
+  it("renames the project status, which EmDash reserves", () => {
+    expect(collection("projects").fields.map((f) => f.slug)).toContain("project_status");
+    expect(collection("projects").fields.map((f) => f.slug)).not.toContain("status");
+  });
+
+  describe("page addresses (decision 3)", () => {
+    const entries = (dir: string) => readdirSync(root(dir));
+    const isSegment = (name: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
+    // A page name under src/pages (minus .astro or .ts) and a directory under public/ can be the first
+    // segment of a page address; a file in public/ with an extension is served at its exact name.
+    const fromPages = entries("src/pages").map((n) => n.replace(/\.(astro|ts|md|mdx)$/, "")).filter(isSegment);
+    const fromPublic = entries("public").filter((n) => statSync(root(`public/${n}`)).isDirectory() && isSegment(n));
+
+    it("reserves the top-level routes of src/pages and public, plus the Worker's own api route", () => {
+      expect([...PAGE_RESERVED_SEGMENTS].sort()).toEqual([...new Set([...fromPages, ...fromPublic, "api"])].sort());
+    });
+
+    it("refuses every reserved segment, with and without a path below it", () => {
+      for (const segment of PAGE_RESERVED_SEGMENTS) {
+        expect(PAGE_PATH.test(`/${segment}/`), segment).toBe(false);
+        expect(PAGE_PATH.test(`/${segment}/child/`), segment).toBe(false);
+      }
+    });
+
+    it("accepts the home page and ordinary addresses and refuses the rest", () => {
+      for (const ok of ["/", "/about/", "/privacy/tempo/", "/writing-about/", "/apis/"]) expect(PAGE_PATH.test(ok), ok).toBe(true);
+      for (const bad of ["", "about", "/about", "/About/", "/_emdash/", "/_astro/", "//", "/a//b/", "/a b/", "/-a/", "/a-/"]) {
+        expect(PAGE_PATH.test(bad), bad).toBe(false);
+      }
+    });
+
+    it("writes the same pattern into the seed", () => {
+      expect(field("pages", "path").validation!.pattern).toBe(PAGE_PATH.source);
+      expect(field("pages", "path").unique).toBe(true);
+      expect(field("pages", "path").required).toBe(true);
+    });
+  });
+
+  describe("the shared patterns behave as today's rules do", () => {
+    // The file schemas keep their own copies until slice 11 removes them (the content config may not
+    // reach src/lib/content-model.ts), so a copy that drifts fails here.
+    it("DRC_DEV and LINK_TARGET match the file schemas' copies", () => {
+      expect(DRC_DEV.source).toBe(FILE_DRC_DEV.source);
+      for (const value of ["/", "/contact/", "https://example.com", "//evil.com", "/\\evil.com", "http://x.com", "mailto:a@b.c", ""]) {
+        expect(LINK_TARGET.test(value), value).toBe(linkTarget.safeParse(value).success);
+      }
+    });
+
+    it("ONE_SENTENCE: one sentence ending . ? or !, a decimal passes, an abbreviation and a space does not", () => {
+      for (const ok of ["Short sentence.", "Is it one?", "It is 1.5 times faster.", "Stop!"]) expect(ONE_SENTENCE.test(ok), ok).toBe(true);
+      for (const bad of ["No end", "Two. Sentences.", "e.g. this one.", "", " ", "Ends with a comma,"]) expect(ONE_SENTENCE.test(bad), bad).toBe(false);
+    });
+    it("DRC_DEV and HTTPS and LINK_TARGET", () => {
+      expect(DRC_DEV.test("https://drc.dev")).toBe(true);
+      expect(DRC_DEV.test("https://app.drc.dev/x")).toBe(true);
+      expect(DRC_DEV.test("https://drc.dev.evil.com")).toBe(false);
+      expect(DRC_DEV.test("http://drc.dev")).toBe(false);
+      expect(HTTPS.test("https://a.b")).toBe(true);
+      expect(HTTPS.test("http://a.b")).toBe(false);
+      for (const ok of ["/contact/", "https://example.com"]) expect(LINK_TARGET.test(ok), ok).toBe(true);
+      for (const bad of ["//evil.com", "/\\evil.com", "http://x.com", "mailto:a@b.c"]) expect(LINK_TARGET.test(bad), bad).toBe(false);
+    });
+  });
+
+  // FR-019: the field rules, each driven from the constant the file schema exports.
+  describe("field rules", () => {
+    const pattern = (c: string, f: string) => field(c, f).validation!.pattern;
+    const validation = (c: string, f: string) => field(c, f).validation!;
+
+    it("posts", () => {
+      expect(field("posts", "title")).toMatchObject({ type: "string", required: true });
+      expect(validation("posts", "title").minLength).toBe(1);
+      expect(field("posts", "summary")).toMatchObject({ type: "text", required: true });
+      expect(field("posts", "date")).toMatchObject({ type: "datetime", required: true });
+      expect(field("posts", "featured").defaultValue).toBe(false);
+      expect(field("posts", "content").type).toBe("portableText");
+    });
+
+    it("pages", () => {
+      expect(validation("pages", "template").options).toEqual(["default", "home", "about", "contact"]);
+      expect(field("pages", "template").defaultValue).toBe("default");
+      expect(pattern("pages", "intro_link_url")).toBe(LINK_TARGET.source);
+      expect(pattern("pages", "intro_second_link_url")).toBe(LINK_TARGET.source);
+      for (const slug of ["content", "content_after"]) expect(field("pages", slug).type).toBe("portableText");
+      for (const slug of ["intro_photo", "intro_name", "intro_tagline", "intro_bio", "intro_link_label", "intro_link_url", "contact_note"]) {
+        expect(field("pages", slug).required, slug).toBeFalsy();
+      }
+    });
+
+    it("projects", () => {
+      expect(validation("projects", "problem").maxLength).toBe(PROBLEM_MAX);
+      expect(pattern("projects", "problem")).toBe(ONE_SENTENCE.source);
+      expect(validation("projects", "project_status").options).toEqual([...projectStatuses]);
+      expect(pattern("projects", "demo_url")).toBe(DRC_DEV.source);
+      for (const slug of ["stand_in_url", "source_url", "replaced_by_url"]) expect(pattern("projects", slug), slug).toBe(HTTPS.source);
+      expect(field("projects", "list_image")).toMatchObject({ type: "image", required: true });
+      expect(field("projects", "replaced_by")).toMatchObject({ type: "reference" });
+      expect(validation("projects", "replaced_by")).toMatchObject({ relation: "project_replacement", relationSide: "child" });
+    });
+
+    it("projects: the diagram is the one SVG-enabled field", () => {
+      expect(validation("projects", "diagram").allowedMimeTypes).toEqual(["image/svg+xml", "image/png"]);
+      const withMimeTypes = seed.collections.flatMap((c) =>
+        c.fields.filter((f) => f.validation && "allowedMimeTypes" in f.validation).map((f) => `${c.slug}.${f.slug}`),
+      );
+      expect(withMimeTypes).toEqual(["projects.diagram"]);
+    });
+
+    it("career_steps", () => {
+      for (const slug of ["role", "organization"]) expect(validation("career_steps", slug).maxLength, slug).toBe(CAREER_SHORT_MAX);
+      for (const slug of ["scope", "decision", "changed", "wish", "next_move"]) {
+        expect(validation("career_steps", slug).maxLength, slug).toBe(CAREER_LONG_MAX);
+      }
+      expect(pattern("career_steps", "start")).toBe(MONTH.source);
+      expect(pattern("career_steps", "end")).toBe(`^(present|${MONTH.source.slice(1, -1)})$`);
+      expect(field("career_steps", "volunteer").defaultValue).toBe(false);
+      expect(field("career_steps", "related_posts")).toMatchObject({ type: "reference" });
+      expect(validation("career_steps", "related_posts").relation).toBe("career_posts");
+      for (const slug of ["achievements", "leadership", "awards"]) expect(field("career_steps", slug).type, slug).toBe("repeater");
+      const subs = (slug: string) => validation("career_steps", slug).subFields!.map((s) => [s.slug, s.type, !!s.required]);
+      expect(subs("achievements")).toEqual([["item", "string", true]]);
+      expect(subs("leadership")).toEqual([["item", "string", true]]);
+      expect(subs("awards")).toEqual([
+        ["name", "string", true],
+        ["year", "integer", true],
+        ["link", "url", false],
+      ]);
+      expect(CAREER_ITEM_MAX).toBe(200); // the 200 limit is lost in repeaters (lost rule 22)
+    });
+
+    it("reading_paths", () => {
+      expect(validation("reading_paths", "description").maxLength).toBe(MAX_DESCRIPTION);
+      const sentence = new RegExp(pattern("reading_paths", "description") as string);
+      for (const ok of ["One sentence.", "It is 1.5 times faster."]) expect(sentence.test(ok), ok).toBe(true);
+      for (const bad of ["No full stop", "Is it?", "Two. Sentences.", "e.g. this."]) expect(sentence.test(bad), bad).toBe(false);
+      expect(validation("reading_paths", "position")).toMatchObject({ min: 1, max: MAX_PATHS });
+      expect(field("reading_paths", "position").type).toBe("integer");
+      expect(validation("reading_paths", "items")).toMatchObject({ minItems: 1, maxItems: MAX_ITEMS });
+      expect(validation("reading_paths", "items").subFields!.map((s) => [s.slug, s.type, !!s.required])).toEqual([
+        ["kind", "select", true],
+        ["entry", "string", true],
+      ]);
+      expect(validation("reading_paths", "items").subFields![0]).toMatchObject({ options: ["post", "project"] });
+    });
+
+    it("now", () => {
+      const names: Record<string, string> = {
+        workingOn: "working_on",
+        reading: "reading",
+        mbaResearch: "mba_research",
+        aiExperiments: "ai_experiments",
+      };
+      expect(nowTopics.map((t) => t.key)).toEqual(Object.keys(names));
+      for (const topic of nowTopics) {
+        const slug = names[topic.key]!;
+        expect(field("now", slug).required, slug).toBe(true);
+        expect(validation("now", slug).maxLength, slug).toBe(NOW_TOPIC_MAX);
+        expect(new RegExp(pattern("now", slug) as string).test("one line"), slug).toBe(true);
+        expect(new RegExp(pattern("now", slug) as string).test("two\nlines"), slug).toBe(false);
+      }
+      expect(field("now", "updated")).toMatchObject({ type: "datetime", required: true });
+      expect(field("now", "open_to")).toMatchObject({ type: "text", required: true });
+      expect(field("now", "open_to_link_label")).toMatchObject({ type: "string", required: true });
+    });
+  });
+});

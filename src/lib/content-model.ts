@@ -1,0 +1,31 @@
+// The patterns and names the content model (seed/seed.json) and the rules that mirror it share. The
+// seed is plain JSON, so it cannot import these; tests/unit/content-model/seed.test.ts compares each
+// seed value with the constant here, so a pattern that drifts fails the test. The file schemas of
+// content still in files keep their own copies of the two they share (the content config may not reach
+// this file); the same test holds them equal until slice 11 removes those schemas. No EmDash runtime
+// import: this module is safe in any bundle (specs/053-emdash-install, data-model.md "Shared constants").
+
+/**
+ * The first segment of a page address that a code route owns: the routes under src/pages, the
+ * directories under public, and `api`, which the Worker answers itself. A test holds this list equal
+ * to those directories.
+ */
+export const PAGE_RESERVED_SEGMENTS = ["writing", "projects", "api", "files", "404"] as const;
+
+/**
+ * A page address: `/`, or one or more lower-case segments each ending in a slash, never starting
+ * with a reserved segment. `_emdash` and `_astro` cannot match because `_` is not allowed.
+ */
+export const PAGE_PATH = new RegExp(`^/(?!(?:${PAGE_RESERVED_SEGMENTS.join("|")})(?:/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*$`);
+
+/** A link target: an address on this site (one slash, not `//` or `/\`) or an https:// address. */
+export const LINK_TARGET = /^(\/(?![/\\])|https:\/\/)/;
+
+/** One sentence that ends in . ? or !, with no further sentence after a full stop, ? or !. */
+export const ONE_SENTENCE = /^(?![\s\S]*[.?!]\s+\S)[\s\S]*\S[.?!]$/;
+
+/** An https address on drc.dev or a subdomain, with no port and no user name. */
+export const DRC_DEV = /^https:\/\/([a-z0-9-]+\.)*drc\.dev(\/[^\s]*)?$/;
+
+/** Any https address. */
+export const HTTPS = /^https:\/\//;

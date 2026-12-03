@@ -18,20 +18,116 @@ describe("wrangler.jsonc", () => {
   });
 
   // `previews` inherits nothing from the top level, and `env.preview` is still the migrations target
-  // until slice 3 (#216) removes it, so the two must say the same thing.
-  it("the previews block repeats env.preview's runtime bindings (#82)", () => {
+  // until slice 3 (#216) removes it, so the two must say the same thing on every key env.preview has
+  // (W3). Within d1_databases the comparison is by the `DB` entry: `previews` adds the content
+  // database (W4).
+  it("the previews block repeats env.preview's runtime bindings (#82, W3)", () => {
     const previews = config.previews;
     const envPreview = config.env.preview;
     expect(previews).toBeDefined();
-    // Wrangler 4.169.1 rejects `secrets` under `previews` (the secret lives in the Previews Base
-    // config), so the block holds exactly these keys.
-    expect(Object.keys(previews).sort()).toEqual(["ai", "d1_databases", "send_email", "vars"]);
-    for (const key of ["vars", "ai", "send_email", "d1_databases"]) {
+    for (const key of ["vars", "ai", "send_email"]) {
       expect(previews[key], key).toEqual(envPreview[key]);
     }
+    const dbOf = (block: { d1_databases: { binding: string }[] }) => block.d1_databases.find((d) => d.binding === "DB");
+    expect(dbOf(previews)).toEqual(dbOf(envPreview));
     expect(previews).not.toHaveProperty("routes");
     expect(previews).not.toHaveProperty("triggers");
     expect(previews.ai).not.toHaveProperty("remote");
+  });
+
+  // W4: Wrangler 4.169.1 rejects `secrets` under `previews` (the secret lives in the Previews Base
+  // config), so the block holds exactly these keys, and its CMS resources are copies apart from
+  // production's.
+  it("adds exactly the preview content database, media bucket and session store to previews (W4)", () => {
+    const previews = config.previews;
+    expect(Object.keys(previews).sort()).toEqual(["ai", "d1_databases", "kv_namespaces", "r2_buckets", "send_email", "vars"]);
+    expect(previews.d1_databases.map((d: { binding: string }) => d.binding).sort()).toEqual(["CONTENT_DB", "DB"]);
+    const content = previews.d1_databases.find((d: { binding: string }) => d.binding === "CONTENT_DB");
+    const prodContent = config.d1_databases.find((d: { binding: string }) => d.binding === "CONTENT_DB");
+    expect(content.database_name).toBe(`${prodContent.database_name}-preview`);
+    expect(content.database_id).not.toBe(prodContent.database_id);
+    expect(content).not.toHaveProperty("migrations_dir");
+    expect(previews.r2_buckets).toEqual([{ binding: "MEDIA", bucket_name: `${config.r2_buckets[0].bucket_name}-preview` }]);
+    expect(previews.kv_namespaces).toHaveLength(1);
+    expect(previews.kv_namespaces[0].binding).toBe("SESSION");
+    expect(previews.kv_namespaces[0].id).not.toBe(config.kv_namespaces[0].id);
+  });
+
+  // W5 (FR-024): the old preview Worker gets no CMS binding and so serves no admin.
+  it("gives env.preview no CMS binding (W5)", () => {
+    const preview = config.env.preview;
+    expect(preview).not.toHaveProperty("r2_buckets");
+    expect(preview).not.toHaveProperty("kv_namespaces");
+    expect(preview.d1_databases.map((d: { binding: string }) => d.binding)).toEqual(["DB"]);
+  });
+
+  // W2
+  it("binds the site database DB and the content database CONTENT_DB, MEDIA and SESSION at the top level (W2)", () => {
+    expect(config.d1_databases.map((d: { binding: string }) => d.binding).sort()).toEqual(["CONTENT_DB", "DB"]);
+    const content = config.d1_databases.find((d: { binding: string }) => d.binding === "CONTENT_DB");
+    expect(content.database_name).toBe("dcc-web-content");
+    // EmDash migrates its own tables in the content database; the repository's migrations are for DB only.
+    expect(content).not.toHaveProperty("migrations_dir");
+    expect(config.r2_buckets).toEqual([{ binding: "MEDIA", bucket_name: "dcc-web-media" }]);
+    expect(config.kv_namespaces).toHaveLength(1);
+    expect(config.kv_namespaces[0].binding).toBe("SESSION");
+  });
+
+  // W6: the real IDs from the hand-off.
+  it("has real, distinct ids for the content database and the session store, in every scope (W6)", () => {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const hex32 = /^[0-9a-f]{32}$/i;
+    const placeholder = (id: string) => /^0{28,}/.test(id.replaceAll("-", ""));
+    const ids = [
+      config.d1_databases.find((d: { binding: string }) => d.binding === "CONTENT_DB").database_id,
+      config.previews.d1_databases.find((d: { binding: string }) => d.binding === "CONTENT_DB").database_id,
+      config.kv_namespaces[0].id,
+      config.previews.kv_namespaces[0].id,
+    ] as string[];
+    expect(ids[0]).toMatch(uuid);
+    expect(ids[1]).toMatch(uuid);
+    expect(ids[2]).toMatch(hex32);
+    expect(ids[3]).toMatch(hex32);
+    for (const id of ids) expect(placeholder(id), `${id} is a placeholder`).toBe(false);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  // W7
+  it("turns on nodejs_compat at the top level only (W7)", () => {
+    expect(config.compatibility_flags).toContain("nodejs_compat");
+    expect(config.env.preview).not.toHaveProperty("compatibility_flags");
+    expect(config.previews).not.toHaveProperty("compatibility_flags");
+  });
+
+  // W9
+  it("sets the production origin as EMDASH_SITE_URL at the top level only (W9)", () => {
+    expect(config.vars?.EMDASH_SITE_URL).toBe(FALLBACK_ORIGIN);
+    expect(config.previews.vars).not.toHaveProperty("EMDASH_SITE_URL");
+    expect(config.env.preview.vars).not.toHaveProperty("EMDASH_SITE_URL");
+  });
+
+  // W11
+  it("has no image binding, worker loader, Durable Object or exports (W11)", () => {
+    for (const key of ["images", "worker_loaders", "durable_objects", "exports", "migrations"]) {
+      expect(config, key).not.toHaveProperty(key);
+      expect(config.env.preview, key).not.toHaveProperty(key);
+      expect(config.previews, key).not.toHaveProperty(key);
+    }
+  });
+
+  // F1
+  it("ignores EmDash's local migration record and commits its generated types (F1)", () => {
+    const gitignore = readFileSync(fileURLToPath(new URL("../../../.gitignore", import.meta.url)), "utf-8").split("\n");
+    expect(gitignore).toContain(".emdash/migrations.json");
+    expect(gitignore).not.toContain("emdash-env.d.ts");
+  });
+
+  // F2 (and W12)
+  it("keeps the CMS bindings in the generated e2e config (W12)", () => {
+    const e2e = toE2eWranglerConfig(config) as { d1_databases: { binding: string }[]; r2_buckets: { binding: string }[]; kv_namespaces: { binding: string }[] };
+    expect(e2e.d1_databases.map((d) => d.binding)).toContain("CONTENT_DB");
+    expect(e2e.r2_buckets.map((b) => b.binding)).toEqual(["MEDIA"]);
+    expect(e2e.kv_namespaces.map((k) => k.binding)).toEqual(["SESSION"]);
   });
 
   it(
@@ -97,26 +193,28 @@ describe("wrangler.jsonc", () => {
     }
   });
 
-  it("has one Worker entry, and runs it only for /api/* (Principle VIII)", () => {
+  it("has one Worker entry, and runs it only for /api/* and /_emdash/* (Principle VIII, W1)", () => {
     expect(config.main).toBe("./src/worker.ts");
-    expect(config.assets?.run_worker_first).toEqual(["/api/*"]);
+    // W1: the Worker runs for the API and the admin only; everything else is a static asset.
+    expect(config.assets?.run_worker_first).toEqual(["/api/*", "/_emdash/*"]);
     expect(config.assets?.not_found_handling).toBe("404-page");
   });
 
   // The D1 assertions check shape and internal consistency, never live ids or names, so they hold
   // before and after the database swap commit (W01).
-  it("binds exactly one database as DB in each environment, the preview named like production plus -preview", () => {
-    expect(config.d1_databases).toHaveLength(1);
-    expect(config.d1_databases[0]).toMatchObject({ binding: "DB", migrations_dir: "migrations" });
-    const production = config.d1_databases[0].database_name;
+  it("binds DB in each environment, the preview named like production plus -preview", () => {
+    const db = (block: { d1_databases: { binding: string }[] }) => block.d1_databases.filter((d) => d.binding === "DB");
+    expect(db(config)).toHaveLength(1);
+    expect(db(config)[0]).toMatchObject({ binding: "DB", migrations_dir: "migrations" });
+    const production = (db(config)[0] as unknown as { database_name: string }).database_name;
     expect(typeof production).toBe("string");
     expect(production.length).toBeGreaterThan(0);
     const preview = config.env?.preview;
     expect(preview?.d1_databases).toHaveLength(1);
     expect(preview.d1_databases[0]).toMatchObject({ binding: "DB", migrations_dir: "migrations" });
     expect(preview.d1_databases[0].database_name).toBe(`${production}-preview`);
-    // Three: production, env.preview, and the previews block, which equals env.preview (guarded above).
-    expect(JSON.stringify(config).match(/"database_name"/g)).toHaveLength(3);
+    // Five: production's two, env.preview's one, and the previews block's two.
+    expect(JSON.stringify(config).match(/"database_name"/g)).toHaveLength(5);
   });
 
   it("never makes the AI binding remote in either environment", () => {
@@ -131,7 +229,7 @@ describe("wrangler.jsonc", () => {
       typeof id === "string" &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) &&
       !/^0{8}-0{4}-0{4}-0{4}-0{12}$|^00000000-0000-0000-0000-00000000000[0-9]$/.test(id);
-    const production = config.d1_databases[0].database_id;
+    const production = config.d1_databases.find((d: { binding: string }) => d.binding === "DB").database_id;
     const preview = config.env.preview.d1_databases[0].database_id;
     expect(isAllowed(production)).toBe(true);
     expect(isAllowed(preview)).toBe(true);
@@ -167,9 +265,11 @@ describe("wrangler.jsonc", () => {
     expect(CONTACT_SENDER).toBe("contact-form@drc.dev");
   });
 
-  it("requires only the Turnstile secret in both environments", () => {
-    expect(config.secrets?.required).toEqual(["TURNSTILE_SECRET_KEY"]);
+  // W8: the CMS secrets belong to the production Worker only; the old preview Worker serves no admin.
+  it("requires the CMS secrets on production only (W8)", () => {
+    expect([...config.secrets.required].sort()).toEqual(["CF_ACCESS_AUDIENCE", "EMDASH_ENCRYPTION_KEY", "TURNSTILE_SECRET_KEY"]);
     expect(config.env.preview.secrets?.required).toEqual(["TURNSTILE_SECRET_KEY"]);
+    expect(config.previews).not.toHaveProperty("secrets");
   });
 
   it("marks only the preview environment with SITE_ENVIRONMENT", () => {
@@ -244,11 +344,12 @@ describe("wrangler.jsonc", () => {
 const HEAVY_IMPORT_TIMEOUT = 60_000;
 
 describe("astro.config.mjs", () => {
-  it("uses the Cloudflare adapter with server output and no sessions", async () => {
+  // A1: sessions are on (the SESSION namespace backs EmDash's admin sessions).
+  it("uses the Cloudflare adapter with server output and sessions on (A1)", async () => {
     const config = (await import("../../../astro.config.mjs")).default;
     expect(config.adapter?.name).toBe("@astrojs/cloudflare");
     expect(config.output).toBe("server");
-    expect(config.session).toBe(false);
+    expect(config.session).not.toBe(false);
   }, HEAVY_IMPORT_TIMEOUT);
 });
 
@@ -261,6 +362,26 @@ describe("vitest.config.ts", () => {
     expect(include).toEqual(
       expect.arrayContaining(["tests/unit/**/*.test.ts", "tests/component/**/*.test.ts"]),
     );
+  }, HEAVY_IMPORT_TIMEOUT);
+
+  // Each build project worker runs one Astro build at a time. With no cap, a local run started a
+  // build on every core at once and ran the machine out of memory (specs/053-emdash-install
+  // research.md R16). The cap times the measured peak of one fixture build must stay within 8 GB.
+  it("caps the build project's workers so its builds fit in 8 GB, in a group of its own", async () => {
+    const measuredBuildPeakMb = 3_400;
+    const configFn = (await import("../../../vitest.config.ts")).default;
+    const resolved = await configFn({ command: "serve", mode: "test" });
+    const projects = (resolved.test?.projects ?? []) as {
+      test?: { name?: string; maxWorkers?: unknown; sequence?: { groupOrder?: number } };
+    }[];
+    const build = projects.find((project) => project.test?.name === "build")?.test;
+    const unit = projects.find((project) => project.test?.name === "unit")?.test;
+    expect(typeof build?.maxWorkers).toBe("number");
+    const cap = build!.maxWorkers as number;
+    expect(cap).toBeGreaterThanOrEqual(1);
+    expect(cap * measuredBuildPeakMb).toBeLessThanOrEqual(8_000);
+    // Vitest refuses projects with different worker caps in one group.
+    expect(build?.sequence?.groupOrder ?? 0).not.toBe(unit?.sequence?.groupOrder ?? 0);
   }, HEAVY_IMPORT_TIMEOUT);
 });
 
@@ -482,5 +603,42 @@ describe("contact Worker files", () => {
     const text = readFileSync(`${root}tests/fixtures/worker/e2e.env`, "utf-8");
     expect(text).toContain("TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA");
     expect(text).not.toContain("ALLOW_TURNSTILE_TESTING");
+    // F2: test-only CMS values. The key is `emdash_enc_v1_` and 43 `A`s, canonical for 32 zero bytes.
+    expect(text).toMatch(/^EMDASH_ENCRYPTION_KEY=emdash_enc_v1_A{43}$/m);
+    expect(text).toMatch(/^CF_ACCESS_AUDIENCE=[A-Za-z0-9._-]+$/m);
+  });
+});
+
+describe("package.json", () => {
+  const read = (file: string) =>
+    readFileSync(fileURLToPath(new URL(`../../../${file}`, import.meta.url)), "utf-8");
+  const pkg = JSON.parse(read("package.json")) as {
+    dependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
+    pnpm?: { minimumReleaseAgeExclude?: string[] };
+  };
+
+  it("EmDash is a dependency", () => {
+    expect(pkg.dependencies).toHaveProperty("emdash");
+    expect(pkg.dependencies).toHaveProperty("@emdash-cms/cloudflare");
+  });
+
+  it("pins every dependency and dev dependency to an exact version", () => {
+    const all = { ...pkg.dependencies, ...pkg.devDependencies };
+    for (const [name, version] of Object.entries(all)) {
+      expect(version, name).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
+    }
+  });
+
+  it("never excludes EmDash, React or their types from the release-age rule (F3)", () => {
+    const entries = [
+      ...(pkg.pnpm?.minimumReleaseAgeExclude ?? []),
+      ...[...read("pnpm-workspace.yaml").matchAll(/^\s*-\s*['"]?([^'"\s#]+)/gm)]
+        .map((m) => m[1])
+        .filter(() => /minimumReleaseAgeExclude:/.test(read("pnpm-workspace.yaml"))),
+    ];
+    const banned = /^(emdash|@emdash-cms\/.*|react|react-dom|@astrojs\/react|@types\/react.*)(@.*)?$/;
+    for (const entry of entries) expect(entry).not.toMatch(banned);
+    expect(read("pnpm-workspace.yaml")).not.toMatch(/^\s*minimumReleaseAgeExclude:[\s\S]*?(emdash|react)/m);
   });
 });

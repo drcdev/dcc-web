@@ -1,0 +1,339 @@
+# The content model
+
+This page describes everything the CMS (EmDash) will hold: six collections, two sets of tags, two
+menus and two links between entries. It is written for the person who edits in the admin and for
+whoever builds the templates. The model itself is `seed/seed.json`. A test holds this page, the
+seed and the generated types file `emdash-env.d.ts` equal, so a field cannot be added to one without
+the others.
+
+The seed holds the model only. It has no posts, no pages, no tags and no menu links. Those arrive in
+later slices of `docs/emdash-roadmap.md`: posts in slice 8, pages in slice 9, project stories in
+slice 10, and career steps, reading paths and Now in slice 11.
+
+## How to read this page
+
+- **Draft and published** are EmDash's own states. They replace the `draft` and `visible` settings
+  files have today. A visitor never sees a draft. Only Don publishes.
+- **Address** is the part of the web address that names the entry. EmDash calls it the slug, and
+  builds it from the title. A post at `/writing/why-audit-trails-matter/` has the slug
+  `why-audit-trails-matter`.
+- **Empty** says what the page does when the field has no value. A template leaves out what is
+  missing and draws the rest of the page; it never fails on a missing value.
+- **Rule** is what the admin checks when you save. A field with no rule accepts any value.
+- **Body** is rich text made of EmDash's built-in blocks only: headings, paragraphs, lists, quotes,
+  tables, code, pictures and links. There is no plugin and no custom block.
+- **Pictures** carry their alt text and caption on the picture itself, in the media library.
+- **SEO** (the title and description search engines show) is an EmDash feature that is on for posts,
+  pages and projects. It is not repeated as fields below.
+- **Search, comments and scheduling** are off on every collection. The site has no search, takes no
+  comments, and has no timer to publish later.
+- **Lost rules.** Some rules the files enforce today cannot be written as a field rule. Each is
+  numbered in "Lost rules" at the end, with what covers it now. A number in a table below points there.
+
+## Posts (`posts`)
+
+Long-form writing at `/writing/<address>/`. Filled in slice 8.
+
+| Field | Purpose and where it shows | Empty | Rule |
+|---|---|---|---|
+| `title` | The post's heading, its place in listings and the browser tab. | A post needs one. | Required. At least one character. |
+| `summary` | One or two sentences under the title in listings, in the feed and on the post's share card. Not the same as the description of a page (see "How similar fields differ"). | A post needs one. | Required. |
+| `date` | The date shown on the post and the date posts are sorted by. It is not the day Don published, which EmDash keeps separately and does not show. | A post needs one. | Required. A calendar date and time picked in the admin. |
+| `updated` | "Updated" date shown beside the date after a change. | No "updated" line. | Optional. Rule lost: not before `date` (1). |
+| `feature_image` | The large picture at the top of the post and on its card. | No picture. | Optional. Rule lost: alt text required (6). |
+| `featured` | Marks the post for the featured spot on the home page. | Not featured. | Yes or no. Starts as no. |
+| `content` | The post's text. | An empty post. | Built-in blocks only. |
+
+Topics come from the `topics` set of tags, not from a field. Rules lost: at least one topic (2),
+no topic twice (3), at most one series (4), spelling check (5).
+
+## Pages (`pages`)
+
+Pages with an address of their own: Home, About, Contact, Work with me, privacy pages. Filled in
+slice 9. A page has no automatic address. Its `path` is its address.
+
+| Field | Purpose and where it shows | Empty | Rule |
+|---|---|---|---|
+| `title` | The page heading and the browser tab. | A page needs one. | Required. |
+| `description` | One sentence under the heading and in search results. | A page needs one. | Required. |
+| `path` | The page's whole address, for example `/about/` or `/privacy/tempo/`. The address EmDash makes from the title cannot hold a slash, so it is only the entry's name in the admin (for example `privacy-tempo`). | A page needs one. | Required. Unique. Lower-case words joined by hyphens, each ending in a slash. Refused when it starts with `writing`, `projects`, `api`, `files` or `404`, which code routes own. |
+| `template` | Which page layout draws it: `default`, `home`, `about` or `contact`. | `default`. | Required. One of the four. |
+| `share_image` | The picture shown when the page is shared. | The site's default share picture. | Optional. Rule lost: alt text required (9). |
+| `feature_image` | A large picture at the top of the page. | No picture. | Optional. Rule lost: alt text required (9). |
+| `intro_photo` | The photo on the home page's introduction card. | The card leaves it out. | Optional. Rule lost: alt text required (9). |
+| `intro_name` | The name on the introduction card. | The card leaves it out. | Optional. |
+| `intro_tagline` | The line under the name. | Left out. | Optional. |
+| `intro_bio` | The short paragraph on the card. | Left out. | Optional. |
+| `intro_link_label` | The words on the card's first button. | The button is left out. | Optional. |
+| `intro_link_url` | Where the first button goes: an address on this site or an https address. | The button is left out. | Optional. Must start with one slash or with `https://`. |
+| `intro_second_link_label` | The words on the second button. | Left out. | Optional. |
+| `intro_second_link_url` | Where the second button goes. | Left out. | Optional. Same rule as the first button. |
+| `contact_note` | A note beside the contact form. | No note. | Optional. |
+| `content` | The page text. | An empty page. | Built-in blocks only. |
+| `content_after` | On the About page only: the text that follows the career timeline. | Nothing after the timeline. | Built-in blocks only. |
+
+- Each template uses some fields and ignores the rest. `default` uses the title, description,
+  feature picture and body. `home` also uses the intro fields. `about` also uses `content_after`.
+  `contact` also uses `contact_note`.
+- The intro fields are all optional. Today the introduction is all or nothing, and that rule is
+  lost (7). The home page draws the card with whatever is filled in.
+- Menus replace the page settings that put a page in the header or footer. See "Menus".
+- The home page must always be published. Nothing checks it now (8).
+
+## Project stories (`projects`)
+
+A project's four-part story at `/projects/<address>/`. Filled in slice 10.
+
+| Field | Purpose and where it shows | Empty | Rule |
+|---|---|---|---|
+| `title` | The project's name. | A project needs one. | Required. |
+| `problem` | The one-line problem under the title and on the project's card. Shorter than a description (see "How similar fields differ"). | A project needs one. | Required. One sentence of at most 140 characters ending in `.`, `?` or `!`. A decimal such as 1.5 is fine; text such as "e.g. this" ahead of more words is refused. |
+| `description` | A short paragraph for search results and the share card. | A project needs one. | Required. |
+| `project_status` | Where the project stands: shipped, experiment, in-progress or retired. Shown as a label on the card and page. | A project needs one. | Required. One of the four. |
+| `date` | The date the project is sorted by and shown with. | A project needs one. | Required. |
+| `list_image` | The picture on the project's card in the list. | A project needs one. | Required. Photos and PNG only, not SVG. |
+| `list_image_description` | What a diagram shows, when the card picture is a diagram. | Left out. | Optional. Rule lost: required when the card picture is a diagram (18). |
+| `share_image` | The picture shown when the page is shared. | The site's default. | Optional. |
+| `demo_url` | A live demo on drc.dev. | No demo link. | Optional. An https address on drc.dev or one of its subdomains. |
+| `demo_title` | The words on the demo link. | A standard label. | Optional. |
+| `stand_in_url` | A page that stands in for a demo that does not exist, such as a recording. | No link. | Optional. An https address. |
+| `stand_in_label` | The words on that link. | A standard label. | Optional. |
+| `source_url` | The public source code. | No link. | Optional. An https address. |
+| `invitation` | The closing invitation. | The standard sentence. | Optional. |
+| `replaced_by` | For a retired project: which project on the site replaced it. | No replacement shown. | Optional. One project only. Rule lost: the project exists and is not itself (17). |
+| `replaced_by_name` | The name of a replacement that is not on the site. | Left out. | Optional. |
+| `replaced_by_url` | An https address for that replacement. | Left out. | Optional. An https address. |
+| `diagram` | Where a diagram is uploaded. | No diagram. | Optional. SVG or PNG. This is the only field on the site that takes SVG. |
+| `content` | The story: the four parts and the options table. | An empty story. | Built-in blocks only. |
+
+- Themes come from the `themes` set of tags. Rules lost: one to four themes (11) and spelling
+  variants (12).
+- Rules lost across fields: demo or stand-in but not both (13); a replacement only when retired
+  (14); a project or a name but not both (15); a link only with a name (16); alt text on pictures
+  (19); the shape of the story, which is four parts in order and one options table (20).
+- Pictures for the story go in the body, from the media library. There is no field per picture.
+- To use a diagram, upload it through `diagram`. The media library then holds it and the body can
+  place it. The library refuses SVG anywhere else.
+
+## Career steps (`career_steps`)
+
+One role on the career timeline on the About page. Filled in slice 11. Not a page of its own.
+
+| Field | Purpose and where it shows | Empty | Rule |
+|---|---|---|---|
+| `role` | The job title for this step. | A step needs one. | Required. At most 120 characters. |
+| `organization` | The employer or organization. | A step needs one. | Required. At most 120 characters. |
+| `start` | The month the step began, such as `2021-03`. Text, because it names a month and not a day. | A step needs one. | Required. Year, hyphen, month. |
+| `end` | The month it ended, or `present`. | A step needs one. | Required. Same shape, or `present`. Rule lost: not before `start` (21). |
+| `scope` | What the role covered. Shown under the role. Different from `decision` and `changed` (see "How similar fields differ"). | A step needs one. | Required. At most 300 characters. |
+| `decision` | A decision made in the role. | Left out. | Optional. At most 300 characters. |
+| `changed` | What changed because of it. | Left out. | Optional. At most 300 characters. |
+| `wish` | What Don wishes he had known. | Left out. | Optional. At most 300 characters. |
+| `next_move` | Why he moved on. | Left out. | Optional. At most 300 characters. Rule lost: only the current role has no next move (25). |
+| `achievements` | A list of short items. | No list. | Each item needs text. Rule lost: 200 characters each (22). |
+| `leadership` | A list of short items about leading. | No list. | Each item needs text. Rule lost: 200 characters each (22). |
+| `awards` | A list of awards, each with a name, a year and an optional link. | No list. | Name and year required. Rules lost: name at most 200 characters (22); link is https only (23). |
+| `related_posts` | Posts that relate to this step. | No links. | Any number of posts. Rule lost: no post twice, no draft post (24). |
+| `volunteer` | Marks a volunteer step so the timeline filter can show it. | A paid step. | Yes or no. Starts as no. |
+
+- There is no position field. Steps are ordered as today: newest `start` first, and the newest is
+  the current role. Rule lost: only one current role (25).
+
+## Reading paths (`reading_paths`)
+
+A "start here" path on the home page. Filled in slice 11.
+
+| Field | Purpose and where it shows | Empty | Rule |
+|---|---|---|---|
+| `title` | The path's name. | A path needs one. | Required. |
+| `description` | One sentence under the name. A path's description, not a page's (see "How similar fields differ"). | A path needs one. | Required. One sentence of at most 160 characters, ending in a full stop. |
+| `position` | Where the path sits among the paths, from 1 to 4. | A path needs one. | Required. A whole number from 1 to 4. Rule lost: two paths at one position, more than four paths (28). |
+| `items` | The posts and projects on the path, in reading order. Each is a kind (post or project) and that entry's address. | A path needs one to five items. | One to five items, each with both parts. Rules lost: the entry exists (26); no entry twice (27). |
+
+- Items are a kind and an address, not a picker, because a path mixes posts and projects in an order
+  that matters, and a reference field points at one collection only. The cost: the editor types the
+  address, and a renamed entry is not followed. The home page drops an item it cannot find.
+
+## Now (`now`)
+
+The Now section on the home page. Filled in slice 11. EmDash cannot limit a collection to one entry,
+so the template shows the newest published one and copes with none or several (29).
+
+| Field | Purpose and where it shows | Empty | Rule |
+|---|---|---|---|
+| `updated` | The date shown as "Updated". | An entry needs one. | Required. Rule lost: not in the future (30). |
+| `working_on` | One line: what Don is working on. | An entry needs one. | Required. One line of at most 200 characters. |
+| `reading` | One line: what he is reading. | An entry needs one. | Required. One line of at most 200 characters. |
+| `mba_research` | One line: his MBA research. | An entry needs one. | Required. One line of at most 200 characters. |
+| `ai_experiments` | One line: the AI experiment he is running. | An entry needs one. | Required. One line of at most 200 characters. |
+| `open_to` | The sentence about what he is open to. Today this is the body. | An entry needs one. | Required. |
+| `open_to_link_label` | The words that link to the contact page. The template makes the link itself, so it cannot break. | An entry needs one. | Required. |
+
+- Today's rule that the body is one paragraph is replaced by two fields (31).
+
+## Taxonomies
+
+Sets of tags an editor picks from. They start with no terms, so slices 8 and 10 add them.
+
+| Name | Used by | What it is |
+|---|---|---|
+| `topics` | posts | The topics a post is filed under. Each term's address is the topic's address. Colour, description and series flag stay in `src/config/topics.ts`. |
+| `themes` | projects | The themes a project is filed under. One term per theme, with one spelling and one address. |
+
+## Menus
+
+Menus start with no links. They replace the settings that place a page in the header or footer.
+
+| Name | What it is |
+|---|---|
+| `header` | The links in the site header. |
+| `footer` | The links in the site footer. |
+
+Order is the menu's own drag order. Rule lost: two links cannot share a position (10).
+
+## Relations
+
+Two links between entries, each set up in the seed and used by one field.
+
+| Name | Joins | Used by |
+|---|---|---|
+| `project_replacement` | A retired project to the project that replaced it. A retired project has at most one replacement. | `projects.replaced_by` |
+| `career_posts` | A career step to its related posts. | `career_steps.related_posts` |
+
+EmDash accepted the project-to-project link, so the plan's fallback (the replacement's address typed
+as text) is not used.
+
+## How similar fields differ
+
+- **A post's `summary` and a page's or project's `description`.** The summary is for readers: it sits
+  under the title in listings. A description is for search results and share cards.
+- **A project's `problem` and its `description`.** The problem is one sentence shown on the card. The
+  description is a longer paragraph that is not shown on the page.
+- **A career step's `scope`, `decision` and `changed`.** Scope says what the role covered. Decision
+  says one choice made in it, and changed says what came of that choice.
+- **`share_image`, `feature_image` and `list_image`.** The share image appears only when the page is
+  shared. The feature image sits at the top of the page. The list image sits on a project's card.
+- **A post's `date`, `updated` and EmDash's publish date.** `date` is shown and sorts. `updated` is
+  shown after a change. The publish date records when Don pressed publish and is not shown.
+
+## What stays in code
+
+- The self-assessment definition. It becomes a data module in slice 11.
+- Topic colours, descriptions and series flags (`src/config/topics.ts`), and the series images.
+- Blog settings (`src/config/`).
+- The title of the writing and projects landing pages. The code routes own their headings. The menu
+  label comes from the menu link.
+
+## From files
+
+Every setting a file collection has today, and where it goes. The first column is the collection and
+the setting.
+
+| Today | Becomes |
+|---|---|
+| `posts.title` | Field `title` of `posts` |
+| `posts.summary` | Field `summary` of `posts` |
+| `posts.date` | Field `date` of `posts` |
+| `posts.updated` | Field `updated` of `posts` |
+| `posts.topics` | Taxonomy `topics` |
+| `posts.featureImage` | Field `feature_image` of `posts` (its alt text and caption belong to the picture) |
+| `posts.featured` | Field `featured` of `posts` |
+| `posts.draft` | Built in: the draft state |
+| `pages.title` | Field `title` of `pages` |
+| `pages.description` | Field `description` of `pages` |
+| `pages.image` | Field `share_image` of `pages` |
+| `pages.featureImage` | Field `feature_image` of `pages` |
+| `pages.nav` | Menu `header` or `footer` |
+| `pages.visible` | Built in: the draft and published state |
+| `pages.draft` | Built in: the draft state |
+| `pages.intro` | Field `intro_name` of `pages`, with the other `intro_` fields |
+| `projects.title` | Field `title` of `projects` |
+| `projects.problem` | Field `problem` of `projects` |
+| `projects.description` | Field `description` of `projects` |
+| `projects.themes` | Taxonomy `themes` |
+| `projects.status` | Field `project_status` of `projects` (renamed, because EmDash reserves `status`) |
+| `projects.replacedBy` | Field `replaced_by` of `projects`, with `replaced_by_name` and `replaced_by_url` |
+| `projects.date` | Field `date` of `projects` |
+| `projects.visual` | Field `list_image` of `projects`, with `list_image_description` |
+| `projects.visuals` | Built in: pictures sit in the body, and diagrams are uploaded through `diagram` |
+| `projects.demo` | Field `demo_url` of `projects`, with `demo_title` |
+| `projects.standIn` | Field `stand_in_url` of `projects`, with `stand_in_label` |
+| `projects.source` | Field `source_url` of `projects` |
+| `projects.image` | Field `share_image` of `projects` |
+| `projects.invitation` | Field `invitation` of `projects` |
+| `projects.draft` | Built in: the draft state |
+| `career.role` | Field `role` of `career_steps` |
+| `career.organization` | Field `organization` of `career_steps` |
+| `career.start` | Field `start` of `career_steps` |
+| `career.end` | Field `end` of `career_steps` |
+| `career.scope` | Field `scope` of `career_steps` |
+| `career.decision` | Field `decision` of `career_steps` |
+| `career.changed` | Field `changed` of `career_steps` |
+| `career.wish` | Field `wish` of `career_steps` |
+| `career.nextMove` | Field `next_move` of `career_steps` |
+| `career.achievements` | Field `achievements` of `career_steps` |
+| `career.leadership` | Field `leadership` of `career_steps` |
+| `career.awards` | Field `awards` of `career_steps` |
+| `career.posts` | Field `related_posts` of `career_steps` |
+| `career.volunteer` | Field `volunteer` of `career_steps` |
+| `readingPaths.title` | Field `title` of `reading_paths` |
+| `readingPaths.description` | Field `description` of `reading_paths` |
+| `readingPaths.position` | Field `position` of `reading_paths` |
+| `readingPaths.items` | Field `items` of `reading_paths` |
+| `now.updated` | Field `updated` of `now` |
+| `now.workingOn` | Field `working_on` of `now` |
+| `now.reading` | Field `reading` of `now` |
+| `now.mbaResearch` | Field `mba_research` of `now` |
+| `now.aiExperiments` | Field `ai_experiments` of `now` |
+| `landing.title` | Stays in code: the route owns its heading |
+| `landing.nav` | Menu `header` |
+| `assessments.title` | Stays in code: the self-assessment definition |
+| `assessments.intro` | Stays in code: the self-assessment definition |
+| `assessments.scale` | Stays in code: the self-assessment definition |
+| `assessments.shifts` | Stays in code: the self-assessment definition |
+
+## Lost rules
+
+Today's file schemas and checks stop a bad entry at build time. A CMS field can check only the
+rules in the tables above, so these rules are lost. Each row says who covers it now: the **Editor**
+(Don's care when editing), the **Template** (the page leaves out what it cannot use and draws the
+rest), **Replaced** (the model makes the rule unnecessary), or a later slice that decides. The roadmap
+item is the item number in the roadmap's list of lost rules.
+
+| # | Collection, field | Rule lost | Roadmap item | Covered by |
+|---|---|---|---|---|
+| 1 | posts, `updated` | not before `date` | 1 | Editor |
+| 2 | posts, topics | at least one topic | 1 | Template, slice 8 (no topic tags shown) |
+| 3 | posts, topics | no topic twice | 1 | Template, slice 8 (each term shown once) |
+| 4 | posts, topics | at most one series | 1 | Template, slice 8 |
+| 5 | posts, topics | near-miss typo check | 1 | Replaced: terms are picked from the list |
+| 6 | posts, `feature_image` | alt text required | 1 | Slice 8 decides (spec follow-up) |
+| 7 | pages, intro fields | all or nothing | 1 | Template, slice 9 (leaves out what is missing) |
+| 8 | pages, home | always visible | 2 | Editor (the home page is published) |
+| 9 | pages, `share_image`, `feature_image`, `intro_photo` | alt text required | 1 | Slice 9 decides (spec follow-up) |
+| 10 | menus | positions cannot clash | 2 | Replaced: the menu's own order |
+| 11 | projects, themes | one to four themes | 1 | Template, slice 10 |
+| 12 | projects, themes | no spelling variant twice | 1 | Replaced: terms are picked from the list |
+| 13 | projects, demo and stand-in | not both | 1 | Template, slice 10 |
+| 14 | projects, replacement | only when retired | 1 | Template, slice 10 (ignored unless retired) |
+| 15 | projects, replacement | a project or a name, not both | 1 | Template, slice 10 |
+| 16 | projects, `replaced_by_url` | only with a name | 1 | Template, slice 10 |
+| 17 | projects, `replaced_by` | the replacement exists and is not the story itself | 2 | Relation picker; template drops what it cannot resolve |
+| 18 | projects, `list_image_description` | required when the list picture is a diagram | 1 | Editor |
+| 19 | projects, `list_image`, `share_image`, `diagram` | alt text required | 1 | Slice 10 decides (spec follow-up) |
+| 20 | projects, body | four parts in order, one picture per part, one options table with one chosen option | 4 | None (decision 15); the reusable section in slice 10 |
+| 21 | career_steps, `end` | not before `start` | 1 | Editor |
+| 22 | career_steps, `achievements`, `leadership`, `awards.name` | at most 200 characters | 1 | Editor |
+| 23 | career_steps, `awards.link` | https only | 1 | Template, slice 11 (drops a non-https link) |
+| 24 | career_steps, `related_posts` | no post twice, no draft post | 2 | Template, slice 11 (drops repeats and unpublished posts) |
+| 25 | career_steps | one current role, with no next move | 2 | Editor; template, slice 11 |
+| 26 | reading_paths, `items` | each item exists | 2 | Template, slice 11 (drops it) |
+| 27 | reading_paths, `items` | no item twice | 2 | Template, slice 11 |
+| 28 | reading_paths | at most four paths, one per position | 2 | Template, slice 11 (shows at most four, by position) |
+| 29 | now | exactly one entry | 2 | Template, slice 11 (copes with none or several) |
+| 30 | now, `updated` | not in the future | 1 | Editor |
+| 31 | now, body | one paragraph | 1 | Replaced: two fields |
+| 32 | every body | no level-1 heading | 1 | Slice 8 decides (spec follow-up) |
+| 33 | every body | alt text on every image | 1 | Slices 8 to 10 decide (spec follow-up) |
+| 34 | every image | the file exists | 1 | Template drops a missing image |
+| 35 | every date | a real calendar date written one way | 1 | Replaced: the date picker |

@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { prepareFixtureSite } from "../../scripts/build-fixture-site.ts";
+import { fixtureCaches, prepareFixtureSite } from "../../scripts/build-fixture-site.ts";
 import { buildFixtureSite, type FixtureSiteResult } from "./fixture-site.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -97,9 +97,21 @@ describe("fixture-site harness, S1 (every kind of file, default options)", () =>
     expect(readdirSync(`${s1.root}/src/content/now`)).toEqual(["now.mdx"]);
   });
 
-  it("removes the temporary site on cleanup", () => {
+  // A dependency link or a cache in the site root makes a build scan EmDash's sources
+  // (specs/053-emdash-install research.md R16). The unit test of the Playwright site checks the same
+  // rule on its layout; only a real run shows where Astro and Vite put their caches.
+  it("runs with no node_modules entry in the site root and its caches outside it", () => {
+    const entries = readdirSync(s1Root);
+    expect(entries).not.toContain("node_modules");
+    expect(entries).not.toContain(".astro-cache");
+    expect(entries).not.toContain(".vite-cache");
+    expect(existsSync(fixtureCaches(s1Root).cacheDir)).toBe(true);
+  });
+
+  it("removes the temporary site and its caches on cleanup", () => {
     s1.cleanup();
     expect(existsSync(s1Root)).toBe(false);
+    expect(existsSync(fixtureCaches(s1Root).base)).toBe(false);
   });
 });
 

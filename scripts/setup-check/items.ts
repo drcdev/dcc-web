@@ -22,6 +22,12 @@ import { check as checkContactBindings } from "./checks/contact-bindings.ts";
 import { check as checkContactEmail } from "./checks/contact-email.ts";
 import { check as checkLiveHosts } from "./checks/live-hosts.ts";
 import { check as checkMailRecords } from "./checks/mail-records.ts";
+import { check as checkContentDatabase } from "./checks/content-database.ts";
+import { check as checkMediaBucket } from "./checks/media-bucket.ts";
+import { check as checkSessionStore } from "./checks/session-store.ts";
+import { check as checkEmdashSecrets } from "./checks/emdash-secrets.ts";
+import { check as checkAdminAccess } from "./checks/admin-access.ts";
+import { check as checkAdminSignIn } from "./checks/admin-sign-in.ts";
 
 const checksById: Record<string, (ctx: ProviderContext) => ReturnType<SetupItem["check"]>> = {
   "local-tools": checkLocalTools,
@@ -42,6 +48,12 @@ const checksById: Record<string, (ctx: ProviderContext) => ReturnType<SetupItem[
   "contact-email": checkContactEmail,
   "mail-records": checkMailRecords,
   "live-hosts": checkLiveHosts,
+  "content-database": checkContentDatabase,
+  "media-bucket": checkMediaBucket,
+  "session-store": checkSessionStore,
+  "emdash-secrets": checkEmdashSecrets,
+  "admin-access": checkAdminAccess,
+  "admin-sign-in": checkAdminSignIn,
 };
 
 interface ItemSeed {
@@ -81,7 +93,7 @@ const seeds: ItemSeed[] = [
     title: "Local credentials",
     purpose: "The setup check reads Cloudflare state with a token that only Don holds, never committed.",
     where:
-      "Create a read-only Cloudflare API token (Zone Read, DNS Read, Workers Scripts Read, Account Settings Read, D1 Read, Workers Builds Configuration Read, Turnstile Sites Read), then copy .env.example to .env and fill in the values.",
+      "Create a read-only Cloudflare API token (Zone Read, DNS Read, Workers Scripts Read, Account Settings Read, D1 Read, Workers Builds Configuration Read, Turnstile Sites Read, Workers R2 Storage Read, Workers KV Storage Read, Access: Apps and Policies Read), then copy .env.example to .env and fill in the values.",
     confirmedBy: ".env has every required name non-empty; Cloudflare token-verify says active",
     needsDon: true,
     principles: ["VII"],
@@ -336,6 +348,105 @@ const seeds: ItemSeed[] = [
     requirements: ["FR-005", "FR-006", "FR-007", "FR-009", "SC-002", "SC-003"],
     secrets: [],
     dependsOn: [],
+    phase: "after-merge",
+  },
+  {
+    id: "content-database",
+    order: 19,
+    title: "Content database",
+    purpose:
+      "The CMS keeps the site's content in its own D1 database, one for production and one for previews, so a preview can never touch live content. They sit in Western North America (wnam), the same region as the other databases.",
+    where:
+      "Run the guarded setup script scripts/setup/cms-resources.sh yourself (docs/setup.md#content-database), then copy the two database IDs it reports into wrangler.jsonc (CONTENT_DB at the top level and under previews).",
+    confirmedBy:
+      "D1 lists dcc-web-content and dcc-web-content-preview in WNAM, their IDs equal CONTENT_DB at the top level and under previews in wrangler.jsonc, and the two differ",
+    needsDon: true,
+    principles: ["VI", "VIII", "IX"],
+    requirements: ["FR-006", "FR-022", "FR-023"],
+    secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
+    dependsOn: ["local-credentials", "cloudflare-worker"],
+    phase: "before-merge",
+  },
+  {
+    id: "media-bucket",
+    order: 20,
+    title: "Media bucket",
+    purpose: "Uploaded images and files live in an R2 bucket, one for production and one for previews.",
+    where:
+      "Created by the same guarded setup script (docs/setup.md#media-bucket). The bucket names are fixed in wrangler.jsonc, so nothing is copied back.",
+    confirmedBy: "R2 lists dcc-web-media and dcc-web-media-preview, and they match MEDIA at the top level and under previews in wrangler.jsonc",
+    needsDon: true,
+    principles: ["VI", "VIII", "IX"],
+    requirements: ["FR-006", "FR-022", "FR-023"],
+    secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
+    dependsOn: ["local-credentials"],
+    phase: "before-merge",
+  },
+  {
+    id: "session-store",
+    order: 21,
+    title: "Session store",
+    purpose: "The CMS keeps sign-in sessions in a Workers KV namespace, one for production and one for previews.",
+    where:
+      "Created by the same guarded setup script (docs/setup.md#session-store). Copy the two namespace IDs it reports into wrangler.jsonc (SESSION at the top level and under previews).",
+    confirmedBy:
+      "KV lists dcc-web-session and dcc-web-session-preview, their IDs equal SESSION at the top level and under previews in wrangler.jsonc, and the two differ",
+    needsDon: true,
+    principles: ["VII", "VIII"],
+    requirements: ["FR-006", "FR-022", "FR-023"],
+    secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
+    dependsOn: ["local-credentials"],
+    phase: "before-merge",
+  },
+  {
+    id: "emdash-secrets",
+    order: 22,
+    title: "CMS secrets",
+    purpose:
+      "The CMS needs an encryption key and the audience tag of the Access application in front of the admin, each set on dcc-web and, with different values, in its Previews Base config.",
+    where:
+      "Set by the same guarded setup script, which asks for the two audience tags without showing them (docs/setup.md#emdash-secrets). Never paste a value into the chat.",
+    confirmedBy:
+      "The names EMDASH_ENCRYPTION_KEY and CF_ACCESS_AUDIENCE exist on dcc-web and in its Previews Base config (names only; the check cannot compare values)",
+    needsDon: true,
+    principles: ["VII", "VIII"],
+    requirements: ["FR-008", "FR-022", "FR-023", "FR-024"],
+    secrets: ["EMDASH_ENCRYPTION_KEY", "CF_ACCESS_AUDIENCE"],
+    dependsOn: ["cloudflare-worker"],
+    phase: "before-merge",
+  },
+  {
+    id: "admin-access",
+    order: 23,
+    title: "Admin sign-in rules",
+    purpose:
+      "Cloudflare Access puts a sign-in in front of the admin at www.doncoleman.ca/_emdash, and leaves the media path open so public pages can show images.",
+    where:
+      "Cloudflare dashboard, Zero Trust, Access controls, Applications: two self-hosted applications, dcc-web admin and dcc-web media (docs/setup.md#admin-access).",
+    confirmedBy:
+      "Access lists a self-hosted application on www.doncoleman.ca/_emdash with only Allow policies and one on www.doncoleman.ca/_emdash/api/media/file with a Bypass policy that includes Everyone, and an anonymous request for /_emdash/admin is redirected to cloudflareaccess.com (who the Allow policy admits is not read)",
+    needsDon: true,
+    principles: ["VIII"],
+    requirements: ["FR-009", "FR-010", "FR-022", "FR-023"],
+    secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
+    dependsOn: ["preview-access"],
+    phase: "before-merge",
+  },
+  {
+    id: "admin-sign-in",
+    order: 24,
+    title: "Admin set up",
+    purpose:
+      "After the merge, Don signs in once on production and once on the preview address so EmDash finishes its own setup and creates its one Admin.",
+    where:
+      "Open /_emdash/admin on www.doncoleman.ca, then on a preview address, and sign in through Access (docs/setup.md#admin-sign-in).",
+    confirmedBy:
+      "Each content database reports setup complete and exactly one user with the Admin role, and an anonymous request for a media file is not redirected to sign-in (no email address is read)",
+    needsDon: true,
+    principles: ["III", "VII", "VIII"],
+    requirements: ["FR-012", "FR-012b", "FR-023"],
+    secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
+    dependsOn: ["content-database", "emdash-secrets", "admin-access"],
     phase: "after-merge",
   },
 ];

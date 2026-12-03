@@ -2,12 +2,13 @@
 // are the generated and fixture ones, never the real ones, so the specs that run on it own every
 // item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
 import { mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   FIXTURE_PAGES,
   FIXTURE_POSTS,
+  fixtureCaches,
   generateFixturePosts,
   lowerFilterThreshold,
   prepareFixtureSite,
@@ -63,6 +64,34 @@ describe("the fixture site's filter threshold", () => {
     const twice = "PROJECT_FILTER_THRESHOLD = 10;\nPROJECT_FILTER_THRESHOLD = 10;";
     expect(() => lowerFilterThreshold(twice)).toThrow();
     expect(lowerFilterThreshold("export const PROJECT_FILTER_THRESHOLD = 10;")).toContain("PROJECT_FILTER_THRESHOLD = 0;");
+  });
+});
+
+// A fixture build scans its site root for class names. A link to the repository's dependencies, or
+// the build's own caches, in that root made one build scan EmDash's sources: about 10 GB and 30 s,
+// with admin classes in the site's stylesheet (specs/053-emdash-install research.md R16). Packages
+// resolve by walking up to the repository's node_modules, since every fixture root is inside it.
+describe("the fixture site's root", () => {
+  const root = resolve(tempRoot, "fixture-site-root");
+  beforeAll(() => {
+    mkdirSync(tempRoot, { recursive: true });
+    prepareFixtureSite(root);
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it("holds no node_modules entry, not even a link", () => {
+    expect(readdirSync(root)).not.toContain("node_modules");
+  });
+
+  it("keeps the Astro and Vite caches outside the site root, one folder per site", () => {
+    const caches = fixtureCaches(root);
+    const other = fixtureCaches(resolve(tempRoot, "another-site"));
+    for (const dir of [caches.cacheDir, caches.vite.cacheDir]) {
+      expect(relative(root, dir).startsWith(".."), dir).toBe(true);
+      expect(dir.startsWith(caches.base), dir).toBe(true);
+    }
+    expect(caches.cacheDir).not.toBe(caches.vite.cacheDir);
+    expect(other.base).not.toBe(caches.base);
   });
 });
 

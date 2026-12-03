@@ -226,6 +226,14 @@ describe("setup-check/cli noNetworkContext", () => {
     await expect(ctx.github.authStatus()).rejects.toThrow(NO_NETWORK_REASON);
     await expect(ctx.cloudflare.verifyToken()).rejects.toThrow(NO_NETWORK_REASON);
   });
+
+  it("rejects the content management reads (items 19 to 24) too", async () => {
+    const { cloudflare } = noNetworkContext(fakeCtx());
+    await expect(cloudflare.listR2Buckets("a")).rejects.toThrow(NO_NETWORK_REASON);
+    await expect(cloudflare.listKvNamespaces("a")).rejects.toThrow(NO_NETWORK_REASON);
+    await expect(cloudflare.listAccessApplications("a")).rejects.toThrow(NO_NETWORK_REASON);
+    await expect(cloudflare.readEmdashSetupState("a", "b")).rejects.toThrow(NO_NETWORK_REASON);
+  });
 });
 
 describe("setup-check/cli main", () => {

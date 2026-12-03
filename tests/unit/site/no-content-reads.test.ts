@@ -1,0 +1,63 @@
+// N1 (contracts/configuration.md): no public route reads from the content database. Slice 5 installs
+// the CMS but moves no page onto it, so nothing under the public code imports EmDash, asks for a live
+// collection, or names the CMS bindings. The files that may are listed in ALLOWED and each is
+// configuration or Worker plumbing that no route imports.
+import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const SCANNED = ["src/pages", "src/components", "src/layouts", "src/lib", "worker/src"];
+const ALLOWED = new Set([
+  "src/live.config.ts",
+  "src/worker.ts",
+  "src/lib/emdash-options.ts",
+  "src/lib/prerender/cloudflare-workers-stub.mjs",
+]);
+
+const BANNED: [string, RegExp][] = [
+  ["an import of emdash or an @emdash-cms package", /from\s+["'](emdash|@emdash-cms\/)|import\(\s*["'](emdash|@emdash-cms\/)|require\(\s*["'](emdash|@emdash-cms\/)/],
+  ["getLiveCollection or getLiveEntry", /\bgetLive(Collection|Entry)\b/],
+  ["the CONTENT_DB or MEDIA binding", /\b(CONTENT_DB|MEDIA)\b/],
+];
+
+/** The ways a source text breaks N1. */
+function violations(text: string): string[] {
+  return BANNED.filter(([, pattern]) => pattern.test(text)).map(([what]) => what);
+}
+
+function files(dir: string): string[] {
+  return readdirSync(join(root, dir)).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(join(root, path)).isDirectory() ? files(path) : [path];
+  });
+}
+
+describe("no public route reads the content database (N1)", () => {
+  it("catches each banned form (the guard can fail)", () => {
+    expect(violations('import { x } from "emdash/runtime";')).toHaveLength(1);
+    expect(violations('import { y } from "@emdash-cms/cloudflare";')).toHaveLength(1);
+    expect(violations('const m = await import("emdash");')).toHaveLength(1);
+    expect(violations("await getLiveCollection('posts')")).toHaveLength(1);
+    expect(violations("await getLiveEntry('posts', 'a')")).toHaveLength(1);
+    expect(violations("env.CONTENT_DB.prepare('x')")).toHaveLength(1);
+    expect(violations("env.MEDIA.get('x')")).toHaveLength(1);
+    expect(violations('import { a } from "astro:content";')).toEqual([]);
+  });
+
+  it("finds source files to scan in every directory", () => {
+    for (const dir of SCANNED) expect(files(dir).length, dir).toBeGreaterThan(0);
+  });
+
+  it.each(SCANNED)("%s imports no CMS code and names no CMS binding", (dir) => {
+    for (const file of files(dir)) {
+      if (ALLOWED.has(relative(".", file))) continue;
+      expect(violations(readFileSync(join(root, file), "utf-8")), file).toEqual([]);
+    }
+  });
+
+  it("keeps the allowed files to the ones that exist (no stale exception)", () => {
+    for (const file of ALLOWED) expect(() => statSync(join(root, file)), file).not.toThrow();
+  });
+});

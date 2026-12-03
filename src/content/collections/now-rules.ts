@@ -15,7 +15,8 @@ export const nowTopics = [
   { key: "aiExperiments", label: "AI experiments", hint: "the AI experiment you are running now" },
 ] as const;
 
-const MAX_TOPIC = 200;
+export const NOW_TOPIC_MAX = 200;
+const MAX_TOPIC = NOW_TOPIC_MAX;
 
 function topic(key: string, hint: string) {
   const missing = `add ${key}: ${hint}`;

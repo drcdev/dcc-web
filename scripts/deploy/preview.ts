@@ -2,12 +2,13 @@
 // scripts/deploy/preview.ts — `pnpm run deploy:preview`, the non-production deploy command of the
 // `dcc-web` Workers Builds project (docs/setup.md item 9). Applies D1 migrations to the preview
 // database on every build (not always additive: 0003_drop_messages.sql drops the old messages
-// table), then runs `wrangler preview --name <alias>`, which creates a Worker Preview of `dcc-web`
+// table), then runs `wrangler preview --name <alias> --var EMDASH_SITE_URL:<origin>`, which creates a Worker Preview of `dcc-web`
 // without deploying it. The alias comes from the same function astro.config.mjs uses to compute
 // the build's `site`, so a preview build is reachable at the address its own metadata points to
 // (specs/002-site-foundation/contracts/site-origin.md). `main` is refused: on `dcc-web` it runs
 // the production deploy command (`pnpm run deploy:production`).
-import { previewAlias } from "../../src/lib/site-origin.ts";
+import { readFileSync } from "node:fs";
+import { previewAlias, previewOrigin, type SiteOriginConfig } from "../../src/lib/site-origin.ts";
 import { assertWorkerName, runSteps } from "./run.ts";
 
 export interface DeployPreviewEnv {
@@ -16,6 +17,9 @@ export interface DeployPreviewEnv {
 }
 
 const WORKER_NAME = "dcc-web";
+const setupConfig = JSON.parse(
+  readFileSync(new URL("../../setup/config.json", import.meta.url), "utf-8"),
+) as SiteOriginConfig;
 
 /**
  * The ordered Wrangler steps for a preview deploy. Throws a plain-language error, never
@@ -41,7 +45,9 @@ export function previewDeploySteps(env: DeployPreviewEnv): string[][] {
   }
   return [
     ["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"],
-    ["preview", "--name", alias],
+    // The CMS checks sign-in and request origins against EMDASH_SITE_URL, so a preview names its own
+    // address (the same function the build's `site` and the CI crawl use).
+    ["preview", "--name", alias, "--var", `EMDASH_SITE_URL:${previewOrigin(branch, setupConfig)}`],
   ];
 }
 
