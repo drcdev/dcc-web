@@ -251,7 +251,7 @@ CI.
 - **Test:** new-first. Primary layer **unit** (pure function). Inputs are inline neutral strings plus
   `tests/fixtures/posts/valid/every-part.mdx` (code with caption, table) and a `<Figure>` example.
 - **Run:** `bash scripts/run-guarded.sh 300 pnpm exec vitest run --project unit tests/unit/migrate-content/body.test.ts`
-- [ ] W1 done
+- [x] W1 done
 
 ### W2 Entry mapping for the six collections
 
