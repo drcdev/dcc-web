@@ -389,6 +389,7 @@ interface TestPlaywrightProject {
   name: string;
   testMatch?: unknown;
   testIgnore?: unknown;
+  dependencies?: string[];
   use?: { defaultBrowserType?: string };
 }
 
@@ -440,10 +441,51 @@ describe("playwright.config.ts", () => {
     const config = await loadConfig();
     const fixture = config.webServer.find((server) => server.url.endsWith(":4322"));
     expect(fixture, "a fixture-site server on port 4322").toBeDefined();
-    expect(fixture!.command).toMatch(/^pnpm run build:fixtures && /);
+    expect(fixture!.command).toContain("pnpm run build:fixtures && pnpm exec wrangler dev");
     expect(fixture!.command).toContain("wrangler dev --config .cache/fixture-site/dist/server/wrangler.json");
     expect(fixture!.command).toContain("--port 4322");
     expect(fixture!.command).not.toContain("astro preview");
+  });
+
+  // Slice 6 (#219): the fixture D1 and R2 start empty on every run and are seeded through EmDash's
+  // setup call by the fixture-seed project.
+  it("starts the fixture server on fresh persisted state, after the build, with the env file (#219, W6)", async () => {
+    const config = await loadConfig();
+    const fixture = config.webServer.find((server) => server.url.endsWith(":4322"))!;
+    const command = fixture.command;
+    expect(command).toMatch(/^rm -rf \.cache\/fixture-state && pnpm run build:fixtures && /);
+    expect(command).toContain("--persist-to .cache/fixture-state");
+    expect(command).toContain("--env-file tests/fixtures/worker/e2e.env");
+    expect(command.indexOf("rm -rf .cache/fixture-state")).toBeLessThan(command.indexOf("wrangler dev"));
+  });
+
+  it("seeds the fixture server first: every project but fixture-seed depends on it (#219, W6)", async () => {
+    const config = await loadConfig();
+    const setup = config.projects.find((p) => p.name === "fixture-seed");
+    expect(setup, "a fixture-seed project").toBeDefined();
+    expect(setup!.testMatch).toEqual(/fixture-seed\.setup\.ts$/);
+    expect(setup!.dependencies ?? []).toEqual([]);
+    const others = config.projects.filter((p) => p.name !== "fixture-seed");
+    expect(others.length).toBeGreaterThan(0);
+    for (const project of others) {
+      expect(project.dependencies, project.name).toContain("fixture-seed");
+    }
+  });
+
+  it("matches the setup file in no other project, and the file exists (#219, W6)", async () => {
+    const config = await loadConfig();
+    expect(readdirSync(fileURLToPath(new URL("../../../tests/e2e/", import.meta.url)))).toContain("fixture-seed.setup.ts");
+    const matching = config.projects.filter((p) => projectMatches(p, "fixture-seed.setup.ts"));
+    expect(matching.map((p) => p.name)).toEqual(["fixture-seed"]);
+  });
+
+  it("posts the seed to the fixture server's setup route and checks the blocks page (#219, W6)", () => {
+    const text = readFileSync(fileURLToPath(new URL("../../e2e/fixture-seed.setup.ts", import.meta.url)), "utf-8");
+    expect(text).toContain("http://localhost:4322/_emdash/api/setup");
+    expect(text).toContain("includeContent: true");
+    expect(text).toContain("seedComplete");
+    expect(text).toContain("/built-in-blocks/");
+    expect(text).toContain("409");
   });
 
   it("matches every existing tests/e2e/*.spec.ts file to exactly one project (FR-030a)", async () => {
@@ -508,9 +550,15 @@ describe("package.json scripts", () => {
 
   it("covers every Playwright project exactly once across test:e2e:parallel and test:budget", async () => {
     const config = (await import("../../../playwright.config.ts")).default as unknown as {
-      projects: { name: string }[];
+      projects: { name: string; dependencies?: string[] }[];
     };
-    const declared = config.projects.map((p) => p.name).sort();
+    // A project every other project depends on runs with each of them, so it needs no flag of its own.
+    const dependedOnByAll = (name: string) =>
+      config.projects.filter((p) => p.name !== name).every((p) => p.dependencies?.includes(name));
+    const declared = config.projects
+      .map((p) => p.name)
+      .filter((name) => !dependedOnByAll(name))
+      .sort();
     const scripted = [
       ...projectFlags(pkg.scripts["test:e2e:parallel"]),
       ...projectFlags(pkg.scripts["test:budget"]),

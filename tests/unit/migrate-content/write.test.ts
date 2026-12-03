@@ -1,0 +1,230 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { isLoopbackUrl, parseCliArgs } from "../../../scripts/migrate-content/cli.ts";
+import type { MappedEntry } from "../../../scripts/migrate-content/entries.ts";
+import { writeEntries, type WriterClient } from "../../../scripts/migrate-content/write.ts";
+
+/** An in-memory stand-in for the slice of EmDashClient the writer may use. */
+function fakeClient() {
+	const calls: string[] = [];
+	const entries = new Map<string, { id: string; slug: string; status: string; data: Record<string, unknown> }>();
+	const terms = new Map<string, Array<{ id: string; slug: string; label: string }>>();
+	const created: Array<{ collection: string; input: Record<string, unknown> }> = [];
+	const uploads: Array<{ filename: string; alt?: string; caption?: string }> = [];
+	let n = 0;
+	const client: WriterClient = {
+		async list(collection) {
+			calls.push("list");
+			return {
+				items: [...entries.entries()]
+					.filter(([key]) => key.startsWith(`${collection}/`))
+					.map(([, item]) => ({ id: item.id, slug: item.slug })),
+			};
+		},
+		async create(collection, input) {
+			calls.push("create");
+			created.push({ collection, input });
+			const id = `id${++n}`;
+			entries.set(`${collection}/${input.slug}`, { id, slug: String(input.slug), status: String(input.status), data: input.data });
+			return { id };
+		},
+		async mediaUpload(_file, filename, options) {
+			calls.push("mediaUpload");
+			uploads.push({ filename, ...options });
+			return { id: `media${++n}`, url: `/_emdash/api/media/file/${filename}` };
+		},
+		async terms(taxonomy) {
+			calls.push("terms");
+			return { items: terms.get(taxonomy) ?? [] };
+		},
+		async createTerm(taxonomy, input) {
+			calls.push("createTerm");
+			const term = { id: `t${++n}`, slug: input.slug, label: input.label };
+			terms.set(taxonomy, [...(terms.get(taxonomy) ?? []), term]);
+			// EmDash's term endpoint wraps the new term: the client hands back { term }, not the term.
+			return { term };
+		},
+	};
+	return { client, calls, entries, terms, created, uploads };
+}
+
+function entry(collection: MappedEntry["collection"], slug: string, extra: Partial<MappedEntry> = {}): MappedEntry {
+	return { collection, slug, status: "draft", data: { title: slug }, taxonomies: {}, images: [], relations: [], report: [], ...extra };
+}
+
+let dir: string;
+beforeEach(() => {
+	dir = mkdtempSync(join(tmpdir(), "write-"));
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(join(dir, "a.png"), "png");
+	writeFileSync(join(dir, "b.svg"), "<svg/>");
+});
+
+describe("writeEntries", () => {
+	it("creates every entry as a draft and never calls a publish-like method", async () => {
+		const fake = fakeClient();
+		const summary = await writeEntries([entry("posts", "one"), entry("pages", "two")], fake.client);
+		expect(summary.created).toHaveLength(2);
+		expect(fake.created.map((c) => c.input.status)).toEqual(["draft", "draft"]);
+		const allowed = new Set(["list", "create", "mediaUpload", "terms", "createTerm"]);
+		expect(fake.calls.filter((c) => !allowed.has(c))).toEqual([]);
+		expect(Object.keys(fake.client).sort()).toEqual([...allowed].sort());
+	});
+
+	it("a second run creates and uploads nothing, and leaves the existing entry unchanged", async () => {
+		const fake = fakeClient();
+		const withImage = entry("posts", "one", {
+			images: [{ field: "feature_image", src: join(dir, "a.png"), alt: "An A" }],
+			taxonomies: { category: ["ai"], tag: ["Local first"] },
+		});
+		await writeEntries([withImage], fake.client);
+		const snapshot = JSON.stringify([...fake.entries.entries()]);
+		const termsBefore = JSON.stringify([...fake.terms.entries()]);
+		const before = fake.calls.length;
+		const second = await writeEntries([withImage], fake.client);
+		expect(second.created).toEqual([]);
+		expect(second.skipped).toEqual([{ collection: "posts", slug: "one" }]);
+		expect(second.uploaded).toBe(0);
+		expect(second.termsCreated).toBe(0);
+		expect(fake.calls.slice(before).filter((c) => ["create", "mediaUpload", "createTerm"].includes(c))).toEqual([]);
+		expect(JSON.stringify([...fake.entries.entries()])).toBe(snapshot);
+		expect(JSON.stringify([...fake.terms.entries()])).toBe(termsBefore);
+	});
+
+	it("uploads a field image with its alt text and links the media id", async () => {
+		const fake = fakeClient();
+		await writeEntries(
+			[entry("posts", "one", { images: [{ field: "feature_image", src: join(dir, "a.png"), alt: "An A", caption: "Cap" }] })],
+			fake.client,
+		);
+		expect(fake.uploads).toEqual([{ filename: "a.png", alt: "An A", caption: "Cap", contentType: "image/png" }]);
+		const data = fake.created[0].input.data as Record<string, { id?: string; src?: string; alt?: string }>;
+		expect(data.feature_image.id).toMatch(/^media/);
+		expect(data.feature_image.alt).toBe("An A");
+	});
+
+	it("leaves a second body field (content_after) as blocks when its picture is uploaded", async () => {
+		const fake = fakeClient();
+		const path = join(dir, "a.png");
+		const after = [{ _type: "image", asset: { url: path }, alt: "x" }];
+		await writeEntries(
+			[entry("pages", "p", { data: { content: [], content_after: after }, images: [{ field: "content_after", src: path, alt: "x" }] })],
+			fake.client,
+		);
+		const data = fake.created[0].input.data as { content_after: typeof after };
+		expect(Array.isArray(data.content_after)).toBe(true);
+		expect(data.content_after[0].asset).toMatchObject({ url: "/_emdash/api/media/file/a.png" });
+	});
+
+	it("swaps a body picture's local path for the uploaded url and media id, and uploads a file once", async () => {
+		const fake = fakeClient();
+		const path = join(dir, "a.png");
+		const body = [{ _type: "image", asset: { url: path }, alt: "x" }];
+		await writeEntries(
+			[
+				entry("posts", "one", { data: { content: body }, images: [{ field: "content", src: path, alt: "x" }] }),
+				entry("posts", "two", { data: { content: structuredClone(body) }, images: [{ field: "content", src: path, alt: "x" }] }),
+			],
+			fake.client,
+		);
+		expect(fake.uploads).toHaveLength(1);
+		const first = ((fake.created[0].input.data as { content: typeof body }).content)[0];
+		expect(first.asset).toMatchObject({ url: "/_emdash/api/media/file/a.png", _ref: expect.stringMatching(/^media/) });
+	});
+
+	it("reports an SVG for hand upload and does not upload it", async () => {
+		const fake = fakeClient();
+		const summary = await writeEntries(
+			[entry("projects", "p", { images: [{ field: "diagram", src: join(dir, "b.svg") }] })],
+			fake.client,
+		);
+		expect(fake.uploads).toEqual([]);
+		expect(summary.report.some((r) => r.slug === "p" && /svg/i.test(r.message))).toBe(true);
+		expect(summary.created).toHaveLength(1);
+	});
+
+	it("finds or creates terms, passing slugs through the create call", async () => {
+		const fake = fakeClient();
+		fake.terms.set("category", [{ id: "c1", slug: "ai", label: "AI" }]);
+		const summary = await writeEntries(
+			[entry("posts", "one", { taxonomies: { category: ["ai", "data-platforms"], tag: ["Local first"] } })],
+			fake.client,
+		);
+		expect(summary.termsCreated).toBe(2);
+		expect(fake.terms.get("category")?.map((t) => t.slug)).toEqual(["ai", "data-platforms"]);
+		expect(fake.terms.get("tag")).toMatchObject([{ slug: "local-first", label: "Local first" }]);
+		expect(fake.created[0].input.taxonomies).toEqual({ category: ["ai", "data-platforms"], tag: ["local-first"] });
+	});
+
+	it("resolves relations within one run, whatever the order, and across runs", async () => {
+		const fake = fakeClient();
+		const retired = entry("projects", "old", {
+			relations: [{ field: "replaced_by", relation: "project_replacement", targets: [{ collection: "projects", slug: "new" }] }],
+		});
+		await writeEntries([retired, entry("projects", "new")], fake.client);
+		const oldCreate = fake.created.find((c) => c.input.slug === "old");
+		const newId = fake.entries.get("projects/new")?.id;
+		expect(oldCreate?.input.references).toEqual({ replaced_by: [newId] });
+
+		// A later run: the target exists from before, the new entry points at it.
+		const step = entry("career_steps", "s", {
+			relations: [{ field: "related_posts", relation: "career_posts", targets: [{ collection: "posts", slug: "p" }] }],
+		});
+		await writeEntries([entry("posts", "p")], fake.client);
+		await writeEntries([step], fake.client);
+		const stepCreate = fake.created.find((c) => c.input.slug === "s");
+		expect(stepCreate?.input.references).toEqual({ related_posts: [fake.entries.get("posts/p")?.id] });
+	});
+
+	it("reports an unresolved relation and leaves it out", async () => {
+		const fake = fakeClient();
+		const summary = await writeEntries(
+			[entry("career_steps", "s", { relations: [{ field: "related_posts", relation: "career_posts", targets: [{ collection: "posts", slug: "missing" }] }] })],
+			fake.client,
+		);
+		expect(fake.created[0].input.references).toBeUndefined();
+		expect(summary.report.some((r) => /missing/.test(r.message))).toBe(true);
+	});
+
+	it("carries the entry's own conversion report into the summary", async () => {
+		const fake = fakeClient();
+		const summary = await writeEntries([entry("posts", "one", { report: [{ kind: "component", message: "dropped" }] })], fake.client);
+		expect(summary.report).toContainEqual({ collection: "posts", slug: "one", kind: "component", message: "dropped" });
+	});
+});
+
+describe("parseCliArgs", () => {
+	it("defaults", () => {
+		expect(parseCliArgs([])).toEqual({ collections: [], contentRoot: "src/content", dryRun: false, devBypass: false, help: false });
+	});
+	it("reads repeatable collections and flags", () => {
+		expect(parseCliArgs(["--collection", "posts", "--collection", "now", "--content-root", "x", "--dry-run", "--dev-bypass"])).toEqual({
+			collections: ["posts", "now"],
+			contentRoot: "x",
+			dryRun: true,
+			devBypass: true,
+			help: false,
+		});
+	});
+	it("rejects an unknown collection and an unknown flag", () => {
+		expect(() => parseCliArgs(["--collection", "bogus"])).toThrow(/bogus/);
+		expect(() => parseCliArgs(["--publish"])).toThrow();
+	});
+	it("knows --help", () => {
+		expect(parseCliArgs(["--help"]).help).toBe(true);
+	});
+});
+
+describe("isLoopbackUrl", () => {
+	it("accepts the loopback hosts", () => {
+		for (const url of ["http://localhost:4321", "http://127.0.0.1:4321", "http://[::1]:4321"]) {
+			expect(isLoopbackUrl(url)).toBe(true);
+		}
+	});
+	it("refuses a public host", () => {
+		expect(isLoopbackUrl("http://example.com")).toBe(false);
+	});
+});

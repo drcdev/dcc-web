@@ -1,7 +1,7 @@
 // The fixture site (port 4322) holds fixture content only (issue #69): its posts and projects
 // are the generated and fixture ones, never the real ones, so the specs that run on it own every
 // item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
-import { mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -104,5 +104,41 @@ describe("the specs that run only on the fixture site", () => {
     const names = imports.flatMap((match) => match[1]!.split(",").map((name) => name.trim()));
     const real = names.filter((name) => ["posts", "projects", "realPosts", "pages"].includes(name));
     expect(real).toEqual([]);
+  });
+});
+
+// The fixture seed (seed/fixtures.json) is bundled into the fixture build as .emdash/seed.json, the
+// first place EmDash looks for a project's seed, so the setup call applies it there and nowhere else.
+// The images the seed names are files the fixture site serves itself, and the root's Wrangler config
+// gives the Worker its two local stores (.specify/chores/fixture-seed-migration-tools/plan.md, W5).
+describe("the fixture site's seed", () => {
+  const root = resolve(tempRoot, "fixture-site-seed");
+  beforeAll(() => {
+    mkdirSync(tempRoot, { recursive: true });
+    prepareFixtureSite(root);
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  const read = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : "");
+  const committed = () => read(resolve(repoRoot, "seed/fixtures.json"));
+
+  it("is bundled as .emdash/seed.json, a copy of the committed fixture seed", () => {
+    expect(committed()).not.toBe("");
+    expect(read(resolve(root, ".emdash/seed.json"))).toBe(committed());
+  });
+
+  it("declares the two local stores and the Node built-ins EmDash needs, and no asset rules, so the adapter's defaults stay", () => {
+    const config = JSON.parse(read(resolve(root, "wrangler.jsonc")) || "{}") as Record<string, unknown>;
+    expect(((config.d1_databases ?? []) as Array<{ binding: string }>).map((d) => d.binding)).toEqual(["CONTENT_DB"]);
+    expect(((config.r2_buckets ?? []) as Array<{ binding: string }>).map((r) => r.binding)).toEqual(["MEDIA"]);
+    expect(Object.keys(config).filter((key) => !["compatibility_flags", "d1_databases", "r2_buckets"].includes(key))).toEqual([]);
+    expect(config.compatibility_flags).toEqual(["nodejs_compat"]);
+    expect(config).not.toHaveProperty("assets");
+  });
+
+  it("holds a file in public/fixture-media/ for every image the seed names", () => {
+    const urls = [...committed().matchAll(/"(\/fixture-media\/[^"]+)"/g)].map((match) => match[1]!);
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of new Set(urls)) expect(existsSync(resolve(root, "public", url.slice(1))), url).toBe(true);
   });
 });

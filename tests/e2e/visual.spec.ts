@@ -1,5 +1,5 @@
 // Visual baselines for the design system and the templates, never for real
-// content. Phone (390) and desktop (1280) widths, dark and light themes - 66
+// content. Phone (390) and desktop (1280) widths, dark and light themes - 70
 // images per platform:
 //   - the header, the footer and the open mobile menu from `/` (the menu at
 //     phone width only), and the full not-found page;
@@ -7,7 +7,8 @@
 //   - twelve fixture-site subjects, each an element shot: the post template, the
 //     project-story template, the lead story, the listing cards, a series
 //     banner, five project index rows (minimal, every-setting, draft, in
-//     progress and retired), the retired story header and the contact form.
+//     progress and retired), the retired story header, the contact form and the built-in blocks
+//     article (EmDash's code, table and image renderers).
 // Every fixture subject is an element shot, to keep the shell out of it: a
 // full-page shot would pin the header and footer a second time. The fixture site
 // holds fixture content only, so a content edit
@@ -34,11 +35,20 @@ const WIDTHS = [
 
 const THEMES = ["dark", "light"] as const;
 
-async function open(page: Page, path: string, width: number, height: number, theme: Theme) {
+async function open(
+  page: Page,
+  path: string,
+  width: number,
+  height: number,
+  theme: Theme,
+  { footer = true }: { footer?: boolean } = {},
+) {
   await page.setViewportSize({ width, height });
   await setTheme(page, theme);
   await page.goto(path);
-  await freezeFooterYear(page);
+  // Every page freezes the footer year, and fails here if its footer is missing or the copyright line is
+  // reworded. Only the built-in blocks probe page, which has no shell, sets `footer: false`.
+  if (footer) await freezeFooterYear(page);
   await expectThemeClass(page, theme);
   await settleImages(page);
   await settleFonts(page);
@@ -297,10 +307,28 @@ const FIXTURE_SUBJECTS = [
       await expect(page.locator("#contact-js-required")).toBeHidden();
     },
   },
+  {
+    // Layer: visual, as a second layer over tests/e2e/built-in-blocks.spec.ts, which asserts the
+    // blocks are drawn: pixel identity of EmDash's code, table and image renderers is what an EmDash
+    // upgrade that changes their markup or default styles would break, and only a snapshot shows it
+    // (template rule, Principle X; roadmap, "Built-in blocks are tested as a reader sees them").
+    // Slice 8 writes the real block CSS and refreshes these four.
+    prefix: "built-in-blocks",
+    footer: false,
+    title: "fixture built-in-blocks article",
+    path: "/built-in-blocks/",
+    locator: (page: Page) => page.locator("main > article"),
+    wait: async (page: Page) => {
+      await expect(page.locator("article .emdash-code")).toHaveCount(1);
+      await expect(page.locator("article .table-wrapper")).toHaveCount(1);
+      await expect(page.locator("article figure img")).toBeVisible();
+    },
+  },
 ] as const satisfies ReadonlyArray<{
   prefix: string;
   title: string;
   path: string;
+  footer?: false;
   locator: (page: Page) => Locator;
   wait?: (page: Page) => Promise<void>;
 }>;
@@ -310,7 +338,9 @@ for (const subject of FIXTURE_SUBJECTS) {
     for (const theme of THEMES) {
       test(`${subject.title} — ${size.name} — ${theme}`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "reduce" });
-        await open(page, `${FIXTURE}${subject.path}`, size.width, size.height, theme);
+        await open(page, `${FIXTURE}${subject.path}`, size.width, size.height, theme, {
+          footer: !("footer" in subject && subject.footer === false),
+        });
         if ("wait" in subject && subject.wait) await subject.wait(page);
         const target = subject.locator(page);
         await expect(target).toHaveCount(1);

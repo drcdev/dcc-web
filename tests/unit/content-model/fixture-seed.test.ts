@@ -1,0 +1,221 @@
+// The fixture seed (seed/fixtures.json) is the committed twin of the fixture files under tests/fixtures/:
+// a whole seed (the model plus fixture content) that the fixture site's build bundles and EmDash's
+// setup call applies to a fresh local database (.specify/chores/fixture-seed-migration-tools/plan.md, W5).
+// EmDash's validateSeed does not check content against the fields, so this file does. The generator
+// (scripts/migrate-content/fixture-seed.ts) writes the seed once; nothing here pins it to the files,
+// because each content slice deletes the file fixtures it replaces. Layer: unit.
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { validateSeed } from "emdash/seed";
+
+const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
+
+interface Field {
+  slug: string;
+  type: string;
+  required?: boolean;
+  validation?: { options?: string[]; relation?: string; relationSide?: string; subFields?: Field[] };
+}
+interface Entry {
+  id: string;
+  slug?: string;
+  status?: string;
+  data: Record<string, unknown>;
+  taxonomies?: Record<string, string[]>;
+}
+interface Seed {
+  collections: Array<{ slug: string; fields: Field[] }>;
+  relations: Array<{ slug: string; parentCollection: string; childCollection: string }>;
+  taxonomies: Array<{ name: string; collections: string[]; terms?: Array<{ slug: string; label: string }> }>;
+  content?: Record<string, Entry[]>;
+  [key: string]: unknown;
+}
+
+// A missing seed reads as an empty one, so the first red run fails on assertions and not on a read.
+const empty = { collections: [], relations: [], taxonomies: [], content: {} } as unknown as Seed;
+const read = (path: string): Seed => (existsSync(root(path)) ? (JSON.parse(readFileSync(root(path), "utf-8")) as Seed) : empty);
+const model = read("seed/seed.json");
+const fixtures = read("seed/fixtures.json");
+const content = fixtures.content ?? {};
+
+const COLLECTIONS = ["posts", "pages", "projects", "career_steps", "reading_paths", "now"];
+const field = (collection: string, slug: string) => fixtures.collections.find((c) => c.slug === collection)?.fields.find((f) => f.slug === slug);
+const mediaUrls = (value: unknown): string[] => {
+  const found: string[] = [];
+  const walk = (node: unknown) => {
+    if (typeof node === "string" && node.startsWith("/fixture-media/")) found.push(node);
+    else if (Array.isArray(node)) node.forEach(walk);
+    else if (node && typeof node === "object") Object.values(node).forEach(walk);
+  };
+  walk(value);
+  return found;
+};
+
+describe("seed/fixtures.json", () => {
+  it("passes EmDash's own validator with no errors and no warnings", () => {
+    const result = validateSeed(fixtures);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    expect(result.valid).toBe(true);
+  });
+
+  it("holds the content model of seed/seed.json unchanged, so the model has one source", () => {
+    const withoutTerms = (seed: Seed) => ({ ...seed, content: undefined, taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
+    expect(fixtures.collections.length).toBeGreaterThan(0);
+    expect(withoutTerms(fixtures)).toEqual(withoutTerms(model));
+  });
+
+  it("holds at least one entry in each of the six collections, and no other collection", () => {
+    expect(Object.keys(content).sort()).toEqual([...COLLECTIONS].sort());
+    for (const name of COLLECTIONS) expect(content[name]?.length, name).toBeGreaterThan(0);
+  });
+
+  it("holds the fixture posts, projects, pages, career steps, reading paths and Now entry", () => {
+    const slugs = (name: string) => (content[name] ?? []).map((entry) => entry.slug);
+    expect(slugs("posts")).toEqual(expect.arrayContaining(["text-only", "long-title", "every-part", "built-in-blocks"]));
+    expect(content.posts).toHaveLength(17);
+    expect(slugs("posts").filter((slug) => slug?.startsWith("fixture-post-"))).toHaveLength(13);
+    expect(content.projects).toHaveLength(5);
+    expect(slugs("pages").sort()).toEqual(["contact-form", "sections"]);
+    expect(content.career_steps).toHaveLength(3);
+    expect(content.reading_paths).toHaveLength(2);
+    expect(content.now).toHaveLength(1);
+  });
+
+  it("has unique ids and slugs, and every entry's data names fields of its collection and sets every required one", () => {
+    for (const [name, entries] of Object.entries(content)) {
+      const fields = fixtures.collections.find((c) => c.slug === name)?.fields ?? [];
+      expect(new Set(entries.map((e) => e.id)).size, `${name} ids`).toBe(entries.length);
+      expect(new Set(entries.map((e) => e.slug)).size, `${name} slugs`).toBe(entries.length);
+      for (const entry of entries) {
+        for (const key of Object.keys(entry.data)) expect(fields.map((f) => f.slug), `${name}/${entry.slug}`).toContain(key);
+        for (const f of fields.filter((f) => f.required)) {
+          const value = entry.data[f.slug];
+          expect(value, `${name}/${entry.slug} ${f.slug}`).toBeDefined();
+          expect(value, `${name}/${entry.slug} ${f.slug}`).not.toBe("");
+        }
+      }
+    }
+  });
+
+  it("gives every field a value of its type", () => {
+    for (const [name, entries] of Object.entries(content)) {
+      for (const entry of entries) {
+        for (const [key, value] of Object.entries(entry.data)) {
+          const f = field(name, key)!;
+          const where = `${name}/${entry.slug} ${key}`;
+          switch (f.type) {
+            case "string": case "text": case "url":
+              expect(typeof value, where).toBe("string");
+              break;
+            case "datetime":
+              expect(Number.isNaN(Date.parse(String(value))), where).toBe(false);
+              break;
+            case "integer":
+              expect(Number.isInteger(value), where).toBe(true);
+              break;
+            case "boolean":
+              expect(typeof value, where).toBe("boolean");
+              break;
+            case "select":
+              expect(f.validation?.options, where).toContain(value);
+              break;
+            case "portableText":
+              expect(Array.isArray(value), where).toBe(true);
+              break;
+            case "repeater":
+              expect(Array.isArray(value), where).toBe(true);
+              break;
+            case "image":
+              expect(value, where).toMatchObject({ provider: "external", src: expect.stringMatching(/^\/fixture-media\//) });
+              break;
+            case "reference":
+              expect(typeof value === "string" || Array.isArray(value), where).toBe(true);
+              break;
+            default:
+              expect.unreachable(`${where}: unchecked field type ${f.type}`);
+          }
+        }
+      }
+    }
+  });
+
+  it("uses only category and tag terms, each one defined, on collections that take the taxonomy", () => {
+    const defined = new Map(fixtures.taxonomies.map((t) => [t.name, new Set((t.terms ?? []).map((term) => term.slug))]));
+    for (const taxonomy of fixtures.taxonomies) {
+      expect(["category", "tag"], taxonomy.name).toContain(taxonomy.name);
+      for (const term of taxonomy.terms ?? []) expect(term.label, `${taxonomy.name}/${term.slug}`).not.toBe("");
+    }
+    expect(defined.get("category")?.size).toBeGreaterThan(0);
+    expect(defined.get("tag")?.size).toBeGreaterThan(0);
+    for (const [name, entries] of Object.entries(content)) {
+      for (const entry of entries) {
+        for (const [taxonomy, slugs] of Object.entries(entry.taxonomies ?? {})) {
+          expect(fixtures.taxonomies.find((t) => t.name === taxonomy)?.collections, `${name}/${entry.slug}`).toContain(name);
+          for (const slug of slugs) expect(defined.get(taxonomy)?.has(slug), `${name}/${entry.slug} ${taxonomy} ${slug}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("names a seeded entry of the right collection in every relation, and seeds the target first", () => {
+    const order = Object.keys(content);
+    for (const [name, entries] of Object.entries(content)) {
+      for (const entry of entries) {
+        for (const [key, value] of Object.entries(entry.data)) {
+          const relation = field(name, key)?.validation?.relation;
+          if (!relation) continue;
+          const def = fixtures.relations.find((r) => r.slug === relation)!;
+          const target = field(name, key)?.validation?.relationSide === "child" ? def.parentCollection : def.childCollection;
+          for (const ref of [value].flat() as string[]) {
+            expect(ref, `${name}/${entry.slug} ${key}`).toMatch(/^\$ref:/);
+            const targetEntries = content[target!] ?? [];
+            const index = targetEntries.findIndex((e) => e.id === ref.slice(5));
+            expect(index, `${name}/${entry.slug} ${key} ${ref}`).toBeGreaterThanOrEqual(0);
+            // EmDash resolves a $ref only to an entry applied earlier in the file.
+            if (target === name) expect(index, `${ref} comes before ${entry.id}`).toBeLessThan(entries.indexOf(entry));
+            else expect(order.indexOf(target!), `${target} before ${name}`).toBeLessThan(order.indexOf(name));
+          }
+        }
+      }
+    }
+  });
+
+  it("names a seeded post or project in every reading path item", () => {
+    const posts = new Set((content.posts ?? []).map((e) => e.slug));
+    const projects = new Set((content.projects ?? []).map((e) => e.slug));
+    for (const path of content.reading_paths ?? []) {
+      const items = path.data.items as Array<{ kind: string; entry: string }>;
+      expect(items.length).toBeGreaterThan(0);
+      for (const item of items) expect((item.kind === "post" ? posts : projects).has(item.entry), `${path.slug} ${item.entry}`).toBe(true);
+    }
+  });
+
+  it("publishes every entry except the one the file marked as a draft", () => {
+    const statuses = Object.values(content).flat().map((entry) => entry.status);
+    expect(statuses.length).toBeGreaterThan(0);
+    expect(statuses.filter((status) => status === "draft").length).toBeLessThanOrEqual(1);
+    for (const status of statuses) expect(["published", "draft"]).toContain(status);
+  });
+
+  it("points every image at a file the fixture site serves itself, never at $media", () => {
+    const urls = mediaUrls(content);
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) expect(existsSync(root(`tests/fixtures/seed/media/${url.slice("/fixture-media/".length)}`)), url).toBe(true);
+    expect(JSON.stringify(content)).not.toContain("$media");
+  });
+
+  it("holds one post with exactly one code block with a file name, one table and one captioned image", () => {
+    const post = (content.posts ?? []).find((entry) => entry.slug === "built-in-blocks");
+    const blocks = (post?.data.content ?? []) as Array<Record<string, unknown>>;
+    expect(blocks.filter((b) => b._type === "code" && typeof b.filename === "string" && b.filename !== "")).toHaveLength(1);
+    expect(blocks.filter((b) => b._type === "code")).toHaveLength(1);
+    expect(blocks.filter((b) => b._type === "table")).toHaveLength(1);
+    const images = blocks.filter((b) => b._type === "image");
+    expect(images).toHaveLength(1);
+    expect(images[0]!.caption).toEqual(expect.any(String));
+    expect(images[0]!.caption).not.toBe("");
+    expect((images[0]!.asset as { url: string }).url).toMatch(/^\/fixture-media\//);
+  });
+});

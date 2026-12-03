@@ -1,0 +1,4808 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "dcc-web content model",
+    "description": "Collections, fields, relations, taxonomies and menus only. No content."
+  },
+  "collections": [
+    {
+      "slug": "posts",
+      "label": "Posts",
+      "labelSingular": "Post",
+      "description": "Writing on the site.",
+      "commentsEnabled": false,
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "seo",
+        "no-scheduling"
+      ],
+      "urlPattern": "/writing/{slug}/",
+      "titleField": "title",
+      "dateField": "date",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "minLength": 1
+          }
+        },
+        {
+          "slug": "summary",
+          "label": "Summary",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "minLength": 1
+          }
+        },
+        {
+          "slug": "date",
+          "label": "Date",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "slug": "updated",
+          "label": "Updated",
+          "type": "datetime"
+        },
+        {
+          "slug": "feature_image",
+          "label": "Feature image",
+          "type": "image"
+        },
+        {
+          "slug": "featured",
+          "label": "Featured",
+          "type": "boolean",
+          "defaultValue": false
+        },
+        {
+          "slug": "content",
+          "label": "Body",
+          "type": "portableText"
+        }
+      ]
+    },
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "labelSingular": "Page",
+      "description": "Pages with their own address.",
+      "commentsEnabled": false,
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "seo",
+        "no-scheduling"
+      ],
+      "titleField": "title",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "description",
+          "label": "Description",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "path",
+          "label": "Path",
+          "type": "string",
+          "required": true,
+          "unique": true,
+          "validation": {
+            "pattern": "^\\/(?!(?:writing|projects|api|files|404)(?:\\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\\/)*$"
+          }
+        },
+        {
+          "slug": "template",
+          "label": "Template",
+          "type": "select",
+          "required": true,
+          "defaultValue": "default",
+          "validation": {
+            "options": [
+              "default",
+              "home",
+              "about",
+              "contact"
+            ]
+          }
+        },
+        {
+          "slug": "share_image",
+          "label": "Share image",
+          "type": "image"
+        },
+        {
+          "slug": "feature_image",
+          "label": "Feature image",
+          "type": "image"
+        },
+        {
+          "slug": "intro_photo",
+          "label": "Introduction photo",
+          "type": "image"
+        },
+        {
+          "slug": "intro_name",
+          "label": "Introduction name",
+          "type": "string"
+        },
+        {
+          "slug": "intro_tagline",
+          "label": "Introduction tagline",
+          "type": "string"
+        },
+        {
+          "slug": "intro_bio",
+          "label": "Introduction text",
+          "type": "text"
+        },
+        {
+          "slug": "intro_link_label",
+          "label": "Introduction link label",
+          "type": "string"
+        },
+        {
+          "slug": "intro_link_url",
+          "label": "Introduction link address",
+          "type": "string",
+          "validation": {
+            "pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
+          }
+        },
+        {
+          "slug": "intro_second_link_label",
+          "label": "Introduction second link label",
+          "type": "string"
+        },
+        {
+          "slug": "intro_second_link_url",
+          "label": "Introduction second link address",
+          "type": "string",
+          "validation": {
+            "pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
+          }
+        },
+        {
+          "slug": "contact_note",
+          "label": "Contact note",
+          "type": "text"
+        },
+        {
+          "slug": "content",
+          "label": "Body",
+          "type": "portableText"
+        },
+        {
+          "slug": "content_after",
+          "label": "Body after the career timeline",
+          "type": "portableText"
+        }
+      ]
+    },
+    {
+      "slug": "projects",
+      "label": "Projects",
+      "labelSingular": "Project",
+      "description": "Project stories.",
+      "commentsEnabled": false,
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "seo",
+        "no-scheduling"
+      ],
+      "urlPattern": "/projects/{slug}/",
+      "titleField": "title",
+      "dateField": "date",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "problem",
+          "label": "Problem",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "maxLength": 140,
+            "pattern": "^(?![\\s\\S]*[.?!]\\s+\\S)[\\s\\S]*\\S[.?!]$"
+          }
+        },
+        {
+          "slug": "description",
+          "label": "Description",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "project_status",
+          "label": "Status",
+          "type": "select",
+          "required": true,
+          "validation": {
+            "options": [
+              "shipped",
+              "experiment",
+              "in-progress",
+              "retired"
+            ]
+          }
+        },
+        {
+          "slug": "date",
+          "label": "Date",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "slug": "list_image",
+          "label": "List image",
+          "type": "image",
+          "required": true
+        },
+        {
+          "slug": "list_image_description",
+          "label": "List image description",
+          "type": "text"
+        },
+        {
+          "slug": "share_image",
+          "label": "Share image",
+          "type": "image"
+        },
+        {
+          "slug": "demo_url",
+          "label": "Demo address",
+          "type": "url",
+          "validation": {
+            "pattern": "^https:\\/\\/([a-z0-9-]+\\.)*drc\\.dev(\\/[^\\s]*)?$"
+          }
+        },
+        {
+          "slug": "demo_title",
+          "label": "Demo title",
+          "type": "string"
+        },
+        {
+          "slug": "stand_in_url",
+          "label": "Stand-in address",
+          "type": "url",
+          "validation": {
+            "pattern": "^https:\\/\\/"
+          }
+        },
+        {
+          "slug": "stand_in_label",
+          "label": "Stand-in label",
+          "type": "string"
+        },
+        {
+          "slug": "source_url",
+          "label": "Source address",
+          "type": "url",
+          "validation": {
+            "pattern": "^https:\\/\\/"
+          }
+        },
+        {
+          "slug": "invitation",
+          "label": "Invitation",
+          "type": "text"
+        },
+        {
+          "slug": "replaced_by",
+          "label": "Replaced by",
+          "type": "reference",
+          "validation": {
+            "relation": "project_replacement",
+            "relationSide": "child"
+          }
+        },
+        {
+          "slug": "replaced_by_name",
+          "label": "Replaced by (name)",
+          "type": "string"
+        },
+        {
+          "slug": "replaced_by_url",
+          "label": "Replaced by (address)",
+          "type": "url",
+          "validation": {
+            "pattern": "^https:\\/\\/"
+          }
+        },
+        {
+          "slug": "diagram",
+          "label": "Diagram",
+          "type": "image",
+          "validation": {
+            "allowedMimeTypes": [
+              "image/svg+xml",
+              "image/png"
+            ]
+          }
+        },
+        {
+          "slug": "content",
+          "label": "Body",
+          "type": "portableText"
+        }
+      ]
+    },
+    {
+      "slug": "career_steps",
+      "label": "Career steps",
+      "labelSingular": "Career step",
+      "description": "Roles on the career timeline.",
+      "commentsEnabled": false,
+      "supports": [
+        "drafts",
+        "revisions",
+        "no-scheduling"
+      ],
+      "routable": false,
+      "titleField": "role",
+      "fields": [
+        {
+          "slug": "role",
+          "label": "Role",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "maxLength": 120
+          }
+        },
+        {
+          "slug": "organization",
+          "label": "Organization",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "maxLength": 120
+          }
+        },
+        {
+          "slug": "start",
+          "label": "Start month",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          }
+        },
+        {
+          "slug": "end",
+          "label": "End month",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "pattern": "^(present|\\d{4}-(0[1-9]|1[0-2]))$"
+          }
+        },
+        {
+          "slug": "scope",
+          "label": "Scope",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "maxLength": 300
+          }
+        },
+        {
+          "slug": "decision",
+          "label": "Decision",
+          "type": "text",
+          "validation": {
+            "maxLength": 300
+          }
+        },
+        {
+          "slug": "changed",
+          "label": "What changed",
+          "type": "text",
+          "validation": {
+            "maxLength": 300
+          }
+        },
+        {
+          "slug": "wish",
+          "label": "What I wish I had known",
+          "type": "text",
+          "validation": {
+            "maxLength": 300
+          }
+        },
+        {
+          "slug": "next_move",
+          "label": "Next move",
+          "type": "text",
+          "validation": {
+            "maxLength": 300
+          }
+        },
+        {
+          "slug": "achievements",
+          "label": "Achievements",
+          "type": "repeater",
+          "validation": {
+            "subFields": [
+              {
+                "slug": "item",
+                "label": "Item",
+                "type": "string",
+                "required": true
+              }
+            ]
+          }
+        },
+        {
+          "slug": "leadership",
+          "label": "Leadership",
+          "type": "repeater",
+          "validation": {
+            "subFields": [
+              {
+                "slug": "item",
+                "label": "Item",
+                "type": "string",
+                "required": true
+              }
+            ]
+          }
+        },
+        {
+          "slug": "awards",
+          "label": "Awards",
+          "type": "repeater",
+          "validation": {
+            "subFields": [
+              {
+                "slug": "name",
+                "label": "Name",
+                "type": "string",
+                "required": true
+              },
+              {
+                "slug": "year",
+                "label": "Year",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "slug": "link",
+                "label": "Link",
+                "type": "url"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "related_posts",
+          "label": "Related posts",
+          "type": "reference",
+          "validation": {
+            "relation": "career_posts",
+            "relationSide": "parent"
+          }
+        },
+        {
+          "slug": "volunteer",
+          "label": "Volunteer",
+          "type": "boolean",
+          "defaultValue": false
+        }
+      ]
+    },
+    {
+      "slug": "reading_paths",
+      "label": "Reading paths",
+      "labelSingular": "Reading path",
+      "description": "Start-here reading paths on the home page.",
+      "commentsEnabled": false,
+      "supports": [
+        "drafts",
+        "revisions",
+        "no-scheduling"
+      ],
+      "routable": false,
+      "titleField": "title",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "description",
+          "label": "Description",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "maxLength": 160,
+            "pattern": "^(?![\\s\\S]*[.!?]\\s+\\S)[\\s\\S]*\\.$"
+          }
+        },
+        {
+          "slug": "position",
+          "label": "Position",
+          "type": "integer",
+          "required": true,
+          "validation": {
+            "min": 1,
+            "max": 4
+          }
+        },
+        {
+          "slug": "items",
+          "label": "Items",
+          "type": "repeater",
+          "validation": {
+            "minItems": 1,
+            "maxItems": 5,
+            "subFields": [
+              {
+                "slug": "kind",
+                "label": "Kind",
+                "type": "select",
+                "required": true,
+                "options": [
+                  "post",
+                  "project"
+                ]
+              },
+              {
+                "slug": "entry",
+                "label": "Entry slug",
+                "type": "string",
+                "required": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "now",
+      "label": "Now",
+      "labelSingular": "Now",
+      "description": "What I am doing now.",
+      "commentsEnabled": false,
+      "supports": [
+        "drafts",
+        "revisions",
+        "no-scheduling"
+      ],
+      "routable": false,
+      "titleField": "working_on",
+      "fields": [
+        {
+          "slug": "updated",
+          "label": "Updated",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "slug": "working_on",
+          "label": "Working on",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]+$"
+          }
+        },
+        {
+          "slug": "reading",
+          "label": "Reading",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]+$"
+          }
+        },
+        {
+          "slug": "mba_research",
+          "label": "MBA research",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]+$"
+          }
+        },
+        {
+          "slug": "ai_experiments",
+          "label": "AI experiments",
+          "type": "string",
+          "required": true,
+          "validation": {
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]+$"
+          }
+        },
+        {
+          "slug": "open_to",
+          "label": "Open to",
+          "type": "text",
+          "required": true
+        },
+        {
+          "slug": "open_to_link_label",
+          "label": "Open to link label",
+          "type": "string",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "slug": "project_replacement",
+      "parentCollection": "projects",
+      "childCollection": "projects",
+      "parentLabel": "Replacement",
+      "parentLabelSingular": "Replacement",
+      "childLabel": "Replaces",
+      "childLabelSingular": "Replaces",
+      "maxParentsPerChild": 1
+    },
+    {
+      "slug": "career_posts",
+      "parentCollection": "career_steps",
+      "childCollection": "posts",
+      "parentLabel": "Career steps",
+      "parentLabelSingular": "Career step",
+      "childLabel": "Related posts",
+      "childLabelSingular": "Related post"
+    }
+  ],
+  "taxonomies": [
+    {
+      "name": "category",
+      "label": "Categories",
+      "labelSingular": "Category",
+      "hierarchical": true,
+      "collections": [
+        "posts",
+        "projects"
+      ],
+      "terms": [
+        {
+          "slug": "agentic-ai",
+          "label": "Agentic Ai"
+        },
+        {
+          "slug": "cloud-cost",
+          "label": "Cloud Cost"
+        },
+        {
+          "slug": "compliant-data",
+          "label": "Compliant Data"
+        },
+        {
+          "slug": "drift",
+          "label": "Drift"
+        },
+        {
+          "slug": "fixture-cards",
+          "label": "Fixture Cards"
+        },
+        {
+          "slug": "healthcare-leadership",
+          "label": "Healthcare Leadership"
+        },
+        {
+          "slug": "technology-teams",
+          "label": "Technology Teams"
+        }
+      ]
+    },
+    {
+      "name": "tag",
+      "label": "Tags",
+      "labelSingular": "Tag",
+      "hierarchical": false,
+      "collections": [
+        "posts",
+        "projects"
+      ],
+      "terms": [
+        {
+          "slug": "ai-integration",
+          "label": "AI integration"
+        },
+        {
+          "slug": "automation",
+          "label": "Automation"
+        },
+        {
+          "slug": "macos",
+          "label": "macOS"
+        },
+        {
+          "slug": "parts",
+          "label": "Parts"
+        },
+        {
+          "slug": "tooling",
+          "label": "Tooling"
+        }
+      ]
+    }
+  ],
+  "menus": [
+    {
+      "name": "header",
+      "label": "Header",
+      "items": []
+    },
+    {
+      "name": "footer",
+      "label": "Footer",
+      "items": []
+    }
+  ],
+  "content": {
+    "posts": [
+      {
+        "id": "posts:built-in-blocks",
+        "slug": "built-in-blocks",
+        "status": "published",
+        "data": {
+          "title": "Built-in blocks",
+          "summary": "A fixture post with one of each built-in block the site draws with EmDash's renderers, for the visual, accessibility and CSP checks only.",
+          "date": "2026-06-01T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k0",
+                  "text": "This post exists only in the fixture seed. It holds a code block with a file name, a table and an image with a caption.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "code",
+              "_key": "k2",
+              "language": "ts",
+              "code": "export function greet(name: string): string {\n  return `Hello, ${name}`;\n}",
+              "filename": "src/example.ts"
+            },
+            {
+              "_type": "table",
+              "_key": "k3",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "k4",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k6",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k5",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k8",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7",
+                          "text": "Cost",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "ka",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k9",
+                          "text": "Choice",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kb",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kd",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kc",
+                          "text": "Build it",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kf",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "ke",
+                          "text": "High",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kh",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kg",
+                          "text": "No",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "ki",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kk",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kj",
+                          "text": "Buy it",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "km",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kl",
+                          "text": "Medium",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "ko",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kn",
+                          "text": "No",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kp",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kr",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kq",
+                          "text": "Reuse it",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kt",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "ks",
+                          "text": "Low",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kv",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "ku",
+                          "text": "Yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "image",
+              "_key": "kw",
+              "alt": "A plain blue-grey rectangle",
+              "asset": {
+                "url": "/fixture-media/assets/sample.png"
+              },
+              "caption": "A plain blue-grey rectangle used as a fixture picture"
+            }
+          ]
+        }
+      },
+      {
+        "id": "posts:every-part",
+        "slug": "every-part",
+        "status": "published",
+        "data": {
+          "title": "Every part of a post",
+          "summary": "A fixture post that shows every part of the post template on frozen content, for the visual and theme tests only.",
+          "date": "2099-01-01T00:00:00.000Z",
+          "updated": "2099-01-02T00:00:00.000Z",
+          "featured": true,
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k15",
+              "style": "normal",
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "ky",
+                  "href": "/writing/all/"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kx",
+                  "text": "This post exists only on the fixture site. It holds one of each part a post can show, with a ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kz",
+                  "text": "link to all writing",
+                  "marks": [
+                    "ky"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k10",
+                  "text": ", some ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k11",
+                  "text": "inline code",
+                  "marks": [
+                    "code"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k12",
+                  "text": " and ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k13",
+                  "text": "bold text",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k14",
+                  "text": ".",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k1b",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k16",
+                  "text": "A sentence with ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k17",
+                  "text": "emphasis",
+                  "marks": [
+                    "em"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k18",
+                  "text": " and one with ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k19",
+                  "text": "bold italic",
+                  "marks": [
+                    "em",
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1a",
+                  "text": " shows the slanted faces.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k1v",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k1c",
+                  "text": "Code keeps its face in ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1d",
+                  "text": "emphasis with ",
+                  "marks": [
+                    "em"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1e",
+                  "text": "code",
+                  "marks": [
+                    "em",
+                    "code"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1f",
+                  "text": ", in ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1g",
+                  "text": "bold with ",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1h",
+                  "text": "code",
+                  "marks": [
+                    "strong",
+                    "code"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1i",
+                  "text": ", and next to keys such as ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1j",
+                  "text": "<kbd>",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1k",
+                  "text": "Ctrl",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1l",
+                  "text": "</kbd>",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1m",
+                  "text": " and sample output such as ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1n",
+                  "text": "<samp>",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1o",
+                  "text": "ok",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1p",
+                  "text": "</samp>",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1q",
+                  "text": " or ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1r",
+                  "text": "<samp>",
+                  "marks": [
+                    "em"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1s",
+                  "text": "done",
+                  "marks": [
+                    "em"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1t",
+                  "text": "</samp>",
+                  "marks": [
+                    "em"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k1u",
+                  "text": ".",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k1x",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k1w",
+                  "text": "A second-level heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k1z",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k1y",
+                  "text": "A first list item",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "k21",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k20",
+                  "text": "A second list item",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "k23",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k22",
+                  "text": "A third list item",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "k25",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k24",
+                  "text": "A first numbered step",
+                  "marks": []
+                }
+              ],
+              "listItem": "number",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "k27",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k26",
+                  "text": "A second numbered step",
+                  "marks": []
+                }
+              ],
+              "listItem": "number",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "k29",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k28",
+                  "text": "A third-level heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k2b",
+              "style": "blockquote",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k2a",
+                  "text": "A quoted passage, set apart from the text around it. It runs on to a second line.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "code",
+              "_key": "k2c",
+              "language": "ts",
+              "code": "const answer: number = 42; // a comment\nfunction greet(name: string): string {\n  return `Hello, ${name}`;\n}",
+              "filename": "A short code sample"
+            },
+            {
+              "_type": "table",
+              "_key": "k2d",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "k2e",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k2g",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k2f",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k2i",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k2h",
+                          "text": "Cost",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k2k",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k2j",
+                          "text": "Choice",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k2l",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k2n",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k2m",
+                          "text": "Build it",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k2p",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k2o",
+                          "text": "High",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k2r",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k2q",
+                          "text": "No",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k2s",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k2u",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k2t",
+                          "text": "Buy it",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k2w",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k2v",
+                          "text": "Medium",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k2y",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k2x",
+                          "text": "No",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k2z",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k31",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k30",
+                          "text": "Reuse it",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k33",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k32",
+                          "text": "Low",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k35",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k34",
+                          "text": "Yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k37",
+              "style": "h4",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k36",
+                  "text": "A fourth-level heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k39",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k38",
+                  "text": "A closing paragraph under the fourth-level heading.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-every-part-sample-png",
+            "src": "/fixture-media/posts/every-part/sample.png",
+            "alt": "A plain blue-grey rectangle used as the feature image of a fixture post"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "drift",
+            "compliant-data",
+            "healthcare-leadership",
+            "fixture-cards"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-01",
+        "slug": "fixture-post-01",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 01",
+          "summary": "A generated post used to test listings and pagination, number 01.",
+          "date": "2026-06-30T00:00:00.000Z",
+          "featured": true,
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k3b",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3a",
+                  "text": "This is fixture post 01. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k3d",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3c",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k3f",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3e",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-01-fixture-post-01-png",
+            "src": "/fixture-media/posts/fixture-post-01/fixture-post-01.png",
+            "alt": "A plain coloured rectangle for fixture post 01"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "compliant-data"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-02",
+        "slug": "fixture-post-02",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 02",
+          "summary": "A generated post used to test listings and pagination, number 02.",
+          "date": "2026-06-29T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k3h",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3g",
+                  "text": "This is fixture post 02. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k3j",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3i",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k3l",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3k",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-02-fixture-post-02-png",
+            "src": "/fixture-media/posts/fixture-post-02/fixture-post-02.png",
+            "alt": "A plain coloured rectangle for fixture post 02"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "technology-teams"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-03",
+        "slug": "fixture-post-03",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 03",
+          "summary": "A generated post used to test listings and pagination, number 03.",
+          "date": "2026-06-28T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k3n",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3m",
+                  "text": "This is fixture post 03. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k3p",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3o",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k3r",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3q",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-03-fixture-post-03-png",
+            "src": "/fixture-media/posts/fixture-post-03/fixture-post-03.png",
+            "alt": "A plain coloured rectangle for fixture post 03"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "healthcare-leadership"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-04",
+        "slug": "fixture-post-04",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 04",
+          "summary": "A generated post used to test listings and pagination, number 04.",
+          "date": "2026-06-27T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k3t",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3s",
+                  "text": "This is fixture post 04. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k3v",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3u",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k3x",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3w",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-04-fixture-post-04-png",
+            "src": "/fixture-media/posts/fixture-post-04/fixture-post-04.png",
+            "alt": "A plain coloured rectangle for fixture post 04"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-05",
+        "slug": "fixture-post-05",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 05",
+          "summary": "A generated post used to test listings and pagination, number 05.",
+          "date": "2026-06-26T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k3z",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k3y",
+                  "text": "This is fixture post 05. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k41",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k40",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k43",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k42",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-05-fixture-post-05-png",
+            "src": "/fixture-media/posts/fixture-post-05/fixture-post-05.png",
+            "alt": "A plain coloured rectangle for fixture post 05"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "technology-teams"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-06",
+        "slug": "fixture-post-06",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 06",
+          "summary": "A generated post used to test listings and pagination, number 06.",
+          "date": "2026-06-25T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k45",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k44",
+                  "text": "This is fixture post 06. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k47",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k46",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k49",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k48",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-06-fixture-post-06-png",
+            "src": "/fixture-media/posts/fixture-post-06/fixture-post-06.png",
+            "alt": "A plain coloured rectangle for fixture post 06"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "healthcare-leadership"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-07",
+        "slug": "fixture-post-07",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 07",
+          "summary": "A generated post used to test listings and pagination, number 07.",
+          "date": "2026-06-24T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k4b",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4a",
+                  "text": "This is fixture post 07. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k4d",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4c",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k4f",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4e",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-07-fixture-post-07-png",
+            "src": "/fixture-media/posts/fixture-post-07/fixture-post-07.png",
+            "alt": "A plain coloured rectangle for fixture post 07"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "compliant-data"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-08",
+        "slug": "fixture-post-08",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 08",
+          "summary": "A generated post used to test listings and pagination, number 08.",
+          "date": "2026-06-23T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k4h",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4g",
+                  "text": "This is fixture post 08. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k4j",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4i",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k4l",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4k",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-08-fixture-post-08-png",
+            "src": "/fixture-media/posts/fixture-post-08/fixture-post-08.png",
+            "alt": "A plain coloured rectangle for fixture post 08"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-09",
+        "slug": "fixture-post-09",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 09",
+          "summary": "A generated post used to test listings and pagination, number 09.",
+          "date": "2026-06-22T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k4n",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4m",
+                  "text": "This is fixture post 09. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k4p",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4o",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k4r",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4q",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-09-fixture-post-09-png",
+            "src": "/fixture-media/posts/fixture-post-09/fixture-post-09.png",
+            "alt": "A plain coloured rectangle for fixture post 09"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "healthcare-leadership"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-10",
+        "slug": "fixture-post-10",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 10",
+          "summary": "A generated post used to test listings and pagination, number 10.",
+          "date": "2026-06-21T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k4t",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4s",
+                  "text": "This is fixture post 10. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k4v",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4u",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k4x",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4w",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-10-fixture-post-10-png",
+            "src": "/fixture-media/posts/fixture-post-10/fixture-post-10.png",
+            "alt": "A plain coloured rectangle for fixture post 10"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "compliant-data"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-11",
+        "slug": "fixture-post-11",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 11",
+          "summary": "A generated post used to test listings and pagination, number 11.",
+          "date": "2026-06-20T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k4z",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k4y",
+                  "text": "This is fixture post 11. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k51",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k50",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k53",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k52",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-11-fixture-post-11-png",
+            "src": "/fixture-media/posts/fixture-post-11/fixture-post-11.png",
+            "alt": "A plain coloured rectangle for fixture post 11"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "technology-teams"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-12",
+        "slug": "fixture-post-12",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 12",
+          "summary": "A generated post used to test listings and pagination, number 12.",
+          "date": "2026-06-19T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k55",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k54",
+                  "text": "This is fixture post 12. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k57",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k56",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k59",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k58",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-12-fixture-post-12-png",
+            "src": "/fixture-media/posts/fixture-post-12/fixture-post-12.png",
+            "alt": "A plain coloured rectangle for fixture post 12"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-post-13",
+        "slug": "fixture-post-13",
+        "status": "published",
+        "data": {
+          "title": "Fixture post 13",
+          "summary": "A generated post used to test listings and pagination, number 13.",
+          "date": "2026-06-18T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k5b",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5a",
+                  "text": "This is fixture post 13. It is generated for the tests and never published.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k5d",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5c",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k5f",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5e",
+                  "text": "A few more words, so the post has a body and a reading time.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-post-13-fixture-post-13-png",
+            "src": "/fixture-media/posts/fixture-post-13/fixture-post-13.png",
+            "alt": "A plain coloured rectangle for fixture post 13"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai",
+            "compliant-data",
+            "cloud-cost"
+          ]
+        }
+      },
+      {
+        "id": "posts:long-title",
+        "slug": "long-title",
+        "status": "published",
+        "data": {
+          "title": "A very long title that keeps going to check wrapping, including Supercalifragilisticexpialidocious-and-an-unbroken-word-with-no-spaces-at-all-0123456789",
+          "summary": "A post used by the fixture site. Its title is very long and holds an unbroken word, so cards and headings must wrap without sideways scrolling.",
+          "date": "2026-08-20T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k5h",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5g",
+                  "text": "This post exists only to check how the blog looks. The title above is long on purpose.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k5j",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5i",
+                  "text": "A long unbroken address must also wrap inside the column: https://example.com/a/very/long/path/that/keeps/going/and/going/and/going/and/going/and/going/index.html",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k5l",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5k",
+                  "text": "A second heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k5n",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5m",
+                  "text": "Some text under the second heading.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-long-title-sample-png",
+            "src": "/fixture-media/posts/long-title/sample.png",
+            "alt": "A plain blue-grey rectangle"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "technology-teams",
+            "fixture-cards"
+          ]
+        }
+      },
+      {
+        "id": "posts:text-only",
+        "slug": "text-only",
+        "status": "published",
+        "data": {
+          "title": "A post with no feature image",
+          "summary": "A post used by the fixture site. It has no feature image, so its card is text only, with a border in its main topic's colour.",
+          "date": "2026-08-10T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k5p",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5o",
+                  "text": "This post exists only to check how the blog looks without a feature image. Its card has no picture and no empty box where a picture would be.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k5r",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5q",
+                  "text": "A heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k5t",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5s",
+                  "text": "A short paragraph, so the reading time rounds up to one minute.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": [
+            "healthcare-leadership",
+            "technology-teams",
+            "fixture-cards"
+          ]
+        }
+      }
+    ],
+    "projects": [
+      {
+        "id": "projects:draft",
+        "slug": "draft",
+        "status": "draft",
+        "data": {
+          "title": "Draft project",
+          "problem": "A project that is not ready to be seen.",
+          "description": "A draft project, left out of the production build.",
+          "date": "2026-01-02T00:00:00.000Z",
+          "project_status": "in-progress",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k5v",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5u",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k5x",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5w",
+                  "text": "Who had the problem and what it was.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k5z",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k5y",
+                  "text": "Options",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k61",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k60",
+                  "text": "The routes that were considered.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k64",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k62",
+                  "text": "Simple to run:",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k63",
+                  "text": " Whether one person can run it.",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "table",
+              "_key": "k65",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "k66",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k68",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k67",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k6a",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k69",
+                          "text": "Simple to run",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k6b",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k6d",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k6c",
+                          "text": "A script",
+                          "marks": [
+                            "strong"
+                          ]
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k6f",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k6e",
+                          "text": "yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k6g",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k6i",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k6h",
+                          "text": "A service",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k6k",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k6j",
+                          "text": "no",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k6m",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k6l",
+                  "text": "Why a script: it is the simplest thing that works.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k6o",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k6n",
+                  "text": "Build",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k6q",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k6p",
+                  "text": "What was built.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k6s",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k6r",
+                  "text": "Lessons",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k6u",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k6t",
+                  "text": "What was learned.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-draft-sample-png",
+            "src": "/fixture-media/projects/draft/sample.png",
+            "alt": "A sample picture"
+          }
+        },
+        "taxonomies": {
+          "tag": [
+            "tooling"
+          ]
+        }
+      },
+      {
+        "id": "projects:every-part",
+        "slug": "every-part",
+        "status": "published",
+        "data": {
+          "title": "Every part",
+          "problem": "Does every part of a project story work together on one page?",
+          "description": "A project file with a picture on every part, a stand-in link, a source link and an invitation.",
+          "date": "2025-12-01T00:00:00.000Z",
+          "invitation": "If you have a problem shaped like this one, tell me about it.",
+          "project_status": "in-progress",
+          "stand_in_url": "https://example.com/every-part",
+          "stand_in_label": "Every part stand-in",
+          "source_url": "https://github.com/drcdev/every-part",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k6w",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k6v",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k6y",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k6x",
+                  "text": "Who had the problem and what it was.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k70",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k6z",
+                  "text": "A sub-heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k72",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k71",
+                  "text": "More about the problem, under a level-three heading.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k74",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k73",
+                  "text": "Options",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k76",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k75",
+                  "text": "The routes that were considered.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k79",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k77",
+                  "text": "Simple to run:",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k78",
+                  "text": " One command.",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "k7c",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k7a",
+                  "text": "Fast:",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k7b",
+                  "text": " Quick to answer.",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "table",
+              "_key": "k7d",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "k7e",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k7g",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7f",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k7i",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7h",
+                          "text": "Simple to run",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k7k",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7j",
+                          "text": "Fast",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k7l",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k7n",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7m",
+                          "text": "A script",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k7p",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7o",
+                          "text": "yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k7r",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7q",
+                          "text": "partly",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k7s",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k7u",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7t",
+                          "text": "A service",
+                          "marks": [
+                            "strong"
+                          ]
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k7w",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7v",
+                          "text": "no",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k7y",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7x",
+                          "text": "yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k80",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k7z",
+                  "text": "Why a service: speed mattered more than simplicity.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k82",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k81",
+                  "text": "Build",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k84",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k83",
+                  "text": "What was built.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "table",
+              "_key": "k85",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "k86",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k88",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k87",
+                          "text": "Step",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k8a",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k89",
+                          "text": "Time",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k8b",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k8d",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k8c",
+                          "text": "Design",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k8f",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k8e",
+                          "text": "Short",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k8g",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k8i",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k8h",
+                          "text": "Build",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k8k",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k8j",
+                          "text": "Long",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k8m",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k8l",
+                  "text": "Lessons",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k8o",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k8n",
+                  "text": "What was learned.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-every-part-sample-png",
+            "src": "/fixture-media/projects/every-part/sample.png",
+            "alt": "A sample picture"
+          }
+        },
+        "taxonomies": {
+          "tag": [
+            "parts"
+          ]
+        }
+      },
+      {
+        "id": "projects:every-setting",
+        "slug": "every-setting",
+        "status": "published",
+        "data": {
+          "title": "Every setting",
+          "problem": "Does every setting a project file allows pass validation?",
+          "description": "A project file that uses every setting.",
+          "date": "2025-06-01T00:00:00.000Z",
+          "invitation": "If a setting here looks like your problem, tell me about it.",
+          "project_status": "experiment",
+          "demo_url": "https://demo.drc.dev/every-setting",
+          "demo_title": "Every setting",
+          "source_url": "https://github.com/drcdev/every-setting",
+          "list_image_description": "Boxes joined by arrows.",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k8q",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k8p",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k8s",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k8r",
+                  "text": "Who had the problem and what it was.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k8u",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k8t",
+                  "text": "Options",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k8w",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k8v",
+                  "text": "The routes that were considered.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k8z",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k8x",
+                  "text": "Simple to run:",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k8y",
+                  "text": " One command.",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "k92",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k90",
+                  "text": "Fast:",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "k91",
+                  "text": " Quick to answer.",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "table",
+              "_key": "k93",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "k94",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k96",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k95",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k98",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k97",
+                          "text": "Simple to run",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k9a",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k99",
+                          "text": "Fast",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k9b",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k9d",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k9c",
+                          "text": "A script",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k9f",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k9e",
+                          "text": "yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k9h",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k9g",
+                          "text": "partly",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "k9i",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k9k",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k9j",
+                          "text": "A service",
+                          "marks": [
+                            "strong"
+                          ]
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k9m",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k9l",
+                          "text": "no",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k9o",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k9n",
+                          "text": "yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k9q",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k9p",
+                  "text": "Why a service: speed mattered more than simplicity.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k9s",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k9r",
+                  "text": "Build",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k9u",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k9t",
+                  "text": "What was built.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k9w",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k9v",
+                  "text": "Lessons",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "k9y",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k9x",
+                  "text": "What was learned.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-every-setting-sample-png",
+            "src": "/fixture-media/projects/every-setting/sample.png",
+            "alt": "A sample diagram"
+          },
+          "share_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-every-setting-sample-png",
+            "src": "/fixture-media/projects/every-setting/sample.png",
+            "alt": "A sharing image"
+          }
+        },
+        "taxonomies": {
+          "tag": [
+            "ai-integration",
+            "automation",
+            "macos"
+          ]
+        }
+      },
+      {
+        "id": "projects:minimal",
+        "slug": "minimal",
+        "status": "published",
+        "data": {
+          "title": "Minimal project",
+          "problem": "A small problem needed a small tool.",
+          "description": "The smallest project file that passes validation.",
+          "date": "2026-01-01T00:00:00.000Z",
+          "project_status": "shipped",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "ka0",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k9z",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "ka2",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "ka1",
+                  "text": "Who had the problem and what it was.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "ka4",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "ka3",
+                  "text": "Options",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "ka6",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "ka5",
+                  "text": "The routes that were considered.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "ka9",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "ka7",
+                  "text": "Simple to run:",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "ka8",
+                  "text": " Whether one person can run it.",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "table",
+              "_key": "kaa",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "kab",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kad",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kac",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kaf",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kae",
+                          "text": "Simple to run",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kag",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kai",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kah",
+                          "text": "A script",
+                          "marks": [
+                            "strong"
+                          ]
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kak",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kaj",
+                          "text": "yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kal",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kan",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kam",
+                          "text": "A service",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kap",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kao",
+                          "text": "no",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kar",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kaq",
+                  "text": "Why a script: it is the simplest thing that works.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kat",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kas",
+                  "text": "Build",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kav",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kau",
+                  "text": "What was built.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kax",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kaw",
+                  "text": "Lessons",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kaz",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kay",
+                  "text": "What was learned.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-minimal-sample-png",
+            "src": "/fixture-media/projects/minimal/sample.png",
+            "alt": "A sample picture"
+          }
+        },
+        "taxonomies": {
+          "tag": [
+            "tooling"
+          ]
+        }
+      },
+      {
+        "id": "projects:retired",
+        "slug": "retired",
+        "status": "published",
+        "data": {
+          "title": "Retired project",
+          "problem": "A tool that is no longer used.",
+          "description": "A retired project, replaced by the minimal project.",
+          "date": "2025-01-01T00:00:00.000Z",
+          "project_status": "retired",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "kb1",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb0",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kb3",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb2",
+                  "text": "Who had the problem and what it was.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kb5",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb4",
+                  "text": "Options",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kb7",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb6",
+                  "text": "The routes that were considered.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kba",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb8",
+                  "text": "Simple to run:",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kb9",
+                  "text": " Whether one person can run it.",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "table",
+              "_key": "kbb",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "kbc",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbe",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbd",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbg",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbf",
+                          "text": "Simple to run",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kbh",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbj",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbi",
+                          "text": "A script",
+                          "marks": [
+                            "strong"
+                          ]
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbl",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbk",
+                          "text": "yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kbm",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbo",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbn",
+                          "text": "A service",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbq",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbp",
+                          "text": "no",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kbs",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbr",
+                  "text": "Why a script: it is the simplest thing that works.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kbu",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbt",
+                  "text": "Build",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kbw",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbv",
+                  "text": "What was built.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kby",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbx",
+                  "text": "Lessons",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kc0",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbz",
+                  "text": "What was learned.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-retired-sample-png",
+            "src": "/fixture-media/projects/retired/sample.png",
+            "alt": "A sample picture"
+          },
+          "replaced_by": "$ref:projects:minimal"
+        },
+        "taxonomies": {
+          "tag": [
+            "automation"
+          ]
+        }
+      }
+    ],
+    "pages": [
+      {
+        "id": "pages:contact-form",
+        "slug": "contact-form",
+        "status": "published",
+        "data": {
+          "title": "Contact form",
+          "description": "The contact form on its own, for the visual and theme tests only.",
+          "path": "/contact-form/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "kc2",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kc1",
+                  "text": "This page holds the contact form on fixture content. It exists only in the test site.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kc4",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kc3",
+                  "text": "<div slot=\"note\">",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kc6",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kc5",
+                  "text": "Fixture note for the layout tests. It exists only in the test site.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kc8",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kc7",
+                  "text": "</div>",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kce",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kc9",
+                  "text": "Fixture privacy paragraph. See the ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kca",
+                  "text": "<a href=\"/privacy-policy/\">",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kcb",
+                  "text": "privacy policy",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kcc",
+                  "text": "</a>",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kcd",
+                  "text": ".",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:sections",
+        "slug": "sections",
+        "status": "published",
+        "data": {
+          "title": "Sections",
+          "description": "Every reusable section on one page, for tests only.",
+          "path": "/sections/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "kcg",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kcf",
+                  "text": "This page uses every section once. It exists only in the test site.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kci",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kch",
+                  "text": "A second-level heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kck",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kcj",
+                  "text": "Ordinary text with a long unbroken web address that must not cause sideways scrolling: https://example.com/a/very/long/path/that/keeps/going/and/going/and/going/and/going/and/going/and/going/and/going/index.html",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kcm",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kcl",
+                  "text": "A third-level heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kco",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kcn",
+                  "text": "Text under the third-level heading.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kcq",
+              "style": "h4",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kcp",
+                  "text": "A fourth-level heading",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kcs",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kcr",
+                  "text": "Text under the fourth-level heading.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kcx",
+              "style": "normal",
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "kcu",
+                  "href": "/contact/"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kct",
+                  "text": "Short engagements, written advice, and no lock-in. Start with ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kcv",
+                  "text": "Architecture reviews",
+                  "marks": [
+                    "kcu"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kcw",
+                  "text": ", an outside view of a system before a big decision.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kcz",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kcy",
+                  "text": "Have a question about a project?",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "image",
+              "_key": "kd0",
+              "alt": "A plain blue-grey rectangle in a figure",
+              "asset": {
+                "url": "/fixture-media/pages/sections/sample.png"
+              },
+              "caption": "A figure with a caption"
+            },
+            {
+              "_type": "image",
+              "_key": "kd1",
+              "alt": "A plain blue-grey rectangle, wide",
+              "asset": {
+                "url": "/fixture-media/pages/sections/sample.png"
+              },
+              "caption": "A figure with a caption"
+            },
+            {
+              "_type": "image",
+              "_key": "kd2",
+              "alt": "A plain blue-grey rectangle, full width",
+              "asset": {
+                "url": "/fixture-media/pages/sections/sample.png"
+              },
+              "caption": "A figure with a caption"
+            }
+          ],
+          "share_image": {
+            "provider": "external",
+            "id": "fixture-media-pages-sections-sample-png",
+            "src": "/fixture-media/pages/sections/sample.png",
+            "alt": "A plain blue-grey rectangle used as a sharing image"
+          },
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-pages-sections-sample-png",
+            "src": "/fixture-media/pages/sections/sample.png",
+            "alt": "A plain blue-grey rectangle used as a feature image",
+            "caption": "A caption under the feature image"
+          }
+        }
+      }
+    ],
+    "career_steps": [
+      {
+        "id": "career_steps:01-first-role",
+        "slug": "01-first-role",
+        "status": "published",
+        "data": {
+          "role": "Analyst",
+          "organization": "Example Works",
+          "start": "2010-03",
+          "end": "2013-08",
+          "scope": "Kept the reporting tools running for a small team.",
+          "volunteer": true,
+          "awards": [
+            {
+              "name": "Team Award",
+              "year": 2012
+            }
+          ]
+        }
+      },
+      {
+        "id": "career_steps:02-second-role",
+        "slug": "02-second-role",
+        "status": "published",
+        "data": {
+          "role": "Team Lead",
+          "organization": "Sample Group",
+          "start": "2013-09",
+          "end": "2017-12",
+          "scope": "Led a team of five that built and ran internal tools.",
+          "decision": "Chose to rebuild the intake process before adding features.",
+          "changed": "Started writing decisions down before acting on them.",
+          "wish": "Ask for feedback sooner.",
+          "next_move": "Running a team showed me how much I liked designing systems.",
+          "achievements": [
+            {
+              "item": "Cut the monthly report time in half."
+            },
+            {
+              "item": "Moved the team to weekly releases."
+            }
+          ],
+          "leadership": [
+            {
+              "item": "Mentored two new hires into lead roles."
+            }
+          ],
+          "awards": [
+            {
+              "name": "Community Recognition",
+              "year": 2016,
+              "link": "https://example.com/recognition"
+            }
+          ],
+          "related_posts": [
+            "$ref:posts:every-part",
+            "$ref:posts:text-only"
+          ]
+        }
+      },
+      {
+        "id": "career_steps:03-current-role",
+        "slug": "03-current-role",
+        "status": "published",
+        "data": {
+          "role": "Director",
+          "organization": "Placeholder Institute",
+          "start": "2018-01",
+          "end": "present",
+          "scope": "Leads the data and architecture teams across the organization.",
+          "achievements": [
+            {
+              "item": "Set the shared data standards."
+            }
+          ]
+        }
+      }
+    ],
+    "reading_paths": [
+      {
+        "id": "reading_paths:fixture-path-one",
+        "slug": "fixture-path-one",
+        "status": "published",
+        "data": {
+          "title": "Fixture path one",
+          "description": "A fixture path that points at generated fixture posts.",
+          "position": 1,
+          "items": [
+            {
+              "kind": "post",
+              "entry": "fixture-post-02"
+            },
+            {
+              "kind": "post",
+              "entry": "text-only"
+            },
+            {
+              "kind": "post",
+              "entry": "every-part"
+            }
+          ]
+        }
+      },
+      {
+        "id": "reading_paths:fixture-path-two",
+        "slug": "fixture-path-two",
+        "status": "published",
+        "data": {
+          "title": "Fixture path two",
+          "description": "A fixture path that mixes a project with posts.",
+          "position": 2,
+          "items": [
+            {
+              "kind": "post",
+              "entry": "fixture-post-03"
+            },
+            {
+              "kind": "project",
+              "entry": "minimal"
+            },
+            {
+              "kind": "post",
+              "entry": "long-title"
+            }
+          ]
+        }
+      }
+    ],
+    "now": [
+      {
+        "id": "now:now",
+        "slug": "now",
+        "status": "published",
+        "data": {
+          "updated": "2026-01-15T00:00:00.000Z",
+          "working_on": "Fixture work in progress on the test site.",
+          "reading": "A fixture book with a deliberately long unbroken word Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious.",
+          "mba_research": "Fixture research notes.",
+          "ai_experiments": "Fixture experiments with small models.",
+          "open_to_link_label": "conversation",
+          "open_to": "Fixture note: open to a conversation about the tests."
+        }
+      }
+    ]
+  }
+}
