@@ -430,7 +430,7 @@ CI.
   `bash scripts/run-guarded.sh 900 pnpm exec playwright test --project=a11y -g "built-in-blocks"`;
   `bash scripts/run-guarded.sh 900 pnpm exec playwright test tests/e2e/header-contract.spec.ts`
   (the existing probe page still reaches the Worker under the new fixture config).
-- [ ] W7 done
+- [x] W7 done
 
 ### W8 Documentation
 

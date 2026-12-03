@@ -371,6 +371,28 @@ test.describe("contact form states", () => {
 // fixture site (port 4322, playwright.config.ts), which every run serves.
 const FIXTURE = "http://localhost:4322";
 
+// EmDash's built-in blocks (code with a file name, a table through BlockTable, a captioned image) on
+// the fixture-only page /built-in-blocks/, seeded from seed/fixtures.json (slice 6, #219). Layer: a11y,
+// as a second layer over tests/e2e/built-in-blocks.spec.ts, because that spec asserts the blocks are
+// drawn and only axe judges the contrast and names EmDash's default block styles leave behind; the
+// template rule (Principle X; roadmap, "Built-in blocks are tested as a reader sees them") makes
+// every block renderer the site uses a tested template.
+test.describe("built-in-blocks fixture page", () => {
+  for (const size of WIDTHS) {
+    for (const theme of THEMES) {
+      test(`has zero axe violations at ${size.name} width in the ${theme} theme`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await setTheme(page, theme);
+        await page.goto(`${FIXTURE}/built-in-blocks/`);
+        await expectThemeClass(page, theme);
+        await expectNoAxeViolations(page);
+      });
+    }
+  }
+});
+
 test.describe("portfolio states", () => {
   const states = [
     { name: "the every-part fixture story", path: "/projects/every-part/" },
