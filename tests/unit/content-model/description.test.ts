@@ -23,6 +23,25 @@ const seed = JSON.parse(readFileSync(root("seed/seed.json"), "utf-8")) as {
 const doc = readFileSync(root("docs/content-model.md"), "utf-8");
 const types = readFileSync(root("emdash-env.d.ts"), "utf-8");
 
+/** Fields EmDash adds to every entry. The seed does not list them. */
+const builtInFields = new Set(["id", "slug", "status", "createdAt", "updatedAt", "publishedAt", "byline", "bylines", "terms"]);
+/** The body of `interface <name> { ... }`, or an empty string when there is none. */
+const interfaceBody = (text: string, name: string) => new RegExp(`interface ${name} \\{([\\s\\S]*?)\\n\\s*\\}`).exec(text)?.[1] ?? "";
+/** Top-level property names of an interface body, one per line at the first indent. */
+const propertyNames = (body: string) => [...body.matchAll(/^\s{2,4}([a-zA-Z_]+)\??:/gm)].map((m) => m[1]!);
+/** Each collection of the generated types with the field names it carries. Built-in fields are left out. */
+const generatedShape = (text: string) => {
+  const map = interfaceBody(text, "EmDashCollections");
+  const shape: Record<string, string[]> = {};
+  for (const [, slug, type] of map.matchAll(/^\s+([a-z_]+):\s*([A-Za-z]+);/gm)) {
+    const own = propertyNames(interfaceBody(text, type!));
+    const refs = propertyNames(interfaceBody(text, `${type}References`));
+    shape[slug!] = [...own, ...refs].filter((f) => !builtInFields.has(f)).sort();
+  }
+  return shape;
+};
+const seedShape = () => Object.fromEntries(seed.collections.map((c) => [c.slug, c.fields.map((f) => f.slug).sort()]));
+
 /** The `##` sections of the description, by heading line. */
 const sections = new Map<string, string[]>();
 {
@@ -65,6 +84,17 @@ describe("docs/content-model.md", () => {
       for (const f of c.fields) expect(types, `${c.slug}.${f.slug}`).toMatch(new RegExp(`\\b${f.slug}\\??:`));
     });
   }
+
+  it("emdash-env.d.ts holds the collections and fields of the seed and nothing else", () => {
+    expect(generatedShape(types)).toEqual(seedShape());
+  });
+
+  it("notices a field or a collection in the types that the seed lacks", () => {
+    const extraField = types.replace("export interface Now {", "export interface Now {\n  stale_field: string;");
+    expect(generatedShape(extraField)).not.toEqual(seedShape());
+    const extraCollection = types.replace("    now: Now;", "    now: Now;\n    stale: Now;");
+    expect(generatedShape(extraCollection)).not.toEqual(seedShape());
+  });
 
   it("names every collection heading once, and no collection the seed lacks", () => {
     const headings = [...sections.keys()].flatMap((h) => (/\(`([a-z_]+)`\)/.exec(h) ? [/\(`([a-z_]+)`\)/.exec(h)![1]!] : []));
