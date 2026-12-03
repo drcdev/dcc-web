@@ -38,10 +38,12 @@ Every route is still prerendered, so a request that matches no file never reache
   D1. The server needs `pnpm run build` first.
 - **Fixture site (port 4322).** `scripts/build-fixture-site.ts` builds it with the same adapter and
   `wrangler dev --config .cache/fixture-site/dist/server/wrangler.json` serves it, so its static
-  pages now carry the `public/_headers` headers. That config is the adapter's default (the fixture
-  site has no `wrangler.jsonc`), with no `not_found_handling`, so a request that matches no file
-  reaches the Worker. The build also copies `tests/fixtures/server/header-probe.astro`, the one
-  server-rendered pages, which exist only there (`header-probe.astro` and `built-in-blocks.astro`).
+  pages now carry the `public/_headers` headers. That config is the one the fixture root's
+  `wrangler.jsonc` produces, which declares only `CONTENT_DB`, `MEDIA` and the `nodejs_compat` flag
+  and has no `assets` rules, so there is no `not_found_handling` and a request that matches no
+  file reaches the Worker. The build also copies two server-rendered pages from
+  `tests/fixtures/server/` into the site, `header-probe.astro` and `built-in-blocks.astro`, which
+  exist only there.
 - **Fixture seed (#219).** The 4322 server is the one seeded Playwright server. `seed/fixtures.json`
   (the content model plus fixture content) is copied into the fixture build as `.emdash/seed.json`,
   the first place EmDash looks for a project's seed, so the setup call applies it there and the
@@ -212,11 +214,12 @@ never needs a test edit.
   projects under `tests/fixtures/`, inline strings in a unit test (use neutral example data),
   and the FR-035 sample post, which is a draft by contract.
 - The Playwright fixture site (`scripts/build-fixture-site.ts`, port 4322) is built from fixture
-  content only: 17 posts in the seed (13 generated, the fixture posts `every-part`, `long-title`
-  and `text-only`, and the `built-in-blocks` page's post), 5 fixture projects, 2 pages, 3 career steps,
-  2 reading paths and one Now entry, loaded from `seed/fixtures.json`. No real post, project or the sample post is in it. The real
-  pages are kept so the shell and the home page are unchanged. Its specs expect fixed counts and
-  an exact order.
+  content only: its file-based pages come from 16 fixture posts (13 generated and the fixture
+  posts `every-part`, `long-title` and `text-only`) and 5 fixture projects. No real post, project
+  or the sample post is in it. The real pages are kept so the shell and the home page are
+  unchanged. Its specs expect fixed counts and an exact order. Separately, the seed loaded from
+  `seed/fixtures.json` holds 17 posts, 5 projects, 2 pages, 3 career steps, 2 reading paths and 1
+  Now entry; only `/built-in-blocks/` reads it today.
 - `tests/unit/content/no-real-content-in-tests.test.ts` enforces this. It builds its needles from
   the content (every real post and project address, entry file name and quoted title) and fails
   when a file under `tests/e2e/`, `tests/build/` or `tests/unit/content/` contains one. It needs

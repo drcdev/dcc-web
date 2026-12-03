@@ -950,8 +950,8 @@ What the gate looks like afterwards:
   rules are wired into the loader. The behaviours it also covered (sitemap, feed, drafts per
   environment, indexing, question source) become integration tests against the running Worker.
 - **One Playwright server**, the fixture build on port 4322 seeded from `seed/fixtures.json`,
-  replacing the real-content server on port 4321 (slice 11; two servers remain until then). This also ends the port collisions between
-  parallel worktrees.
+  replacing the real-content server on port 4321 (slice 11; two servers remain until then). This
+  leaves one fixed port (4322) for sibling worktrees to collide on instead of two.
 - **Three CI tiers, not four:** skip-safe, docs and full. The content-only tier has nothing left
   to classify. `changed-paths.ts` and its 545-line test shrink.
 - **New, small:** the seed validates in CI; templates tolerate missing references; previews are

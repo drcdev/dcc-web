@@ -35,13 +35,20 @@ const WIDTHS = [
 
 const THEMES = ["dark", "light"] as const;
 
-async function open(page: Page, path: string, width: number, height: number, theme: Theme) {
+async function open(
+  page: Page,
+  path: string,
+  width: number,
+  height: number,
+  theme: Theme,
+  { footer = true }: { footer?: boolean } = {},
+) {
   await page.setViewportSize({ width, height });
   await setTheme(page, theme);
   await page.goto(path);
-  // The built-in blocks probe page has no shell; every page that has a footer still gets its year frozen
-  // (and still fails here if the copyright line is reworded).
-  if ((await page.locator("footer").count()) > 0) await freezeFooterYear(page);
+  // Every page freezes the footer year, and fails here if its footer is missing or the copyright line is
+  // reworded. Only the built-in blocks probe page, which has no shell, sets `footer: false`.
+  if (footer) await freezeFooterYear(page);
   await expectThemeClass(page, theme);
   await settleImages(page);
   await settleFonts(page);
@@ -307,6 +314,7 @@ const FIXTURE_SUBJECTS = [
     // (template rule, Principle X; roadmap, "Built-in blocks are tested as a reader sees them").
     // Slice 8 writes the real block CSS and refreshes these four.
     prefix: "built-in-blocks",
+    footer: false,
     title: "fixture built-in-blocks article",
     path: "/built-in-blocks/",
     locator: (page: Page) => page.locator("main > article"),
@@ -320,6 +328,7 @@ const FIXTURE_SUBJECTS = [
   prefix: string;
   title: string;
   path: string;
+  footer?: false;
   locator: (page: Page) => Locator;
   wait?: (page: Page) => Promise<void>;
 }>;
@@ -329,7 +338,9 @@ for (const subject of FIXTURE_SUBJECTS) {
     for (const theme of THEMES) {
       test(`${subject.title} — ${size.name} — ${theme}`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "reduce" });
-        await open(page, `${FIXTURE}${subject.path}`, size.width, size.height, theme);
+        await open(page, `${FIXTURE}${subject.path}`, size.width, size.height, theme, {
+          footer: !("footer" in subject && subject.footer === false),
+        });
         if ("wait" in subject && subject.wait) await subject.wait(page);
         const target = subject.locator(page);
         await expect(target).toHaveCount(1);

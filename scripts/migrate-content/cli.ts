@@ -47,6 +47,11 @@ Environment:
 The report is printed and written to .cache/migrate-content/report.json.
 `;
 
+/** Whether `--dev-bypass` may target this URL: only a loopback host (a local astro dev). */
+export function isLoopbackUrl(url: string): boolean {
+	return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
+}
+
 export function parseCliArgs(argv: string[]): CliOptions {
 	const { values } = parseArgs({
 		args: argv,
@@ -96,7 +101,7 @@ async function main(): Promise<void> {
 		if (!baseUrl) throw new Error("EMDASH_URL is not set.");
 		const token = process.env.EMDASH_TOKEN;
 		if (options.devBypass) {
-			if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(baseUrl).hostname)) {
+			if (!isLoopbackUrl(baseUrl)) {
 				throw new Error("--dev-bypass works only against a local astro dev (a loopback EMDASH_URL).");
 			}
 		} else if (!token) {

@@ -197,3 +197,13 @@ The CI `e2e` time (criterion 8, at most +1 min over 10 min 7 s) comes from the p
 - Before Don's first production run, re-run the W4 procedure on the EmDash version current at the
   time (the scripts rely on client internals and upload dedupe). A new category label is title-cased
   from its slug ("Agentic Ai"); Don can fix it in the admin.
+
+## After the review (2026-12-03)
+
+- LOW 1 closed: `docs/testing.md` and the `playwright.config.ts` comment now say the fixture root's `wrangler.jsonc` declares only `CONTENT_DB`, `MEDIA` and `nodejs_compat` with no `assets` rules, and name both copied pages.
+- LOW 2 closed: the file-based site is described as 16 posts and 5 projects; the seed's contents (17 posts, 5 projects, 2 pages, 3 career steps, 2 reading paths, 1 Now entry) are a separate sentence.
+- LOW 3 closed: `tsconfig.json` excludes only `built-in-blocks.astro`; `pnpm run typecheck` passes, so `header-probe.astro` is checked again.
+- LOW 4 closed: `open()` takes a `footer` option (default true) and only the `built-in-blocks` subject sets `footer: false`; no baseline changed.
+- LOW 5 closed: `isLoopbackUrl` is exported from `cli.ts` and unit-tested (localhost, 127.0.0.1, [::1], example.com), test first (red on the public-host case with a stub); `main()` still refuses a non-loopback URL.
+- LOW 7 closed: `docs/emdash-roadmap.md` now says one fixed port (4322) is left to collide on instead of two, rewrapped.
+- LOW 6 and 8 go to the PR body.

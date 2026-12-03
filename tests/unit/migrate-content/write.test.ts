@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { parseCliArgs } from "../../../scripts/migrate-content/cli.ts";
+import { isLoopbackUrl, parseCliArgs } from "../../../scripts/migrate-content/cli.ts";
 import type { MappedEntry } from "../../../scripts/migrate-content/entries.ts";
 import { writeEntries, type WriterClient } from "../../../scripts/migrate-content/write.ts";
 
@@ -215,5 +215,16 @@ describe("parseCliArgs", () => {
 	});
 	it("knows --help", () => {
 		expect(parseCliArgs(["--help"]).help).toBe(true);
+	});
+});
+
+describe("isLoopbackUrl", () => {
+	it("accepts the loopback hosts", () => {
+		for (const url of ["http://localhost:4321", "http://127.0.0.1:4321", "http://[::1]:4321"]) {
+			expect(isLoopbackUrl(url)).toBe(true);
+		}
+	});
+	it("refuses a public host", () => {
+		expect(isLoopbackUrl("http://example.com")).toBe(false);
 	});
 });

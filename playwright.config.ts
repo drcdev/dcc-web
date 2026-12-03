@@ -42,8 +42,9 @@ export default defineConfig({
     // Fixture site for the section-component tests (tests/e2e/sections.spec.ts):
     // the repository's site plus tests/fixtures/pages/sections.mdx, built by
     // scripts/build-fixture-site.ts and served by `wrangler dev` from the build's own generated
-    // config (no `wrangler.jsonc` there, so no `not_found_handling` and the probe page reaches the
-    // Worker), so every Playwright run has it without any other script or workflow change.
+    // config (its `wrangler.jsonc` declares only the two stores and the flag, with no `assets` rules,
+    // so no `not_found_handling` and the probe page reaches the Worker), so every Playwright run has
+    // it without any other script or workflow change.
     // Local D1 and R2 start empty on every run (`rm -rf .cache/fixture-state`) and the `fixture-seed`
     // project loads seed/fixtures.json through EmDash's setup route before any other project runs (#219).
     // Not `astro preview`: under the adapter it sends every response uncompressed, which put the
