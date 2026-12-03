@@ -299,7 +299,7 @@ CI.
   publish-like call is made; relations resolve within one run and across runs. The CLI's argument
   parsing is a pure function tested in the same file; the network path is proven by W4, not here.
 - **Run:** `bash scripts/run-guarded.sh 300 pnpm exec vitest run --project unit tests/unit/migrate-content/write.test.ts`
-- [ ] W3 done
+- [x] W3 done
 
 ### W4 Local dry run of the migration scripts
 
