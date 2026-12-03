@@ -272,7 +272,7 @@ CI.
 - **Test:** new-first. Primary layer **unit**. The content root in the test is `tests/fixtures/`
   (laid out per collection by a small helper), never `src/content/`, so no real entry is named.
 - **Run:** `bash scripts/run-guarded.sh 300 pnpm exec vitest run --project unit tests/unit/migrate-content/entries.test.ts`
-- [ ] W2 done
+- [x] W2 done
 
 ### W3 Idempotent draft writer and CLI
 
