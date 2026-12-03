@@ -634,7 +634,7 @@ Method:
 
 - CI wall time is the earliest job `startedAt` to the `verify` job's `completedAt`, from
   `gh run view <id> --json jobs`, on a full-tier push to `main`; pick a full-tier run, because the tiers differ. Docs-tier timings exclude the wait for the first runner. PR runs add the preview site-check.
-- Local time is `date +%s` around one `pnpm run verify` on the Mac, under `perl -e 'alarm N'`,
+- Local time is `date +%s` around one `pnpm run verify` on the Mac, under the guard (`CLAUDE.md`, Local toolchain),
   with the agent-shell setup and nothing else running.
 - Re-measure when a layer or job changes, and add a dated row rather than overwrite.
 

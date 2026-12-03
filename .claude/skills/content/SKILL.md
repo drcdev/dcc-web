@@ -100,7 +100,7 @@ instead of the full `pnpm run verify`, which needs no go-ahead from Don here. `t
 builds the site itself: `indexing.test.ts` runs `astro build` on the real content in a main and a
 preview environment, so no separate `pnpm run build` is needed. It also runs the navigation,
 local-site and project-template build tests. Follow the Local toolchain section of `CLAUDE.md`
-for the pnpm calls (node version, `perl` alarm for a long run). Why this is enough: copy, posts and
+for the pnpm calls (node version, the guard for a test or build run). Why this is enough: copy, posts and
 stories cannot move a visual baseline, because the visual project builds the fixture site. One
 exception: the header, footer, open mobile menu and not-found shots are taken on the real site, so
 a menu change (adding, removing or moving a page's `nav`, a `nav.label`, or the title of a menu
@@ -116,7 +116,7 @@ When the edit needs code outside `src/content/` (a section component, a reader o
 
 1. Write the failing test first at the cheapest layer (`docs/testing.md` "Where a test goes"),
    and see it fail.
-2. Make the change, then run `pnpm run verify:quick` under the `perl` alarm.
+2. Make the change, then run `pnpm run verify:quick` under the guard.
 3. That diff runs the full tier. `_shared/verify-gate.md` applies unchanged, including Don's
    go-ahead before the full `pnpm run verify`.
 

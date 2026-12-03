@@ -200,8 +200,7 @@ if the second implement pass still leaves gaps, stop and report them.
 ### Long-running suites (orchestrator and any subagent running tests)
 
 - Run `<pm> run verify` and any E2E run in the **foreground with an
-  explicit time limit** (10 minutes, via the `perl` alarm (CLAUDE.md, Local toolchain) — macOS has
-  no `timeout`). Never background a run and poll for it.
+  explicit time limit** (10 minutes, under the guard (`CLAUDE.md`, Local toolchain)). Never background a run and poll for it.
 - Keep only the pass/fail summary and the failing test names — never paste
   raw output into a summary.
 - If a run hits the timeout, treat it as red: report it, do not retry in a

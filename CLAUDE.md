@@ -13,9 +13,17 @@ and the constitution's "Transition to the CMS" section says which rule applies u
   Before any `pnpm`, `astro`, `playwright` or `wrangler` command, run `node -v`. If it is not
   the `.nvmrc` version, run `source ~/.nvm/nvm.sh && nvm use` in the **same** Bash command as
   the toolchain call. The Bash tool does not keep shell state between calls, and a shell that
-  inherited an older node keeps it. Never hard-code an nvm version path.
-- **macOS has no `timeout` binary.** Bound a long run with
-  `perl -e 'alarm N; exec @ARGV' <cmd...>` instead.
+  inherited an older node keeps it. Never hard-code an nvm version path. The guard below does
+  this itself.
+- **Run heavy commands under the guard.** Every Vitest, Playwright, `astro build`, `pnpm test`,
+  `verify` and `verify:quick` call runs as `bash scripts/run-guarded.sh <seconds> <cmd...>`. It
+  uses nvm's node from `.nvmrc` and sets `ASTRO_PREVIEW_BACKGROUND=1`. It kills the whole process
+  group on the time limit, on group memory over `RUN_MEM_LIMIT_MB` (12000) or on swap growth over
+  `RUN_SWAP_LIMIT_MB` (4000). Read the `RUN_EXIT=` line; a `RUN_KILLED=` line (exit 137) means the
+  run is red. `RUN_TRACE=1` prints a trace of each sample. Why: on 2026-12-02 a run bounded only
+  by a time limit used 72 GB of memory and swap and crashed the Mac. macOS has no `timeout`
+  binary; for other long commands that need only a time limit (a `gh` watch),
+  `perl -e 'alarm N; exec @ARGV' <cmd...>` still works, but it kills only the top process.
 - **`container` is normally running; Docker Desktop is normally off.** `container` (Apple's
   tool) is a Homebrew login service, and the Linux visual baselines are regenerated in it
   (see `.claude/skills/_shared/visual-baselines.md`). Docker Desktop is the fallback. If both

@@ -231,7 +231,7 @@ Judged against constitution 5.0.0.
   (command's own, 137 on a limit, 128 + n on a signal), what happens off macOS, and why it
   exists (the 2026-12-02 crash, in one sentence).
 
-### W3 — Point the wording at the guard
+### W3 — Point the wording at the guard [x]
 
 - **Files:** `CLAUDE.md` (Local toolchain), `.claude/skills/_shared/verify-gate.md`,
   `.claude/skills/{deliver,squash,tweak,chore,content}/SKILL.md`, `docs/testing.md` (line 637).
