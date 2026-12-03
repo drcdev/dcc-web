@@ -614,8 +614,10 @@ content database, and the budget and CSP tests still pass.
 **Where it stands (2026-12-02).** Built and deployed (pull requests #233 and #234). Don made
 the Access applications and the Cloudflare resources, set up the admin on the preview and on
 production, and is the one Admin on each. The setup check reports all six new items complete.
-One step remains: the two databases were set up before the move to Categories and Tags, so Don
-changes their taxonomies by hand (see `specs/053-emdash-install/quickstart.md`).
+The two databases were set up before the move to Categories and Tags, so Don changes their
+taxonomies by hand (see `specs/053-emdash-install/quickstart.md`). He did this on production on
+2026-12-03: it lists only Categories and Tags, each on posts and projects, and a saved project
+shows both. One step remains: the same change on the shared preview database.
 
 **Results (2026-12-02, EmDash 1.7.0, Workers Free).**
 
@@ -664,6 +666,12 @@ changes their taxonomies by hand (see `specs/053-emdash-install/quickstart.md`).
 - **EmDash writes the signed-in address to the Worker log.** Each admin request logs the
   identity Access passed on, which includes Don's email address. It is his own account's log
   and holds no visitor data.
+- **The admin shows Categories and Tags only on a saved entry.** A new, unsaved post or project
+  has no taxonomy panel. It appears in the editor's side panel after the first save.
+- **A refused field does not say what its rule is.** A project's problem line must be one
+  sentence of at most 140 characters with closing punctuation. When it is not, the admin says
+  only "Problem does not match the required format". Slice 10 looks for a way to show the
+  writer the rule.
 
 ### Slice 6: fixture seed, test harness and migration tools
 
@@ -746,7 +754,9 @@ the demo, stand-in and source links, the invitation sentence, and `replacedBy` a
 The body is ordinary rich text. The four parts are plain headings.
 The Options comparison is a built-in table, with each answer as a word and the chosen option in
 bold. Pictures and diagrams are built-in images with captions, and the six diagrams are uploaded
-to the media library. A reusable section in EmDash's library holds the four headings and an
+to the media library. The problem line keeps its rule (one sentence, 140 characters, closing
+punctuation), and the admin's refusal does not explain it, so the slice looks for a way to show
+the rule beside the field. A reusable section in EmDash's library holds the four headings and an
 empty comparison table, so a new story starts from the usual shape. The template still draws
 the header, the links, the invitation and the story navigation.
 
