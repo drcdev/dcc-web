@@ -35,7 +35,7 @@ interface Collection {
 interface Seed {
   collections: Collection[];
   relations: { slug: string; parentCollection: string; childCollection: string; maxParentsPerChild?: number | null }[];
-  taxonomies: { name: string; collections: string[]; hierarchical: boolean; terms?: unknown[] }[];
+  taxonomies: { name: string; label: string; labelSingular?: string; collections: string[]; hierarchical: boolean; terms?: unknown[] }[];
   menus: { name: string; items: unknown[] }[];
   [key: string]: unknown;
 }
@@ -65,11 +65,19 @@ describe("seed/seed.json", () => {
       ["career_posts", "career_steps", "posts"],
     ]);
     expect(seed.relations[0]!.maxParentsPerChild).toBe(1);
-    expect(seed.taxonomies.map((t) => [t.name, t.collections, t.hierarchical])).toEqual([
-      ["topics", ["posts"], false],
-      ["themes", ["projects"], false],
-    ]);
+    expect(seed.taxonomies.map((t) => t.name)).toEqual(["category", "tag"]);
     expect(seed.menus.map((m) => m.name)).toEqual(["header", "footer"]);
+  });
+
+  // Don's decision of 2026-12-02: EmDash's own Categories and Tags replace the custom topics and
+  // themes. The seed takes over the two built-in definitions with their built-in shape, so the
+  // model stays close to stock. Post topics go in Categories and project themes in Tags.
+  it("uses EmDash's built-in Categories and Tags, each on posts and projects, and no custom taxonomy", () => {
+    expect(seed.taxonomies.map((t) => [t.name, t.label, t.labelSingular, t.hierarchical, t.collections])).toEqual([
+      ["category", "Categories", "Category", true, ["posts", "projects"]],
+      ["tag", "Tags", "Tag", false, ["posts", "projects"]],
+    ]);
+    for (const name of ["topics", "themes"]) expect(seed.taxonomies.map((t) => t.name), name).not.toContain(name);
   });
 
   // FR-017 and FR-020: checked on every collection one by one, not through a default.

@@ -480,7 +480,7 @@ must be green.
 
 - [x] T045 Merge `origin/main` into the branch if it has moved, resolve only real conflicts, and rerun
   the changed-paths tier.
-- [ ] T046 First push (the hand-off is complete, so Access and the resources exist). Run
+- [x] T046 First push (the hand-off is complete, so Access and the resources exist). Run
   `gh auth switch --user drc-agents`, push, `gh pr create`, then `gh auth switch --user drcdev`
   straight after. The PR body states: the expected added cost ($0 a month; fallback Workers Paid
   at $5 a month inside the $13 ceiling), the HTML comparison result from T025 with each difference
@@ -494,7 +494,7 @@ must be green.
   preview setup first) and "On production, straight after the merge" (T053 to T057), with the
   rule that Don approves only after the first group and only when he can do the production setup
   the same day.
-- [ ] T047 Arm auto-merge with `gh pr merge --auto --merge` after the final push (a late commit is
+- [x] T047 Arm auto-merge with `gh pr merge --auto --merge` after the final push (a late commit is
   carried in a docs-only follow-up PR). Watch the `verify` run by run id, not with
   `gh pr checks --watch`. CI green is the gate. If the gate fails, fix the cause on the branch and
   keep the resources (FR-029).
@@ -517,30 +517,38 @@ must be green.
 - [x] T052 [P] [PREVIEW-CHECK] The CI crawl (quickstart check 5, FR-011): the `verify` crawl of the
   preview passed. Don approves only after checks 1 to 5 and only when he can do checks 6 and 7 the
   same day (FR-012a, FR-022c).
-- [ ] T053 [PREVIEW-CHECK] On production, straight after the merge, the anonymous access check before
+- [x] T053 [PREVIEW-CHECK] On production, straight after the merge, the anonymous access check before
   anything else (quickstart check 6, FR-010, FR-012a, SC-002): in a private window
   `/_emdash/admin` and `/_emdash/api/manifest` go to Access sign-in; an address under
   `/_emdash/api/media/file/` is not sent to sign-in and answers not found. If the admin is not
   sent to sign-in, do not open it and follow FR-012b.
-- [ ] T054 [PREVIEW-CHECK] Production sign-in and setup (quickstart check 7, FR-012, FR-012b, SC-001):
+- [x] T054 [PREVIEW-CHECK] Production sign-in and setup (quickstart check 7, FR-012, FR-012b, SC-001):
   open `https://www.doncoleman.ca/_emdash/admin`, sign in through Access, complete setup with
   sample content unticked; confirm the one user is you with role Admin.
-- [ ] T055 [PREVIEW-CHECK] The save and publish measurement on Workers Free (quickstart check 8,
+- [x] T055 [PREVIEW-CHECK] The save and publish measurement on Workers Free (quickstart check 8,
   FR-025, SC-007, R10): tail `dcc-web` with `--env-file /dev/null` into
   `.cache/measure/tail.json`, create a test post, save, wait a minute, publish, stop the tail; note
   each request's `cpuTime` and `outcome` and the D1 read and write queries; delete the test post;
   report the figures to the orchestrator, which records them in T058; if either request was
   refused, move to Workers Paid ($5 a month, as Principle VIII allows) and report the move.
-- [ ] T056 [PREVIEW-CHECK] Setup check after setup (quickstart check 9, FR-023, SC-006): run
+- [x] T056 [PREVIEW-CHECK] Setup check after setup (quickstart check 9, FR-023, SC-006): run
   `pnpm setup:check --item admin-sign-in`; it reports complete for both databases.
-- [ ] T057 [PREVIEW-CHECK] Public pages on production (quickstart check 10, FR-016, SC-003): the home
+- [x] T057 [PREVIEW-CHECK] Public pages on production (quickstart check 10, FR-016, SC-003): the home
   page, a post, the contact form with one test message from Don, and the questions panel look and
   behave as before.
-- [ ] T058 After T053 to T057 have results, open the docs-only follow-up PR from `drc-agents` that
+- [x] T058 After T053 to T057 have results, open the docs-only follow-up PR from `drc-agents` that
   writes the measurement, the re-test results and any admin barrier into `docs/emdash-roadmap.md`
   under slice 5 (FR-025, FR-026, FR-033, FR-034). If a request was refused and Don moved to
   Workers Paid, the PR records the move and states the new monthly cost, $5 (FR-025). The slice is
   not done until each `[PREVIEW-CHECK]` item has a result.
+
+**Results (2026-12-02).** PR #233 merged with CI green. T053 was checked by the agent with
+anonymous requests rather than a private window: the admin and the manifest went to Access
+sign-in and a media address answered not found. The admin then failed to load on production;
+PR #234 fixed it (see the roadmap, slice 5, "Barriers met"). After that Don completed setup
+(T054), the measurement (T055) and the public page check (T057), and the setup check reported
+"Admin set up" complete (T056). T058 is the pull request that adds this note; it also moves the
+model to EmDash's Categories and Tags, so it is not docs-only.
 
 ## Dependencies and order
 

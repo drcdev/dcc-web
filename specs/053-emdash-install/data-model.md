@@ -77,8 +77,8 @@ summarised at the end of this page.
 | `featured` | boolean | defaultValue `false` | `featured` |
 | `content` | portableText | — | the MDX body |
 
-- **Topics** come from the `topics` taxonomy. Several rules are lost: at least one topic, no
-  repeats, at most one series, and the near-miss typo check.
+- **Topics** are terms in EmDash's built-in `category` taxonomy (Categories). Several rules are
+  lost: at least one topic, no repeats, at most one series, and the near-miss typo check.
 - `draft` is EmDash's draft state.
 - **`date` and the publish date.** `date` is shown on the post and sorts posts. EmDash's
   `publishedAt` records when Don published, is not shown, and may differ.
@@ -162,8 +162,8 @@ summarised at the end of this page.
 | `diagram` | image | `allowedMimeTypes: ["image/svg+xml", "image/png"]` | the story's diagram (`visuals.*` of kind `diagram`) |
 | `content` | portableText | — | the MDX body, holding the four parts and the Options table |
 
-- **Themes** come from the `themes` taxonomy. Lost: one to four themes, and the spelling-variant
-  repeat check (`themeKey`). Picking from the list replaces it.
+- **Themes** are terms in EmDash's built-in `tag` taxonomy (Tags). Lost: one to four themes, and
+  the spelling-variant repeat check (`themeKey`). Picking from the list replaces it.
 - **Lost cross-field rules:** demo or stand-in but not both; a replacement only when retired; a
   project or a name but not both; `href` only with a name; one picture per part. The story's
   shape (`validateProjectStory`, `checkOptions`) is lost too (decision 15).
@@ -264,8 +264,17 @@ all 68 fields. The slug-string fallback is therefore not used.
 
 | Name | Label | Collections | Hierarchical | Terms in the seed |
 |---|---|---|---|---|
-| `topics` | Topics | `posts` | no | none (R3). A term's slug is the topic's address. Colour, description and series flag stay in `src/config/topics.ts` (decision 12) |
-| `themes` | Themes | `projects` | no | none (R3). One term per theme, one spelling (label), one address (slug). It replaces free-text themes and `themeKey` matching (clarification of 2026-12-02) |
+| `category` | Categories (singular Category) | `posts`, `projects` | yes | none (R3). Holds the post topics. A term's slug is the topic's address. Colour, description and series flag stay in `src/config/topics.ts` (decision 12) |
+| `tag` | Tags (singular Tag) | `posts`, `projects` | no | none (R3). Holds the project themes. One term per theme, one spelling (label), one address (slug). It replaces free-text themes and `themeKey` matching |
+
+These are the two taxonomies EmDash creates on every database (its migration `006_taxonomy_defs`),
+both on `posts` only. The seed names them with their built-in name, label and shape and changes
+only the collections. On a new database, applying the seed takes over a built-in definition that
+still holds its defaults and writes the seed's label and collections, so no conflict is raised.
+There is no custom taxonomy (clarification of 2026-12-02). Because both are on both collections,
+the CMS does not stop a post having a tag or a project having a category. Post templates read
+categories only and project templates read tags only, so a stray term shows nowhere. This is not
+counted as a lost rule, because no file today has a place for it.
 
 ## Menus
 
@@ -331,17 +340,17 @@ model's structure makes the rule unnecessary.
 | # | Collection, field | Rule lost | Roadmap item | Covered by |
 |---|---|---|---|---|
 | 1 | posts, `updated` | not before `date` | 1 | Editor |
-| 2 | posts, topics | at least one topic | 1 | Template, slice 8 (no topic tags shown) |
-| 3 | posts, topics | no topic twice | 1 | Template, slice 8 (each term shown once) |
-| 4 | posts, topics | at most one series | 1 | Template, slice 8 |
-| 5 | posts, topics | near-miss typo check | 1 | Replaced: terms are picked from the list |
+| 2 | posts, topics (Categories) | at least one topic | 1 | Template, slice 8 (no topic tags shown) |
+| 3 | posts, topics (Categories) | no topic twice | 1 | Template, slice 8 (each term shown once) |
+| 4 | posts, topics (Categories) | at most one series | 1 | Template, slice 8 |
+| 5 | posts, topics (Categories) | near-miss typo check | 1 | Replaced: terms are picked from the list |
 | 6 | posts, `feature_image` | alt text required | 1 | Slice 8 decides (spec follow-up) |
 | 7 | pages, intro fields | all or nothing | 1 | Template, slice 9 (leaves out what is missing) |
 | 8 | pages, home | always visible | 2 | Editor (the home page is published) |
 | 9 | pages, `share_image`, `feature_image`, `intro_photo` | alt text required | 1 | Slice 9 decides (spec follow-up) |
 | 10 | menus | positions cannot clash | 2 | Replaced: the menu's own order |
-| 11 | projects, themes | one to four themes | 1 | Template, slice 10 |
-| 12 | projects, themes | no spelling variant twice (`themeKey`) | 1 | Replaced: terms are picked from the list |
+| 11 | projects, themes (Tags) | one to four themes | 1 | Template, slice 10 |
+| 12 | projects, themes (Tags) | no spelling variant twice (`themeKey`) | 1 | Replaced: terms are picked from the list |
 | 13 | projects, demo and stand-in | not both | 1 | Template, slice 10 |
 | 14 | projects, replacement | only when retired | 1 | Template, slice 10 (ignored unless retired) |
 | 15 | projects, replacement | a project or a name, not both | 1 | Template, slice 10 |

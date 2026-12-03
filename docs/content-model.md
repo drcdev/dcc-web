@@ -1,14 +1,14 @@
 # The content model
 
-This page describes everything the CMS (EmDash) will hold: six collections, two sets of tags, two
-menus and two links between entries. It is written for the person who edits in the admin and for
-whoever builds the templates. The model itself is `seed/seed.json`. A test holds this page, the
-seed and the generated types file `emdash-env.d.ts` equal, so a field cannot be added to one without
-the others.
+This page describes everything the CMS (EmDash) will hold: six collections, two lists of terms
+(EmDash's own Categories and Tags), two menus and two links between entries. It is written for the
+person who edits in the admin and for whoever builds the templates. The model itself is
+`seed/seed.json`. A test holds this page, the seed and the generated types file `emdash-env.d.ts`
+equal, so a field cannot be added to one without the others.
 
-The seed holds the model only. It has no posts, no pages, no tags and no menu links. Those arrive in
-later slices of `docs/emdash-roadmap.md`: posts in slice 8, pages in slice 9, project stories in
-slice 10, and career steps, reading paths and Now in slice 11.
+The seed holds the model only. It has no posts, no pages, no categories or tags and no menu links.
+Those arrive in later slices of `docs/emdash-roadmap.md`: posts in slice 8, pages in slice 9,
+project stories in slice 10, and career steps, reading paths and Now in slice 11.
 
 ## How to read this page
 
@@ -44,7 +44,7 @@ Long-form writing at `/writing/<address>/`. Filled in slice 8.
 | `featured` | Marks the post for the featured spot on the home page. | Not featured. | Yes or no. Starts as no. |
 | `content` | The post's text. | An empty post. | Built-in blocks only. |
 
-Topics come from the `topics` set of tags, not from a field. Rules lost: at least one topic (2),
+A post's topics are its Categories (`category`), not a field. Rules lost: at least one topic (2),
 no topic twice (3), at most one series (4), spelling check (5).
 
 ## Pages (`pages`)
@@ -106,7 +106,7 @@ A project's four-part story at `/projects/<address>/`. Filled in slice 10.
 | `diagram` | Where a diagram is uploaded. | No diagram. | Optional. SVG or PNG. This is the only field on the site that takes SVG. |
 | `content` | The story: the four parts and the options table. | An empty story. | Built-in blocks only. |
 
-- Themes come from the `themes` set of tags. Rules lost: one to four themes (11) and spelling
+- A project's themes are its Tags (`tag`). Rules lost: one to four themes (11) and spelling
   variants (12).
 - Rules lost across fields: demo or stand-in but not both (13); a replacement only when retired
   (14); a project or a name but not both (15); a link only with a name (16); alt text on pictures
@@ -173,12 +173,22 @@ so the template shows the newest published one and copes with none or several (2
 
 ## Taxonomies
 
-Sets of tags an editor picks from. They start with no terms, so slices 8 and 10 add them.
+Lists of terms an editor picks from. These are EmDash's own Categories and Tags, which it creates on
+every database. The seed keeps their built-in names, labels and shapes: Categories can have parent
+terms and Tags cannot. It changes one thing: each is attached to projects as well as posts. They
+start with no terms, so slices 8 and 10 add them.
 
 | Name | Used by | What it is |
 |---|---|---|
-| `topics` | posts | The topics a post is filed under. Each term's address is the topic's address. Colour, description and series flag stay in `src/config/topics.ts`. |
-| `themes` | projects | The themes a project is filed under. One term per theme, with one spelling and one address. |
+| `category` | posts, projects | Categories. A post's topics go here. Each term's address is the topic's address. Colour, description and series flag stay in `src/config/topics.ts`. |
+| `tag` | posts, projects | Tags. A project's themes go here. One term per theme, with one spelling and one address. |
+
+- Both lists are on both collections, so the CMS does not stop a post having a tag or a project
+  having a category. Today a post has no themes and a project has no topics. That rule is not
+  numbered below. Slice 8 makes the post pages read categories only, and slice 10 makes the project
+  pages read tags only, so a stray term shows nowhere.
+- There is no custom taxonomy. Don chose the built-in lists on 2026-12-02 to keep the model close to
+  stock.
 
 ## Menus
 
@@ -235,7 +245,7 @@ the setting.
 | `posts.summary` | Field `summary` of `posts` |
 | `posts.date` | Field `date` of `posts` |
 | `posts.updated` | Field `updated` of `posts` |
-| `posts.topics` | Taxonomy `topics` |
+| `posts.topics` | Taxonomy `category` (Categories) |
 | `posts.featureImage` | Field `feature_image` of `posts` (its alt text and caption belong to the picture) |
 | `posts.featured` | Field `featured` of `posts` |
 | `posts.draft` | Built in: the draft state |
@@ -250,7 +260,7 @@ the setting.
 | `projects.title` | Field `title` of `projects` |
 | `projects.problem` | Field `problem` of `projects` |
 | `projects.description` | Field `description` of `projects` |
-| `projects.themes` | Taxonomy `themes` |
+| `projects.themes` | Taxonomy `tag` (Tags) |
 | `projects.status` | Field `project_status` of `projects` (renamed, because EmDash reserves `status`) |
 | `projects.replacedBy` | Field `replaced_by` of `projects`, with `replaced_by_name` and `replaced_by_url` |
 | `projects.date` | Field `date` of `projects` |
@@ -303,17 +313,17 @@ item is the item number in the roadmap's list of lost rules.
 | # | Collection, field | Rule lost | Roadmap item | Covered by |
 |---|---|---|---|---|
 | 1 | posts, `updated` | not before `date` | 1 | Editor |
-| 2 | posts, topics | at least one topic | 1 | Template, slice 8 (no topic tags shown) |
-| 3 | posts, topics | no topic twice | 1 | Template, slice 8 (each term shown once) |
-| 4 | posts, topics | at most one series | 1 | Template, slice 8 |
-| 5 | posts, topics | near-miss typo check | 1 | Replaced: terms are picked from the list |
+| 2 | posts, topics (Categories) | at least one topic | 1 | Template, slice 8 (no topic tags shown) |
+| 3 | posts, topics (Categories) | no topic twice | 1 | Template, slice 8 (each term shown once) |
+| 4 | posts, topics (Categories) | at most one series | 1 | Template, slice 8 |
+| 5 | posts, topics (Categories) | near-miss typo check | 1 | Replaced: terms are picked from the list |
 | 6 | posts, `feature_image` | alt text required | 1 | Slice 8 decides (spec follow-up) |
 | 7 | pages, intro fields | all or nothing | 1 | Template, slice 9 (leaves out what is missing) |
 | 8 | pages, home | always visible | 2 | Editor (the home page is published) |
 | 9 | pages, `share_image`, `feature_image`, `intro_photo` | alt text required | 1 | Slice 9 decides (spec follow-up) |
 | 10 | menus | positions cannot clash | 2 | Replaced: the menu's own order |
-| 11 | projects, themes | one to four themes | 1 | Template, slice 10 |
-| 12 | projects, themes | no spelling variant twice | 1 | Replaced: terms are picked from the list |
+| 11 | projects, themes (Tags) | one to four themes | 1 | Template, slice 10 |
+| 12 | projects, themes (Tags) | no spelling variant twice | 1 | Replaced: terms are picked from the list |
 | 13 | projects, demo and stand-in | not both | 1 | Template, slice 10 |
 | 14 | projects, replacement | only when retired | 1 | Template, slice 10 (ignored unless retired) |
 | 15 | projects, replacement | a project or a name, not both | 1 | Template, slice 10 |

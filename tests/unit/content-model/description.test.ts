@@ -17,7 +17,7 @@ import { assessmentSchema } from "../../../src/content/collections/assessment-ru
 const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
 const seed = JSON.parse(readFileSync(root("seed/seed.json"), "utf-8")) as {
   collections: { slug: string; fields: { slug: string }[] }[];
-  taxonomies: { name: string }[];
+  taxonomies: { name: string; collections: string[] }[];
   menus: { name: string }[];
 };
 const doc = readFileSync(root("docs/content-model.md"), "utf-8");
@@ -106,6 +106,15 @@ describe("docs/content-model.md", () => {
     expect(names(section(/^## Menus/)).sort()).toEqual(seed.menus.map((m) => m.name).sort());
   });
 
+  it("names the collections each taxonomy is used by, as the seed attaches them", () => {
+    const rows = section(/^## Taxonomies/).filter((l) => /^\|\s*`/.test(l));
+    for (const t of seed.taxonomies) {
+      const row = rows.find((l) => l.includes(`\`${t.name}\``))!;
+      const usedBy = (row.split("|")[2] ?? "").split(/,\s*|\s+and\s+/).map((s) => s.trim()).filter(Boolean);
+      expect(usedBy.sort(), t.name).toEqual([...t.collections].sort());
+    }
+  });
+
   it("accounts for every top-level key of today's file schemas in the From files table", () => {
     const rows = names(section(/^## From files/));
     const expected = Object.entries(fileSchemas).flatMap(([name, schema]) => Object.keys(schema.shape).map((key) => `${name}.${key}`));
@@ -122,6 +131,8 @@ describe("docs/content-model.md", () => {
       expect(becomes, line).toMatch(/^(Field `[a-z_]+` of `[a-z_]+`|Built in|Stays in code|Taxonomy `[a-z]+`|Menu `[a-z]+`|Relation `[a-z_]+`)/);
       const field = /^Field `([a-z_]+)` of `([a-z_]+)`/.exec(becomes);
       if (field) expect(fields.get(field[2]!)?.has(field[1]!), line).toBe(true);
+      const taxonomy = /^Taxonomy `([a-z]+)`/.exec(becomes);
+      if (taxonomy) expect(seed.taxonomies.map((t) => t.name), line).toContain(taxonomy[1]!);
     }
   });
 

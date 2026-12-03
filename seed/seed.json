@@ -680,20 +680,22 @@
   ],
   "taxonomies": [
     {
-      "name": "topics",
-      "label": "Topics",
-      "labelSingular": "Topic",
-      "hierarchical": false,
+      "name": "category",
+      "label": "Categories",
+      "labelSingular": "Category",
+      "hierarchical": true,
       "collections": [
-        "posts"
+        "posts",
+        "projects"
       ]
     },
     {
-      "name": "themes",
-      "label": "Themes",
-      "labelSingular": "Theme",
+      "name": "tag",
+      "label": "Tags",
+      "labelSingular": "Tag",
       "hierarchical": false,
       "collections": [
+        "posts",
         "projects"
       ]
     }
