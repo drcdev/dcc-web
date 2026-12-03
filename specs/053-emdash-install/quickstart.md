@@ -103,8 +103,11 @@ merge stays listed and is walked after it; the slice is not done until each has 
    - Complete setup with "include sample content" **unticked**.
    - Confirm you are the only user, the user is your own account, and the role is Admin.
 2. **The model** (FR-003, FR-014a, FR-017, SC-001). The admin lists six collections (Posts,
-   Pages, Projects, Career steps, Reading paths, Now), two taxonomies (Topics, Themes) and two
-   menus (Header, Footer), all empty.
+   Pages, Projects, Career steps, Reading paths, Now), two taxonomies (EmDash's own Categories
+   and Tags, each on Posts and Projects) and two menus (Header, Footer), all empty.
+   - A database set up before 2026-12-02 also lists Topics and Themes, and its Categories and
+     Tags are on Posts only. Setup applies the seed once, so these do not change by themselves.
+     Don removes Topics and Themes and attaches Categories and Tags to Projects by hand.
    - No collection offers scheduling, comments or a plugin page.
    - The `diagram` field on a project accepts an SVG, and a body image does not.
    - Open the uploaded SVG's media address directly: it downloads rather than opening as a page,

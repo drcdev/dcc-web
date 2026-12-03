@@ -131,7 +131,9 @@ admin needs sign-in (R12).
 - **Collections:** `posts`, `pages`, `projects`, `career_steps`, `reading_paths` and `now`, each
   with every field.
 - **Relations:** `project_replacement` and `career_posts`.
-- **Taxonomies:** `topics` on `posts` and `themes` on `projects`, with no terms.
+- **Taxonomies:** EmDash's built-in `category` (Categories) and `tag` (Tags), each on `posts`
+  and `projects`, with no terms. (Changed on 2026-12-02 from custom `topics` on `posts` and
+  `themes` on `projects`; see the spec's Clarifications.)
 - **Menus:** `header` and `footer`, with no items.
 
 It holds no `content`, `bylines`, `sections`, `redirects`, `widgetAreas` or `settings`. Every

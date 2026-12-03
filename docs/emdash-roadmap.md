@@ -236,7 +236,7 @@ decisions 3 and 11.
 | 9 | Content shown on previews | (a) A copy of production content, refreshed by script when wanted. (b) Fixture content only. | **(a).** A preview check is useful only against real pages. The preview admin is not a supported place to edit; drafts are previewed on production with EmDash's signed preview links. |
 | 10 | Databases | (a) A new D1 for content, existing D1 kept for the questions cache. (b) One shared D1. | **(a).** No data migration, no clash between EmDash's migrations and the site's own, and restoring content never rewinds the usage bucket. |
 | 11 | Project diagrams | (a) SVG files stay in the repository. (b) Uploaded to the media library. | **(a).** The diagrams embed Inter glyph subsets made by `pnpm run fonts:diagrams` and are held to a 16 KB cap by tests. EmDash also leaves SVG uploads off by default, because an SVG can carry active content; they can be allowed per image field. A new diagram stays a pull request; photos go to the media library. |
-| 12 | Topics | (a) An EmDash taxonomy for assignment, with colours and series flags kept in `src/config/topics.ts`. (b) All in code. | **(a).** Assigning a topic is writing; defining a series with a colour and a page is design. |
+| 12 | Topics | (a) An EmDash taxonomy for assignment, with colours and series flags kept in `src/config/topics.ts`. (b) All in code. | **(a).** Assigning a topic is writing; defining a series with a colour and a page is design. The taxonomy is EmDash's built-in Categories, not one named `topics` (Don, 2026-12-02). |
 | 13 | Order of the two changes | (a) Worker Previews first, then the CMS. (b) CMS first. | **(a).** The preview move is small and independent. Doing it first means every CMS slice is reviewed on the new previews, and the CMS bindings are added to one Worker, once. |
 | 14 | Agent access to content | (a) No agent token at first. (b) MCP or CLI token for drafting from day one. | **(a).** Start with the admin UI only and the MCP endpoint off. Add a draft-only token in slice 13 once the review rule (decision 4) is in the constitution. |
 | 15 | What a body may contain | (a) Standard prose and EmDash's built-in blocks only, drawn by EmDash's own renderers. (b) Built-in blocks plus a few custom blocks and site renderers, as decision 3 was answered. | **(a), by Don's direction.** The priority is a smaller codebase. The loss of function is accepted, and custom functionality is revisited in a later update. |
@@ -259,7 +259,7 @@ recommendation.
 | 9 | (a), a copy of production in one preview database that all previews share. **The preview admin is a place to test**, not a place to write. | A model change tested for one branch shows on every open preview. Don runs `pnpm content:pull` when he chooses, never on a schedule, because a refresh wipes a test in progress. The site package brings production drafts with it and needs an Admin-role token on Don's machine. |
 | 10 | (a), a separate content database. | EmDash's unprefixed table names, and its own migrations run on the first request, make sharing risky. That makes four databases, against a Free-plan limit of ten. |
 | 11 | (a), diagrams stay in Git. **Decision 15 reverses this: diagrams are uploaded to the media library** and placed in the story's body like any other picture. | Six stories have one SVG diagram each, 9.7 to 10.7 KB against the 16 KB cap, and the story template has a seventh. Each already carries its Inter glyphs, so it can be uploaded as it is. The by-slug lookup is not built. |
-| 12 | (a), a taxonomy for assignment, styling in code. | Terms cannot hold a colour or a flag, so this is the only way to assign topics in the CMS. A term with no entry in `src/config/topics.ts` shows as a free-form topic, which the site already supports. The typo check on controlled ids is lost. A term's slug is its URL. |
+| 12 | (a), a taxonomy for assignment, styling in code. | Terms cannot hold a colour or a flag, so this is the only way to assign topics in the CMS. A term with no entry in `src/config/topics.ts` shows as a free-form topic, which the site already supports. The typo check on controlled ids is lost. A term's slug is its URL. **On 2026-12-02 Don chose EmDash's built-in Categories and Tags over custom `topics` and `themes` taxonomies, to keep the model less custom.** Both are attached to posts and projects. Post topics go in Categories and project themes go in Tags. Nothing stops a post getting a tag or a project a category, so post pages read categories only and project pages read tags only. Public addresses such as `/writing/topics/...` do not change. |
 | 13 | (a), previews first, **and slice 3 waits for slice 4.** | workers-sdk#16775 only bites once the adapter arrives, and the Workers Builds switch to Worker Previews cannot be reversed. So `dcc-web-preview` is kept until a preview works on `dcc-web` with the adapter. |
 | 14 | (a), no agent token at first. | The config sets `mcp: false`, because the endpoint is on by default. **Don applies model changes to the preview database himself** during slices 8 to 11. The token considered in slice 13 is a Contributor's. |
 | 15 | **(a), standard prose and built-in blocks only.** Don also answered four follow-up questions, set out below. | EmDash's built-in blocks cover images with captions, code with a file name, tables and sanitised HTML. They do not cover syntax highlighting, a copy button or heading ids. Three built-in components write `style` attributes, which this site's CSP blocks. |
@@ -671,10 +671,11 @@ because no agent holds a token (decision 14).
 **Slice 8, posts.** Body conversion and hand repair; images to the media library with stored
 dimensions; code blocks, tables and captioned images as EmDash's built-in blocks, with a caption
 that names a file stored as the code block's file name; site CSS for those blocks in both
-themes; topics (decision 12); listing, series, topic and paginated pages; related posts; reading
-time computed from Portable Text; RSS as a server route; drafts and signed preview links; the
-questions panel reading its source from a server route (the cache key changes once, so every
-question set regenerates once within the usage bucket).
+themes; topics as terms in EmDash's Categories (decision 12), with post pages reading categories
+only; listing, series, topic and paginated pages; related posts; reading time computed from
+Portable Text; RSS as a server route; drafts and signed preview links; the questions panel
+reading its source from a server route (the cache key changes once, so every question set
+regenerates once within the usage bucket).
 
 Decision 15 shapes the rest of this slice. The Wayfinder post becomes plain prose, with its five
 Practical Application paragraphs written into it. The self-assessment moves to its own page, a
@@ -696,9 +697,10 @@ Astro's `redirects` config so they stay reviewed code; the 404 page; site-wide `
 previews decided at request time from `SITE_ENVIRONMENT`, not at build.
 
 **Slice 10, project stories.** A story is a short form and one body (decision 15). The form
-holds the title, the problem line, the description, status, themes, the date, the list picture,
-the sharing picture, the demo, stand-in and source links, the invitation sentence, and
-`replacedBy` as a relation. The body is ordinary rich text. The four parts are plain headings.
+holds the title, the problem line, the description, status, themes (terms in EmDash's Tags, which
+project pages read; they ignore categories), the date, the list picture, the sharing picture,
+the demo, stand-in and source links, the invitation sentence, and `replacedBy` as a relation.
+The body is ordinary rich text. The four parts are plain headings.
 The Options comparison is a built-in table, with each answer as a word and the chosen option in
 bold. Pictures and diagrams are built-in images with captions, and the six diagrams are uploaded
 to the media library. A reusable section in EmDash's library holds the four headings and an

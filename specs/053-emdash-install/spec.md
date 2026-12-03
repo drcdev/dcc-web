@@ -60,7 +60,16 @@ phases carry them as `[PREVIEW-CHECK]` items.
   merge.
 - Q: Should project themes stay typed text on each story or become a managed list? → A: Managed
   list. Themes become a second taxonomy, picked from a list, each with one spelling and one
-  address; the Projects filter and tags read from it.
+  address; the Projects filter and tags read from it. (The list is now EmDash's Tags; see the
+  next answer.)
+- Q: EmDash creates its own Categories and Tags on every database. Should the model use those
+  instead of the custom Topics and Themes? → A: Yes, to keep the model less custom. Don's words:
+  "i think we should use those instead of topics and themes. less custom that way". Categories
+  and Tags are each attached to both posts and projects. A post's topics go in Categories and a
+  project's themes go in Tags. Nothing stops a post getting a tag or a project getting a
+  category. There is no `topics` or `themes` taxonomy. This replaces the earlier answer that
+  themes are a taxonomy named `themes`, and the roadmap's choice of a taxonomy named `topics`.
+  Public addresses such as `/writing/topics/...` are site code and do not change.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -257,8 +266,8 @@ field in the seed (a test holds the three equal, FR-021).
   (deployed but linked from nowhere). FR-016 names what is accepted; a build test holds that no
   public page's policy carries a hash of a style no public page renders and that no public page
   loads admin code.
-- **Theme spelling.** Themes are taxonomy terms, so a story picks an existing theme or Don adds a
-  term; two spellings of one theme are two terms, and the description notes that today's
+- **Theme spelling.** Themes are terms in EmDash's Tags, so a story picks an existing tag or Don
+  adds one; two spellings of one theme are two terms, and the description notes that today's
   spelling-variant matching is replaced by picking from the list.
 
 ## Requirements *(mandatory)*
@@ -506,8 +515,10 @@ field in the seed (a test holds the three equal, FR-021).
   (a post's summary, a page's or story's description, a story's problem line, a career step's
   scope), it says how they differ. Every one of the six collections has comments off,
   scheduling off and search off, and keeps EmDash's edit locking; the seed test checks each
-  collection, not a default. The two taxonomies and the two menus are seeded with no terms and no
-  items (they are filled in slices 8 to 10), and a later template MUST NOT fail when a taxonomy
+  collection, not a default. The two taxonomies are EmDash's own Categories (`category`) and Tags
+  (`tag`), each attached to posts and projects, and the seed adds no taxonomy of its own
+  (clarification of 2026-12-02). The two taxonomies and the two menus are seeded with no terms and
+  no items (they are filled in slices 8 to 10), and a later template MUST NOT fail when a taxonomy
   or menu is empty (constitution VI).
 - **FR-018**: The model MUST give a home to everything authored that moves in slices 8 to 11
   (decision 1), as listed under Key Entities, and MUST NOT model the self-assessment definition
@@ -522,7 +533,7 @@ field in the seed (a test holds the three equal, FR-021).
   each lost rule, numbered, with its collection and field and the roadmap item it falls under
   ("Functionality that may be lost", items 1 to 4), so the total can be counted. Among them:
   - Kept: a reading path's one to five items, as the repeater's item limits.
-  - Lost: a project story's one to four themes (themes are taxonomy terms, and EmDash has no
+  - Lost: a project story's one to four themes (themes are terms in Tags, and EmDash has no
     rule on how many terms an entry has), at least one topic on a post, alt text on every
     image, no level-1 heading in a body, and every cross-entry rule.
 - **FR-019a**: For each lost rule the description MUST name what covers it now: the template
@@ -740,7 +751,7 @@ and published states, but a draft there is seen only in the admin, and they have
 because no page is theirs alone. Rules marked "lost" below are listed under FR-019.
 
 - **Post** (filled in slice 8): title, address slug, summary, date, optional updated date (not
-  before the date: lost), topics (one or more, from the Topics taxonomy; the count is lost),
+  before the date: lost), topics (one or more, from EmDash's Categories; the count is lost),
   optional feature image with alt text and optional caption, featured flag, and one body of prose
   and built-in blocks. SEO fields are EmDash's own. The `date` field is the date shown on the post
   and the one posts are sorted by; EmDash's own publish date records when Don pressed Publish, is
@@ -766,7 +777,7 @@ because no page is theirs alone. Rules marked "lost" below are listed under FR-0
     note; the form and the privacy link stay template markup. A template ignores the fields it
     does not use.
 - **Project story** (slice 10): the short form (title, slug, problem as one sentence of at most 140
-  characters, description, one to four themes from the Themes taxonomy (the count is lost),
+  characters, description, one to four themes from EmDash's Tags (the count is lost),
   status from `shipped`, `experiment`, `in-progress` or `retired`, date, the list picture with alt
   text and an optional diagram description, an optional sharing picture, an optional demo link on
   drc.dev with a title, an optional stand-in link with a label, an optional source link, an
@@ -808,14 +819,18 @@ because no page is theirs alone. Rules marked "lost" below are listed under FR-0
   required link label. The template always links the label to the contact page, so the link's
   target is code and cannot be broken; the label must say where it goes (today "Get in touch"),
   which is Don's care when editing. One entry is expected; the model cannot enforce it.
-- **Topics** (taxonomy, used from slice 8): one term per topic, whose slug is the topic's address
-  and equals the topic's id in the site's code. Colours, descriptions and series flags stay in the
-  site's code (decision 12) and are looked up by that slug; slice 8 creates one term per topic
-  in the code.
-- **Themes** (taxonomy, used from slice 10): one term per project theme, each with one spelling
-  (its label) and one address (its slug). Project stories pick their themes from it, and the
-  Projects page's tags and filter read from it. It replaces today's free-text themes and their
-  spelling-variant matching.
+- **Categories** (EmDash's built-in `category` taxonomy, on posts and projects, used from slice
+  8): holds the post topics. One term per topic, whose slug is the topic's address and equals the
+  topic's id in the site's code. Colours, descriptions and series flags stay in the site's code
+  (decision 12) and are looked up by that slug; slice 8 creates one term per topic in the code.
+  Categories can have parent terms, as EmDash builds them; the topics use none.
+- **Tags** (EmDash's built-in `tag` taxonomy, on posts and projects, used from slice 10): holds
+  the project themes. One term per theme, each with one spelling (its label) and one address (its
+  slug). Project stories pick their themes from it, and the Projects page's tags and filter read
+  from it. It replaces today's free-text themes and their spelling-variant matching.
+- Both taxonomies are on both collections, so the CMS does not stop a post having a tag or a
+  project having a category (clarification of 2026-12-02). Post templates read categories only
+  and project templates read tags only.
 - **Menus** (slice 9): a header menu and a footer menu, which replace today's menu settings on
   pages and the two settings-only landing files. The Writing and Projects pages are code routes,
   which keep their own heading and description; the menu item supplies only the menu label.
