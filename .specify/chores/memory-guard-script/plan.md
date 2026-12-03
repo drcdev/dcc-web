@@ -262,7 +262,7 @@ Judged against constitution 5.0.0.
     toolchain)".
   - Then run the criterion-8 `git grep` and confirm the single remaining hit.
 
-### W4 — Agent memory (outside the repository)
+### W4 — Agent memory (outside the repository) [x]
 
 - **Files** (in `/Users/doncoleman/.claude/projects/-Users-doncoleman-Repos-dcc-web/memory/`):
   `memory-guard-for-heavy-runs.md`, `dcc-web-local-toolchain.md`,
