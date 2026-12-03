@@ -279,6 +279,15 @@ Judged against constitution 5.0.0.
 
 ## Docs citations
 
+- Fractional `sleep` (the guard's `sleep 0.1` and `sleep "$interval"`): macOS `man 1 sleep`
+  ("Intervals can be written in any form allowed by strtod(3)") and GNU coreutils
+  https://www.gnu.org/software/coreutils/manual/html_node/sleep-invocation.html ("may be a
+  floating point number").
+- Playwright launches its browsers and its `webServer` detached, each leading its own process
+  group: `playwright-core@1.65.1`, `lib/coreBundle.js` `launchProcess` (`detached:
+  process.platform !== "win32"`, "makes child process a leader of a new process group"), and
+  `playwright@1.65.1`, `lib/runner/index.js` (the webServer's `launchProcess` call).
+
 - Bash job control: with `set -m`, "background processes run in a separate process group".
   https://www.gnu.org/software/bash/manual/bash.html#The-Set-Builtin and
   https://www.gnu.org/software/bash/manual/bash.html#Job-Control-Basics
@@ -303,6 +312,32 @@ Judged against constitution 5.0.0.
   `process.kill(pid, 0)` to test that a process exists, used by the test:
   https://nodejs.org/api/process.html#processkillpid-signal
 - Vitest per-test timeout (third argument of `test`): https://vitest.dev/api/#test
+
+### W5 — Review round 1 fixes [x]
+
+- **Files:** `scripts/run-guarded.sh`, `tests/unit/scripts/run-guarded.test.ts`, `CLAUDE.md`
+  (guard bullet), this plan.
+- **Test:** unit, same file, test-first: each case below was seen failing before the script change.
+- **What:**
+  - HIGH 1: every sample walks the descendants of the command by parent PID (one `ps -A -o pid=
+    -o ppid= -o pgid= -o rss=`), remembers every process group seen for the whole run, sums the
+    memory of all remembered groups and current descendants, and the kill sends TERM then (after
+    the grace period) KILL to every remembered group, never the guard's own. The header and the
+    `CLAUDE.md` guard bullet say a process that detaches and loses its parent between two samples
+    can be missed. Cases: a detached grandchild is killed on the time limit; a `ps` stub with a
+    huge rss on the detached PID trips a 1000 MB limit.
+  - LOW 1: the stub `ps` waits for the PID record only when `PS_WAIT=1`, set for cases whose
+    helper writes it.
+  - LOW 2, LOW 9: design decision 2 corrected; fractional `sleep` and Playwright citations added.
+  - LOW 3: the signal traps are set before the command starts; a signal before the PID exists
+    kills nothing.
+  - LOW 5: the four numeric knobs are validated; a bad value prints a message naming it on
+    stderr and exits 2 before the command starts. Four cases.
+  - LOW 6: `nvm use` failing prints one stderr line and carries on; one case with a stub
+    `nvm.sh` in the temp HOME.
+  - LOW 7: `CLAUDE.md` says exit 137 on a limit.
+  - LOW 4 (a process left in a remembered group after the command exits) is not handled and
+    stays as written in the script header; LOW 8 untouched.
 
 ## Risks
 

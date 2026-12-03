@@ -6,7 +6,7 @@
 // puts stub `sysctl` and `ps` executables first on PATH, gives the guard a temporary HOME (so it
 // finds no nvm) and runs it with short sample and grace intervals. The memory limit is proven
 // with `RUN_MEM_LIMIT_MB=0` (any live group holds more than 0 MB), the swap limit with a `sysctl`
-// stub whose "used" figure grows on every call. The stub `ps` only waits until the guarded command
+// stub whose "used" figure grows on every call. The stub `ps` waits (when a case asks) until the guarded command
 // has recorded its PIDs and then runs the real `ps`, so a limit never trips before the child and
 // grandchild exist. Every case also checks that neither recorded PID is alive afterwards, and the
 // cleanup kills any survivor so a failing assertion leaves no stray process.
@@ -31,11 +31,20 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..")
 const scriptSource = join(repoRoot, "scripts", "run-guarded.sh");
 
 // The guarded command: starts a grandchild, records "<own pid> <grandchild pid>" (atomically), then
-// waits. Mode "ignoreterm" makes the grandchild ignore SIGTERM; "exit3" exits 3 straight away.
+// waits. Mode "ignoreterm" makes the grandchild ignore SIGTERM; "exit3" exits 3 straight away;
+// "detached" makes the grandchild lead its OWN process group and session (as Playwright's browsers
+// and webServer do) and only records the PIDs once that has happened.
 const HELPER = `#!/usr/bin/env bash
 mode="$2"
 if [ "$mode" = "exit3" ]; then exit 3; fi
-if [ "$mode" = "ignoreterm" ]; then
+if [ "$mode" = "detached" ]; then
+  perl -e 'use POSIX; POSIX::setsid(); exec "sleep", "60"' &
+  mine=$(/bin/ps -o pgid= -p $$ | tr -d ' ')
+  for _ in $(seq 1 100); do
+    [ "$(/bin/ps -o pgid= -p $! | tr -d ' ')" != "$mine" ] && break
+    sleep 0.05
+  done
+elif [ "$mode" = "ignoreterm" ]; then
   bash -c 'trap "" TERM; while :; do sleep 1; done' &
 else
   sleep 60 &
@@ -55,9 +64,18 @@ esac
 echo "total = 4096.00M  used = $n.00M  free = 3596.00M  (encrypted)"
 `;
 
-// Stub ps: wait (up to 5 s) for the PID record, then run the real ps.
+// Stub ps: when PS_WAIT=1 (cases whose helper records PIDs), wait up to 5 s for the PID record so
+// no kill can come before the recorded processes exist; then run the real ps. When PS_BIG_DETACHED=1
+// the recorded second PID (the detached process) is reported with a huge rss in the fourth column,
+// the format the guard asks for (pid, ppid, pgid, rss), so only counting it can trip a memory limit.
 const PS_STUB = `#!/usr/bin/env bash
-for _ in $(seq 1 100); do [ -s "$PIDS_FILE" ] && break; sleep 0.05; done
+if [ "$PS_WAIT" = "1" ]; then
+  for _ in $(seq 1 100); do [ -s "$PIDS_FILE" ] && break; sleep 0.05; done
+fi
+if [ "$PS_BIG_DETACHED" = "1" ] && [ -s "$PIDS_FILE" ]; then
+  /bin/ps "$@" | awk -v d="$(cut -d' ' -f2 "$PIDS_FILE")" '$1 == d { $4 = 5000000 } { print }'
+  exit 0
+fi
 exec /bin/ps "$@"
 `;
 
@@ -115,6 +133,7 @@ function runGuard(
         STUB_DIR: tmp,
         PIDS_FILE: pidsFile,
         SWAP_MODE: "flat",
+        PS_WAIT: args.includes(join(tmp, "helper.sh")) && !args.includes("exit3") ? "1" : "0",
         RUN_INTERVAL_SECS: "0.2",
         RUN_GRACE_SECS: "1",
         ...env,
@@ -190,6 +209,43 @@ describe("scripts/run-guarded.sh", () => {
     const result = await runGuard(["1", ...helper("ignoreterm")]);
     expectKilled(result, "TIMEOUT");
     await expectAllGone();
+  }, 15_000);
+
+  it("a detached process in its own process group is killed too on the time limit", async () => {
+    const result = await runGuard(["1", ...helper("detached")]);
+    expectKilled(result, "TIMEOUT");
+    await expectAllGone();
+  }, 15_000);
+
+  it("the memory of a detached process is counted toward the limit", async () => {
+    const result = await runGuard(["30", ...helper("detached")], {
+      PS_BIG_DETACHED: "1",
+      RUN_MEM_LIMIT_MB: "1000",
+    });
+    expectKilled(result, "MEMORY_LIMIT");
+    expect(Number(/RUN_PEAK_MB=(\d+)/.exec(result.stdout)?.[1])).toBeGreaterThan(4000);
+    await expectAllGone();
+  }, 15_000);
+
+  it.each([
+    ["RUN_MEM_LIMIT_MB", "lots"],
+    ["RUN_SWAP_LIMIT_MB", "-1"],
+    ["RUN_INTERVAL_SECS", "0"],
+    ["RUN_GRACE_SECS", "soon"],
+  ])("%s=%s is refused with exit 2 before the command starts", async (name, value) => {
+    const result = await runGuard(["30", ...helper("plain")], { [name]: value });
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain(name);
+    expect(result.stdout).not.toContain("RUN_EXIT=");
+    expect(existsSync(pidsFile)).toBe(false);
+  }, 15_000);
+
+  it("a failing nvm use says so on stderr and the command still runs", async () => {
+    mkdirSync(join(tmp, "home", ".nvm"));
+    writeFileSync(join(tmp, "home", ".nvm", "nvm.sh"), "nvm() { return 1; }\n");
+    const result = await runGuard(["30", "bash", "-c", "exit 0"]);
+    expect(result.stderr).toMatch(/nvm use failed/);
+    expect(result.code).toBe(0);
   }, 15_000);
 
   it("criterion 4: a passing command prints no RUN_KILLED and keeps its exit code", async () => {

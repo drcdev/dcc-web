@@ -17,10 +17,10 @@ and the constitution's "Transition to the CMS" section says which rule applies u
   this itself.
 - **Run heavy commands under the guard.** Every Vitest, Playwright, `astro build`, `pnpm test`,
   `verify` and `verify:quick` call runs as `bash scripts/run-guarded.sh <seconds> <cmd...>`. It
-  uses nvm's node from `.nvmrc` and sets `ASTRO_PREVIEW_BACKGROUND=1`. It kills the whole process
-  group on the time limit, on group memory over `RUN_MEM_LIMIT_MB` (12000) or on swap growth over
-  `RUN_SWAP_LIMIT_MB` (4000). Read the `RUN_EXIT=` line; a `RUN_KILLED=` line (exit 137) means the
-  run is red. `RUN_TRACE=1` prints a trace of each sample. Why: on 2026-12-02 a run bounded only
+  uses nvm's node from `.nvmrc` and sets `ASTRO_PREVIEW_BACKGROUND=1`. It kills the command's process
+  group and every group its descendants were seen in on the time limit, on their memory over
+  `RUN_MEM_LIMIT_MB` (12000) or on swap growth over `RUN_SWAP_LIMIT_MB` (4000). Read the
+  `RUN_EXIT=` line; a `RUN_KILLED=` line (exit 137 on a limit) means the run is red. `RUN_TRACE=1` prints a trace of each sample. Why: on 2026-12-02 a run bounded only
   by a time limit used 72 GB of memory and swap and crashed the Mac. macOS has no `timeout`
   binary; for other long commands that need only a time limit (a `gh` watch),
   `perl -e 'alarm N; exec @ARGV' <cmd...>` still works, but it kills only the top process.
