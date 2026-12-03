@@ -454,10 +454,10 @@ Don does". Nothing is pushed, so no preview exists yet.
   `pnpm setup:check --item content-database --item media-bucket --item session-store --item emdash-secrets --item admin-access`
   (quickstart step 6): all five must report complete. If any is missing, report which and stop for
   the orchestrator. Commit locally.
-- [ ] T042 Run the changed-paths tier through the usual wrapper (quickstart step 5): fully green,
+- [x] T042 Run the changed-paths tier through the usual wrapper (quickstart step 5): fully green,
   no skipped W6. Ask Don before a full local `pnpm run verify`; otherwise CI runs it.
-  Note: the changed-paths tier prints `full` (`.gitignore` is not skip-safe). The full gate is the
-  orchestrator's, so this task stays unticked.
+  Note: the changed-paths tier prints `full`. Don chose the local run. The full `pnpm run verify`
+  passed on 2026-12-02 at commit b4727d97, under the memory guard (peak 7,055 MB).
 
 **Checkpoint**: green gate, real IDs, still nothing pushed.
 
@@ -478,7 +478,7 @@ Don does". Nothing is pushed, so no preview exists yet.
 **Purpose**: the full gate, the first push, the PR, and Don's checks. Principle II: CI `verify`
 must be green.
 
-- [ ] T045 Merge `origin/main` into the branch if it has moved, resolve only real conflicts, and rerun
+- [x] T045 Merge `origin/main` into the branch if it has moved, resolve only real conflicts, and rerun
   the changed-paths tier.
 - [ ] T046 First push (the hand-off is complete, so Access and the resources exist). Run
   `gh auth switch --user drc-agents`, push, `gh pr create`, then `gh auth switch --user drcdev`
