@@ -498,23 +498,23 @@ must be green.
   carried in a docs-only follow-up PR). Watch the `verify` run by run id, not with
   `gh pr checks --watch`. CI green is the gate. If the gate fails, fix the cause on the branch and
   keep the resources (FR-029).
-- [ ] T048 [PREVIEW-CHECK] On the PR's preview (quickstart check 1, FR-012, FR-012a, FR-012b,
+- [x] T048 [PREVIEW-CHECK] On the PR's preview (quickstart check 1, FR-012, FR-012a, FR-012b,
   SC-001): open `https://<alias>-dcc-web.drc-dev.workers.dev/_emdash/admin`; Access asks for
   sign-in; complete setup with "include sample content" unticked; confirm you are the only user,
   your own account, role Admin.
-- [ ] T049 [PREVIEW-CHECK] After T048, the model (quickstart check 2, FR-003, FR-014a, FR-017, SC-001): six
+- [x] T049 [PREVIEW-CHECK] After T048, the model (quickstart check 2, FR-003, FR-014a, FR-017, SC-001): six
   collections, two taxonomies and two menus, all empty; no scheduling, comments or plugin page; the
   project `diagram` field accepts an SVG and a body image does not; the uploaded SVG's media
   address downloads and carries a `sandbox` policy; delete the test SVG.
-- [ ] T050 [PREVIEW-CHECK] After T048, re-tests (quickstart check 3, FR-011, FR-012a, FR-026): the
+- [x] T050 [PREVIEW-CHECK] After T048, re-tests (quickstart check 3, FR-011, FR-012a, FR-026): the
   account step offered no passkey sign-up; with only the service token
   `/_emdash/api/content/posts` answers 401; and a second setup call made with only the service
   token answers `ALREADY_CONFIGURED`, which records whether the service token can still complete
   setup.
-- [ ] T051 [PREVIEW-CHECK] After T048, the admin's own policy (quickstart check 4, FR-013, FR-014): the
+- [x] T051 [PREVIEW-CHECK] After T048, the admin's own policy (quickstart check 4, FR-013, FR-014): the
   admin works with no console errors except EmDash's own policy messages; a public page's source
   on the preview has no `'unsafe-inline'` and no `Server-Timing` header.
-- [ ] T052 [P] [PREVIEW-CHECK] The CI crawl (quickstart check 5, FR-011): the `verify` crawl of the
+- [x] T052 [P] [PREVIEW-CHECK] The CI crawl (quickstart check 5, FR-011): the `verify` crawl of the
   preview passed. Don approves only after checks 1 to 5 and only when he can do checks 6 and 7 the
   same day (FR-012a, FR-022c).
 - [ ] T053 [PREVIEW-CHECK] On production, straight after the merge, the anonymous access check before
