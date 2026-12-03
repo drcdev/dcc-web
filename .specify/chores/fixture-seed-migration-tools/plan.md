@@ -391,7 +391,7 @@ CI.
   on it; the setup file is matched by no spec project; the coverage pin as above. The setup file is
   itself exercised by every Playwright run (W7's run).
 - **Run:** `bash scripts/run-guarded.sh 300 pnpm exec vitest run --project unit tests/unit/site/config-files.test.ts`
-- [ ] W6 done
+- [x] W6 done
 
 ### W7 Built-in blocks page, table renderer and their checks
 

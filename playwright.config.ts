@@ -43,11 +43,13 @@ export default defineConfig({
     // scripts/build-fixture-site.ts and served by `wrangler dev` from the build's own generated
     // config (no `wrangler.jsonc` there, so no `not_found_handling` and the probe page reaches the
     // Worker), so every Playwright run has it without any other script or workflow change.
+    // Local D1 and R2 start empty on every run (`rm -rf .cache/fixture-state`) and the `fixture-seed`
+    // project loads seed/fixtures.json through EmDash's setup route before any other project runs (#219).
     // Not `astro preview`: under the adapter it sends every response uncompressed, which put the
     // budget project's fixture pages at four times what production sends (#217).
     {
       command:
-        "pnpm run build:fixtures && pnpm exec wrangler dev --config .cache/fixture-site/dist/server/wrangler.json --ip 127.0.0.1 --port 4322",
+        "rm -rf .cache/fixture-state && pnpm run build:fixtures && pnpm exec wrangler dev --config .cache/fixture-site/dist/server/wrangler.json --ip 127.0.0.1 --port 4322 --persist-to .cache/fixture-state --env-file tests/fixtures/worker/e2e.env",
       url: "http://localhost:4322",
       reuseExistingServer: !process.env.CI,
       timeout: 300 * 1000,
@@ -67,28 +69,41 @@ export default defineConfig({
     },
   },
   projects: [
+    // Loads the fixture seed into the fixture server's empty database. Every other project depends
+    // on it, so any project selected on its own still has a seeded server:
+    // https://playwright.dev/docs/test-global-setup-teardown#option-1-project-dependencies
+    {
+      name: "fixture-seed",
+      testMatch: /fixture-seed\.setup\.ts$/,
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4322" },
+    },
     {
       name: "a11y",
+      dependencies: ["fixture-seed"],
       testMatch: /a11y\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "budget",
+      dependencies: ["fixture-seed"],
       testMatch: /budget\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "visual",
+      dependencies: ["fixture-seed"],
       testMatch: /visual\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "sections",
+      dependencies: ["fixture-seed"],
       testMatch: FIXTURE_SITE_SPECS,
       use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4322" },
     },
     {
       name: "e2e",
+      dependencies: ["fixture-seed"],
       testIgnore: [
         /a11y\.spec\.ts$/,
         /budget\.spec\.ts$/,
