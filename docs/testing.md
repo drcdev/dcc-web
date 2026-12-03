@@ -15,15 +15,15 @@ gate times (see "Measured gate times").
 | Layer | Tool and command | What only it can show | Depth | Verdict |
 |---|---|---|---|---|
 | secretlint, lint, typecheck | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck` | Leaked secrets, lint errors, type drift | Whole repository | Keep. Cheap. |
-| Unit and schema | `pnpm run test:unit`, Vitest `unit` project, `tests/unit/**` | Logic and content schemas in isolation: does this input produce this message | Rule by rule, milliseconds per case | Keep. This is where rule-by-rule depth belongs. |
+| Unit and schema | `pnpm run test:unit`, Vitest `unit` project, `tests/unit/**` | Logic and content schemas in isolation: does this input produce this message. This includes the committed fixture seed (`tests/unit/content-model/fixture-seed.test.ts`, which runs EmDash's `validateSeed` on `seed/fixtures.json`) and the migration scripts (`tests/unit/migrate-content/`) | Rule by rule, milliseconds per case | Keep. This is where rule-by-rule depth belongs. |
 | Component | `pnpm run test:unit`, Vitest `unit` project, `tests/component/**` | One Astro component rendered through the container API; `BaseLayout.test.ts` checks the font preload, the Fonts API output for both families and that no JetBrains Mono file is preloaded (features 018, 019) | One component per file | Keep. |
 | Build, `sync` | `pnpm run test:build`, Vitest `build` project, `buildFixtureSite(..., { mode: "sync" })` | That Astro runs a `src/content.config.ts` call site (collection schema, glob loader `generateId`) on real files and names the file in the error. About a second per run. | One broken file per run | Keep. Preferred over `build` wherever no HTML is read. |
 | Build, `build` | `pnpm run test:build`, Vitest `build` project, `buildFixtureSite(...)` (default mode) | What the real build does: route generation, `getStaticPaths()` checks, render-time component checks, Astro's own errors (body image import), draft exclusion per environment, CSP and indexing output, code highlighting, cross-page output. Tens of seconds per run. | One build per fixture set, many assertions read from it | Thin to what only a build can show. |
 | Worker integration | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with local D1 where one is used | Per endpoint | Keep. |
 | Real `astro build` | `tests/build/indexing.test.ts`, which runs `astro build` on the repository's own content in the main-branch and preview environments, plus `pnpm run build`, which runs in the `e2e` job in CI and in the local `verify` script. `indexing.test.ts` also runs on content-only changes, through `pnpm run test:build:content`. | That the real site builds and that its sitemap, robots and headers match the environment | Two environments | Keep. |
-| E2E | Playwright `e2e` and sibling projects, `pnpm run test:e2e` locally and `pnpm run test:e2e:parallel` in CI | Journeys in a real browser: navigation, theme, menu, contact submission, not-found, behaviour without JavaScript, layout geometry per template at 320, 390 and 1280 px (no sideways scroll, no element wider than the viewport, header and footer clear of the main content), the theme token each key component resolves to in both themes (`theme-tokens.spec.ts`) | Journeys, plus the template matrix | Keep journeys; review matrices (#40). |
+| E2E | Playwright `e2e` and sibling projects, `pnpm run test:e2e` locally and `pnpm run test:e2e:parallel` in CI. Every project depends on `fixture-seed`, a setup project that seeds the fixture server first | Journeys in a real browser: navigation, theme, menu, contact submission, not-found, behaviour without JavaScript, layout geometry per template at 320, 390 and 1280 px (no sideways scroll, no element wider than the viewport, header and footer clear of the main content), the theme token each key component resolves to in both themes (`theme-tokens.spec.ts`) | Journeys, plus the template matrix | Keep journeys; review matrices (#40). |
 | Accessibility | Playwright `a11y` projects (axe), `pnpm run test:e2e` locally and `pnpm run test:e2e:parallel` in CI | WCAG 2.2 AA per template, both widths, both themes | Full template matrix | Keep (Principle X). |
-| Visual | Playwright `visual` project, `pnpm run test:e2e` locally and `pnpm run test:e2e:parallel` in CI | Pixel baselines of the design system: the shell (header, footer, open mobile menu), the not-found page, and on the fixture site the sections page, the post and story templates, the listing cards, the lead story, a series banner, four projects index rows (shipped, experiment, draft and in progress) and the contact form. Never real content. Text renders in self-hosted Inter and code in self-hosted JetBrains Mono, so the project waits for the fonts, including the code faces, before every shot (`tests/e2e/fonts.spec.ts` proves faces and requests). | Per platform | Keep, blocking. A diff is a design-system change, reviewed on its pull request. Real-content shots removed in #40 phase 1; fixture template shots added in phase 2; see "Visual coverage". |
+| Visual | Playwright `visual` project, `pnpm run test:e2e` locally and `pnpm run test:e2e:parallel` in CI | Pixel baselines of the design system: the shell (header, footer, open mobile menu), the not-found page, and on the fixture site the sections page, the post and story templates, the listing cards, the lead story, a series banner, four projects index rows (shipped, experiment, draft and in progress) and the contact form, and the built-in blocks page (code block, captioned image and table drawn by EmDash's renderers). Never real content. Text renders in self-hosted Inter and code in self-hosted JetBrains Mono, so the project waits for the fonts, including the code faces, before every shot (`tests/e2e/fonts.spec.ts` proves faces and requests). | Per platform | Keep, blocking. A diff is a design-system change, reviewed on its pull request. Real-content shots removed in #40 phase 1; fixture template shots added in phase 2; see "Visual coverage". |
 | Budget | Playwright `budget` project, `pnpm run test:budget` | LCP, CLS, long tasks and bytes under throttling | Per template, own invocation with one worker (`pnpm run test:budget`) | Keep. Slow by design. |
 | Preview site-check | `scripts/site-check`, run against the preview deployment | Sitemap and links on the deployed preview | Once per PR; the crawl runs in the `e2e` job on pull requests | Keep. |
 
@@ -41,7 +41,25 @@ Every route is still prerendered, so a request that matches no file never reache
   pages now carry the `public/_headers` headers. That config is the adapter's default (the fixture
   site has no `wrangler.jsonc`), with no `not_found_handling`, so a request that matches no file
   reaches the Worker. The build also copies `tests/fixtures/server/header-probe.astro`, the one
-  server-rendered page, which exists only there.
+  server-rendered pages, which exist only there (`header-probe.astro` and `built-in-blocks.astro`).
+- **Fixture seed (#219).** The 4322 server is the one seeded Playwright server. `seed/fixtures.json`
+  (the content model plus fixture content) is copied into the fixture build as `.emdash/seed.json`,
+  the first place EmDash looks for a project's seed, so the setup call applies it there and the
+  production build, which bundles `seed/seed.json`, never does. The fixture root has a generated
+  `wrangler.jsonc` that declares `CONTENT_DB`, `MEDIA` and the `nodejs_compat` flag. The Playwright
+  project `fixture-seed` (`tests/e2e/fixture-seed.setup.ts`) posts to `/_emdash/api/setup` until
+  `seedComplete` is true, which takes two calls and about a second on a server that is ready in
+  about 15 s. A second setup call answers 409, and the setup project accepts that only when
+  `/built-in-blocks/` answers 200. Every other project depends on it. Two servers remain (4321 for
+  the real site, 4322 for the fixture site); the roadmap ends the 4321 server in slice 11.
+- **Seed images.** The seed holds no `$media` entries. Its pictures are 22 PNGs under
+  `tests/fixtures/seed/media/`, which the builder copies into the site's `public/fixture-media/`,
+  and the seed's image fields point at `/fixture-media/...`.
+- **Regenerating the seed.** `node scripts/migrate-content/fixture-seed.ts` writes
+  `seed/fixtures.json` from the fixture files with byte-identical output. It is not part of the gate,
+  and no test pins the seed to the fixture files, so the two may drift once content slices delete the
+  files. `fixture-seed.test.ts` checks that everything except the content and the terms equals
+  `seed/seed.json`.
 - **Fixture site roots (#218).** Neither fixture builder (`tests/build/fixture-site.ts` for the
   `build` Vitest project, `scripts/build-fixture-site.ts` for the Playwright site) puts a
   `node_modules` link in the site root: packages resolve by walking up to the repository's own.
@@ -194,8 +212,9 @@ never needs a test edit.
   projects under `tests/fixtures/`, inline strings in a unit test (use neutral example data),
   and the FR-035 sample post, which is a draft by contract.
 - The Playwright fixture site (`scripts/build-fixture-site.ts`, port 4322) is built from fixture
-  content only: 16 posts (13 generated plus the fixture posts `every-part`, `long-title` and
-  `text-only`) and 5 fixture projects. No real post, project or the sample post is in it. The real
+  content only: 17 posts in the seed (13 generated, the fixture posts `every-part`, `long-title`
+  and `text-only`, and the `built-in-blocks` page's post), 5 fixture projects, 2 pages, 3 career steps,
+  2 reading paths and one Now entry, loaded from `seed/fixtures.json`. No real post, project or the sample post is in it. The real
   pages are kept so the shell and the home page are unchanged. Its specs expect fixed counts and
   an exact order.
 - `tests/unit/content/no-real-content-in-tests.test.ts` enforces this. It builds its needles from
@@ -249,8 +268,13 @@ project `retired`.
 Feature 041 added four more fixture subjects, `career-timeline-{phone,desktop}-{light,dark}`: the
 fixture About page timeline with Leadership chosen, so an open step with highlighted items and a
 muted step are in frame.
+Slice 6 (#219) added four more fixture subjects, `built-in-blocks-{phone,desktop}-{light,dark}`,
+on `/built-in-blocks/`, a fixture-only page. It draws the seed's code block with a file name, a
+captioned image and a table with EmDash's own renderers and the site's `BlockTable`, so the visual,
+accessibility and CSP checks run on them and an EmDash upgrade that changes their markup fails the
+gate. The project now has 70 subjects per platform, up from 66.
 The project also sets the footer year to 2026 before every shot (`tests/e2e/footer-year.ts`), so
-a new calendar year cannot fail it; the real year is checked by `SiteFooter.test.ts` and
+a new calendar year cannot fail it (the helper skips a page that has no footer); the real year is checked by `SiteFooter.test.ts` and
 `shell.spec.ts`.
 
 Fonts (feature 018): the site self-hosts Inter through Astro's Fonts API from four subset

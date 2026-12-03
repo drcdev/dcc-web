@@ -444,7 +444,7 @@ CI.
   (existing). `docs/content-model.md` is held equal to the seed by `description.test.ts`; the added
   line names no field.
 - **Run:** `bash scripts/run-guarded.sh 300 pnpm exec vitest run --project unit tests/unit/site/docs-content-structure.test.ts tests/unit/content-model/description.test.ts`
-- [ ] W8 done
+- [x] W8 done
 
 Order: W1, W2, W3 (W4 after W3); W5 after W2; W6 after W5; W7 after W6; W8 last. W1 to W4 are
 independent of W5 to W7 and may run in parallel subagents in separate worktrees only if they edit

@@ -10,6 +10,8 @@ The seed holds the model only. It has no posts, no pages, no categories or tags 
 Those arrive in later slices of `docs/emdash-roadmap.md`: posts in slice 8, pages in slice 9,
 project stories in slice 10, and career steps, reading paths and Now in slice 11.
 
+Fixture content for the Playwright server lives in `seed/fixtures.json`, never in `seed/seed.json`.
+
 ## How to read this page
 
 - **Draft and published** are EmDash's own states. They replace the `draft` and `visible` settings

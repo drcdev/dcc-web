@@ -210,7 +210,7 @@ the two projects' GitHub issues. "Sources and confidence" at the end says how.
 | Branch previews | Worker Previews on `dcc-web`, sharing one preview content database, bucket and namespace. Once the CMS is installed, every preview page sits behind Cloudflare Access |
 
 After the last slice, `src/content/`, `src/content.config.ts`, the MDX integration, the two
-Markdown plugins, the content validators, the fixture-site builder, the `build` Vitest project
+Markdown plugins, the content validators, the file-based fixture builder, the `build` Vitest project
 and the `dcc-web-preview` Worker no longer exist. Nor do the components that draw a body today:
 the text and image section components, `CodeBlock`, `ScrollTable`, `PostImage`, the Shiki
 plugin and theme, the project story's `ProjectPart`, `PartPicture` and `OptionsTable`,
@@ -677,12 +677,66 @@ and projects, and a saved project shows both. Nothing is open for slice 5.
 
 - `seed/fixtures.json`: the fixture posts, projects, pages, career steps, reading paths and Now
   entry that today live as files under `tests/fixtures/`, loaded into a local D1 for Playwright.
-- One Playwright server in place of two. The fixture-site build on port 4322 shrinks with each
-  content slice and is deleted in slice 11.
+- The fixture build on port 4322 is the one seeded Playwright server. The seed is bundled into it
+  as `.emdash/seed.json` and a Playwright setup project applies it through the setup call. Two
+  servers remain in this slice, 4321 for the real site and 4322 for the fixture site. Slice 11
+  ends the 4321 server, and the 4322 build stays as the seeded server after it (Don's decision of
+  2026-12-03).
 - `scripts/migrate-content/`: one-off scripts that read the current files, convert bodies with
   `emdash/client`, upload and relink images, and write drafts. They can be re-run safely (matched
   by slug) and are deleted in slice 12.
-- CI checks the committed seed with `emdash seed --validate`.
+- CI checks the committed seed in the `static` job through a unit test that calls `validateSeed`
+  (`tests/unit/content-model/fixture-seed.test.ts`), not through a separate `emdash seed --validate`
+  step. The command only calls the same function.
+- A fixture-only page, `/built-in-blocks/`, draws one of each built-in block with EmDash's
+  renderers, and the table through the site's `BlockTable` renderer.
+
+**Done when** the Playwright projects pass against the seeded server, and the migration scripts
+have run twice against a local EmDash with the second run creating nothing.
+
+**What slice 6 found**
+
+- **Seed.** `seed/fixtures.json` is a whole seed (the model plus the fixture content), so
+  `validateSeed` checks it whole and the builder copies it as is. It holds 17 posts (13 generated,
+  three fixture posts and `built-in-blocks`), 5 projects, 2 pages, 3 career steps, 2 reading paths
+  and 1 Now entry, with category and tag terms. Relations are written as `$ref:<collection>:<slug>`,
+  with the referenced entries first. There is no `$media` entry: its file form does not load under
+  workerd and its URL form refuses loopback addresses. The images are 22 PNGs under
+  `tests/fixtures/seed/media/`, which the fixture site serves at `/fixture-media/...`.
+  `node scripts/migrate-content/fixture-seed.ts` regenerates the seed with byte-identical output. It
+  is not part of the gate, and no test pins the seed to the fixture files, because each content
+  slice deletes the files it replaces. A test holds everything except the content and the terms equal
+  to `seed/seed.json`.
+- **Server.** The fixture root's `wrangler.jsonc` declares `CONTENT_DB`, `MEDIA` and `nodejs_compat`
+  (the plan had not expected the flag). The setup project finishes in two calls in about 1 s on a
+  server that is ready in about 15 s. A second setup call answers 409, and the project accepts that
+  only when `/built-in-blocks/` answers 200. The fixture build takes 9 to 11 s at 2.5 to 3.3 GB peak.
+- **Built-in blocks.** `/built-in-blocks/` exists only in the fixture build. EmDash's code block,
+  captioned image and the table through `BlockTable` are clean under the Content Security Policy and
+  write no `style` attribute. One page-local rule sets `--emdash-caption-color`, because EmDash's
+  `#666` gave 2.97:1 against the dark theme. Slice 8 must carry that value into the real block CSS.
+  The visual project grows from 66 to 70 subjects per platform, its `open()` helper freezes the
+  footer year only when the page has a footer, and `tsconfig.json` excludes `tests/fixtures/server`.
+- **Migration CLI.** `node scripts/migrate-content/cli.ts [--collection <name>]... [--content-root
+  <dir>] [--dry-run] [--dev-bypass] [--help]` reads `EMDASH_URL`, `EMDASH_TOKEN` and the optional
+  `EMDASH_HEADERS`. `--dev-bypass` works only against a loopback address. It writes drafts only and
+  skips any slug that exists. The writer's client interface has no publish, update, schedule or
+  delete call. Don runs it against production in slices 8 to 11, and no agent holds a token
+  (decision 14).
+- **Local dry run (2026-12-03, `astro dev`, empty local database).** 29 drafts: posts 5, projects 6,
+  pages 8, career steps 7, reading paths 2 and Now 1. 24 uploads made 22 media items (the library
+  reused 2 by content hash), and 17 terms were created. A second run created nothing. The report
+  lists what needs hand repair, by kind: dropped components (8 in posts, 9 in pages), inline HTML
+  (11 and 3), menu fields (7 in pages, slice 9), a project's `visuals` as `story-visuals` lines
+  (6, slice 10), draft and `visible` flags written as drafts, and one code caption. The `writing`
+  and `projects` landing files are skipped (menus, slice 9). SVGs are reported and not uploaded.
+- **Two writer defects, fixed.** `createTerm` answers `{ term }` where the client's type says a bare
+  term, so a new term had no slug and was rejected. A picture in the second body field replaced the
+  whole field with an image object, which the server refused.
+- **Left as is.** A new category label is title-cased from its slug, so `agentic-ai` becomes
+  "Agentic Ai". Don can correct it in the admin.
+- **Not from this slice.** The prerender log lines "R2 binding MEDIA not found" and "EmDash
+  middleware error" are in `main`'s CI log too.
 
 ### Slice 7: backups and copying content
 
@@ -769,8 +823,9 @@ each part and the ticked comparison table are lost.
 Now entry move. Now is a collection with one entry; nothing enforces the count, so its template
 must cope with none or several. The assessment definition becomes a data module. Then `src/content/`,
 `src/content.config.ts`, `@astrojs/mdx`, `@astrojs/markdown-satteri`, `@astrojs/sitemap`, the
-image-folder check, draft asset pruning, the fixture-site builder and `tests/helpers/content.ts`
-are removed.
+image-folder check, draft asset pruning, the file-based fixture builder used by the `build`
+Vitest project and `tests/helpers/content.ts` are removed. The 4322 build that serves the seeded
+Playwright server stays.
 
 ### Slice 12: test suite consolidation
 
@@ -894,8 +949,8 @@ What the gate looks like afterwards:
 - **No `build` Vitest project.** Its 20 real Astro builds and 12 syncs exist to prove that file
   rules are wired into the loader. The behaviours it also covered (sitemap, feed, drafts per
   environment, indexing, question source) become integration tests against the running Worker.
-- **One Playwright server**, seeded from `seed/fixtures.json`, replacing the real-content server
-  on port 4321 and the fixture build on port 4322. This also ends the port collisions between
+- **One Playwright server**, the fixture build on port 4322 seeded from `seed/fixtures.json`,
+  replacing the real-content server on port 4321 (slice 11; two servers remain until then). This also ends the port collisions between
   parallel worktrees.
 - **Three CI tiers, not four:** skip-safe, docs and full. The content-only tier has nothing left
   to classify. `changed-paths.ts` and its 545-line test shrink.
