@@ -180,7 +180,7 @@ Judged against constitution 5.0.0.
 
 ## Work items
 
-### W2 — Guard unit test, written first
+### W2 — Guard unit test, written first [x] (red until W1)
 
 (Listed first because it runs first.)
 
