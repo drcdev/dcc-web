@@ -11,8 +11,8 @@
 // project-validation.test.ts. The draft project uses its own image, so its
 // absence from dist/ proves draft-only assets are dropped. The local or test build (no
 // environment) runs in local-site.test.ts.
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { topicHref, topics } from "../../src/config/topics.ts";
 import { buildFixtureSite, type FixtureFile, type FixtureSiteResult } from "./fixture-site.ts";
@@ -185,6 +185,21 @@ describe("a production build (Workers Builds, main)", () => {
       expect(html, path).not.toContain("Draft project");
     }
     expect(builtNames(build()).filter((name) => name.includes("draft-only"))).toEqual([]);
+  });
+
+  // The CMS admin page is rendered on request, so only the server code names its entry scripts
+  // and stylesheets. The draft-asset pruning above must not take them (issue #218: it did, and
+  // the admin could not load on production).
+  it("keeps every script and stylesheet the server code names", () => {
+    const serverDir = resolve(build().dist, "../server");
+    const serverText = filesUnder(serverDir)
+      .filter((path) => path.endsWith(".mjs"))
+      .map((path) => readFileSync(path, "utf-8"))
+      .join("\n");
+    const named = [...new Set([...serverText.matchAll(/\/_astro\/([\w.@-]+\.(?:js|css))/g)].map((m) => m[1]!))];
+    expect(named.some((name) => name.endsWith(".css"))).toBe(true);
+    expect(named.some((name) => name.endsWith(".js"))).toBe(true);
+    expect(named.filter((name) => !existsSync(join(build().dist, "_astro", name)))).toEqual([]);
   });
 
   it("lists the retired project with its pill and names a draft replacement without a link (FR-002, FR-003, FR-007)", () => {

@@ -478,6 +478,15 @@ field in the seed (a test holds the three equal, FR-021).
     (Wrangler uploads everything under `dist/client` except `.assetsignore`, which names only
     `wrangler.json` and `.dev.vars`). Each is byte for byte a file already published in the
     public repository, so nothing new is disclosed. Removing them is follow-up work.
+    **Correction after the first production deploy (2026-12-02):** this holds for previews and
+    local builds only. A production build also runs the older step that removes every file under
+    `_astro/` that no built file names (`src/lib/prune-unreferenced-assets.ts`, from the
+    portfolio work), so production does not serve the originals. That step also removed the
+    admin's entry scripts and stylesheets, which only the server code names, and the admin could
+    not load on production. The step now keeps a script or stylesheet that the server code names.
+    It still removes pictures that only the server code names, so a draft's pictures are never
+    served. No comparison in this feature was run on a production build, which is how this was
+    missed; a build test now checks a production build.
   - **Privacy.** The privacy policy MUST NOT change, because nothing about visitors is collected
     or stored. This rests on tests, not assertion: the privacy page is in the HTML comparison, and
     the no-reads test (FR-015) shows that no public route reaches the CMS. The content database,
@@ -888,7 +897,9 @@ because no page is theirs alone. Rules marked "lost" below are listed under FR-0
 - Where the function of each of today's 13 body components lands (template, built-in block or
   dropped): decision 15 and slices 8 to 10.
 - Retiring `dcc-web-preview`: slice 3 (#216).
-- The 23 unlinked full-size image originals that a server build keeps and deploys (FR-016): they
+- The 23 unlinked full-size image originals that a server build keeps (FR-016). Production does
+  not serve them, because the production build removes them (see the correction under FR-016);
+  previews do. They
   leave the build as the content images they copy move to the media bucket (slices 8 to 10); any
   left after that, such as the portrait under `src/assets/`, needs its own fix, and Don may ask
   for one sooner. One of them, a project screenshot, still carries its capture date and
