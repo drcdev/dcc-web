@@ -424,19 +424,20 @@ pauses the pipeline here and hands Don the steps (the question text carries them
 No subagent runs any task in this phase.** Steps are in `contracts/handoff.md`, "The pause: what
 Don does". Nothing is pushed, so no preview exists yet.
 
-- [ ] T037 **[DON]** Step 1, dashboard. In Zero Trust > Access controls > Applications, create
+- [x] T037 **[DON]** Step 1, dashboard. In Zero Trust > Access controls > Applications, create
   `dcc-web admin` (self-hosted, `www.doncoleman.ca`, path `_emdash`, policy Allow with Don's
   address only, the identity provider already used for previews) and `dcc-web media` (path
   `_emdash/api/media/file`, policy Bypass for Everyone). Keep the `dcc-web admin` application's
   Application Audience (AUD) tag for T038 without pasting it into chat. Copy the AUD tag of the "Previews only" application from
   slice 2 the same way. Confirm the team domain (`<team>.cloudflareaccess.com`).
-- [ ] T038 **[DON]** Step 2, guarded script. In the repository root on branch `053-emdash-install`,
+- [x] T038 **[DON]** Step 2, guarded script. In the repository root on branch `053-emdash-install`,
   with the nvm Node, run `! bash scripts/setup/cms-resources.sh`. It creates the six resources,
   puts the encryption keys, asks for the two AUD tags with hidden input, and writes
   `.cache/setup/cms-resources.json`. If it stops, fix the cause and run it again; a re-run
   completes only what is missing (FR-022b).
-- [ ] T039 **[DON]** Tell the orchestrator the script finished and give the Access team domain (not a
+- [x] T039 **[DON]** Tell the orchestrator the script finished and give the Access team domain (not a
   secret). Never paste an AUD tag or key into chat.
+  Note: Don reported T037 to T039 done on 2026-12-02; the script log ends with "six resources present, four secrets put".
 
 ## Phase 8: Real IDs
 
@@ -444,17 +445,19 @@ Don does". Nothing is pushed, so no preview exists yet.
 
 **Independent test**: W6 is green and `pnpm setup:check` reports items 19 to 23 complete.
 
-- [ ] T040 [US4] Read `.cache/setup/cms-resources.json` and copy the four non-secret IDs into
+- [x] T040 [US4] Read `.cache/setup/cms-resources.json` and copy the four non-secret IDs into
   `wrangler.jsonc`: `CONTENT_DB` and `previews.CONTENT_DB` `database_id`, and `SESSION` and
   `previews.SESSION` `id` (handoff.md table). Put the team domain into `setup/config.json`
   `accessTeamDomain`. Remove the placeholder comments. Never write an AUD tag or key anywhere.
-- [ ] T041 [US4] Run `tests/unit/site/config-files.test.ts`: **W6 is now green**, and so is every
+- [x] T041 [US4] Run `tests/unit/site/config-files.test.ts`: **W6 is now green**, and so is every
   other assertion. Then run
   `pnpm setup:check --item content-database --item media-bucket --item session-store --item emdash-secrets --item admin-access`
   (quickstart step 6): all five must report complete. If any is missing, report which and stop for
   the orchestrator. Commit locally.
 - [ ] T042 Run the changed-paths tier through the usual wrapper (quickstart step 5): fully green,
   no skipped W6. Ask Don before a full local `pnpm run verify`; otherwise CI runs it.
+  Note: the changed-paths tier prints `full` (`.gitignore` is not skip-safe). The full gate is the
+  orchestrator's, so this task stays unticked.
 
 **Checkpoint**: green gate, real IDs, still nothing pushed.
 
@@ -462,11 +465,11 @@ Don does". Nothing is pushed, so no preview exists yet.
 
 **Purpose**: docs that need the real values or the final state.
 
-- [ ] T043 [P] Edit `docs/emdash-roadmap.md`: mark slice 5 built on the branch, point to
+- [x] T043 [P] Edit `docs/emdash-roadmap.md`: mark slice 5 built on the branch, point to
   `docs/content-model.md`, and list under slice 5 the results still to be recorded after the
   production checks (the save and publish measurement, the FR-026 re-tests, any admin barrier met
   per FR-033). Plain language. Do not invent figures.
-- [ ] T044 [P] Check `docs/setup.md`, `docs/content-model.md` and the walkthrough skill against the
+- [x] T044 [P] Check `docs/setup.md`, `docs/content-model.md` and the walkthrough skill against the
   real final names and anchors; fix any drift. Run the docs drift tests and the docs tier.
   Commit locally.
 

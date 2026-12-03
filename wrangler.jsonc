@@ -33,10 +33,7 @@
       "allowed_sender_addresses": ["contact-form@drc.dev"]
     }
   ],
-  // PLACEHOLDER IDs below (all zeros but the last digit): replace at the hand-off with the IDs Don's
-  // setup script returns (specs/053-emdash-install/contracts/handoff.md). The "real IDs" test in
-  // tests/unit/site/config-files.test.ts stays red until then. CONTENT_DB has no migrations_dir:
-  // EmDash creates and migrates its own tables.
+  // CONTENT_DB has no migrations_dir: EmDash creates and migrates its own tables.
   "d1_databases": [
     {
       "binding": "DB",
@@ -47,11 +44,11 @@
     {
       "binding": "CONTENT_DB",
       "database_name": "dcc-web-content",
-      "database_id": "00000000-0000-0000-0000-000000000001"
+      "database_id": "2c32d0c1-acfb-4e0d-928e-cb9e04e2e601"
     }
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "dcc-web-media" }],
-  "kv_namespaces": [{ "binding": "SESSION", "id": "00000000000000000000000000000002" }],
+  "kv_namespaces": [{ "binding": "SESSION", "id": "05daa6d0aea84ff78ada13073a73e343" }],
   // Worker Previews (#82). A preview inherits nothing from the top level, so everything a preview
   // needs is repeated here. Until slice 3 (#216) removes `env.preview`, this block must match it
   // (tests/unit/site/config-files.test.ts checks), and adds the preview copies of the CMS's
@@ -76,11 +73,11 @@
       {
         "binding": "CONTENT_DB",
         "database_name": "dcc-web-content-preview",
-        "database_id": "00000000-0000-0000-0000-000000000003"
+        "database_id": "51c88807-f920-4381-b8a9-385b27017425"
       }
     ],
     "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "dcc-web-media-preview" }],
-    "kv_namespaces": [{ "binding": "SESSION", "id": "00000000000000000000000000000004" }]
+    "kv_namespaces": [{ "binding": "SESSION", "id": "8d17c069042443b2a2302d9d120aef8a" }]
   },
   "env": {
     "preview": {

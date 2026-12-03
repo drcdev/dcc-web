@@ -73,8 +73,8 @@ describe("wrangler.jsonc", () => {
     expect(config.kv_namespaces[0].binding).toBe("SESSION");
   });
 
-  // W6: red until the hand-off (Phase 8), when Don's resources replace the placeholders.
-  it("has real, distinct ids for the content database and the session store, in every scope (W6, red until the hand-off)", () => {
+  // W6: the real IDs from the hand-off.
+  it("has real, distinct ids for the content database and the session store, in every scope (W6)", () => {
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const hex32 = /^[0-9a-f]{32}$/i;
     const placeholder = (id: string) => /^0{28,}/.test(id.replaceAll("-", ""));
