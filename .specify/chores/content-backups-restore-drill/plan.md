@@ -292,7 +292,10 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
 
 ### W4 Offsite backup script
 
-- [ ] W4 done
+- [x] W4 done (2026-12-03). Docs read first: EmDash backups guide, D1 import/export page, Super Slurper
+  page, `wrangler d1 export`/`time-travel info`/`r2 bucket info|create --help`. The script also takes
+  `--yes` (skips the account confirmation, for W5) and writes `time-travel-bookmark.txt` and a
+  `COMPLETE` marker beside the four files.
 - **Files:** `scripts/operations/backup-content.sh` (new), `tests/unit/scripts/backup-content.test.ts`
   (new).
 - **What:** fetch EmDash's backups guide ("Create an offsite D1 dump") first and follow its
