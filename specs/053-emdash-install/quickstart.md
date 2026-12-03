@@ -130,7 +130,8 @@ merge stays listed and is walked after it; the slice is not done until each has 
    sign in through Access, and complete setup with "include sample content" unticked. You are
    the only user, the user is your own account, and the role is Admin.
 8. **The measurement (FR-025, SC-007, research R10).**
-   1. Run `pnpm exec wrangler tail dcc-web --format json --env-file /dev/null > .cache/measure/tail.json`.
+   1. Run `mkdir -p .cache/measure`, then
+      `pnpm exec wrangler tail dcc-web --format json --env-file /dev/null > .cache/measure/tail.json`.
    2. Create a test post, save it once, wait a minute, then publish it.
    3. Stop the tail.
    4. Note each request's `cpuTime` and `outcome`, and the read and write queries in that
