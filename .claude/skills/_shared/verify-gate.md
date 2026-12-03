@@ -23,6 +23,6 @@ recomputes the same tier, narrows the gate by the changed paths as `docs/testing
 and is the gate.
 
 **For implement and fix subagents.** Run the targeted vitest files or Playwright projects for
-the changed paths under the `perl` alarm. Then run `pnpm run verify:quick` under the `perl`
-alarm as the inner-loop check. Only the orchestrator's tiered gate before the PR counts as the
+the changed paths under the guard (`CLAUDE.md`, Local toolchain). Then run
+`pnpm run verify:quick` under the guard as the inner-loop check. Only the orchestrator's tiered gate before the PR counts as the
 gate. Never mark work done on a red suite.
