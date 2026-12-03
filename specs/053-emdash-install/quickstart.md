@@ -107,7 +107,27 @@ merge stays listed and is walked after it; the slice is not done until each has 
    and Tags, each on Posts and Projects) and two menus (Header, Footer), all empty.
    - A database set up before 2026-12-02 also lists Topics and Themes, and its Categories and
      Tags are on Posts only. Setup applies the seed once, so these do not change by themselves.
-     Don removes Topics and Themes and attaches Categories and Tags to Projects by hand.
+     Don removes Topics and Themes and attaches Categories and Tags to Projects by hand, once
+     on production and once on a preview (every preview shares one database):
+     1. In the admin, open Topics, choose "Delete taxonomy" under "More actions", and confirm.
+        Do the same for Themes. Both are empty.
+     2. The admin has no screen for changing which collections a taxonomy is attached to, but
+        EmDash's own API does it (`PUT /_emdash/api/taxonomies/<name>`). With the admin open and
+        signed in, run this in the browser's console:
+
+        ```js
+        for (const name of ["category", "tag"]) {
+          const r = await fetch(`/_emdash/api/taxonomies/${name}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
+            body: JSON.stringify({ collections: ["posts", "projects"] }),
+          });
+          console.log(name, r.status);
+        }
+        ```
+
+        Each line should end in 200.
+     3. Reload the admin. A new post and a new project each offer Categories and Tags.
    - No collection offers scheduling, comments or a plugin page.
    - The `diagram` field on a project accepts an SVG, and a body image does not.
    - Open the uploaded SVG's media address directly: it downloads rather than opening as a page,

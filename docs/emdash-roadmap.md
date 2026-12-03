@@ -10,8 +10,9 @@ same day on a scratch Worker that has since been deleted; its sixteen answers an
 decisions Don made on them are under "Slice 0 results". Slice 1 (#215) amended the constitution
 to 5.0.0 the same day, and slice 2 (#82) moved branch previews onto `dcc-web`. Slice 4 (#217) was built on 2026-12-02: the site builds with
 the Cloudflare adapter and serves the same pages (its preview check is recorded in the pull
-request). Slice 5 (#218) is built on a branch: EmDash is installed and the content model is
-written (`docs/content-model.md`), but the preview and production checks are not yet done. No
+request). Slice 5 (#218) was built on 2026-12-02: EmDash is installed, Don has signed in to the
+admin on a preview and on production, and the content model is written
+(`docs/content-model.md`). Its results are under "Slice 5: EmDash installed". No
 other slice has started. Apart from those changes, no code, configuration or
 content of the site has been changed.
 
@@ -321,7 +322,7 @@ name; a session takes one slice and starts from that issue.
 | 2 | Worker Previews on `dcc-web` (#82). **Done 2026-12-01** | M | `/chore` | 0 | Unchanged; previews move |
 | 3 | Retire `dcc-web-preview` (#216) | S | `/chore` plus Don in the dashboard | 2, 4 and a soak period | Unchanged |
 | 4 | Server foundation: adapter, no CMS (#217). **Built 2026-12-02**; preview check recorded in the pull request | L | `/chore` | 1, 2 | Same pages, now built with the adapter |
-| 5 | EmDash installed: model, admin, resources (#218). **Built on branch `053-emdash-install` 2026-12-02**; preview and production checks still to do | L | `/deliver` | 4 | Admin live; public pages unchanged |
+| 5 | EmDash installed: model, admin, resources (#218). **Built 2026-12-02** (pull requests #233 and #234); results recorded under the slice | L | `/deliver` | 4 | Admin live; public pages unchanged |
 | 6 | Fixture seed, test harness, migration tools (#219) | L | `/chore` | 5 | Unchanged |
 | 7 | Backups, restore drill, copying content between environments (#220) | M | `/chore` | 5 | Unchanged |
 | 8 | Posts (#221) | L | `/deliver` | 6, 7 | Posts served from EmDash |
@@ -610,17 +611,59 @@ works.
 **Done when** Don can sign in at `/_emdash/admin` on production, no public route reads from the
 content database, and the budget and CSP tests still pass.
 
-**Where it stands (2026-12-02).** The code and configuration are built on branch
-`053-emdash-install`. Don has made the Access applications and the Cloudflare resources, and the
-real IDs are in `wrangler.jsonc`. The content model is described in `docs/content-model.md`. The
-slice is not done until Don has checked the preview and production.
+**Where it stands (2026-12-02).** Built and deployed (pull requests #233 and #234). Don made
+the Access applications and the Cloudflare resources, set up the admin on the preview and on
+production, and is the one Admin on each. The setup check reports all six new items complete.
+One step remains: the two databases were set up before the move to Categories and Tags, so Don
+changes their taxonomies by hand (see `specs/053-emdash-install/quickstart.md`).
 
-**Results still to be recorded after the production checks:**
+**Results (2026-12-02, EmDash 1.7.0, Workers Free).**
 
-- The measured time of an admin save and of a publish on the EmDash release this slice installs,
-  with the CPU time and the number of D1 queries. This settles decision 6 (Workers Free or Paid).
-- The re-tests that the spike's findings call for (FR-026), each with its result.
-- Any barrier Don meets in the admin, such as a refused save or a missing sign-in step (FR-033).
+- **Save and publish on production.** Measured with `wrangler tail` while Don created, saved and
+  published one test post. Every request finished with outcome `ok`; none was refused.
+
+  | Request | CPU time | Wall time |
+  |---|---|---|
+  | Create the post | 53 ms | 1,603 ms |
+  | Save | 49 ms | 1,891 ms |
+  | Publish | 41 ms | 2,055 ms |
+  | Heaviest reads (the manifest; the post after publish) | 40 ms | 961 ms; 581 ms |
+  | The other 18 reads | 2 to 30 ms | 97 to 1,156 ms |
+
+  The writes are four to five times the 10 ms CPU figure for Workers Free, as the spike found,
+  and Cloudflare did not refuse them. Decision 6 stands: the site stays on Workers Free, and
+  Workers Paid ($5 a month) is the fallback if a save or publish is ever refused.
+- **Database use.** Don read 115,000 rows read and 6,000 rows written on `dcc-web-content` from
+  the D1 metrics page after the measurement. The window may include first-time setup, which
+  builds every table and applies the model, so these are an upper bound for one save and one
+  publish. The number of queries for each request was not recorded: this EmDash release no
+  longer sends `Server-Timing` on production.
+- **Re-tests on the preview (FR-026).** Don reports each gave the expected result: the account
+  step offered no passkey sign-up, a content request made with only the service token was
+  refused, and a second setup call made with only the service token answered that setup was
+  already done.
+- **Public pages on production.** Don reports the home page, a post, the contact form and the
+  questions panel work as before.
+
+**Barriers met (FR-033).**
+
+- **The admin could not load on production after the first deploy.** It stayed on "Loading
+  EmDash...". The production build runs a step that previews and tests do not: it removes every
+  file under `_astro/` that no built file names, so a draft's pictures are never served. Only
+  the server code names the admin's entry scripts and stylesheets, so the step removed them.
+  Pull request #234 keeps scripts and stylesheets that the server code names, and a build test
+  now checks a production build. A later slice that renders a public page on request and uses
+  an imported picture will meet the same step for pictures.
+- **The first requests to an empty database were slow.** The first few requests to the media
+  address on production took 6 to 12 seconds, and one timed out at 25 seconds. Later requests
+  took about 0.13 seconds. The cause was not confirmed; EmDash preparing the empty database on
+  first use is the likely one.
+- **EmDash made two taxonomies of its own.** Every database gets Categories and Tags from
+  EmDash, beside the model's Topics and Themes. Don chose to use the built-in two and drop the
+  custom two (see `docs/content-model.md`).
+- **EmDash writes the signed-in address to the Worker log.** Each admin request logs the
+  identity Access passed on, which includes Don's email address. It is his own account's log
+  and holds no visitor data.
 
 ### Slice 6: fixture seed, test harness and migration tools
 
