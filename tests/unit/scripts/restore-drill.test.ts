@@ -123,7 +123,9 @@ case "$args" in
     grep -vx "$n" "$d/r2.txt" > "$d/r2.new" || true; mv "$d/r2.new" "$d/r2.txt"; echo "deleted $n" ;;
   "r2 bucket info "*)
     set -- $args; n="$4"
-    if [ "$n" = "dcc-web-media-drill" ] && [ -n "\${STUB_MEDIA_MISMATCH:-}" ]; then
+    if [ "$n" = "dcc-web-media-backup" ] && [ -n "\${STUB_BACKUP_EMPTY:-}" ]; then
+      printf '{"name":"%s","object_count":"0","bucket_size":"0 B"}\\n' "$n"
+    elif [ "$n" = "dcc-web-media-drill" ] && [ -n "\${STUB_MEDIA_MISMATCH:-}" ]; then
       printf '{"name":"%s","object_count":"0","bucket_size":"0 B"}\\n' "$n"
     else
       printf '{"name":"%s","object_count":"1","bucket_size":"820 kB"}\\n' "$n"
@@ -414,6 +416,69 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
     const create = r.wr.findIndex((c) => c.startsWith(`r2 bucket create ${R2_DRILL}`));
     const info = r.wr.findIndex((c) => c.startsWith(`r2 bucket info ${R2_DRILL}`));
     expect(info).toBeGreaterThan(create);
+  });
+
+  it("says there are two migrations, in order, when the backup bucket is empty (first run)", () => {
+    const r = fromRun({ env: { STUB_BACKUP_EMPTY: "1" } });
+    expect(r.out).toMatch(/dcc-web-media: 1 objects, 820 kB/);
+    expect(r.out).toMatch(/dcc-web-media-backup: 0 objects, 0 B/);
+    expect(r.out).toMatch(/two migrations/i);
+    const one = r.out.search(/Migration 1[^\n]*dcc-web-media\s*(->|to)\s*dcc-web-media-backup/i);
+    const two = r.out.search(/Migration 2[^\n]*dcc-web-media-backup\s*(->|to)\s*dcc-web-media-drill/i);
+    expect(one).toBeGreaterThan(-1);
+    expect(two).toBeGreaterThan(one);
+    expect(r.out).toMatch(/wait until[^\n]*complete/i);
+  });
+
+  it("prints only the backup to scratch migration when the buckets already match", () => {
+    const r = fromRun();
+    expect(r.out).not.toMatch(/two migrations/i);
+    expect(r.out).not.toMatch(/Migration 1/);
+    expect(r.out).toMatch(/dcc-web-media-backup\s*(->|to)\s*dcc-web-media-drill/i);
+  });
+
+  it("reads the production bucket only with r2 bucket info", () => {
+    for (const env of [{}, { STUB_BACKUP_EMPTY: "1" }]) {
+      rmSync(join(stub, "calls.log"), { force: true });
+      writeFileSync(join(stub, "r2.txt"), "");
+      writeFileSync(join(stub, "d1.txt"), "");
+      const r = fromRun({ env });
+      const naming = r.wr.filter((c) => c.split(/\s+/).includes("dcc-web-media"));
+      expect(naming.length).toBeGreaterThan(0);
+      for (const c of naming) expect(c).toMatch(/^r2 bucket info dcc-web-media --json /);
+    }
+  });
+
+  it("prints the R2 token steps from the docs: two tokens, least permission, scoped buckets", () => {
+    const r = fromRun({ env: { STUB_BACKUP_EMPTY: "1" } });
+    expect(r.out).not.toMatch(/label not confirmed/i);
+    expect(r.out).toMatch(/Manage next to API Tokens|Manage.*API Tokens/);
+    expect(r.out).toMatch(/Create Account API token/);
+    expect(r.out).toMatch(/Object Read only/);
+    expect(r.out).toMatch(/Object Read & Write/);
+    expect(r.out).toMatch(/Access Key ID/);
+    expect(r.out).toMatch(/Secret Access Key/);
+    expect(r.out).toMatch(/not be able to access your Secret Access Key again/i);
+    expect(r.out).toMatch(/delete those tokens/i);
+  });
+
+  it("a media mismatch says the figures may lag, leaves the scratch resources, and --resume-media can be run again", () => {
+    const bad = fromRun({ env: { STUB_MEDIA_MISMATCH: "1" } });
+    expect(bad.status).not.toBe(0);
+    expect(bad.out).toMatch(/lag/i);
+    expect(bad.out).toMatch(/wait a minute/i);
+    expect(bad.out).toMatch(/--resume-media/);
+    expect(state("d1.txt")).toContain(D1_DRILL);
+    expect(state("r2.txt")).toContain(R2_DRILL);
+    const stillBad = run({ args: ["--resume-media"], env: { STUB_MEDIA_MISMATCH: "1" } });
+    expect(stillBad.status).not.toBe(0);
+    expect(stillBad.out).toMatch(/--resume-media/);
+    expect(stillBad.wr.filter((c) => /^(d1 delete|r2 bucket delete)/.test(c))).toEqual([]);
+    expect(state("d1.txt")).toContain(D1_DRILL);
+    expect(state("r2.txt")).toContain(R2_DRILL);
+    const good = run({ args: ["--resume-media"] });
+    expect(good.status).toBe(0);
+    expect(good.out).toMatch(/PASS/);
   });
 
   it("does not compare the media buckets until Enter is typed", () => {

@@ -321,14 +321,19 @@ describe("backup-content.sh run", () => {
     expect(r.out).toMatch(/R2 data migration/);
     expect(r.out).toMatch(/Migrate files/);
     expect(r.out).toMatch(/Skip/);
+    expect(r.out).toMatch(/Object Read only/);
+    expect(r.out).toMatch(/Secret Access Key/);
+    expect(r.out).not.toMatch(/label not confirmed/i);
+    expect(r.out).toMatch(/13 objects, 5242880\n/);
   });
 
   it("warns about a line of 100,000 bytes or more and points to Time Travel", () => {
     const ok = run();
-    expect(ok.out).not.toMatch(/use Time Travel for D1 recovery/);
+    expect(ok.out).not.toMatch(/D1 recovery uses Time Travel/);
     const r = run({ env: { STUB_LONGLINE: "1", BACKUP_DIR: join(sandbox, "second") } });
     expect(r.out).toMatch(/backup-data\.sql:3/);
-    expect(r.out).toMatch(/use Time Travel for D1 recovery/);
+    expect(r.out).toMatch(/D1 recovery uses Time Travel/);
+    expect(r.out).not.toMatch(/use Time Travel for D1 recovery/);
   });
 
   it("stops without leaving a half set looking complete when an export fails", () => {

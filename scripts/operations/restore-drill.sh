@@ -388,18 +388,50 @@ if [ "$mode" = "run" ]; then
   step "r2 bucket create $R2_DRILL (scratch bucket)"
   drill_write r2-create "$R2_DRILL" > /dev/null
   r2_made=1
+  # Read-only look at the two source buckets, so the steps say which copies are needed.
+  pre_prod="$(wr r2 bucket info "$R2_PROD" --json)"
+  pre_back="$(wr r2 bucket info "$R2_BACKUP" --json)"
+  pp_count="$(printf '%s' "$pre_prod" | jq -r '.object_count // "unknown"')"
+  pp_size="$(printf '%s' "$pre_prod" | jq -r '.bucket_size // "unknown"')"
+  pb_count="$(printf '%s' "$pre_back" | jq -r '.object_count // "unknown"')"
+  pb_size="$(printf '%s' "$pre_back" | jq -r '.bucket_size // "unknown"')"
+  say ""
+  say "Before the copy: $R2_PROD: $pp_count objects, $pp_size. $R2_BACKUP: $pb_count objects, $pb_size."
+  two_migrations=""
+  if [ "$pb_count" = "0" ] || [ "$pb_count" = "unknown" ] || [ "$pp_count" != "$pb_count" ] || [ "$pp_size" != "$pb_size" ]; then two_migrations=1; fi
   say ""
   say "Super Slurper is dashboard only, so this step is yours. Steps follow the docs page"
   say "https://developers.cloudflare.com/r2/data-migration/super-slurper/ :"
-  say "  1. Cloudflare dashboard > R2 object storage > Data migration (the docs name the \"R2 Data migration\" page)."
-  say "  2. Choose the option to migrate files (Migrate files)."
-  say "  3. Source provider: Cloudflare R2. Source bucket: $R2_BACKUP, with an R2 access key that can read it."
-  say "  4. Destination bucket: $R2_DRILL, with an R2 access key that can write to it."
-  say "     (The docs page does not cover creating the keys; use R2 > Manage API tokens, label not confirmed by the docs,"
-  say "     and delete those tokens when the drill is done.)"
-  say "  5. Leave \"Overwrite files?\" at Overwrite (the default). Bucket sub path: leave empty."
-  say "  6. Review the details and start the migration. Progress shows on the Data Migration page."
-  say "     Super Slurper never deletes from the source."
+  say "  Open R2 object storage > Data migration (the docs name the \"R2 Data migration\" page) and choose Migrate files."
+  say "  For each migration: source provider Cloudflare R2 with the source bucket name and its Access Key ID and"
+  say "  Secret Access Key; then the destination bucket and its keys; leave \"Overwrite files?\" at Overwrite (the default),"
+  say "  Bucket sub path empty; review the details and start the migration. Progress shows on the Data Migration page."
+  say "  Super Slurper never deletes from the source."
+  say ""
+  if [ -n "$two_migrations" ]; then
+    say "The standing backup bucket $R2_BACKUP is empty or does not match $R2_PROD, so there are two migrations, in this order:"
+    say "  Migration 1: $R2_PROD -> $R2_BACKUP  (refreshes the standing backup). Wait until it shows complete."
+    say "  Migration 2: $R2_BACKUP -> $R2_DRILL  (the restore copy this drill checks). Start it only after migration 1 is complete."
+  else
+    say "$R2_BACKUP already matches $R2_PROD, so one migration: $R2_BACKUP -> $R2_DRILL."
+  fi
+  say ""
+  say "R2 access keys (steps from https://developers.cloudflare.com/r2/api/tokens/):"
+  if [ -n "$two_migrations" ]; then
+    say "  Create two tokens:"
+    say "    Token A: permission Object Read only, specific bucket $R2_PROD only. Source of migration 1. Production stays read-only."
+    say "    Token B: permission Object Read & Write, specific buckets $R2_BACKUP and $R2_DRILL. Destination of migration 1;"
+    say "             source and destination of migration 2."
+  else
+    say "  Create one token:"
+    say "    Token B: permission Object Read & Write, specific buckets $R2_BACKUP and $R2_DRILL (source and destination)."
+  fi
+  say "  To create a token: R2 object storage > Overview > Account Details > Manage next to API Tokens > Create Account API token"
+  say "  (or Create User API token; an account token stays valid until revoked) > Permissions > choose the permission >"
+  say "  scope it to the named bucket(s) > Create Account API token. The page then shows an Access Key ID and a Secret Access Key;"
+  say "  those two values are what Super Slurper asks for. \"You will not be able to access your Secret Access Key again after this"
+  say "  step\", so copy both before leaving. The docs page does not say where Super Slurper shows its credential fields."
+  say "  Delete those tokens when the drill is done (the same page, in the token list)."
   say ""
   say "If the copy outlasts this session, press Ctrl-D or Ctrl-C now and, when the migration shows complete, run:"
   say "  bash $SELF --resume-media"
@@ -429,7 +461,10 @@ for b in "$R2_PROD" "$R2_BACKUP" "$R2_DRILL"; do
 done
 say "  (Wrangler reports the size as a rounded string, so the size comparison is as coarse as Wrangler reports it.)"
 if [ "$prod_count" != "$drill_count" ] || [ "$prod_size" != "$drill_size" ]; then
-  fail_run "media mismatch: $R2_PROD has $prod_count objects ($prod_size) and $R2_DRILL has $drill_count ($drill_size). Is $R2_BACKUP current? Refresh it (backup-content.sh prints the steps), and check the migration finished."
+  say ""
+  say "Wrangler's bucket figures can lag a finished migration. Check the migration shows complete, wait a minute, then run: bash $SELF --resume-media"
+  say "(the scratch resources stay in place and --resume-media can be run as often as needed). If the figures stay different, $R2_BACKUP may be stale: do migration 1 ($R2_PROD -> $R2_BACKUP) and then migration 2 again."
+  fail_run "media mismatch: $R2_PROD has $prod_count objects ($prod_size) and $R2_DRILL has $drill_count ($drill_size)."
 fi
 say "  media copy matches: $drill_count objects, $drill_size"
 
