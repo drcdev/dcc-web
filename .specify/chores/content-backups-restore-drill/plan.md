@@ -211,7 +211,7 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
 
 ### W1 Pull options, guards and drop list (pure module)
 
-- [ ] W1 done
+- [x] W1 done
 - **Files:** `scripts/lib/content-pull.ts` (new), `tests/unit/scripts/content-pull.test.ts` (new).
 - **What:** `parsePullArgs(argv)` (`node:util` `parseArgs`, strict): `--to local|preview`
   (required), `--reset`, `--package <file>`, `--preview-url <url>` (required for `--to preview`;
