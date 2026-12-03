@@ -215,7 +215,7 @@ Judged against constitution 5.0.0.
   tests/unit/scripts/run-guarded.test.ts`; expect every case to fail because the script is
   missing.
 
-### W1 — Commit the guard script
+### W1 — Commit the guard script [x]
 
 - **Files:** `scripts/run-guarded.sh` (new, mode 755).
 - **Test:** W2 (new-first); run only `tests/unit/scripts/run-guarded.test.ts`, under the new
