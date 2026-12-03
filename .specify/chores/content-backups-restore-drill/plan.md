@@ -319,7 +319,7 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
 
 ### W5 Restore drill script
 
-- [ ] W5 done
+- [x] W5 done
 - **Files:** `scripts/operations/restore-drill.sh` (new), `tests/unit/scripts/restore-drill.test.ts`
   (new).
 - **What:** fetch the D1 Time Travel, D1 import/export and Super Slurper pages and EmDash's backups
