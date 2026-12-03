@@ -615,9 +615,9 @@ content database, and the budget and CSP tests still pass.
 the Access applications and the Cloudflare resources, set up the admin on the preview and on
 production, and is the one Admin on each. The setup check reports all six new items complete.
 The two databases were set up before the move to Categories and Tags, so Don changes their
-taxonomies by hand (see `specs/053-emdash-install/quickstart.md`). He did this on production on
-2026-12-03: it lists only Categories and Tags, each on posts and projects, and a saved project
-shows both. One step remains: the same change on the shared preview database.
+taxonomies by hand (see `specs/053-emdash-install/quickstart.md`). He did this on production
+and on the shared preview database on 2026-12-03: each lists only Categories and Tags, on posts
+and projects, and a saved project shows both. Nothing is open for slice 5.
 
 **Results (2026-12-02, EmDash 1.7.0, Workers Free).**
 

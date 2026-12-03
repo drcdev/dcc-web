@@ -108,7 +108,8 @@ merge stays listed and is walked after it; the slice is not done until each has 
    - A database set up before 2026-12-02 also lists Topics and Themes, and its Categories and
      Tags are on Posts only. Setup applies the seed once, so these do not change by themselves.
      Don removes Topics and Themes and attaches Categories and Tags to Projects by hand, once
-     on production and once on a preview (every preview shares one database):
+     on production and once on a preview (every preview shares one database). Both were done
+     on 2026-12-03; the steps stay here as the record:
      1. In the admin, open Topics, choose "Delete taxonomy" under "More actions", and confirm.
         Do the same for Themes. Both are empty.
      2. The admin has no screen for changing which collections a taxonomy is attached to, but
