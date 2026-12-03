@@ -24,6 +24,7 @@ import {
   resolveTargets,
   type MasterRow,
   type PullOptions,
+  type SeedShape,
   type Step,
   type Targets,
 } from "./lib/content-pull.ts";
@@ -50,6 +51,19 @@ function secretsFromEnv(env: NodeJS.ProcessEnv): string[] {
 
 function commandLine(step: Step): string {
   return `pnpm exec ${step.tool} ${step.args.join(" ")}`;
+}
+
+/** The collection and relation slugs setup's seed creates (`seed/seed.json`), if the file is there. */
+function readSeed(): SeedShape | undefined {
+  if (!existsSync("seed/seed.json")) return undefined;
+  const seed = JSON.parse(readFileSync("seed/seed.json", "utf8")) as {
+    collections?: Array<{ slug: string }>;
+    relations?: Array<{ slug: string }>;
+  };
+  return {
+    collections: (seed.collections ?? []).map((c) => c.slug),
+    relations: (seed.relations ?? []).map((r) => r.slug),
+  };
 }
 
 async function readTypedLine(): Promise<string> {
@@ -86,7 +100,7 @@ async function main(argv: string[]): Promise<number> {
 
   const stamp = utcStamp();
   const secrets = secretsFromEnv(process.env);
-  const steps = planSteps(options, targets, { stamp });
+  const steps = planSteps(options, targets, { stamp, seed: readSeed() });
   const target = options.to === "local" ? "the local site" : `the preview (${options.previewUrl})`;
 
   if (options.dryRun) {
@@ -139,7 +153,7 @@ async function main(argv: string[]): Promise<number> {
 
   const byId = (id: string): Step => steps.find((s) => s.id === id)!;
   const pkg = options.package ?? `${PACKAGE_DIR}/${stamp}.emdash`;
-  const urlArg = options.to === "local" ? LOCAL_URL : options.previewUrl!;
+  const urlArg = options.to === "local" ? options.localUrl : options.previewUrl!;
   const db = targets.preview.name;
 
   if (options.reset && options.to === "preview") {
@@ -172,7 +186,7 @@ async function main(argv: string[]): Promise<number> {
       if (existsSync(".wrangler/state")) renameSync(".wrangler/state", step.args[2]!);
       else say("There was no .wrangler/state to move.\n");
       say(
-        `\nNext: start astro dev, open the local admin and finish setup, then run\n  pnpm content:pull --to local --package ${pkg}\n`,
+        `\nNext: start astro dev, open the local admin and finish setup, then run\n  pnpm content:pull --to local --package ${pkg}${urlArg === LOCAL_URL ? "" : ` --local-url ${urlArg}`}\n`,
       );
       return 0;
     }
@@ -218,6 +232,16 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
 
+  const clearing = steps.find((s) => s.id === "clear-seed-relations");
+  if (clearing) {
+    say("Clearing the seed's relation definitions (EmDash counts them as content; the package brings them back).\n");
+    const cleared = await exec(clearing, [], true);
+    if (cleared.code !== 0) {
+      say(`Could not clear the seed's relation definitions; stopping before the import.\n${cleared.stderr}`, "err");
+      return 1;
+    }
+  }
+
   const analyzed = await exec(byId("analyze"), ["--json"], true);
   let plan: { operationId?: string; planDigest?: string; plan?: { blockers?: unknown[] } } = {};
   try {
@@ -233,7 +257,8 @@ async function main(argv: string[]): Promise<number> {
     return EXIT_BLOCKED;
   }
   if (analyzed.code !== 0 || !plan.planDigest) {
-    say(`Analyze failed.\n${analyzed.stderr}`, "err");
+    // EmDash prints a refusal such as TRANSFER_TARGET_NOT_EMPTY as JSON on stdout with exit code 1.
+    say(`Analyze failed.\n${analyzed.stdout}${analyzed.stderr}`, "err");
     return 1;
   }
 

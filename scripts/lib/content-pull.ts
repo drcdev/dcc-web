@@ -12,6 +12,8 @@ export interface PullOptions {
   reset: boolean;
   package?: string;
   previewUrl?: string;
+  /** The local dev server, for `--to local`; a loopback URL, default {@link LOCAL_URL}. */
+  localUrl: string;
   dryRun: boolean;
 }
 
@@ -41,6 +43,7 @@ export const LOCAL_URL = "http://localhost:4321";
 export const PACKAGE_DIR = ".cache/content-pull";
 
 const PREVIEW_URL_PATTERN = /^https:\/\/[a-z0-9-]+-dcc-web\.[a-z0-9-]+\.workers\.dev\/?$/;
+const LOOPBACK_URL_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?\/?$/;
 const NO_ENV = ["--env-file", "/dev/null"];
 
 export const helpText = `Usage: pnpm content:pull --to <local|preview> [options]
@@ -61,6 +64,7 @@ Options:
                      token afterwards; users do not travel.
   --package <file>   Import this existing package instead of exporting from production.
   --preview-url <u>  The preview alias URL (required for --to preview).
+  --local-url <u>    The local dev server when it is not on ${LOCAL_URL} (loopback only).
   --dry-run          Print the steps with secrets redacted; make no call and no change.
   --help             Show this text.
 
@@ -79,6 +83,7 @@ export function parsePullArgs(argv: string[]): PullOptions {
       reset: { type: "boolean", default: false },
       package: { type: "string" },
       "preview-url": { type: "string" },
+      "local-url": { type: "string" },
       "dry-run": { type: "boolean", default: false },
       help: { type: "boolean", default: false },
     },
@@ -87,6 +92,7 @@ export function parsePullArgs(argv: string[]): PullOptions {
     help: values.help === true,
     reset: values.reset === true,
     dryRun: values["dry-run"] === true,
+    localUrl: LOCAL_URL,
   };
   if (options.help) return options;
 
@@ -96,6 +102,15 @@ export function parsePullArgs(argv: string[]): PullOptions {
   }
   options.to = values.to;
   if (values.package !== undefined) options.package = values.package;
+
+  const localUrl = values["local-url"];
+  if (localUrl !== undefined) {
+    if (options.to !== "local") throw new Error("--local-url only applies to --to local.");
+    if (!LOOPBACK_URL_PATTERN.test(localUrl)) {
+      throw new Error(`--local-url must be a loopback address like ${LOCAL_URL} (got "${localUrl}").`);
+    }
+    options.localUrl = localUrl.replace(/\/$/, "");
+  }
 
   const previewUrl = values["preview-url"];
   if (options.to === "preview") {
@@ -146,11 +161,11 @@ export function resolveTargets(config: unknown): Targets {
   return { productionUrl, production, preview };
 }
 
-export function planSteps(options: PullOptions, targets: Targets, ctx: { stamp?: string } = {}): Step[] {
+export function planSteps(options: PullOptions, targets: Targets, ctx: { stamp?: string; seed?: SeedShape } = {}): Step[] {
   if (!options.to) throw new Error("--to is required.");
   const stamp = ctx.stamp ?? "<UTC>";
   const pkg = options.package ?? `${PACKAGE_DIR}/${stamp}.emdash`;
-  const targetUrl = options.to === "local" ? LOCAL_URL : options.previewUrl;
+  const targetUrl = options.to === "local" ? options.localUrl : options.previewUrl;
   if (!targetUrl) throw new Error("--preview-url is required for --to preview.");
   const db = targets.preview.name;
   const steps: Step[] = [];
@@ -207,6 +222,16 @@ export function planSteps(options: PullOptions, targets: Targets, ctx: { stamp?:
       },
     );
   }
+  if (ctx.seed && ctx.seed.relations.length > 0) {
+    const where = options.to === "local" ? ["CONTENT_DB", "--local"] : [db, "--remote"];
+    steps.push({
+      id: "clear-seed-relations",
+      tool: "wrangler",
+      args: ["d1", "execute", ...where, "--command", clearSeedRelationsSql(ctx.seed), ...NO_ENV],
+      writes: true,
+      touches: `removes the seed's relation definitions from the ${options.to} database while it holds no content`,
+    });
+  }
   steps.push(
     {
       id: "analyze",
@@ -226,8 +251,63 @@ export function planSteps(options: PullOptions, targets: Targets, ctx: { stamp?:
   return steps;
 }
 
+export interface SeedShape {
+  relations: string[];
+  collections: string[];
+}
+
+const IDENTIFIER = /^[a-z][a-z0-9_]*$/;
+
+/**
+ * EmDash treats relation definitions as content, and setup's seed creates them, so a freshly set-up
+ * site refuses a package until they are gone (the package brings them back). Deletes only the seed's
+ * own relation slugs, and only while no collection holds an entry and no content reference exists.
+ */
+export function clearSeedRelationsSql(seed: SeedShape): string {
+  for (const name of [...seed.relations, ...seed.collections]) {
+    if (!IDENTIFIER.test(name)) throw new Error(`Refusing the seed name "${name}": not a plain identifier.`);
+  }
+  const slugs = seed.relations.map((s) => `'${s}'`).join(", ");
+  const guards = [
+    "NOT EXISTS (SELECT 1 FROM _emdash_content_references)",
+    ...seed.collections.map((c) => `NOT EXISTS (SELECT 1 FROM "ec_${c}")`),
+  ];
+  return `DELETE FROM _emdash_relations WHERE slug IN (${slugs}) AND ${guards.join(" AND ")}`;
+}
+
 function quote(name: string): string {
   return `"${name.replaceAll('"', '""')}"`;
+}
+
+/**
+ * Table names ordered so a table comes before every table it references. SQLite checks a child's
+ * foreign keys against its parent when the child is dropped, so dropping a parent first fails.
+ * References are read from the `REFERENCES` clauses in each table's SQL; a cycle keeps listing order.
+ */
+function childrenFirst(tables: MasterRow[]): string[] {
+  const names = new Set(tables.map((t) => t.name));
+  const parentsOf = new Map<string, Set<string>>();
+  for (const t of tables) {
+    const parents = new Set<string>();
+    for (const m of (t.sql ?? "").matchAll(/\breferences\s+["'`[]?([A-Za-z0-9_]+)/gi)) {
+      const parent = m[1]!;
+      if (parent !== t.name && names.has(parent)) parents.add(parent);
+    }
+    parentsOf.set(t.name, parents);
+  }
+  const done = new Set<string>();
+  const visiting = new Set<string>();
+  const parentsFirst: string[] = [];
+  const visit = (name: string): void => {
+    if (done.has(name) || visiting.has(name)) return;
+    visiting.add(name);
+    for (const parent of parentsOf.get(name) ?? []) visit(parent);
+    visiting.delete(name);
+    done.add(name);
+    parentsFirst.push(name);
+  };
+  for (const t of tables) visit(t.name);
+  return parentsFirst.reverse();
 }
 
 export function dropStatements(rows: MasterRow[]): string[] {
@@ -237,7 +317,9 @@ export function dropStatements(rows: MasterRow[]): string[] {
     .map((r) => r.name);
   const isShadow = (name: string) => virtual.some((v) => name.startsWith(`${v}_`));
   const names = (type: string) => kept.filter((r) => r.type === type).map((r) => r.name);
-  const tables = names("table").filter((n) => virtual.includes(n) || !isShadow(n));
+  const tables = childrenFirst(
+    kept.filter((r) => r.type === "table" && (virtual.includes(r.name) || !isShadow(r.name))),
+  );
   return [
     "PRAGMA defer_foreign_keys = on;",
     ...names("trigger").map((n) => `DROP TRIGGER IF EXISTS ${quote(n)};`),

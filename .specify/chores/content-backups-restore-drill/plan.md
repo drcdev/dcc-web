@@ -260,7 +260,18 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
 
 ### W3 Local proof of the pull and the reset
 
-- [ ] W3 done
+- [x] W3 done (2026-12-03, local only, port 4330). Results for W6's record: 5 posts and 13 media
+  exported from a local dev site (26 files, 5.8 MiB) and imported into the reset local target in
+  about 7 s, counts equal (5 and 13), receipt "verified". The drop file (118 statements, 461
+  schema rows) emptied a local `CONTENT_DB`; EmDash re-migrated, setup ran and the package imported
+  again. Defects found and fixed test-first in W1/W2: (1) the local URL was fixed at port 4321, now
+  `--local-url` (loopback only); (2) a freshly set-up site holds the seed's relation definitions,
+  which EmDash counts as content (`TRANSFER_TARGET_NOT_EMPTY`), so a `clear-seed-relations` step
+  deletes the seed's own relation slugs, guarded to a site with no entries, before analyze; (3) the
+  drop file failed with "no such table: main.users" when a parent table was dropped before its
+  children, so tables are now ordered children-first from their `REFERENCES` clauses; (4) analyze's
+  JSON refusal (exit 1, on stdout) is now printed. Plan note: the first pull after a reset needs the
+  relation step, which the plan did not foresee; the preview and production remote runs remain Don's.
 - **Files:** none committed beyond the results paragraph that W6 puts in `docs/operations.md`.
 - **What:** check `lsof -iTCP:4330 -sTCP:LISTEN` first; stop if held. Move `.wrangler/state` aside.
   Start `astro dev --port 4330`, POST `/_emdash/api/setup` with `{"title":"dcc-web","includeContent":false}`,

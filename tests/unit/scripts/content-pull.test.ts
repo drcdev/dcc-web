@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  clearSeedRelationsSql,
   dropStatements,
   helpText,
   parsePullArgs,
@@ -54,6 +55,25 @@ describe("parsePullArgs", () => {
       expect(() => parsePullArgs(["--to", "preview", "--preview-url", bad])).toThrow(/preview/i);
     }
     expect(() => parsePullArgs(["--to", "local", "--preview-url", PREVIEW_URL])).toThrow(/--preview-url/);
+  });
+
+  it("takes a loopback --local-url for a dev server on another port, and nothing else", () => {
+    expect(parsePullArgs(["--to", "local"]).localUrl).toBe("http://localhost:4321");
+    expect(parsePullArgs(["--to", "local", "--local-url", "http://localhost:4330/"]).localUrl).toBe(
+      "http://localhost:4330",
+    );
+    for (const bad of ["https://www.doncoleman.ca", "http://prod.example:4330", "http://localhost.evil.example"]) {
+      expect(() => parsePullArgs(["--to", "local", "--local-url", bad])).toThrow(/loopback|--local-url/);
+    }
+    expect(() =>
+      parsePullArgs(["--to", "preview", "--preview-url", PREVIEW_URL, "--local-url", "http://localhost:4330"]),
+    ).toThrow(/--local-url/);
+  });
+
+  it("points the local import at --local-url", () => {
+    const steps = planSteps(parsePullArgs(["--to", "local", "--local-url", "http://localhost:4330"]), targets);
+    expect(steps.at(-1)!.args).toContain("http://localhost:4330");
+    expect(steps.at(-1)!.args).not.toContain("http://localhost:4321");
   });
 
   it("reads the other flags and rejects unknown ones", () => {
@@ -143,6 +163,46 @@ describe("planSteps", () => {
     }
   });
 
+  // EmDash counts relation definitions as content, and setup's seed creates them, so a freshly set-up
+  // target refuses a package until the seed's own relations are cleared (found in the W3 local proof).
+  describe("with the seed's relations", () => {
+    const seed = { relations: ["rel_a", "rel_b"], collections: ["alpha", "beta"] };
+    const withSeed = (argv: string[]) => planSteps(parsePullArgs(argv), targets, { stamp: "T1", seed });
+
+    it("clears them in the local database just before analyze", () => {
+      const steps = withSeed(["--to", "local", "--package", "p.emdash"]);
+      expect(steps.map((s) => s.id)).toEqual(["clear-seed-relations", "analyze", "confirm-import"]);
+      const clear = steps[0]!;
+      expect(clear).toMatchObject({ tool: "wrangler", writes: true });
+      expect(clear.args.slice(0, 3)).toEqual(["d1", "execute", "CONTENT_DB"]);
+      expect(clear.args).toContain("--local");
+      expect(clear.args).not.toContain("--remote");
+    });
+
+    it("clears them in the preview database for a preview target, never production's", () => {
+      const clear = withSeed(["--to", "preview", "--preview-url", PREVIEW_URL, "--package", "p"])[0]!;
+      expect(clear.id).toBe("clear-seed-relations");
+      expect(clear.args.slice(0, 3)).toEqual(["d1", "execute", "content-db-preview"]);
+      expect(clear.args).toContain("--remote");
+      expect(clear.args.join(" ")).not.toMatch(/\bcontent-db\b(?!-preview)/);
+      expect(clear.args).toContain("--env-file");
+    });
+
+    it("deletes only the seed's relation slugs, and only while the site holds no content", () => {
+      const sql = clearSeedRelationsSql(seed);
+      expect(sql).toMatch(/^DELETE FROM _emdash_relations WHERE slug IN \('rel_a', 'rel_b'\)/);
+      for (const c of ["alpha", "beta"]) expect(sql).toContain(`NOT EXISTS (SELECT 1 FROM "ec_${c}")`);
+      expect(sql).toContain("NOT EXISTS (SELECT 1 FROM _emdash_content_references)");
+      expect(() => clearSeedRelationsSql({ relations: ["x'; DROP TABLE y;--"], collections: [] })).toThrow();
+      expect(() => clearSeedRelationsSql({ relations: ["ok"], collections: ["bad name"] })).toThrow();
+    });
+
+    it("adds nothing when the seed names no relation", () => {
+      const steps = planSteps(parsePullArgs(["--to", "local"]), targets, { stamp: "T1", seed: { relations: [], collections: [] } });
+      expect(steps.map((s) => s.id)).toEqual(["export", "analyze", "confirm-import"]);
+    });
+  });
+
   it("every Wrangler call carries --env-file /dev/null", () => {
     const steps = plan(["--to", "preview", "--preview-url", PREVIEW_URL, "--reset"]);
     const wrangler = steps.filter((s) => s.tool === "wrangler");
@@ -217,6 +277,24 @@ describe("dropStatements", () => {
     const at = (needle: string) => out.findIndex((s) => s.includes(needle));
     expect(at("DROP TRIGGER")).toBeLessThan(at("DROP VIEW"));
     expect(at("DROP VIEW")).toBeLessThan(at("DROP TABLE"));
+  });
+
+  // SQLite checks a child's foreign key against its parent when the child is dropped, so a parent
+  // dropped first makes the child's DROP fail ("no such table: main.users", found in the W3 local proof).
+  it("drops a table that references another before the one it references", () => {
+    const fk = [
+      { type: "table", name: "parent_a", sql: 'CREATE TABLE "parent_a" (id text primary key)' },
+      { type: "table", name: "mid", sql: 'CREATE TABLE "mid" (id text, p text references "parent_a" ("id") on delete cascade)' },
+      { type: "table", name: "leaf", sql: "CREATE TABLE leaf (m text, FOREIGN KEY (m) REFERENCES `mid`(id))" },
+      { type: "table", name: "selfish", sql: "CREATE TABLE selfish (id, up REFERENCES selfish(id))" },
+      { type: "table", name: "cyc_x", sql: "CREATE TABLE cyc_x (y REFERENCES cyc_y(id))" },
+      { type: "table", name: "cyc_y", sql: "CREATE TABLE cyc_y (x REFERENCES cyc_x(id))" },
+    ];
+    const drops = dropStatements(fk).filter((s) => s.startsWith("DROP TABLE"));
+    const at = (n: string) => drops.findIndex((s) => s === `DROP TABLE IF EXISTS "${n}";`);
+    expect(at("leaf")).toBeLessThan(at("mid"));
+    expect(at("mid")).toBeLessThan(at("parent_a"));
+    expect(drops).toHaveLength(6);
   });
 
   it("is only a pragma for an empty listing", () => {

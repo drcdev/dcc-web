@@ -54,6 +54,9 @@ if [ "$tool" = "emdash" ]; then
       if [ -n "\${STUB_BLOCKED:-}" ]; then
         echo '{"operationId":"op-1","planDigest":"digest-xyz","executable":false,"plan":{"blockers":["target is not empty"]}}'; exit 2
       fi
+      if [ -n "\${STUB_ANALYZE_ERROR:-}" ]; then
+        echo '{"error":{"code":"TRANSFER_TARGET_NOT_EMPTY","message":"This site already has content."}}'; exit 1
+      fi
       echo '{"operationId":"op-1","planDigest":"digest-xyz","executable":true,"plan":{"blockers":[]}}' ;;
     *"--confirm"*)
       if [ -n "\${STUB_CONFIRM_FAIL:-}" ]; then echo "import refused" >&2; exit 1; fi
@@ -65,6 +68,9 @@ fi
 [ "$tool" = "wrangler" ] || { echo "stub pnpm: unknown tool $tool" >&2; exit 91; }
 case "$args" in
   "d1 time-travel info"*) echo '{"bookmark":"BOOKMARK-1"}' ;;
+  "d1 execute"*"DELETE FROM _emdash_relations"*)
+    if [ -n "\${STUB_CLEAR_FAIL:-}" ]; then echo "no such table" >&2; exit 1; fi
+    echo '[{"results":[],"success":true}]' ;;
   "d1 execute"*"--command"*)
     echo '[{"results":[{"type":"table","name":"things","sql":"CREATE TABLE things (id)"},{"type":"table","name":"sqlite_sequence","sql":"x"}],"success":true}]' ;;
   "d1 execute"*"--file"*)
@@ -202,6 +208,31 @@ describe("a local pull", () => {
     expect(calls()[0]).toContain("site import pkg/x.emdash --analyze");
   });
 
+  it("clears the seed's relation definitions before analyze, without any secret", () => {
+    mkdirSync(join(work, "seed"));
+    writeFileSync(
+      join(work, "seed", "seed.json"),
+      JSON.stringify({ collections: [{ slug: "alpha" }], relations: [{ slug: "rel_a" }] }),
+    );
+    const r = run(["--to", "local", "--package", "x.emdash", "--local-url", "http://localhost:4330"]);
+    expect(r.status).toBe(0);
+    const c = calls();
+    expect(c).toHaveLength(3);
+    expect(c[0]).toContain("wrangler d1 execute CONTENT_DB --local --command DELETE FROM _emdash_relations WHERE slug IN ('rel_a')");
+    expect(c[0]).toContain("--env-file /dev/null");
+    expect(c[1]).toContain("--analyze --url http://localhost:4330");
+    const lines = callsLog().split("\n").filter(Boolean);
+    expect(lines[1]).toBe("  env token=no headers=no");
+  });
+
+  it("stops before analyze when the relation clean-up fails", () => {
+    mkdirSync(join(work, "seed"));
+    writeFileSync(join(work, "seed", "seed.json"), JSON.stringify({ collections: [], relations: [{ slug: "rel_a" }] }));
+    const r = run(["--to", "local", "--package", "x.emdash"], { env: { STUB_CLEAR_FAIL: "1" } });
+    expect(r.status).not.toBe(0);
+    expect(calls().some((l) => l.includes("--analyze"))).toBe(false);
+  });
+
   it("moves .wrangler/state aside on --reset, then stops with the follow-up command", () => {
     mkdirSync(join(work, ".wrangler", "state"), { recursive: true });
     writeFileSync(join(work, ".wrangler", "state", "marker"), "m");
@@ -222,6 +253,13 @@ describe("analyze and confirm", () => {
     expect(r.status).toBe(2);
     expect(r.out).toContain("target is not empty");
     expect(r.out).toContain("--reset");
+    expect(calls().some((l) => l.includes("--confirm"))).toBe(false);
+  });
+
+  it("prints EmDash's JSON refusal when analyze fails with exit code 1", () => {
+    const r = run(["--to", "local"], { env: { STUB_ANALYZE_ERROR: "1" } });
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("TRANSFER_TARGET_NOT_EMPTY");
     expect(calls().some((l) => l.includes("--confirm"))).toBe(false);
   });
 
