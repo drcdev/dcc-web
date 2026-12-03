@@ -109,3 +109,92 @@ Not a finding, but a risk for the gate: only the CI run can show whether `set -m
 - Cap the Vitest build project's workers (plan Scope).
 - Optional hardening: validate the `RUN_*` limits, set the traps before the launch, and print a stderr note when `nvm use` fails (LOW 3, 5, 6).
 - Sibling worktrees keep using the perl alarm until they merge `origin/main`.
+
+## Round 2 (2026-12-03)
+
+Reviewed `git diff origin/main...HEAD` with most attention on 3ad66806 (W5). I read `scripts/run-guarded.sh` and the test line by line, ran the test file twice and ESLint under the guard, smoke-ran the guard by hand, and ran the test file against three mutated copies of the script kept in the session scratchpad, outside the repository (a copy of the test pointed at them through an env var; the committed script was not touched). Load average was 6 to 8 throughout.
+
+### Summary
+
+| Severity | Count |
+| -------- | ----- |
+| CRITICAL | 0 |
+| HIGH | 0 |
+| LOW | 5 new (plus LOW 4 and LOW 8 from round 1, still open as planned) |
+
+### Round 1 findings
+
+- **HIGH 1: closed.**
+  - `sample()` (`scripts/run-guarded.sh:76-95`) makes one `ps -A -o pid= -o ppid= -o pgid= -o rss=` call and one `awk`. The descendant walk is a fixed-point loop over the whole table, so it reaches any depth: a smoke run with a detached great-grandchild (`bash -c` → `bash -c` → `bash -c` → `perl setsid; exec sleep`) ended `RUN_KILLED=TIMEOUT 2s`, `RUN_EXIT=137`, no `sleep` left, caller alive.
+  - Memory is summed once per row (`(g[i] in grp) || (p[i] in kept)`), so nothing is counted twice.
+  - **The guard cannot signal `-0`, `-1`, its own group or its caller's group.** Only entries with `x + 0 > 1` reach `$groups` (line 91), which drops empty, `0`, `1` and non-numeric values. The guard's own group is deleted on every sample (line 88); when the guard is not a group leader (run from Vitest or a non-interactive shell) that group is the caller's, so the caller is covered too. The carried set always holds `$pid` (seeded at launch, never ≤ 1), so `$groups` is never empty, and `$pid`'s group is signalled only if it exists (otherwise the PID alone). With an empty or failing `ps`, the remembered set is carried unchanged and nothing new is added. With `set -m` removed (a scratch copy, to fake no job control), the caller's group was not signalled and the wrapper survived.
+  - The normal-exit path leaves remembered groups alone, as the header says; exit codes pass through (criterion 4 green).
+  - Cost per sample: `ps`, `awk`, two `sed`, plus one `kill -0` per remembered group. Fine at 2 s.
+  - The header admits the missed case. A smoke run of exactly that case (`perl` forks, the parent exits, the child calls `setsid`) left the detached `sleep` running, as documented; I killed it.
+- **LOW 1: closed.** The stub waits only with `PS_WAIT=1`, which `runGuard` sets for helper runs other than `exit3`. Every helper case that kills still waits for the PID record first. Criterion 4 went from 13.7 s to 0.65 s and criterion 7 from 13.7 s to 0.61 s. The slowest case is criterion 3 at 1.6 s against its 15 s timeout.
+- **LOW 2 and LOW 9 (citations): closed** in the plan. The line-wrap part of LOW 9 is unchanged and now also covers `CLAUDE.md:23` (167 characters).
+- **LOW 3: closed.** The traps are set at lines 146-148, before `set -m` and the launch. `stop_group` returns at once when `$pid` is empty. A signal handled between `"$@" &` and `pid=$!` would still leave the child running; that is one command boundary and not worth more code.
+- **LOW 5: closed.** By hand, each of these exited 2 with a message naming the knob, and printed nothing from the command: `RUN_MEM_LIMIT_MB=abc` and `1.5`, `RUN_SWAP_LIMIT_MB=-1` and `1.5`, `RUN_INTERVAL_SECS=0`, `0.0` and `abc`, `RUN_GRACE_SECS=-1` and `x`. An empty value falls back to the default (bash `:-`), which is safe. Four test cases cover it.
+- **LOW 6: closed.** One stderr line, and a case with a stub `nvm.sh`.
+- **LOW 7: closed.** `CLAUDE.md` now says "exit 137 on a limit".
+- **LOW 4 and LOW 8: open, as the plan says.**
+
+### Mutation checks (detached cases)
+
+| Scratch copy | Detached time-limit case | Detached memory case |
+| --- | --- | --- |
+| Unchanged script | pass (555 ms) | pass (275 ms) |
+| A: signals only the original group (`for g in $pid`) | **fails** (15 s test timeout) | **fails** (15 s test timeout) |
+| B: sums only the original group (`g[i] == root`) | pass (expected: it still kills every group) | **fails** (15 s test timeout) |
+| C: forgets groups between samples (drops the `known` carry) | pass | pass |
+
+Both cases fail the mutations they were written to catch. Neither can pass vacuously on macOS or ubuntu-latest, because `perl` with `POSIX` is on both. After the timeouts, `afterEach` killed every recorded PID: no `sleep 60` of ours was left (`pgrep` found only an unrelated Parallels `sleep 60`). Mutation C fails only criterion 3. That is where the carried set shows today: after TERM the leader is gone, and only a remembered group lets the KILL reach the TERM-ignoring grandchild.
+
+### Linux (ubuntu-latest)
+
+- The `ps -A -o pid= -o ppid= -o pgid= -o rss=` options are valid procps syntax.
+- The awk is plain POSIX and runs on mawk: `do … while`, `delete arr[k]`, `in`, `split`.
+- The test helpers (`perl` with `POSIX`, `seq`, `cut`, `tr`, `/bin/ps` via usrmerge) are all on the runner image.
+- `set -m` with no controlling terminal: this review's shell has no tty (`TTY ??`), and the guard still gave the command its own group under `/bin/bash` 3.2. Bash 5 takes the same `make_child` → `setpgid` path when job control is on.
+- The branch is not pushed yet, so CI has not confirmed any of this. If `set -m` did not create a group there, cases 1-4 and 6 would fail visibly, as round 1 noted.
+
+### New findings
+
+#### LOW
+
+1. **`scripts/run-guarded.sh:85-86, 91`: a remembered group is kept after it empties.** If its number is reused by an unrelated new group leader later in the same run, that group is counted toward the memory limit and gets TERM and KILL when the run is stopped.
+   - Reuse needs the PID counter to wrap (99,999 on macOS) within one guarded run. I measured about 12 new PIDs a second on this Mac at load 7, so a wrap takes about 2 hours, against the 10-minute limit. That is why this is LOW, not CRITICAL.
+   - Cheap fix: drop a remembered group (other than `$pid`) once no process in the table has that PGID. An empty group can only come back through reuse.
+2. **`tests/unit/scripts/run-guarded.test.ts:148`: a guard that leaves the detached process alive fails by the 15 s Vitest timeout, not by the `pid … still alive` assertion.**
+   - Cause: the detached `sleep` inherits the guard's stdout and stderr, so Node's `close` event never fires.
+   - The test still fails correctly (mutation A), but the message does not say why.
+   - Fix: resolve on `exit`, or give the detached grandchild `</dev/null >/dev/null 2>&1`.
+3. **`tests/unit/scripts/run-guarded.test.ts:40-46`: the `detached` helper never checks that it detached.**
+   - The loop breaks as soon as the grandchild's PGID differs from the helper's, and an empty PGID (the grandchild already dead, for example with no `perl`) also counts as different. The helper then records a dead PID.
+   - In that state the time-limit case passes without a detached process. The memory case would time out instead.
+   - This needs `perl` missing or broken, which is not so on either platform. Fix: exit non-zero unless the grandchild is alive in a group of its own.
+4. **No test covers the case that motivates remembering groups: a detached group whose parent has exited after a sample saw it.** Mutation C passes both detached cases. This is a coverage gap, not a false claim, since the plan names no such case. A helper whose intermediate parent exits once the PID record exists, with a time-limit kill after at least one sample, would cover it.
+5. **`CLAUDE.md:20-23` vs plan W5.** W5 says the `CLAUDE.md` guard bullet admits the missed case (a process that detaches and loses its parent between two samples). It does not; only the script header does. The bullet's "every group its descendants were seen in" is accurate, not an over-claim. Either add half a sentence or correct the plan line.
+
+### Wording, scope and lint
+
+- **Wording.** The header and the `CLAUDE.md` bullet describe what the script does and do not over-claim. `git grep -nw perl -- CLAUDE.md .claude/skills docs` gives one hit, `CLAUDE.md:26`, the allowed time-only sentence. The skill diffs swap "perl alarm" for "the guard" and change no gate step, time limit, "never background", "do not retry" rule or who runs what.
+- **Scope.** 3ad66806 touches only the plan, `CLAUDE.md`, the script and the test, all inside W5.
+- **No assertion weakened.** Comparing the test at e2e3ed5d with HEAD, the only removed lines are two comments, the `if` that became `elif`, and the unconditional stub wait (now `PS_WAIT`). All eight round-1 cases keep every assertion.
+- **Lint and secrets.** ESLint on the test file: `RUN_EXIT=0`. No secret-like strings.
+
+### Measurement
+
+| | Round 1 | Round 2 |
+| --- | --- | --- |
+| Guard unit test | 8 cases, 31.89 s and 31.76 s | 15 cases, all passed twice. Vitest Duration 7.76 s and 6.35 s (wall 10.8 s each, at load 7-8); `RUN_PEAK_MB=810` and `802`; `RUN_EXIT=0` both times. Slowest case 1.63 s (criterion 3) |
+| Perl-alarm prescriptions for heavy runs | 0 | 0 (one allowed hit, `CLAUDE.md:26`) |
+
+### Follow-ups for the PR body
+
+- Drop remembered groups once they are empty, so a reused PGID can never be signalled (new LOW 1). This is cheap and worth doing in this PR.
+- Test hygiene: resolve `runGuard` on `exit` or detach the grandchild's stdio, assert the helper really detached, and add a case where the detached process's parent exits after a sample (new LOW 2-4).
+- `CLAUDE.md` guard bullet: admit the missed case, or correct plan W5 (new LOW 5). Re-wrap `CLAUDE.md:23`.
+- Still open from round 1: LOW 4 (processes left in a group after a normal exit), LOW 8 (`procs=` in the trace).
+- Confirm on the first CI run that `set -m` gives the command its own group on ubuntu-latest.
+- Carried from round 1: decide whether `verify:quick` and whole-project runs are the orchestrator's alone; cap the Vitest build project's workers; sibling worktrees keep the perl alarm until they merge `origin/main`.
