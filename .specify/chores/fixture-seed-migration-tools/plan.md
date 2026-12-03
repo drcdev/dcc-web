@@ -370,7 +370,7 @@ CI.
   bundle holds content is already pinned by `seed.test.ts` (no change).
 - **Run:** `bash scripts/run-guarded.sh 300 pnpm exec vitest run --project unit tests/unit/content-model/fixture-seed.test.ts tests/unit/content-model/seed.test.ts tests/unit/site/fixture-site-content.test.ts`,
   then once `bash scripts/run-guarded.sh 300 pnpm run build:fixtures` to see the bundle build.
-- [ ] W5 done
+- [x] W5 done
 
 ### W6 Seeded fixture server and the setup project
 
