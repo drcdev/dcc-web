@@ -242,7 +242,7 @@ const FIXTURE_SUBJECTS = [
     path: "/writing/topics/fixture-cards/",
     locator: (page: Page) => page.locator("ul[data-topic-grid]"),
     wait: async (page: Page) => {
-      await expect(page.locator("ul[data-topic-grid] [data-post-card]")).toHaveCount(3);
+      await expect(page.locator("ul[data-topic-grid] [data-post-card]")).toHaveCount(4);
     },
   },
   {

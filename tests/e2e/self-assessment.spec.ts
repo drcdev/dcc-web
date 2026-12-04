@@ -541,25 +541,20 @@ test.describe("layout (U17, U21, FR-018)", () => {
     }
   });
 
-  // The block sits in the first screen of its own page, so the lazily drawn result necessarily pushes what comes
-  // after it (the footer). What must hold is that nothing above the block moves under the reader (FR-018a): the
-  // title, the introduction, the post link, the heading and the button stay where they were drawn.
+  // FR-018a (specs/037): no layout shift counts toward CLS before the reader's first input. The block sits in the first
+  // screen of its own page; drawing the earlier result lazily must move nothing the browser counts (anything below the
+  // block that is outside the window does not count, and the browser's scroll anchoring keeps the rest still).
   for (const width of [320, 390]) {
-    test(`nothing above the block shifts when a result link draws the earlier result at ${width} px (FR-018a)`, async ({ page }) => {
+    test(`no layout shift counts when a result link draws the earlier result at ${width} px (FR-018a)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.addInitScript(() => {
         const w = window as unknown as { __shifted: string[] };
         w.__shifted = [];
         new PerformanceObserver((list) => {
-          const details = () => document.querySelector("[data-assessment] details");
           for (const entry of list.getEntries() as unknown as { hadRecentInput: boolean; sources: { node: Node | null }[] }[]) {
             if (entry.hadRecentInput) continue;
-            for (const { node } of entry.sources) {
-              const target = details();
-              if (node && target && !target.contains(node) && !node.contains(target) && node.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) {
-                w.__shifted.push((node as Element).tagName ?? node.nodeName);
-              }
-            }
+            for (const { node } of entry.sources) w.__shifted.push(node ? ((node as Element).tagName ?? node.nodeName) : "?");
+            if (!entry.sources.length) w.__shifted.push("?");
           }
         }).observe({ type: "layout-shift", buffered: true });
       });

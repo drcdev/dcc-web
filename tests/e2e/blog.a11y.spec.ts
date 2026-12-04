@@ -269,9 +269,17 @@ for (const template of blogTemplates) {
             return {
               missingAlt: images
                 .filter((img) => !img.hasAttribute("data-series-image"))
-                // The seeded post `fixture-no-alt` has a feature picture with no alt text, which draws as
-                // alt="" by design (slice 8, FR-013), on its own page and in its cards.
-                .filter((img) => !img.closest("[data-post-card], [data-lead-story]")?.querySelector('a[href="/writing/fixture-no-alt/"]'))
+                // The seeded post `fixture-no-alt` has a feature picture with no alt text, which its cards draw as
+                // decorative (slice 8, FR-013). Only that card's picture is let through, and only when it carries
+                // the alt ATTRIBUTE with an empty value: a picture with no attribute at all still fails.
+                .filter(
+                  (img) =>
+                    !(
+                      img.hasAttribute("alt") &&
+                      img.getAttribute("alt") === "" &&
+                      img.closest("[data-post-card], [data-lead-story]")?.querySelector('a[href="/writing/fixture-no-alt/"]')
+                    ),
+                )
                 .filter((img) => !(img.getAttribute("alt") ?? "").trim())
                 .map((img) => img.getAttribute("src")),
               announcedDecorative: images
