@@ -106,3 +106,93 @@ What closes it: runner cases for a failed `time-travel info`, a missing bookmark
 - A listing-based media completeness check (L1).
 - The email out of the drill log (L2).
 - `[PREVIEW-CHECK]` ×2.
+
+## Round 2 (2026-12-04)
+
+Reviewed `origin/main...HEAD` at e16f31f0, the fix-round commit, read on its own and in the whole diff. The reviewer took part in neither earlier round. The review was read-only, apart from one temporary mutation of `scripts/content-pull.ts`, restored with `git checkout`; `git status --short` was empty afterwards. The review subagent could not write this file, so the orchestrator committed its text unchanged.
+
+### Summary
+
+Every claimed closure holds when checked against the code and tests.
+
+- **H1 closed.** Production version addresses are refused before anything is called. The other address shapes I tried that would run with production's bindings are refused too.
+- **H2 closed.** A mutation of both guards turned all three new runner tests red.
+- **L2, L5, L7, L9, L10 and L11 closed** as described.
+- **L4 partly closed.** That leaves one new HIGH (H3): in a `--to preview --package` run the import falls back to `EMDASH_TOKEN`, which can still hold production's token, and the help text, the doc and the runner's printed next step describe the token routing differently.
+- **Scope is clean:** `src/`, `.github/` and `.claude/` are untouched, and there is no secret, real email address or real bookmark in the diff.
+
+Counts: CRITICAL 0, HIGH 1, LOW 2.
+
+### Round 1 findings
+
+| Finding | Status | Evidence |
+|---|---|---|
+| H1 | Closed | `^https://[0-9a-f]{8}-dcc-web\.` is refused in `parsePullArgs`, and the runner test asserts no call, with and without `--reset`. These shapes are all refused (exit 1): upper-case hex, userinfo, a port, a path, `www.doncoleman.ca`, the bare `dcc-web.<sub>.workers.dev`. Branch aliases come from `wrangler preview` with the previews bindings. |
+| H2 | Closed | I mutated the bookmark guard to `if (false)` and dropped `listed.code !== 0`. All 3 new tests failed. |
+| L1 | Left on purpose | The gap is stated in `operations.md` at lines 149–152. |
+| L2 | Closed | The identity goes to the terminal only, and the backup prints none under `--yes`. Three tests assert there is no `@` in any log. |
+| L3 | Left on purpose | The full bookmark is still printed (`content-pull.ts:216-217`, `restore-drill.sh:373`). |
+| L4 | Not fully closed | See H3. |
+| L5 | Closed | The plan ends at the reset: 4 preview steps and 2 local steps, matching the runner. The confirmation note is printed. Tested. |
+| L6 | Left on purpose | Unchanged. |
+| L7 | Closed | `operations.md` lines 69–71 and 76–80 now say Unknown. |
+| L8 | Not re-run | See below. |
+| L9 | Closed | Plan amended: the W5 and Risks notes, and the two R2 citations. |
+| L10 | Closed | The logged facts and Don's observation are separated (`operations.md` lines 135–139). |
+| L11 | Closed | The guard test also matches `pnpm exec wrangler`. |
+
+### Findings
+
+#### HIGH
+
+**H3. In a `--to preview --package` run, production's token can reach the preview, and the doc, help text and runner disagree about which token goes where.**
+
+1. **The fallback.** `scripts/content-pull.ts:141` falls back from `EMDASH_PREVIEW_TOKEN` to `EMDASH_TOKEN` when `--package` is given. After a reset run, `EMDASH_TOKEN` still holds production's Admin token from the export, and the runner prints the next command, `--package <pkg>` (`:241`). That token is then sent to a preview Worker.
+2. **The printed next steps.** `:240` tells Don to export the new preview token as `EMDASH_TOKEN`, which contradicts the help text and the doc. An old `EMDASH_PREVIEW_TOKEN` that is still set would win over it.
+3. **The help text and the doc.** The help text (`lib/content-pull.ts:84-86`) and `operations.md:184-187` say `--package` uses `EMDASH_TOKEN`. That is false when `EMDASH_PREVIEW_TOKEN` is set. The doc's "sends `EMDASH_TOKEN` only to the production export" is contradicted by the fallback.
+4. **The doc's own after-reset steps.** `operations.md:204-205` describes a fresh export. That is not the `--package` route.
+5. **Untested.** No test covers the printed next step or a `--package` run with both tokens set.
+
+What closes it:
+- For `--to preview`, send only `EMDASH_PREVIEW_TOKEN` to the analyze and import steps, with no fallback.
+- Change `:240` to name `EMDASH_PREVIEW_TOKEN`.
+- Make the help text and the doc describe one flow.
+- Test that `EMDASH_TOKEN` never reaches a preview import, and test the printed next step.
+
+#### LOW
+
+- **L12.** The dry-run header for a reset says "steps to copy production content into …", but a reset copies nothing (`content-pull.ts:107`).
+- **L13.** "A branch alias can be any lowercase slug" (`lib/content-pull.ts:46-49`, `operations.md:194-197`) is imprecise. `previewAlias` always starts the alias with a letter, so only an 8-hex alias starting a–f is ambiguous.
+
+### Checks
+
+1. **Tests.** The six named files pass, 245 tests (runner 25). Peak memory 1,608 MB.
+2. **Commands.**
+   - `--help` exits 0.
+   - A bare call exits 1 with usage.
+   - The preview dry run for a made-up alias lists export, clear-seed-relations, analyze and confirm.
+   - The `--reset` preview dry run lists export, bookmark, list and drop, plus the confirmation note.
+   - The local `--reset` dry run lists 2 steps.
+   - Both tokens show as "not set" and are never printed.
+3. **Scope.** The fix commit touches only the round-1 findings, the declared truncation of the local-reset plan and `EMDASH_PREVIEW_TOKEN`. No assertion was weakened: the `planSteps` expectations moved to the truncated plan, and the guard regex was widened.
+4. **Privacy.** The only email in the diff is the fixture `don@example.test`. The only bookmark is the fixture in `backup-content.test.ts`.
+5. **L8 (W3 local re-proof): not re-run.** It takes well over ten minutes. The fix commit leaves the local execution path unchanged; its runner changes are only the preview token branch, the token deletion and the dry-run note. The local flow is still proved only by the implementer's W3 record.
+
+### After
+
+`content:pull` refuses production version addresses before calling anything. The three stops before the preview drop are held by tests. The drill and backup logs carry no email address, and reset plans end at the reset. One token-routing gap is open (H3).
+
+### Follow-ups for the PR body
+
+- H3: fix before merge.
+- L12 and L13 wording.
+- L3: full bookmarks printed (on purpose, for the undo command).
+- L6: unconfirmed seed-relation delete on an empty preview (accepted).
+- L8: W3 not re-run in review.
+- `.emdash/schema.json` with slice 8.
+- A scheduled offsite export, and a copy outside the account.
+- A setup-check item for `dcc-web-media-backup`.
+- Orphaned objects in `dcc-web-media-preview`.
+- Roadmap content moves to the doc in slice 13.
+- A listing-based media completeness check (L1).
+- `[PREVIEW-CHECK]` ×2.
