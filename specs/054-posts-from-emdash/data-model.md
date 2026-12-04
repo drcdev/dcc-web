@@ -64,20 +64,34 @@ slug; else the redirect map's destination slug, followed for at most 3 hops in m
 a published post; else left out (a loop or a longer chain is left out too, spec FR-003b). Order is
 the file's order; a slug that resolves to the same post twice appears once.
 
-## 5. Fixture seed additions (`seed/fixtures.json`)
+## 5. Test data additions
 
-Only what a test needs and the seed lacks (FR-028):
+Only what a test needs and the test data lacks (FR-028). Posts and redirects are seeded into EmDash. Reading
+paths and career steps are still files in this slice, so on the seeded server (4322) they come from
+`tests/fixtures/reading-paths/` and `tests/fixtures/career/valid/`, which `scripts/build-fixture-site.ts`
+copies in; the seed's own reading-path and career entries are not read until slice 11.
+
+### 5a. Fixture seed (`seed/fixtures.json`, tasks T026 and T028)
 
 | Addition | Purpose |
 |---|---|
 | a draft post, `fixture-draft` (status draft, one category) | drafts hidden everywhere; signed preview |
 | a redirect `/writing/fixture-old-address/` → `/writing/text-only/` | FR-031 301; FR-003b list follows rename |
-| a reading-path item naming `fixture-old-address`, and one naming a slug that does not exist | rename followed; missing left out |
-| a career step post list naming `fixture-old-address` and `fixture-draft` | About step follows rename, drops unpublished |
 | one fixture post with both `drift` and `convergence` categories | one series marker |
 | one fixture post whose feature picture has no alt text | decorative picture, a11y passes |
 | one published fixture post with the reserved slug `all` | the code route wins; the post is left out of lists, the feed and the sitemap |
-| two redirects that point at each other (`/writing/fixture-loop-a/` ↔ `/writing/fixture-loop-b/`) and a reading-path item naming one | a loop in a list is left out, the page still draws (FR-003b) |
+| two redirects that point at each other (`/writing/fixture-loop-a/` ↔ `/writing/fixture-loop-b/`) | a loop in a list is left out, the page still draws (FR-003b) |
+| a code line wider than 320 px in the `built-in-blocks` entry, if it has none | long code lines wrap (FR-011, B3) |
+
+### 5b. Fixture files (task T127, after the rules take plain slugs in T056)
+
+| Addition | Purpose |
+|---|---|
+| in `tests/fixtures/reading-paths/`: an item naming `fixture-old-address`, one naming a slug that does not exist, and one naming `fixture-loop-a` | rename followed; missing left out; loop left out |
+| in `tests/fixtures/career/valid/`: a step whose post list names `fixture-old-address` and `fixture-draft` | About step follows rename, drops unpublished |
+
+These cannot land before T056: while the rules still check `reference("posts")`, a file naming a post that
+is not a file fails the seeded build.
 
 Already in the seed and reused: `built-in-blocks` has no category; `cloud-cost` and `fixture-cards`
 are free-form topics.

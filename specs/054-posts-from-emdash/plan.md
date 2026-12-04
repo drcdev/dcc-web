@@ -110,8 +110,9 @@ No new package, plugin, custom block or site renderer.
 Every page that shows posts is rendered on request and served from the edge cache with tags and a
 5-minute lifetime; a hit runs no Worker code and reads no database (spike question 13). Publishing
 purges the `posts` tag (EmDash). Pages that show no CMS content stay prerendered, including
-`/interactive/wayfinder/`. The server routes added (post pages, listings, feed, the sitemap's on-demand
-part, the question source, resized images) are all in Principle V's public-route list. No client
+`/interactive/wayfinder/`. The server routes added (post pages, listings, the home and About pages, feed, the
+sitemap's on-demand part, the question source, resized images, and the error page those routes answer with)
+are all in Principle V's public-route list. No client
 JavaScript is added; posts stay readable with JavaScript off. **Interpretation:** the home page and
 About show posts from the CMS, so Principle V draws them on request now, while the Transition bullet
 "A page stays prerendered until the slice that moves its content" is read as "until the slice that
@@ -146,7 +147,7 @@ when a named slug is missing.
 
 | New thing | Free allowance | Expected use | Monthly cost |
 |---|---|---|---|
-| Workers Cache | no separate price; every request, static files included, counts as a Worker request (100,000 a day on Free) | a page view is about 5 to 9 requests; about 11,000 to 20,000 page views a day fit | USD 0 |
+| Workers Cache | no separate price; every request, static files included, counts as a Worker request (100,000 a day on Free) | a page view is about 5 to 9 requests; roughly 11,000 page views a day fit (spec Assumptions) | USD 0 |
 | On-request page renders | 10 ms CPU, 50 queries a request | first hit after a purge or expiry only; spike: 17 to 34 ms cold, 6 to 8 ms warm | USD 0 (risk accepted, decision 6) |
 | Purges | Workers Cache uses Free-tier purge limits | one purge per publish | USD 0 |
 | `IMAGES` transforms | 5,000 unique a month; past it new transforms fail, no charge | under 100 for the four posts, a few per new picture | USD 0 |
@@ -204,7 +205,8 @@ src/config/cache.ts             # NEW: one lifetime (maxAge 300, swr 60) and the
 src/lib/cms/
 ├── posts.ts                    # NEW: EmDash queries → PostSummary / PostView; defensive
 ├── topics.ts                   # NEW: topicsFromTerms (pure)
-├── redirects.ts                # NEW: read-only redirect map; resolveNamedPosts
+├── redirects.ts                # NEW: read-only redirect map
+├── resolve-posts.ts            # NEW: resolveNamedPosts (published, else redirect, at most 3 hops)
 └── pagination.ts               # NEW: page slicing for on-demand lists (pure)
 src/lib/reading-time.ts         # minutesForWords moved here (satteri-free)
 src/lib/questions/source.ts     # Portable Text input
@@ -226,8 +228,11 @@ src/styles/built-in-blocks.css  # NEW: block CSS for both themes
 src/content/collections/{career,reading-path,assessment}-rules.ts  # plain slugs; `post`, no anchors
 src/content/{career,reading-paths,assessments}/*.yaml  # follow the rules
 scripts/migrate-content/entries.ts    # skip draft posts
-scripts/build-fixture-site.ts   # copies the fixture-only preview-link page; preview secret var
-seed/fixtures.json              # additions in data-model section 5
+scripts/operations/migrate-posts.sh   # NEW: Don's guarded migration round (preview, pause, production)
+scripts/site-check/             # capture and compare modes for the address reference (FR-025)
+scripts/build-fixture-site.ts   # copies the fixture-only preview-link page; preview secret var; IMAGES binding
+seed/fixtures.json              # additions in data-model section 5a
+tests/fixtures/{reading-paths,career/valid}/  # additions in data-model section 5b (after the rules take slugs)
 tests/fixtures/server/preview-link.ts # NEW, fixture build only
 ```
 
@@ -255,7 +260,8 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 | Term-to-topic mapping, edge cases (none, repeats, two series, free-form) | Unit | `tests/unit/cms/topics.test.ts` |
 | Pagination slicing, 404 past last page | Unit | `tests/unit/cms/pagination.test.ts` |
 | Named-slug resolution (published, renamed, missing, draft, repeat) given rows | Unit | `tests/unit/cms/redirects.test.ts` |
-| Entry → `PostSummary` mapping, missing alt, missing image, bad `updated` | Unit | `tests/unit/cms/posts.test.ts` |
+| Entry → `PostSummary` mapping, missing alt, missing image, bad `updated`; one list query for up to 200 posts; a failing query throws (error page, never a short list) | Unit | `tests/unit/cms/posts.test.ts` |
+| Feed items from published posts; the on-demand sitemap's address list, error on a failed read | Unit | `tests/unit/site/feed.test.ts`, `tests/unit/site/sitemap-writing.test.ts` |
 | Reading time from Portable Text | Unit | `tests/unit/reading-time.test.ts` (replaces `markdown/reading-time.test.ts`) |
 | Question source from Portable Text, hash input | Unit | `tests/unit/questions/source.test.ts` (rewritten) |
 | `ASSETS` stand-in, API `no-store` | Unit | `tests/unit/site/worker-entry.test.ts` |
@@ -265,21 +271,29 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 | Career and reading-path rules take plain slugs; assessment `post`, no anchors | Unit (schema) | the rule tests under `tests/unit/content/collections/` |
 | Result link base, one post link, sheet address | Unit / component | `tests/unit/assessment/*`, `tests/component/assessment/SelfAssessment.test.ts` |
 | Post layout parts, preview variant | Component | `tests/component/post/PostLayout.test.ts` and card tests (image prop) |
-| On-demand home and About bundle; prune keeps server-named images; the fixture-only preview-link page is absent from the production build (FR-015) | Build | one new file in `tests/build/` (research R10; first task) |
+| On-demand home and About bundle; prune keeps server-named images; the fixture-only preview-link page is absent from the production build (FR-015) | Build | `tests/build/on-demand-routes.test.ts` (research R10; first task) |
 | Table regions named "Table 1", "Table 2" in body order (FR-010a) | Component | `tests/component/post/PostLayout.test.ts` |
-| Post page, listings, series, topics, feed, sitemap, drafts hidden, preview link (headers per FR-015), 301, home and About lists (rename within 3 hops, loop left out), question source, cache headers, not-found and error responses `no-store` (FR-002a), identical 404s (FR-014), reserved-slug post left out of lists, no `style`/inline script/`on*` attribute in any drawn body (FR-010b), no `Set-Cookie` | Integration on the seeded server | `tests/e2e/posts-seeded.spec.ts` (request-level, `sections` project), replacing `blog-fixtures.spec.ts`, `blog-pagination.spec.ts` and the post parts of `home.spec.ts`, `career-timeline.spec.ts` |
+| The error page (`500.astro`) and the shared failure path: status 500, `no-store`, no canonical, one level-1 heading (FR-024e, FR-002a) | Component | `tests/component/ServerError.test.ts` (the seeded server cannot make its database fail) |
+| Built-in block CSS: long code lines wrap with no sideways scroll at 320 px, file name in the mono font, figure and caption (FR-011) | E2E | `tests/e2e/built-in-blocks.spec.ts` (seeded server; layout and computed fonts need a browser) |
+| Post page, listings, series, topics, feed, sitemap, drafts hidden, preview link (headers per FR-015), 301, home and About lists (rename within 3 hops, loop left out), question source, cache headers, not-found responses `no-store` (FR-002a), identical 404s (FR-014), reserved-slug post left out of lists, no `style`/inline script/`on*` attribute in any drawn body (FR-010b), no `Set-Cookie` or `Vary` on cookie | Integration on the seeded server | three files in the `sections` project, request-level: `tests/e2e/posts-seeded.spec.ts` (posts, lists, feed, sitemap, redirect, bodies), `tests/e2e/posts-preview-seeded.spec.ts` (drafts, previews, cache headers, question source) and `tests/e2e/home-about-seeded.spec.ts` (home and About); together they replace `blog-fixtures.spec.ts`, `blog-pagination.spec.ts` and the post parts of `home.spec.ts`, `career-timeline.spec.ts` |
 | Reading a post, JS off, the questions panel journey | E2E | `questions.spec.ts`, `no-js.spec.ts` (post parts to 4322) |
 | Assessment page journey | E2E | `self-assessment.spec.ts` (to `/interactive/wayfinder/` on 4322, slimmed) |
 | Templates: post, listing, topic, assessment page, built-in blocks in both themes | A11y | `a11y.spec.ts`, `blog-fixture.a11y.spec.ts`, `self-assessment.a11y.spec.ts`, `blog-forced-colors.spec.ts` (post addresses to seeded ones) |
 | Post template, cards, series banner, built-in blocks | Visual | `visual.spec.ts` post shots from the seed; only moved shots refreshed |
 | Post and listing pages | Budget | `budget.spec.ts` on 4322 seeded posts |
+| Don's migration round script: pauses, preview then production, summary lines, no token printed, drafts only | Unit | `tests/unit/scripts/migrate-posts-round.test.ts` (stubbed CLI) |
 | Every old address answers as before | Post-deploy check | a compare mode added to `scripts/site-check` (unit-tested with an injected fetcher, like `crawl.ts`): `capture` writes `reference/` from production in FR-024a step 6; `compare` checks it after the deploy (FR-025, FR-025a) |
 
 Second layers, with reasons: the built-in blocks are under a11y and visual as well as the integration
 spec because only a browser shows contrast and pixels; the header contract keeps its existing two
 layers. Caching itself cannot be exercised locally ("Local Vitest tests do not exercise Workers
-Caching"), so the seeded server checks the headers that drive it, and Don's step 9 (quickstart) checks a hit and a
-purge on production.
+Caching") or on a branch preview (Worker Previews are never cached), so the seeded server checks the headers
+that drive it, and Don's step 9 (quickstart) checks a hit, a purge, and that a preview or signed-in request
+does not reach a visitor's copy, on production.
+
+**Order of the post-page and list work (tasks Phases 6 and 7).** The post page and the listings share
+`PostCard`, `LeadStory`, `SeriesBanner` and the `PostSummary` type, so the tests for both are written first
+and the components, the type and every post and list route switch together; no checkpoint sits between them.
 
 **Deleted tests (covered only deleted code):** `tests/unit/content/collections/post-schema.test.ts`,
 `tests/unit/content/sample-posts.test.ts`, `tests/unit/site/fixture-posts.test.ts`,

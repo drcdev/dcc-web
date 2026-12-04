@@ -87,17 +87,25 @@ The binding version of this order, with what starts and ends each step, is spec 
    FR-025a, SC-001). Any mismatch: fix forward the same day, or revert if a post address is
    not-found and cannot be fixed that day.
 9. **Don:** opens a signed preview link on production for a scratch draft (checking it has no
-   analytics beacon and no questions panel), checks a publish shows on the post, listing, home and
+   analytics beacon and no questions panel), checks that a visitor request to the same address
+   afterwards, and one after he has viewed a public page signed in, gets the visitor's page (FR-002a),
+   sees `Cf-Cache-Status: HIT` on a second visitor request, takes the scratch post from draft to live
+   in under 10 minutes (SC-003), checks a publish shows on the post, listing, home and
    About within a minute, times the first uncached view of a post against 2.5 s (SC-006), and
    unpublishes it. He notes the Worker's daily request count in the dashboard after the first week
    (research R2 cost finding). He reports the result as a PR comment or a new issue.
 
 ## Preview checks for the PR body
 
+The full list is every `[PREVIEW-CHECK]` task in `tasks.md`; these are the ones on the branch preview.
+
+- `[PREVIEW-CHECK]` A publish, edit and unpublish in the preview admin show on the post page, listings, home,
+  About, feed and sitemap on the next request (previews are never cached; the cache timing is Don's
+  production check, step 9).
 - `[PREVIEW-CHECK]` Each migrated post on this branch's preview reads well in both themes (code with
   file names, tables, captioned pictures), against the file version (SC-002).
 - `[PREVIEW-CHECK]` Reading time of each migrated post is within one minute of production's today
-  (FR-005).
+  (FR-005), against the figures the agent recorded in the PR body before the migration.
 - `[PREVIEW-CHECK]` The Wayfinder post links to `/interactive/wayfinder/`, and the assessment page
   works and links back.
 - `[PREVIEW-CHECK]` A signed preview link from the preview admin shows a draft without the questions

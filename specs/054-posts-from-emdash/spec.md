@@ -737,11 +737,12 @@ address, and send a request that carries its own text.
   - Every test that opens a post, a listing, a topic or series page or the feed runs on the seeded
     server (port 4322). The real-content server (port 4321) keeps the pages and projects still in
     files until slice 11, and no test on it opens a post address.
-  - The seed gains only what a test needs and lacks, which the data model lists: a draft, a renamed
-    address with its forward, reading-path and career-step entries that name the old address, a
-    missing post and the draft, a post with both series, a feature picture with no alt text, and a
-    post whose address is a reserved name. The seed already has a post with no category and
-    free-form topics.
+  - The test data gains only what a test needs and lacks, which the data model lists. The seed gains
+    a draft, a renamed address with its forward, two forwards that loop, a post with both series, a
+    feature picture with no alt text, a post whose address is a reserved name, and a long code line.
+    Reading paths and career steps are still files in this slice, so their fixture files, not the
+    seed, gain the entries that name the old address, a missing post, the loop and the draft. The
+    seed already has a post with no category and free-form topics.
   - The assessment's tests MUST follow it to its own page. Tests of the removed per-mindset links
     and section addresses are deleted with them, not loosened.
   - The guards that name posts change with them: the content-derived test helpers lose their post

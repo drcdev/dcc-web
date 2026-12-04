@@ -33,7 +33,7 @@
 | L2 | Landing selection: `selectLanding` unchanged |
 | L3 | Home Recent writing: `selectRecent` unchanged |
 | L4 | Home Start here and the About career step: named slugs resolved by published post, else redirect map (at most 3 hops), else left out (data-model section 4) |
-| L5 | A list query that errors renders the section without posts, never a failed page (FR-013) |
+| L5 | A query that errors (the content database unavailable) makes the route answer the site's error page (`src/pages/500.astro`) with a 5xx status and `no-store`, on every page that shows posts, the home page and About included; it never draws a short or empty list (spec FR-024e, FR-026). A missing or unusable value inside a returned entry is left out and the rest drawn (FR-013) |
 
 ## Self-assessment page (`/interactive/wayfinder/`)
 

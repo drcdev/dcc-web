@@ -14,7 +14,7 @@ Row ids (`R1` …) go in test titles so a search finds the test (`docs/testing.m
 | R5 | `/writing/topics/<topic>/[<n>/]` | on request | published posts in that category | as R3; `<topic>` is a `src/config/topics.ts` id or a category in use on a published post, else 404; a known topic with no posts answers as today |
 | R6 | `/writing/rss.xml` | on request | published posts | 200 RSS 2.0, same title, items: title, link, date, summary; no draft |
 | R7 | `/writing/<slug>/question-source.json` | on request | one published post | 200 JSON `QuestionSource`; 404 for draft or unknown; ignores `_preview` |
-| R8 | `/` | on request | home page file; published posts (Recent writing, Start here) | 200; a missing or unpublished post is left out |
+| R8 | `/` | on request | home page file; published posts (Recent writing, Start here) | 200; a missing or unpublished post is left out; a renamed post followed (at most 3 hops) |
 | R9 | `/about/` | on request | About page file; career files; published posts for the step's links | 200; links show current titles; rename followed; missing left out |
 | R10 | `/sitemap-writing.xml` | on request | published posts and topics | 200 sitemap: `/`, `/about/`, R2 to R5 addresses with every page number, every published post (not reserved slugs); addresses only, no `lastmod`; no draft; 503 `no-store` if the post read fails |
 | R11 | `/sitemap-index.xml` | prerendered | — | names `sitemap-0.xml` and `sitemap-writing.xml` |
@@ -24,7 +24,8 @@ Row ids (`R1` …) go in test titles so a search finds the test (`docs/testing.m
 | R15 | `/_image?…` | on request (Astro image endpoint, `IMAGES` binding) | media from R2 | resized image |
 
 Every address in the last static sitemap and every line of `public/_redirects` answers as before
-(FR-025), except the retired sample post, which was never on production.
+(FR-025, FR-025a). The reference set also holds the retired sample post's address, which answers 404 before
+and after because it was never on production.
 
 ## Worker routing (`wrangler.jsonc`)
 
@@ -34,6 +35,7 @@ Every address in the last static sitemap and every line of `public/_redirects` a
 | W2 | `not_found_handling` stays `404-page` |
 | W3 | `images: { binding: "IMAGES" }` at the top level and under `previews` |
 | W4 | the legacy `env.preview` block is not given the new bindings (slice 3 removes it; `config-files.test.ts` rules apply) |
+| W5 | the seeded server's own config (`FIXTURE_WRANGLER_CONFIG` in `scripts/build-fixture-site.ts`) gains the `IMAGES` binding; it has no `assets` rules, so every request reaches its Worker and W1 is checked by the config test and the production comparison, not on 4322 |
 
 ## Caching
 
@@ -44,6 +46,7 @@ Every address in the last static sitemap and every line of `public/_redirects` a
 | C3 | R1 and R7 responses also carry the entry's id tag |
 | C4 | no cached public response carries `Set-Cookie` |
 | C5 | a response to a request with `_preview` carries `Cache-Control: private, no-store, no-transform` and no shared-cache directive |
+| C9 | a visitor response from R1 to R10 has no `Vary` on a cookie or request header; its cache key is the full address, query string included (spec FR-002a). Locally only the headers are checked; that a preview or editor request cannot fill or read a visitor's copy is checked on production (tasks T122) |
 | C6 | `/api/*` responses carry `Cloudflare-CDN-Cache-Control: no-store` (the API router does not pass through Astro, so the adapter's default does not reach it) |
 | C7 | the site writes no purge code; EmDash's purge of `posts` and the entry id covers every row above |
 | C8 | a 404 or 5xx response from R1 to R10 carries `Cloudflare-CDN-Cache-Control: no-store` (spec FR-002a); the 5xx is the site's own error page (`src/pages/500.astro`) |

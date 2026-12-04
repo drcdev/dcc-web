@@ -120,8 +120,9 @@ Worker, which Principle V forbids. Prerendering with a rebuild on publish: decis
 the standard Workers request rate, including requests that are normally free: static asset requests"
 (Workers Cache overview). On Workers Free that means every request, static files included, counts
 toward the 100,000 requests a day (Workers pricing page). A page view is the HTML plus about 4 to 8
-files (stylesheet, one or two fonts, pictures, the analytics beacon is off-host). That allows roughly
-12,000 page views a day before Cloudflare starts refusing requests. The money cost stays USD 0. The
+files (stylesheet, one or two fonts, pictures, the analytics beacon is off-host). At 5 to 9 requests a
+view that allows roughly 11,000 page views a day before Cloudflare starts refusing requests (the spec's
+figure). The money cost stays USD 0. The
 risk is accepted under Principle VIII's existing fallback (Workers Paid, USD 5 a month, no amendment
 needed). The plan asks Don to note the daily request count in the dashboard after the first week.
 
@@ -243,9 +244,9 @@ build-time compile. `prune-unreferenced-assets.ts` is checked against server-ref
   unique transformations a month free; binding transformations count; past it, new transformations
   fail with error 9422, cached ones keep working, nothing is charged.
 
-**Rationale and cost.** Four real posts hold 9 pictures (3 + 2 + 1 + 3; the sample's 4 are retired),
-plus feature images; at about seven transforms each that is under 100 unique transformations, once,
-against 5,000 a month. USD 0.
+**Rationale and cost.** The four real posts hold 9 pictures in all, 4 feature pictures and 5 in bodies
+(spec FR-009; the sample's pictures are retired); at about seven transforms each that is under 100 unique
+transformations, once, against 5,000 a month. USD 0.
 
 **Alternatives.** Keep `compile` and serve originals: the spike measured a post at 1,144 KB, over the
 150 KB budget. URL-based Cloudflare Image Resizing (`/cdn-cgi/image/`): a zone feature that needs
@@ -259,7 +260,7 @@ on-demand public address: the home page, `/about/`, `/writing/`, every page of `
 two series pages and every topic page (with their page numbers), and every published post. Name it in
 the index with the integration's `customSitemaps` option (`new URL("/sitemap-writing.xml", site)`).
 It carries the `posts` tag and the 5-minute lifetime, so it follows publishing like the listings.
-If its post query fails it answers 503 with `no-store` rather than a short list (spec FR-026), and it
+If its post query fails it answers 503 with `no-store` rather than a short list (spec FR-026, FR-024e), and it
 leaves out any post whose slug is a reserved code-route name.
 `/interactive/wayfinder/` is prerendered, so the integration lists it in `sitemap-0.xml` without help.
 
@@ -475,10 +476,9 @@ template on the migrated drafts before the merge.
 ## R15. Tests that read post files move to the seed (clarify risk 7)
 
 **Decision.** Every test that derives expectations from post files is rewritten against the fixture
-seed on the 4322 server with fixed expectations, or deleted with what it covered. The seed gains only
-the cases a test needs and lacks: one draft post, one redirect from an old fixture address to a
-published fixture post, a reading path that names that old address and one that names a missing slug,
-a post with two series categories, and a post whose feature picture has no alt text. Specs on the
+seed on the 4322 server with fixed expectations, or deleted with what it covered. The seed and the fixture
+reading-path and career files gain only the cases a test needs and lacks; `data-model.md` section 5 is the
+list (5a for the seed, 5b for the files, which land after the rules take plain slugs). Specs on the
 4321 server that open `/writing/...` move their post parts to 4322 (the local content database behind
 4321 is empty). See `plan.md`, "Test plan", for the list by layer.
 
