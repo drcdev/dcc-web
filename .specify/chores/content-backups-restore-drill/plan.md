@@ -343,7 +343,7 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
 
 ### W6 `docs/operations.md`, its structure test and the drill record
 
-- [ ] W6 done
+- [x] W6 done
 - **Files:** `docs/operations.md` (new), `tests/unit/site/docs-operations-structure.test.ts` (new),
   `docs/emdash-roadmap.md` (slice 7 section only).
 - **What:** sections, in order: **Backups** (what exists: Time Travel 7 days on Workers Free and
