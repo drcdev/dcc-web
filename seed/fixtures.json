@@ -4952,7 +4952,17 @@
     },
     {
       "source": "/writing/fixture-loop-b/",
-      "destination": "/writing/fixture-loop-a/",
+      "destination": "/writing/fixture-loop-c/",
+      "type": 301
+    },
+    {
+      "source": "/writing/fixture-loop-c/",
+      "destination": "/writing/fixture-loop-d/",
+      "type": 301
+    },
+    {
+      "source": "/writing/fixture-loop-d/",
+      "destination": "/writing/text-only/",
       "type": 301
     }
   ]

@@ -80,7 +80,7 @@ copies in; the seed's own reading-path and career entries are not read until sli
 | one fixture post with both `drift` and `convergence` categories | one series marker |
 | one fixture post whose feature picture has no alt text | decorative picture, a11y passes |
 | one published fixture post with the reserved slug `all` | the code route wins; the post is left out of lists, the feed and the sitemap |
-| two redirects that point at each other (`/writing/fixture-loop-a/` ↔ `/writing/fixture-loop-b/`) | a loop in a list is left out, the page still draws (FR-003b) |
+| a chain of four redirects, `/writing/fixture-loop-a/` → `-b` → `-c` → `-d` → `/writing/text-only/` (EmDash's database refuses a true loop, so the seed cannot hold one; the loop itself is a unit case) | a chain longer than 3 hops in a list is left out, the page still draws (FR-003b) |
 | a code line wider than 320 px in the `built-in-blocks` entry, if it has none | long code lines wrap (FR-011, B3) |
 
 ### 5b. Fixture files (task T127, after the rules take plain slugs in T056)

@@ -228,11 +228,15 @@ describe("seed/fixtures.json", () => {
       expect(post("all")?.status).toBe("published");
     });
 
-    it("holds the rename redirect and the two redirects that point at each other", () => {
+    // EmDash's database refuses a redirect that closes a loop (trigger `emdash_redirect_loop_insert`), so the
+    // seed cannot hold one; the longer-than-3-hops chain below is what the resolver leaves out (FR-003b).
+    it("holds the rename redirect and a four-hop chain that the resolver leaves out", () => {
       const by = Object.fromEntries(redirects.map((r) => [r.source, r.destination]));
       expect(by["/writing/fixture-old-address/"]).toBe("/writing/text-only/");
       expect(by["/writing/fixture-loop-a/"]).toBe("/writing/fixture-loop-b/");
-      expect(by["/writing/fixture-loop-b/"]).toBe("/writing/fixture-loop-a/");
+      expect(by["/writing/fixture-loop-b/"]).toBe("/writing/fixture-loop-c/");
+      expect(by["/writing/fixture-loop-c/"]).toBe("/writing/fixture-loop-d/");
+      expect(by["/writing/fixture-loop-d/"]).toBe("/writing/text-only/");
       expect(redirects.every((r) => (r.type ?? 301) === 301)).toBe(true);
     });
 
