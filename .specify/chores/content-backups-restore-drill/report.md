@@ -196,3 +196,82 @@ What closes it:
 - Roadmap content moves to the doc in slice 13.
 - A listing-based media completeness check (L1).
 - `[PREVIEW-CHECK]` ×2.
+
+## Round 3 (2026-12-04)
+
+I reviewed fix commit 3304af93 on its own, then read the current `scripts/content-pull.ts`, `scripts/lib/content-pull.ts`, both content-pull test files, and the "Copying content between environments" section of `docs/operations.md` in full. Whole-change scope was checked against `origin/main...HEAD`. The reviewer took no part in any earlier round. The review was read-only, apart from two temporary mutations of `scripts/content-pull.ts`. Each was restored with `git checkout`, and `git status --short` was empty afterwards. The review subagent could not write this file, so the orchestrator committed its text unchanged.
+
+### Summary
+
+H3, L12 and L13 are closed. Checked against the code, the rule holds:
+
+- Production's token reaches only the production export.
+- The preview's token reaches only the preview analyze and import steps, with no fallback.
+- A non-reset preview run without `EMDASH_PREVIEW_TOKEN` stops before any child, the export included.
+- No Wrangler child and no local import receives either token, and no token is ever passed as an argument.
+
+Both mutations turned runner tests red on an assertion. The help text, the printed next steps, the dry runs and the doc describe one flow, and none of their sentences is false.
+
+Counts: CRITICAL 0, HIGH 0, LOW 3.
+
+### Round 2 findings
+
+| Finding | Status | Evidence |
+|---|---|---|
+| H3 | Closed | `content-pull.ts:150` sets the preview steps' `EMDASH_TOKEN` from `EMDASH_PREVIEW_TOKEN` only. The pre-flight stop at `:121-126` comes before the log file, the confirmation prompt and the export. The next steps at `:247-249` name `EMDASH_PREVIEW_TOKEN` and the `--package` command. See the mutations below. |
+| L12 | Closed | The reset dry run reads "steps to empty the preview" or "empty the local site"; a non-reset dry run still reads "copy production content". Tested at `content-pull-runner.test.ts:222-232`. |
+| L13 | Closed | `lib/content-pull.ts:46-51` and `operations.md:195-201` match `previewAlias` (`src/lib/site-origin.ts:37-54`): lowercase letters, digits and dashes; `br-` when the alias would not start with a letter; capped at 63 minus the suffix. Only an 8-hex alias starting a–f is ambiguous, and it is refused. |
+
+### Mutations
+
+- **A. The old fallback and the `--package` exemption from the pre-flight stop, put back.** 1 test failed: "with --package and only EMDASH_TOKEN set, stops before any child call and names EMDASH_PREVIEW_TOKEN".
+- **B. The pre-flight stop replaced with `if (false)`.** 2 tests failed: the same test and "without --package and without EMDASH_PREVIEW_TOKEN, stops before the export".
+
+### Token routing as traced
+
+Each child is spawned with a copy of `process.env`, with `EMDASH_PREVIEW_TOKEN` always deleted.
+
+- **The production export** gets `EMDASH_TOKEN` (production's) and `EMDASH_HEADERS`.
+- **The preview analyze and confirm steps** get the preview's token in `EMDASH_TOKEN`, plus `EMDASH_HEADERS`.
+- **The local analyze and confirm steps, and every Wrangler step** (clear-seed, bookmark, list, drop) get no token and no headers.
+- **A preview run without `--reset` and without `EMDASH_PREVIEW_TOKEN`**, with or without `--package`, starts no child.
+- **A dry run** starts no child and prints only "set" or "not set".
+
+### Checks
+
+1. **Tests.** The six named files pass: 257 tests, runner 37. `RUN_EXIT=0`, peak memory 1,506 MB.
+2. **Commands.** Run with a made-up alias, `https://feature-x-dcc-web.example-sub.workers.dev`:
+   - `--help` exits 0.
+   - A bare call exits 1 with usage.
+   - The preview dry run lists 4 steps.
+   - The preview `--reset` dry run lists 4 steps, plus the typed-confirmation note.
+   - The preview `--package` dry run lists 3 steps.
+   - The local dry run lists 4 steps.
+   - The local `--reset` dry run lists 2 steps.
+   - With sentinel values in both variables, the output shows "set" and never the values.
+   - No dry run wrote a file.
+3. **Scope.** The commit touches only those 4 files, for H3, L12 and L13. The removed test "does not send the production token to the preview when no preview token is set" was replaced by a stronger one: the run now stops with no call at all. H1 (the 8-hex refusal, unit and runner tests) and H2 (the three stops before the drop) are intact. The whole diff leaves `src/`, `.github/` and `.claude/` untouched.
+4. **Privacy.** No secret, real email address or real bookmark is in the diff.
+
+### Findings
+
+#### LOW
+
+- **L14.** In the help text's Environment block, a "--to local" pseudo-entry carries the sentence about the preview after a reset (`lib/content-pull.ts:89-91`). The `--reset` text's "create a new Admin token afterwards" also applies to local, which needs no token. The doc doesn't say which sites get `EMDASH_HEADERS`: the export and the preview steps, never local.
+- **L15.** Redaction runs chunk by chunk, on exact strings only (`content-pull.ts:158-167`). A token split across two chunks, or a URL-encoded one, would not be redacted. EmDash's CLI never prints the token, so this is theoretical.
+- **L16.** A preview dry run without `EMDASH_PREVIEW_TOKEN` exits 0 and says "not set", but not that a real run would stop.
+
+### Follow-ups for the PR body
+
+- L1: a listing-based media completeness check.
+- L3: full bookmarks printed (on purpose, for the undo command).
+- L6: an unconfirmed seed-relation delete on an empty preview (accepted).
+- L8: W3 not re-run in review.
+- L14, L15 and L16.
+- `.emdash/schema.json` with slice 8.
+- A scheduled offsite export, and a copy outside the account.
+- A setup-check item for `dcc-web-media-backup`.
+- Orphaned objects in `dcc-web-media-preview`.
+- Roadmap content moves to the doc in slice 13.
+- `[PREVIEW-CHECK]` `content:pull --to local`.
+- `[PREVIEW-CHECK]` preview reset and pull.
