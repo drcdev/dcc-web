@@ -106,8 +106,6 @@ export function prepareFixtureSite(siteRoot: string): void {
   const projectsDir = resolve(siteRoot, "src/content/projects");
   rmSync(projectsDir, { recursive: true, force: true });
   mkdirSync(projectsDir, { recursive: true });
-  // The real post files (the migration's source, until it has been run) are not part of the site.
-  rmSync(resolve(siteRoot, "src/content/posts"), { recursive: true, force: true });
   // The real reading paths name real projects, which are gone, so they go too. The fixture Now file
   // and the fixture reading paths (naming the seeded posts and the fixture projects) take their place.
   const pathsDir = resolve(siteRoot, "src/content/reading-paths");

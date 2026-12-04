@@ -185,9 +185,6 @@ export async function buildFixtureSite(
   cpSync(resolve(repoRoot, "worker/src/questions/config.ts"), resolve(root, "worker/src/questions/config.ts"));
   // No node_modules link: packages resolve by walking up to the repository's own (fixtureCaches).
 
-  // The real post files (the migration's source, until it has been run) are not part of a fixture site.
-  rmSync(resolve(root, "src/content/posts"), { recursive: true, force: true });
-
   if (options.withoutRealProjects) {
     const copiedProjects = resolve(root, "src/content/projects");
     if (existsSync(copiedProjects)) {

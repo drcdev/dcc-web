@@ -324,9 +324,9 @@ Unpublishing does the same. Picture captions and alt text edited in the media li
 minutes.
 
 **Where the migrated posts came from.** The four real posts were moved from files by the migration
-script `migrate-posts.sh` in `scripts/operations/`. It reads the post files as they stand on `main` in
+script `scripts/operations/migrate-posts.sh`. It reads the post files as they stand on `main` in
 git, not the files in a branch's working tree, and it prints the one commit it read so the run can be
-repeated. The branch that switched the site to EmDash deletes `src/content/posts/`, so the script cannot
+repeated. The branch that switched the site to EmDash deletes the post files (the posts folder under the content folder), so the script cannot
 read them from that branch; main holds them until the switch merges. After the merge `main` no longer
 holds them, so a later run must name a commit that does. The last such commit is the merge's first parent.
 Post files on `main` are under an edit freeze from the production migration run until the address comparison after the

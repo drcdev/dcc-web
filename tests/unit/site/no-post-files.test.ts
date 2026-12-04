@@ -16,7 +16,7 @@ const SCANNED_DIRS = ["src", "worker", "scripts", "tests", "public", ".github"];
 const SCANNED_FILES = ["astro.config.mjs", "package.json", "eslint.config.js", "vitest.config.ts", "playwright.config.ts"];
 /** Not text, or generated, or the migration's own source files (see POST_FILES below). */
 const SKIPPED = [/(^|\/)node_modules\//, /(^|\/)\.astro\//, /\.(png|jpe?g|webp|avif|gif|svg|woff2?|ico)$/i, /-snapshots\//];
-/** The post files, which stay on this branch until Phase 16 deletes them (see the held-back case below). */
+/** Where the post files used to be; the case at the end of this file says they are gone. */
 const POST_FILES = "src/content/posts/";
 /**
  * The migration script reads post files, so it names the components they use and has its own sample
@@ -107,10 +107,9 @@ describe("no post files, validators or body components remain (SC-008)", () => {
     expect(config).not.toMatch(/\bposts\b\s*[:=]|collections\s*=\s*\{[^}]*\bposts\b/);
   });
 
-  // Held back until Phase 16 (spec 054 T111), not dropped. The migration reads the post files as they stand
-  // on `main` in git, not this branch's working tree, so the branch can delete them; Phase 16 does that once
-  // Don's migration script exists, and un-skips this case in the same commit.
-  it.skip("holds no post file under src/content/posts", () => {
+  // The migration reads the post files as they stand on `main` in git (scripts/operations/migrate-posts.sh),
+  // so this branch holds none.
+  it("holds no post file under src/content/posts", () => {
     expect(existsSync(join(root, "src/content/posts"))).toBe(false);
   });
 });
