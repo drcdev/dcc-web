@@ -1,14 +1,14 @@
 // Addresses and slugs from file paths for pages, posts and projects, and the checks that no two
 // files or routes claim one (contracts/build-errors.md page rows 13, 14, 17, post rows P13 to P17,
 // project rows 26 and 27; FR-003, FR-008). One table holds what differs per collection. The
-// per-collection entry points keep the names their callers use.
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+// per-collection entry points keep the names their callers use. Nothing here reads the file
+// system, so pages drawn on request by the Worker can import the href helpers; the twin check,
+// which does, is in twins.ts (slice 8, research R10).
 import { seriesIds } from "../../config/topics.ts";
 import { contentError, type ContentKind } from "./errors.ts";
 import { assertFileFormat } from "./file-format.ts";
 
-const DIRS: Record<ContentKind, string> = {
+export const DIRS: Record<ContentKind, string> = {
   page: "src/content/pages",
   post: "src/content/posts",
   project: "src/content/projects",
@@ -61,25 +61,6 @@ export function slugFromPath(path: string): string {
     throw contentError("project", file, `file names may use only ${NAME_RULE} (up to 64 characters). Rename the file.`);
   }
   return slug;
-}
-
-/**
- * Throws when another file in the collection folder would make the same id as `entry` (for
- * example posts `x.md` and `x.mdx`, or pages `x.mdx` and `x/index.mdx`). The files are named in
- * sorted order, so the message is the same whichever one is loaded first. Run from `generateId`,
- * which sees every file before Astro's own duplicate check does.
- * @param base absolute path of the collection folder
- * @param entry path of the file below it
- */
-export function assertNoTwin(kind: "page" | "post", base: string, entry: string): void {
-  const id = kind === "page" ? idFromPath(entry) : slugFromPostPath(entry);
-  // Pages and projects reject `.md` before this runs; posts reject it later, at build.
-  const names = kind === "page" ? [`${id}.mdx`, `${id}/index.mdx`] : [`${id}.md`, `${id}.mdx`];
-  const twin = names.find((name) => name !== entry && existsSync(resolve(base, name)));
-  if (!twin) return;
-  const what = kind === "page" ? `address ${addressFromPath(entry)}` : `address ${postHref(id)}`;
-  const [a, b] = [entry, twin].sort();
-  throw contentError(kind, [`${DIRS[kind]}/${a}`, `${DIRS[kind]}/${b}`], `both make the ${what}. Keep one of them.`);
 }
 
 interface RouteClaim {

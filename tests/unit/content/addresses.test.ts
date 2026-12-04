@@ -1,14 +1,13 @@
 // Unit tests for page, post and project addresses and slugs, and the checks that nothing else
 // claims them (data-model.md "derived values" and invariants; contracts/build-errors.md page rows
 // 13, 14, 17, post rows P13 to P17, project row 27; FR-003, FR-008).
-import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { PageContentError } from "../../../src/lib/content/errors.ts";
 import {
   addressFromPath,
-  assertNoTwin,
   assertPageAddressesFree,
   assertPostFiles,
   idFromPath,
@@ -17,6 +16,24 @@ import {
   slugFromPath,
   slugFromPostPath,
 } from "../../../src/lib/content/addresses.ts";
+import { ON_DEMAND_PAGES } from "../../../src/lib/on-demand-pages.ts";
+import { assertNoTwin } from "../../../src/lib/content/twins.ts";
+
+// The address helpers run in the Worker for pages drawn on request, so the module holds no `node:fs`
+// import; the check that reads the file system is in twins.ts (slice 8, research R10).
+describe("module split", () => {
+  const source = (name: string) => readFileSync(new URL(`../../../src/lib/content/${name}`, import.meta.url), "utf-8");
+
+  it("keeps node:fs out of the module that holds the href helpers", () => {
+    expect(source("addresses.ts")).not.toMatch(/node:(fs|path)|from "fs"/);
+    expect(postHref("a")).toBe("/writing/a/");
+    expect(projectHref("a")).toBe("/projects/a/");
+  });
+
+  it("puts the file system check in twins.ts", () => {
+    expect(source("twins.ts")).toContain("node:fs");
+  });
+});
 
 describe("addressFromPath", () => {
   it.each([
@@ -210,10 +227,11 @@ describe("assertPageAddressesFree", () => {
     expect(workshops).toThrow("src/content/pages/projects/workshops.mdx");
     expect(workshops).toThrow("src/pages/projects/[slug].astro");
 
-    // The landing files are menu settings, not pages: the pages route leaves them out (029).
+    // The landing files are menu settings, not pages: the pages route leaves them out (029). So are
+    // the pages with a route of their own, drawn on request (slice 8).
     const pageFiles = globSync("**/*.{md,mdx}", { cwd: "src/content/pages" })
       .map((path) => path.replaceAll("\\", "/"))
-      .filter((path) => !/^(writing|projects)\.mdx?$/.test(path));
+      .filter((path) => !/^(writing|projects)\.mdx?$/.test(path) && !ON_DEMAND_PAGES.has(path.replace(/\.mdx?$/, "")));
     expect(pageFiles.length).toBeGreaterThan(0);
     expect(() => assertPageAddressesFree({ ...real, pageFiles })).not.toThrow();
   });

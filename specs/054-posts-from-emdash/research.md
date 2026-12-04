@@ -404,6 +404,17 @@ two pages directly (`import Home, { frontmatter } from "../content/pages/index.m
 no Markdown processor at run time (Astro docs, MDX integration, "Using exported variables":
 https://docs.astro.build/en/guides/integrations-guide/mdx/).
 
+**Outcome (2026-12-03, T007).** R10 proof passed, no fallback. `render()` of the page files works on
+request: after the `node:fs` checks moved to `twins.ts`, the arithmetic moved to `src/lib/reading-time.ts`
+and the post readers behind the home and About sections moved to `src/lib/cms/posts.ts`, a production
+build's chunks for both routes reach no `node:fs` and no Sätteri import (the test follows static and
+literal dynamic imports, and stops at the server entry's route table, which names every page).
+`tests/build/on-demand-routes.test.ts` holds it. The prune step did remove the pictures the two pages
+draw (the `_astro` originals of About's award pictures, its feature image, and `src/assets`), so
+`src/lib/prune-unreferenced-assets.ts` now keeps by name the pictures the on-demand page files name and
+those in `src/assets`; other pictures the server names, a draft project's among them, are still
+removed. The sitemap integration still lists `/` and `/about/` (it reads routes, not prerendered files).
+
 **Alternatives.** Server islands (`server:defer`) for the post lists on prerendered pages: they need
 client JavaScript to load, so the lists vanish with JavaScript off (Principle V), and they add a
 script to the CSP. Keeping the pages prerendered and rebuilding on publish: decision 2 rejected it.

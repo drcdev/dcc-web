@@ -6,7 +6,7 @@ import { getCollection, render } from "astro:content";
 import { projectHref } from "./content/addresses.ts";
 import { checkReadingPaths, type PathFile } from "../content/collections/reading-path-rules.ts";
 import { resolveReadingPaths, type ResolvedPath } from "./content/reading-path-view.ts";
-import { getPostSummaries } from "./posts.ts";
+import { getPostSummaries } from "./cms/posts.ts";
 import { getPublishedProjects } from "./projects.ts";
 
 export type { ResolvedPath };
@@ -23,9 +23,11 @@ export async function getReadingPaths(): Promise<ResolvedPath[]> {
       items: entry.data.items.map((item) => ("post" in item ? { post: item.post.id } : { project: item.project.id })),
     },
   }));
-  const [allPosts, allProjects] = await Promise.all([getCollection("posts"), getCollection("projects")]);
+  // Posts are no longer files this build can check, and an item that cannot be found is left out of
+  // the path (resolveReadingPaths), so every post a path names counts as present here.
+  const allProjects = await getCollection("projects");
   checkReadingPaths(files, {
-    posts: new Set(allPosts.map((entry) => entry.id)),
+    posts: new Set(files.flatMap((file) => file.data.items.flatMap((item) => ("post" in item ? [item.post] : [])))),
     projects: new Set(allProjects.map((entry) => entry.id)),
   });
 

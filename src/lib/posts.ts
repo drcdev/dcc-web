@@ -11,7 +11,7 @@ import { assertPostFiles, postHref } from "./content/addresses.ts";
 import { sortNewestFirst } from "./content/post-order.ts";
 import { componentWords } from "./assessment/question-text.ts";
 import { loadAssessments } from "./assessment/lookup.ts";
-import { minutesForWords } from "./markdown/reading-time.ts";
+import { minutesForWords } from "./reading-time.ts";
 import type { PostSummary } from "./content/post-summary.ts";
 
 export type PostEntry = CollectionEntry<"posts">;

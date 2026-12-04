@@ -10,23 +10,9 @@
 // `caption` attribute). Not counted: front matter, fence markers, the language
 // name, MDX tag names, other attributes, link addresses and image alt text.
 import { defineMdastPlugin, type MdastNode } from "satteri";
+import { countWords, minutesForWords } from "../reading-time.ts";
 
-const WORDS_PER_MINUTE = 225;
-
-/** Words: runs of characters between whitespace. */
-export function countWords(text: string): number {
-  return text.split(/\s+/).filter(Boolean).length;
-}
-
-/** Whole minutes for a number of words: 225 a minute, rounded up, at least 1. */
-export function minutesForWords(words: number): number {
-  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
-}
-
-/** Whole minutes to read this text. */
-export function readingMinutes(text: string): number {
-  return minutesForWords(countWords(text));
-}
+// The arithmetic lives in src/lib/reading-time.ts, which the Worker can import.
 
 /** Words counted so far, per document; the data bag is the same object for every visitor of one document. */
 const counted = new WeakMap<object, number>();

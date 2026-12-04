@@ -1,0 +1,54 @@
+---
+// Draws one page file inside the page layout: the body from render(), the section components handed
+// to <Content />, the share image, the menus and the draft notice. Both the prerendered pages route
+// (src/pages/[...slug].astro) and the home and About routes, which are drawn on request
+// (src/pages/index.astro, src/pages/about.astro), use it, so a page looks the same either way
+// (slice 8, research R10).
+// The body is rendered with render() from astro:content, and the section components are handed to
+// <Content /> so MDX needs no imports
+// (docs.astro.build/en/guides/integrations-guide/mdx/#passing-components-to-mdx-content).
+import { render } from "astro:content";
+import { getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import type { ComponentProps } from "astro/types";
+import PageLayout from "../../layouts/PageLayout.astro";
+import { sectionComponents } from "../sections/index";
+import { allowTurnstile } from "../sections/contact-csp";
+import { addressOf, fileOf, getNavigation, type PageEntry } from "../../lib/pages";
+
+export interface Props {
+  entry: PageEntry;
+}
+
+const { entry } = Astro.props;
+// Section components name this file in their errors (src/components/sections/validate.ts).
+Astro.locals.pageFile = fileOf(entry);
+// The policy <meta> is written before the body renders, so a page that holds the
+// contact form asks for the Turnstile sources here (contracts/contact-page.md "CSP").
+if (/<ContactForm\b/.test(entry.body ?? "")) allowTurnstile(Astro.csp);
+const { data } = entry;
+// The schema's image() helper yields ImageMetadata; the shared schema pieces
+// type it loosely so they can be tested with a stand-in.
+const imageSrc = data.image?.src as ImageMetadata | undefined;
+const featureImage = data.featureImage as { src: ImageMetadata; alt: string; caption?: string } | undefined;
+const { Content } = await render(entry);
+const navigation = await getNavigation();
+
+// A custom sharing image is resized to the Open Graph size; Seo.astro falls
+// back to the site default when there is none.
+const share = imageSrc ? await getImage({ src: imageSrc, width: 1200, format: "png" }) : undefined;
+---
+
+<PageLayout
+  title={data.title}
+  description={data.description}
+  navigation={navigation}
+  image={share?.src}
+  imageAlt={data.image?.alt}
+  featureImage={featureImage}
+  intro={data.intro as ComponentProps<typeof PageLayout>["intro"]}
+  draft={data.draft || !data.visible}
+  home={addressOf(entry) === "/"}
+>
+  <Content components={sectionComponents} />
+</PageLayout>

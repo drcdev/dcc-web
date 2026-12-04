@@ -1,39 +1,11 @@
-// Reading time (research R6; FR-021): words are runs of characters between
-// whitespace, 225 a minute, rounded up, at least 1. The Sätteri mdast plugin
+// Reading time plugin (research R6; FR-021). The arithmetic is tested in tests/unit/reading-time.test.ts. The Sätteri mdast plugin
 // counts the readable text of a post's body as FR-021 defines it, and stores
 // `minutesRead` where Astro's `remarkPluginFrontmatter` reads it.
 import { mdxToJs } from "satteri";
 import { describe, expect, it } from "vitest";
-import { readingMinutes, readingTimePlugin } from "../../../src/lib/markdown/reading-time.ts";
+import { readingTimePlugin } from "../../../src/lib/markdown/reading-time.ts";
 
 const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(" ");
-
-describe("readingMinutes", () => {
-  it.each([
-    ["", 1],
-    ["   \n\t ", 1],
-    ["one", 1],
-    [words(225), 1],
-    [words(226), 2],
-    [words(450), 2],
-    [words(451), 3],
-    [words(2250), 10],
-  ])("counts %#: %s words give %i minutes", (text, minutes) => {
-    expect(readingMinutes(text)).toBe(minutes);
-  });
-
-  it("splits on any run of whitespace, including newlines and tabs", () => {
-    expect(readingMinutes(`${words(200)}\n\n\n${words(25)}`)).toBe(1);
-    expect(readingMinutes(`${words(200)}\n\n\n${words(26)}`)).toBe(2);
-    expect(readingMinutes(`a\t\tb    c\n`.repeat(100))).toBe(2); // 300 words
-  });
-
-  it("treats punctuation and hyphens as part of a word", () => {
-    expect(readingMinutes("well-known, e.g. it's")).toBe(1);
-    expect(readingMinutes(`${words(224)} well-known`)).toBe(1);
-    expect(readingMinutes(`${words(224)} well - known`)).toBe(2);
-  });
-});
 
 /** The minutes the plugin stores for an MDX body, read from the frontmatter the pipeline hands back. */
 async function minutes(source: string): Promise<number | undefined> {

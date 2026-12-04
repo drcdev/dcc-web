@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { validateSeed } from "emdash/seed";
+import { ON_DEMAND_PAGES } from "../../../src/lib/on-demand-pages.ts";
 import { linkTarget } from "../../../src/lib/content/schema-fields.ts";
 import { DRC_DEV, HTTPS, LINK_TARGET, ONE_SENTENCE, PAGE_PATH, PAGE_RESERVED_SEGMENTS } from "../../../src/lib/content-model.ts";
 import { DRC_DEV as FILE_DRC_DEV, projectStatuses, PROBLEM_MAX } from "../../../src/content/collections/project-rules.ts";
@@ -110,7 +111,11 @@ describe("seed/seed.json", () => {
     const isSegment = (name: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
     // A page name under src/pages (minus .astro or .ts) and a directory under public/ can be the first
     // segment of a page address; a file in public/ with an extension is served at its exact name.
-    const fromPages = entries("src/pages").map((n) => n.replace(/\.(astro|ts|md|mdx)$/, "")).filter(isSegment);
+    // The home and About routes (slice 8) draw the pages that slice 9 moves into the CMS under the
+    // same addresses, so they are not reserved: the page will be that address.
+    const fromPages = entries("src/pages")
+      .map((n) => n.replace(/\.(astro|ts|md|mdx)$/, ""))
+      .filter((n) => isSegment(n) && !ON_DEMAND_PAGES.has(n));
     const fromPublic = entries("public").filter((n) => statSync(root(`public/${n}`)).isDirectory() && isSegment(n));
 
     it("reserves the top-level routes of src/pages and public, plus the Worker's own api route", () => {
