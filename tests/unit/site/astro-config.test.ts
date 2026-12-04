@@ -270,6 +270,7 @@ describe("EmDash in astro.config.mjs", () => {
       type: "cloudflare-access",
       config: { teamDomain: setup.accessTeamDomain, audienceEnvVar: "CF_ACCESS_AUDIENCE", defaultRole: 10 },
     });
+    // `imagePlaceholders` must stay false: a blurhash placeholder puts a `style` attribute on a body picture, which the strict CSP and FR-010b forbid.
     for (const off of ["mcp", "coEditing", "registry", "toolbar", "fonts", "imagePlaceholders"]) {
       expect(options[off], off).toBe(false);
     }

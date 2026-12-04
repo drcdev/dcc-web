@@ -200,6 +200,20 @@ test.describe("cache headers for a visitor (C2 to C4, C8, C9)", () => {
   });
 });
 
+// FR-002a, FR-024e. The 500 answer of a failed read goes through the same helper as the 404 (src/lib/cms/failure.ts),
+// but the seeded server's database cannot be made to fail, so no request here gets that answer. What this
+// checks is the error page itself, the page that answer is made from, as a visitor can open it at /500/: it
+// asks for no shared-cache lifetime and carries no cache tag. It does not observe the headers of a real 500
+// answer; those are covered in tests/component/ServerError.test.ts on the helper alone.
+test("C8 the error page asks for no shared-cache lifetime and carries no cache tag", async ({ request }) => {
+  const response = await request.get("/500/");
+  const headers = response.headers();
+  expect(`${headers["cloudflare-cdn-cache-control"] ?? ""} ${headers["cdn-cache-control"] ?? ""} ${headers["cache-control"] ?? ""}`).not.toMatch(
+    /max-age=[1-9]|s-maxage|stale-while-revalidate/,
+  );
+  expect(headers["cache-tag"], "cache-tag").toBeUndefined();
+});
+
 test.describe("the question source (R7, Q1 to Q3)", () => {
   test("R7 Q2 Q3 a published post's source holds its text and the hash its page renders", async ({ page, request }) => {
     const response = await request.get("/writing/text-only/question-source.json");

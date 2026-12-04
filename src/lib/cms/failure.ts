@@ -2,8 +2,11 @@
 // FR-024e; contracts/public-routes.md C8, contracts/post-rendering.md L5). Every route that reads posts
 // answers a failed read with the site's error page and a 5xx, and a missing page with the shared not-found
 // page and a 404. Neither is ever cached: `Cloudflare-CDN-Cache-Control: no-store` tells the edge so, and
-// no cache tag is sent. The cause is logged on the server and never reaches the response, and a failed read
-// never becomes a short or empty page.
+// no cache tag is sent. The answers carry `Cache-Control: no-store` too, and that header is what keeps them
+// out of Astro's route cache: EmDash's middleware calls `cache.set(false)` for a response with
+// `private` or `no-store`, and without that Astro would apply the route rule's five-minute lifetime to
+// the answer whatever its status. The cause is logged on the server and never reaches the response, and a
+// failed read never becomes a short or empty page.
 
 /** What an Astro page or endpoint context gives these helpers. */
 export interface AnswerContext {

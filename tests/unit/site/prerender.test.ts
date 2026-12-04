@@ -17,14 +17,11 @@ describe("src/pages", () => {
 
   // The site builds with server output, so a page stays static (Principle V, Transition rule)
   // only while it says so.
-  // Slice 8 moves pages onto the Worker one group at a time, and the list of the first group is in
-  // src/lib/on-demand-pages.ts. Those say so with `prerender = false`; the rest stay static.
-  const onDemand = (file: string) => ON_DEMAND_PAGES.has(file.replace(/\.astro$/, ""));
-
+  // The routes that read posts are drawn on request (slice 8). The first group is listed in
+  // src/lib/on-demand-pages.ts; the other routes of the allow list are named below. Each says so with
+  // `prerender = false`; every other page stays static.
   // The allow list (FR-003, Principle V): the only routes that may be drawn on request, as the plan
-  // names them. A route that moves to the Worker in a later phase is already listed, so it is the
-  // route's own phase that flips it; nothing else may be on request, and the assessment page and every
-  // other page stay prerendered. The first group (ON_DEMAND_PAGES) must already say so.
+  // names them. Each one exists and says `prerender = false`; nothing else may be on request.
   const ALLOW_ON_REQUEST = new Set([
     ...ON_DEMAND_PAGES,
     "writing/index",
@@ -41,8 +38,9 @@ describe("src/pages", () => {
   const stem = (file: string) => file.replace(/\.(astro|ts|js|md|mdx)$/, "");
   const mayBeOnRequest = (file: string) => ALLOW_ON_REQUEST.has(stem(file));
 
-  it("lists only routes that exist or are planned (no stale allow-list entry)", () => {
-    expect([...ON_DEMAND_PAGES].every((name) => ALLOW_ON_REQUEST.has(name))).toBe(true);
+  it("names only route files that exist", () => {
+    const stems = new Set(pageFiles.map(stem));
+    expect([...ALLOW_ON_REQUEST].filter((name) => !stems.has(name))).toEqual([]);
     expect(ALLOW_ON_REQUEST.has("interactive/wayfinder")).toBe(false);
   });
 
@@ -51,15 +49,7 @@ describe("src/pages", () => {
     expect(source).toMatch(/^export const prerender = true;?\s*$/m);
   });
 
-  it.each(pageFiles.filter((file) => mayBeOnRequest(file) && !onDemand(file)))(
-    "%s is on the allow list and says which way it is drawn",
-    (file) => {
-      const source = readFileSync(join(pagesDir, file), "utf-8");
-      expect(source).toMatch(/^export const prerender = (true|false);?\s*$/m);
-    },
-  );
-
-  it.each(pageFiles.filter(onDemand))("%s is drawn on request", (file) => {
+  it.each(pageFiles.filter(mayBeOnRequest))("%s is drawn on request", (file) => {
     const source = readFileSync(join(pagesDir, file), "utf-8");
     expect(source).toMatch(/^export const prerender = false;?\s*$/m);
   });

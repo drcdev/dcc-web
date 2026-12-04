@@ -4,7 +4,6 @@
 import rss from "@astrojs/rss";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { feedOptions } from "../../../src/lib/feed.ts";
-import { importSource } from "../../helpers/source.ts";
 
 const site = "https://example.test";
 const post = (over: Partial<Parameters<typeof feedOptions>[0][number]> = {}) => ({
@@ -117,7 +116,9 @@ describe("the feed route reads EmDash posts", () => {
   async function loadRoute(read: () => Promise<unknown>) {
     vi.resetModules();
     vi.doMock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts: read }));
-    return importSource("src/pages/writing/rss.xml.ts");
+    const { GET: route } = await import("../../../src/pages/writing/rss.xml.ts");
+    // The route reads only `site` from its context.
+    return { GET: (context: { site: URL }) => route(context as Parameters<typeof route>[0]) as Promise<Response> };
   }
 
   afterEach(() => {

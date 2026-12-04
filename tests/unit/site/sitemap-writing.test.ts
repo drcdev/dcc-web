@@ -4,10 +4,9 @@
 // against the seeded server in tests/e2e/posts-seeded.spec.ts. The reader (`src/lib/cms/posts.ts`) and the
 // taxonomy query are replaced by fakes, so the test needs no database.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { importSource } from "../../helpers/source.ts";
+import { GET as route } from "../../../src/pages/sitemap-writing.xml.ts";
 
-const getPublishedPosts = vi.fn();
-const getTaxonomyTerms = vi.fn();
+const { getPublishedPosts, getTaxonomyTerms } = vi.hoisted(() => ({ getPublishedPosts: vi.fn(), getTaxonomyTerms: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("emdash", () => ({ getTaxonomyTerms, getEmDashCollection: vi.fn(), getEmDashEntry: vi.fn() }));
 
@@ -27,6 +26,9 @@ const post = (slug: string, topics: string[], date: string) => ({
 });
 
 // 13 posts: a second page of /writing/all/, 13 in agentic-ai (a second topic page), one in drift, one free-form.
+// The route reads only `site` from its context.
+const GET = (): Promise<Response> => route({ site: new URL(SITE) } as Parameters<typeof route>[0]) as Promise<Response>;
+
 const POSTS = [
   ...Array.from({ length: 13 }, (_, i) => post(`p${i + 1}`, ["agentic-ai"], `2026-03-${String(i + 1).padStart(2, "0")}`)),
   post("in-drift", ["drift"], "2026-02-01"),
@@ -34,8 +36,7 @@ const POSTS = [
 ];
 
 async function locations(): Promise<string[]> {
-  const { GET } = await importSource("src/pages/sitemap-writing.xml.ts");
-  const response: Response = await GET({ site: new URL(SITE) });
+  const response: Response = await GET();
   expect(response.status).toBe(200);
   const xml = await response.text();
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!.replace(SITE, ""));
@@ -78,8 +79,7 @@ describe("sitemap-writing.xml", () => {
   });
 
   it("holds addresses only: no lastmod, changefreq or priority, and no duplicates", async () => {
-    const { GET } = await importSource("src/pages/sitemap-writing.xml.ts");
-    const xml = await (await GET({ site: new URL(SITE) })).text();
+    const xml = await (await GET()).text();
     expect(xml).not.toMatch(/<(lastmod|changefreq|priority)>/);
     const found = await locations();
     expect(new Set(found).size).toBe(found.length);
@@ -98,16 +98,14 @@ describe("sitemap-writing.xml", () => {
   });
 
   it("is served as XML", async () => {
-    const { GET } = await importSource("src/pages/sitemap-writing.xml.ts");
-    const response: Response = await GET({ site: new URL(SITE) });
+    const response: Response = await GET();
     expect(response.headers.get("content-type")).toMatch(/xml/);
   });
 
   it("throws, or answers a 5xx that is never cached, when the posts cannot be read: never a short list (L5)", async () => {
     getPublishedPosts.mockRejectedValue(new Error("D1 is unavailable"));
-    const { GET } = await importSource("src/pages/sitemap-writing.xml.ts");
     const outcome = await Promise.resolve()
-      .then(() => GET({ site: new URL(SITE) }))
+      .then(() => GET())
       .then(
         (response: Response) => ({ response }),
         (error: unknown) => ({ error }),

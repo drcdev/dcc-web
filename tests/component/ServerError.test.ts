@@ -6,7 +6,8 @@
 // `Cloudflare-CDN-Cache-Control: no-store` and `Cache-Control: no-store`), and the page by the Container API.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { importSource } from "../helpers/source.ts";
+import ServerError from "../../src/pages/500.astro";
+import { answerReadFailure } from "../../src/lib/cms/failure.ts";
 import { byName, classList, meta, textOf } from "./html.ts";
 
 // The page reads its menus from the content collections, which a component test does not sync.
@@ -22,7 +23,6 @@ const ORIGIN = "https://example.test";
 describe("500 page", () => {
   let html = "";
   beforeAll(async () => {
-    const { default: ServerError } = await importSource("src/pages/500.astro");
     const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
     html = await container.renderToString(ServerError, { request: new Request(`${ORIGIN}/writing/one/`) });
   });
@@ -60,7 +60,6 @@ describe("the shared failure path", () => {
   });
 
   it("answers status 500 with the error page", async () => {
-    const { answerReadFailure } = await importSource("src/lib/cms/failure.ts");
     const ctx = context();
     const response: Response = await answerReadFailure(ctx, new Error("D1 is unavailable"));
     expect(response.status).toBe(500);
@@ -68,7 +67,6 @@ describe("the shared failure path", () => {
   });
 
   it("is never cached: Cloudflare-CDN-Cache-Control no-store and no shared-cache lifetime (FR-002a, C8)", async () => {
-    const { answerReadFailure } = await importSource("src/lib/cms/failure.ts");
     const response: Response = await answerReadFailure(context(), new Error("D1 is unavailable"));
     expect(response.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
     expect(response.headers.get("Cache-Control") ?? "").not.toMatch(/max-age=[1-9]|s-maxage|stale-while-revalidate/);
@@ -76,7 +74,6 @@ describe("the shared failure path", () => {
   });
 
   it("does not put the cause in the response", async () => {
-    const { answerReadFailure } = await importSource("src/lib/cms/failure.ts");
     const response: Response = await answerReadFailure(context(), new Error("D1 is unavailable: secret detail"));
     const body = await response.text();
     expect(body + [...response.headers.values()].join("\n")).not.toContain("secret detail");
