@@ -59,6 +59,13 @@ describe("astro.config.mjs security.csp", () => {
     expect(hashes).toContain(hash);
   });
 
+  it("hashes the assessment page's inline pre-paint script exactly as it is rendered", () => {
+    const source = readFileSync(join(root, "src/scripts/assessment-link-init.js"), "utf-8");
+    const hash = `sha256-${createHash("sha256").update(source).digest("base64")}`;
+    const hashes = (csp.scriptDirective?.hashes ?? []).map(entryValue);
+    expect(hashes).toContain(hash);
+  });
+
   it("contains no forbidden or development-only source", () => {
     const all = [...policy.entries()].flatMap(([name, sources]) => [name, ...sources]).join(" ");
     for (const forbidden of [

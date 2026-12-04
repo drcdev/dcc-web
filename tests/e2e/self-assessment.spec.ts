@@ -541,30 +541,61 @@ test.describe("layout (U17, U21, FR-018)", () => {
     }
   });
 
-  // FR-018a (specs/037): no layout shift counts toward CLS before the reader's first input. The block sits in the first
-  // screen of its own page; drawing the earlier result lazily must move nothing the browser counts (anything below the
-  // block that is outside the window does not count, and the browser's scroll anchoring keeps the rest still).
-  for (const width of [320, 390]) {
-    test(`no layout shift counts when a result link draws the earlier result at ${width} px (FR-018a)`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.addInitScript(() => {
-        const w = window as unknown as { __shifted: string[] };
-        w.__shifted = [];
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries() as unknown as { hadRecentInput: boolean; sources: { node: Node | null }[] }[]) {
-            if (entry.hadRecentInput) continue;
-            for (const { node } of entry.sources) w.__shifted.push(node ? ((node as Element).tagName ?? node.nodeName) : "?");
-            if (!entry.sources.length) w.__shifted.push("?");
-          }
-        }).observe({ type: "layout-shift", buffered: true });
-      });
-      await page.goto(linkFor());
-      await ready(page);
-      await expect(earlier(page)).toBeVisible();
-      await page.waitForLoadState("networkidle");
-      await page.waitForTimeout(300);
-      expect(await page.evaluate(() => (window as unknown as { __shifted: string[] }).__shifted)).toEqual([]);
+  // FR-018a (specs/037; slice 8 FR-019): no layout shift counts toward CLS before the reader's first input, with or
+  // without a result link. The block sits in the first screen of its own page, so the footer can be inside the window.
+  // On a result link a pre-paint script (src/scripts/assessment-link-init.js) marks the page before the block is parsed:
+  // the block then reserves a window's height, so the footer starts below the window, and its content stays invisible
+  // while it opens and the earlier result is drawn. The loader releases both once the module has drawn; the content is
+  // then taller than the reservation, so nothing moves. "Slow scripts" holds every script back, so the browser
+  // always paints before the block opens and before the result is drawn: without it the check depends on timing.
+  async function recordShifts(page: Page) {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __shifted: string[] };
+      w.__shifted = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as { hadRecentInput: boolean; sources: { node: Node | null }[] }[]) {
+          if (entry.hadRecentInput) continue;
+          for (const { node } of entry.sources) w.__shifted.push(node ? ((node as Element).tagName ?? node.nodeName) : "?");
+          if (!entry.sources.length) w.__shifted.push("?");
+        }
+      }).observe({ type: "layout-shift", buffered: true });
     });
+  }
+  const slowScripts = (page: Page) =>
+    page.route(/\/_astro\/.*\.js$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await route.continue();
+    });
+  const shifted = (page: Page) => page.evaluate(() => (window as unknown as { __shifted: string[] }).__shifted);
+
+  for (const width of [320, 390, 1280]) {
+    for (const slow of [false, true]) {
+      const when = slow ? " with slow scripts" : "";
+      test(`no layout shift counts when a result link draws the earlier result at ${width} px${when} (FR-018a)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await recordShifts(page);
+        if (slow) await slowScripts(page);
+        await page.goto(linkFor());
+        await ready(page);
+        await expect(earlier(page)).toBeVisible();
+        await expect(page.locator("[data-assessment-content]")).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        await page.waitForTimeout(300);
+        expect(await shifted(page)).toEqual([]);
+      });
+
+      test(`no layout shift counts on the page without a result link at ${width} px${when} (FR-018a)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await recordShifts(page);
+        if (slow) await slowScripts(page);
+        await page.goto(PATH);
+        await ready(page);
+        expect(await isOpen(page)).toBe(false);
+        await page.waitForLoadState("networkidle");
+        await page.waitForTimeout(300);
+        expect(await shifted(page)).toEqual([]);
+      });
+    }
   }
 });
 

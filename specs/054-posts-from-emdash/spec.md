@@ -553,7 +553,12 @@ address, and send a request that carries its own text.
   JavaScript, and a result link opened without JavaScript shows no result. The result's focus
   handling, its spoken status message, the copy-link confirmation and the chart's text alternative
   stay as they are today, and their tests move with it (FR-028). The result fragment stays in the
-  browser: the page sends it to no server and no analytics.
+  browser: the page sends it to no server and no analytics. On this page the assessment sits in the
+  first screen, so spec 037's FR-018a ("no layout shift counts before the reader's first input")
+  holds by design rather than by distance: with or without a result link, nothing the browser
+  counts moves before the first input; for a result link a script that runs before the block is
+  drawn marks the page, the block then keeps the footer below the window with its content invisible
+  until the earlier result is drawn, and only then shows the content in its final place.
 - **FR-019a**: The result's per-mindset "Read <mindset>" links and the section addresses on the
   printable sheet MUST be removed, since the post's headings have no jump targets. The result MUST
   carry one "Read the Wayfinder post" link, and the printable sheet the post's address. The link's

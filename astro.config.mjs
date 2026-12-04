@@ -54,6 +54,11 @@ const writingSitemaps = [new URL("/sitemap-writing.xml", site).href];
 const themeInitSource = readFileSync(new URL("./src/scripts/theme-init.js", import.meta.url), "utf-8");
 /** @type {`sha256-${string}`} */
 const themeInitHash = `sha256-${createHash("sha256").update(themeInitSource).digest("base64")}`;
+// The assessment page's pre-paint script (src/components/assessment/SelfAssessment.astro) is rendered the
+// same way and hashed the same way.
+const assessmentLinkInitSource = readFileSync(new URL("./src/scripts/assessment-link-init.js", import.meta.url), "utf-8");
+/** @type {`sha256-${string}`} */
+const assessmentLinkInitHash = `sha256-${createHash("sha256").update(assessmentLinkInitSource).digest("base64")}`;
 
 // What the eight faces (four Inter, four JetBrains Mono) share: swap while loading, and the
 // subset's unicode-range.
@@ -190,7 +195,7 @@ export default defineConfig({
     csp: {
       scriptDirective: {
         resources: ["'self'", "https://static.cloudflareinsights.com"],
-        hashes: [themeInitHash],
+        hashes: [themeInitHash, assessmentLinkInitHash],
       },
       styleDirective: {
         resources: ["'self'"],
