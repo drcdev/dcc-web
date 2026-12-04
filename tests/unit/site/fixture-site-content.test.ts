@@ -131,11 +131,16 @@ describe("the fixture site's seed", () => {
     const config = JSON.parse(read(resolve(root, "wrangler.jsonc")) || "{}") as Record<string, unknown>;
     expect(((config.d1_databases ?? []) as Array<{ binding: string }>).map((d) => d.binding)).toEqual(["CONTENT_DB"]);
     expect(((config.r2_buckets ?? []) as Array<{ binding: string }>).map((r) => r.binding)).toEqual(["MEDIA"]);
-    expect(Object.keys(config).filter((key) => !["compatibility_flags", "d1_databases", "images", "r2_buckets"].includes(key))).toEqual([]);
+    expect(Object.keys(config).filter((key) => !["compatibility_flags", "d1_databases", "images", "r2_buckets", "vars"].includes(key))).toEqual([]);
     expect(config.compatibility_flags).toEqual(["nodejs_compat"]);
     // W5: the seeded server's /_image resizes through the Images binding.
     expect(config.images).toEqual({ binding: "IMAGES" });
     expect(config).not.toHaveProperty("assets");
+  });
+
+  it("sets a fixed preview-signing secret as a plain variable, for the signed-preview tests (T029)", () => {
+    const config = JSON.parse(read(resolve(root, "wrangler.jsonc")) || "{}") as { vars?: Record<string, unknown> };
+    expect(config.vars?.EMDASH_PREVIEW_SECRET).toEqual(expect.stringMatching(/^[\w-]{16,}$/));
   });
 
   it("holds a file in public/fixture-media/ for every image the seed names", () => {

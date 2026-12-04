@@ -716,6 +716,10 @@
         {
           "slug": "technology-teams",
           "label": "Technology Teams"
+        },
+        {
+          "slug": "convergence",
+          "label": "Convergence"
         }
       ]
     },
@@ -2628,6 +2632,136 @@
           "category": [
             "healthcare-leadership",
             "technology-teams",
+            "fixture-cards"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-draft",
+        "slug": "fixture-draft",
+        "status": "draft",
+        "data": {
+          "title": "A draft post",
+          "summary": "A fixture draft. It is not published, so no visitor sees it; a signed preview link does.",
+          "date": "2026-09-01T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "xfixturb",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "xfixturs",
+                  "text": "This draft exists to check that unpublished posts stay hidden.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": [
+            "agentic-ai"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-both-series",
+        "slug": "fixture-both-series",
+        "status": "published",
+        "data": {
+          "title": "A post in both series",
+          "summary": "A fixture post with both series categories, to check that one series marker is shown.",
+          "date": "2026-09-02T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "xfixturb",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "xfixturs",
+                  "text": "This post carries both the Drift and Convergence categories.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": [
+            "drift",
+            "convergence"
+          ]
+        }
+      },
+      {
+        "id": "posts:fixture-no-alt",
+        "slug": "fixture-no-alt",
+        "status": "published",
+        "data": {
+          "title": "A post whose picture has no alt text",
+          "summary": "A fixture post whose feature picture has no alt text, so the picture is decorative.",
+          "date": "2026-09-03T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "xfixturb",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "xfixturs",
+                  "text": "This post checks that a picture with no alt text is treated as decorative.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-posts-fixture-no-alt-sample-png",
+            "src": "/fixture-media/posts/every-part/sample.png"
+          }
+        },
+        "taxonomies": {
+          "category": [
+            "fixture-cards"
+          ]
+        }
+      },
+      {
+        "id": "posts:all",
+        "slug": "all",
+        "status": "published",
+        "data": {
+          "title": "A post with a reserved slug",
+          "summary": "A fixture post whose slug is an address the site's code owns. It is left out of every list.",
+          "date": "2026-09-04T00:00:00.000Z",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "xallb",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "xalls",
+                  "text": "This post is unreachable by design.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "taxonomies": {
+          "category": [
             "fixture-cards"
           ]
         }
@@ -4804,5 +4938,22 @@
         }
       }
     ]
-  }
+  },
+  "redirects": [
+    {
+      "source": "/writing/fixture-old-address/",
+      "destination": "/writing/text-only/",
+      "type": 301
+    },
+    {
+      "source": "/writing/fixture-loop-a/",
+      "destination": "/writing/fixture-loop-b/",
+      "type": 301
+    },
+    {
+      "source": "/writing/fixture-loop-b/",
+      "destination": "/writing/fixture-loop-a/",
+      "type": 301
+    }
+  ]
 }

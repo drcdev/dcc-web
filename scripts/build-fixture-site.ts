@@ -175,6 +175,9 @@ export const FIXTURE_WRANGLER_CONFIG = {
   // fixture config has no `assets` rules, so every request reaches the Worker and `run_worker_first`
   // is not exercised here; tests/unit/site/config-files.test.ts checks it on the real config.
   images: { binding: "IMAGES" },
+  // EmDash signs and verifies preview links with this (read from the Worker's env). A fixed test value,
+  // so the signed-preview tests can mint a link the seeded server accepts. Not a secret.
+  vars: { EMDASH_PREVIEW_SECRET: "fixture-preview-secret-not-a-secret" },
 };
 
 /** Lays out the fixture site's source tree in `siteRoot` (everything but the Astro build). */
