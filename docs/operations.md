@@ -1,0 +1,274 @@
+# Operations
+
+How to back up the content database and the media bucket, how to restore them, the record of the
+one real restore drill, how to copy production content to local development and the preview, and
+the two routines that touch production: an EmDash upgrade and a content-model change.
+
+Everything here is run by Don, on his own machine, when he chooses. Agents never run a backup,
+a restore, a `content:pull` or any command that writes to the Cloudflare account, a remote
+database or an R2 bucket (roadmap decision 14). Cloudflare and EmDash steps below come from their
+current docs, cited where they appear. Where a docs page does not say something, this page says
+so instead of guessing.
+
+The two production resources are the content database `dcc-web-content` (Cloudflare D1) and the
+media bucket `dcc-web-media` (Cloudflare R2). The shared preview uses `dcc-web-content-preview`.
+Production content is near-empty today; slices 8 to 11 of `docs/emdash-roadmap.md` move the real
+content in, and slice 8 could not start until the drill below passed.
+
+## Backups
+
+What exists:
+
+- **D1 Time Travel on `dcc-web-content`.** Always on, no cost, restores to any minute inside the
+  retention window: **7 days on Workers Free** (the plan this site is on) and 30 on Workers Paid.
+  It covers the database only. Docs: https://developers.cloudflare.com/d1/reference/time-travel/.
+- **An offsite SQL dump** in EmDash's four-file form, written to Don's machine by
+  `scripts/operations/backup-content.sh`. A plain `wrangler d1 export` fails once search is on,
+  because of the full-text (FTS5) tables, so EmDash documents four files that leave the search
+  index out: schema, media folders, data, and indexes and triggers. The script follows that
+  procedure and is the source of the exact commands. Docs: https://docs.emdashcms.com/guides/backups/.
+  The dump goes to `$HOME/Backups/dcc-web/<UTC time>/` (or `BACKUP_DIR`) and never inside the
+  repository. It holds site content and user rows, so keep it private and never commit it. A
+  `time-travel-bookmark.txt` and a `COMPLETE` marker sit beside the four files. The script also
+  warns if any line reaches 100,000 bytes: D1 rejects such a statement on import, and Time Travel
+  is then the way to recover the database.
+- **A copy of the media bucket** in `dcc-web-media-backup`, a separate R2 bucket in the same
+  account, filled by R2's own Super Slurper (a dashboard tool). The script creates the bucket the
+  first time and prints the dashboard steps and the access-key steps each time; those printed steps
+  are the source of truth. Docs: https://developers.cloudflare.com/r2/data-migration/super-slurper/
+  and https://developers.cloudflare.com/r2/api/tokens/. The copy is in the same account as
+  production, so it protects against a mistake, not against losing the account. A copy outside the
+  account is a follow-up.
+
+EmDash's own daily JSON backup (Settings, Backups) is not used. EmDash says it cannot restore
+that format, so it is not a recovery point.
+
+When to take a backup: before every EmDash upgrade, before every content-model change, before
+`pnpm content:pull --to preview --reset`, before each content slice's switch-over, and at least
+monthly. Nothing runs on a schedule; a scheduled offsite export is a follow-up.
+
+To take one, from the repository root: `bash scripts/operations/backup-content.sh`. Its log, with
+file names, sizes and counts only, goes to `.cache/operations/`.
+
+## Restoring
+
+This section describes what a restore involves. The drill below proved parts of it on scratch
+resources. A restore of production itself is a different act and has not been done.
+
+**Time Travel, in place.** Restoring overwrites the database where it stands, cancels queries in
+flight, and cannot be done into a second database. Record a bookmark first
+(`wrangler d1 time-travel info dcc-web-content`), stop writes, then
+`wrangler d1 time-travel restore dcc-web-content --bookmark <bookmark>`. The restore prints the
+previous bookmark, and restoring to that bookmark undoes the restore, so keep it. A bookmark
+older than the retention window cannot be used. Docs: the Time Travel page above and the EmDash
+backups guide.
+
+**From the offsite dump.** Never run the dump against production. Create an empty recovery
+database, import the four files in this order with `wrangler d1 execute <database> --remote
+--file=<file>`: schema, folders, data, indexes. `scripts/operations/restore-drill.sh` does exactly
+this into a scratch database and is the source of the commands. Checking the site against the
+recovered database is not drilled, and the pages cited here do not give the steps: Unknown how a
+non-production binding is pointed at it. Making the recovered database the live one is a change to
+the `CONTENT_DB` binding in `wrangler.jsonc`, made by pull request.
+
+**What a restore does not bring back.**
+
+- Media files. Time Travel and the dump cover the database only. The drill copied
+  `dcc-web-media-backup` to a new scratch bucket with Super Slurper and compared the objects. Doing
+  that into the real media bucket is not drilled, and the pages cited here do not say what
+  happens to a bucket that is not empty: Unknown. Do not guess; read the Super Slurper page again
+  at that time.
+- `EMDASH_ENCRYPTION_KEY`. It is a Cloudflare secret and is in no database backup. EmDash says to
+  keep the full list of keys in a separate secret store. Setting it back is Don's step.
+- The search index. A restored database has none; EmDash rebuilds it the first time
+  `/_emdash/api/search` is called. To do that at once, request `/_emdash/api/search?q=a` once.
+
+Pair each recovery point with the application version, the media copy and the key it belongs to.
+
+Unknown: this page has not been written from a real production restore, so the order of steps
+under a live outage (who stops writes, how long the site would read an empty database) is not
+tested. The first time it happens, write down what was done.
+
+## Restore drill record
+
+**Drill of 2026-12-03 and 2026-12-04. Result: pass.** Run by Don with
+`scripts/operations/restore-drill.sh`. EmDash 1.7.0, Wrangler 4.169.1, Node 24. The drill read
+production (`dcc-web-content`, `dcc-web-media`) and wrote only to scratch resources. It did not
+touch production or the preview.
+
+**What was restored into what.**
+
+- The four-file dump of `dcc-web-content`, taken at 2026-12-03 21:33 UTC (schema 34,426 bytes,
+  folders 32 bytes, data 60,479 bytes with 211 `INSERT` statements, indexes 71,453 bytes; no line
+  near 100,000 bytes), was imported into a new scratch database, `dcc-web-content-drill`.
+- D1 Time Travel was exercised on that scratch database.
+- The media bucket was copied by Super Slurper: `dcc-web-media` to `dcc-web-media-backup`, then
+  `dcc-web-media-backup` to a new scratch bucket, `dcc-web-media-drill`.
+
+**Checks and results.**
+
+| Check | Result |
+|---|---|
+| Row counts, production against the restored scratch database, table by table | All 81 tables match (80 tables plus `media_folders`). The search index tables are left out by design. Largest: `_emdash_migrations` 98 rows, `_emdash_fields` 68. One post, one project, one media row, one user. |
+| Time Travel: bookmark, create a marker table, restore to the bookmark | The marker table was gone after the restore, and all 81 counts still matched. |
+| Media: fetch every object named in production's `media` table from all three buckets, compare size and SHA-256 | 1 object, 820,204 bytes, SHA-256 prefix `1d3078a47799` identical in `dcc-web-media`, `dcc-web-media-backup` and `dcc-web-media-drill`. Passing run: 2026-12-04 02:19 UTC. |
+
+**How long each part took** (from the logs): the backup 20 s; creating the scratch database 1 s
+and importing the four files 9 s in total (2, 3, 2 and 2 s); comparing 81 tables 182 s; Time
+Travel bookmark, marker and restore 6 s (1, 2 and 3 s), and its check 182 s; creating the scratch
+bucket 5 s; the Super Slurper wait, which is Don's time in the dashboard, about 3 h 15 min from
+21:40 UTC on 2026-12-03 to 00:55 UTC on 2026-12-04; the final media comparison 6 s; deleting the
+scratch database 3 s and the scratch bucket 47 s, which includes emptying it in the dashboard.
+The passing run (`--resume-media`) took 61 s.
+
+**What was created and deleted.** Created: `dcc-web-media-backup` (the standing backup bucket, kept),
+`dcc-web-content-drill` and `dcc-web-media-drill` (scratch). Deleted at the end of the passing run:
+both scratch resources. The two R2 access keys made for Super Slurper are deleted by Don after
+the copy, in the same dashboard page that made them. The offsite dump stays on Don's machine.
+
+**What the drill found, and how it was fixed in the same change.**
+
+1. **On a first run the standing backup bucket is empty, so two Super Slurper migrations are
+   needed, in this order:** `dcc-web-media` to `dcc-web-media-backup`, then `dcc-web-media-backup`
+   to `dcc-web-media-drill`. The drill script now checks the standing bucket and, when it is empty or does
+   not match, prints both migrations in that order, with the access keys each one needs.
+2. **`wrangler r2 bucket info` figures lagged the finished migrations.** The first run's check at 00:55 UTC and three
+   `--resume-media` runs at 00:57, 00:58 and 01:14 UTC on 2026-12-04 still showed 0
+   objects for both new buckets (that is the logged part). Don saw in the dashboard that both
+   migrations had completed more than 20 minutes before the last of those runs; that part is his
+   observation, not in the logs. By the passing run at 02:19 UTC, about an hour and a half later,
+   the figures were right. The media
+   check was changed to fetch every object named in production's `media` table from each bucket
+   and compare size and SHA-256. The bucket figures are printed for information only and never
+   fail the run.
+3. **R2 refuses to delete a non-empty bucket, and Wrangler has no bulk delete.** Cleanup of the
+   scratch bucket therefore has a dashboard step, which the script prints: R2 object storage,
+   Overview, select the bucket, Settings tab, Empty Bucket, Empty, confirm. Docs:
+   https://developers.cloudflare.com/r2/buckets/delete-buckets/. Emptying cannot be undone.
+
+**What the media check does not cover:** an object sitting in a bucket that no `media` row names.
+It proves every object production's database knows about copied intact. It does not list the
+buckets, because `wrangler r2 object` has no list command. The `backups/` prefix EmDash may write
+to the media bucket is in that gap.
+
+**Not proved:** that the restored database works under a running site (a binding pointed at it
+and a page loaded), and that restoring production in place behaves as the scratch restore did.
+The drill proved the dump restores into a new database and that Time Travel works on a scratch
+database, with a near-empty site.
+
+**Local proof of `pnpm content:pull`** (2026-12-03, local only, port 4330). 5 posts and 13 media
+items were exported from a local development site (26 files, 5.8 MiB) and imported into the reset
+local target in about 7 s, with counts equal (5 and 13) and the import receipt "verified". The drop
+file (118 statements, from 461 schema rows) emptied a local `CONTENT_DB`; EmDash re-migrated,
+setup ran, and the package imported again. That proof found four defects, fixed test-first before
+this page: the local address was fixed at one port (now `--local-url`, loopback only); a freshly
+set-up site holds the seed's relation definitions, which EmDash counts as content, so the script
+removes those first; the drop file failed when a parent table was dropped before its children, so
+tables are ordered children first; and the analyze step's refusal is now printed. The remote runs
+(production to preview) are Don's and have not been done.
+
+## Copying content between environments
+
+`pnpm content:pull` copies production content (entries, drafts, revisions and media; not users,
+tokens or plugin data) to local development or to the shared preview, using EmDash's own site
+export and site import. Run `pnpm content:pull --help` for the options; the script is the source
+of the exact steps.
+
+**Don runs it when he chooses and never on a schedule.** A pull into the preview wipes whatever is
+being tested on the previews, so it must not happen on a timer or while a test is in progress.
+**Agents never run it,** against a deployed site or at all, and never run any restore.
+
+- **Tokens.** EmDash tokens belong to one site, so each variable has one job.
+  `EMDASH_TOKEN` is production's Admin token. The script sends it to the production export and
+  nowhere else, in every mode. `EMDASH_PREVIEW_TOKEN` is the preview site's Admin token. For
+  `--to preview` the analyze and import steps get that one only, with or without `--package`,
+  and never fall back to `EMDASH_TOKEN`. A preview run that reaches an import without
+  `EMDASH_PREVIEW_TOKEN` stops before calling anything and names the variable. The import into
+  `--to local` uses no token, because EmDash's CLI treats a loopback address as trusted
+  development, so neither variable is sent to it. No Wrangler call receives either token. If
+  Access blocks a call, put the headers in `EMDASH_HEADERS`. Tokens live only in Don's shell and
+  are redacted from everything the script prints or logs.
+- **The preview address must be a branch preview alias, never a version address.** The address is
+  `https://<alias>-dcc-web.<subdomain>.workers.dev`. With preview URLs on, every production version
+  also has an address of the form `<8 hex characters>-dcc-web.<subdomain>.workers.dev`, and it runs
+  with production's bindings and secrets, so an import aimed there could reach production. The
+  script refuses an address whose label before `-dcc-web` is exactly 8 hex characters. A branch
+  alias (`previewAlias` in `src/lib/site-origin.ts`) is made of lowercase letters, digits and
+  dashes, always starts with a letter (`br-` is added when the branch name would start with
+  anything else) and is length-capped, so no fixed prefix can be required. Only an alias of
+  exactly 8 hex characters that starts with a to f (a branch named like `deadbeef`) cannot be told
+  from a version address, and the script refuses it too. Take the address from the preview deploy
+  of the branch.
+- A package only goes into an empty site. `--reset` empties the target first. For local it moves
+  `.wrangler/state` aside into `.cache/content-pull/`. For the preview it records a Time Travel
+  bookmark (the undo), then drops every table after Don types the database name; the preview
+  database cannot be deleted and recreated because its id is committed in `wrangler.jsonc`. A
+  `--reset` run ends at the reset; run the pull again afterwards (`--dry-run` lists exactly those
+  steps).
+- After a preview reset the preview has no users. Open the preview admin, finish setup, sign in,
+  create a new Admin token on the preview and export it as `EMDASH_PREVIEW_TOKEN` (`EMDASH_TOKEN`
+  stays production's). Then run the command the reset printed: the same pull without `--reset`
+  and with `--package <the package the reset run exported>`. No new export runs, so the package
+  from before the reset is what goes in.
+- A content-model change being tried on the preview is lost by a reset. Re-apply it afterwards.
+- Take a backup first (see Backups).
+- An import that is refused midway leaves a write block until `site import abandon <operation-id>`;
+  the script prints the command.
+
+Unknown: whether production's Access application admits the service token on `/_emdash`. It was
+set up for Don's sign-in. If the export is refused, use `emdash login --url <production>` with
+the Access headers, or change the Access policy. The first real pull settles it.
+
+## Upgrading EmDash
+
+Docs: https://docs.emdashcms.com/deployment/core-migrations/. Re-read it and the backups guide at
+each upgrade; EmDash's procedures can change between releases.
+
+1. Take a backup, and record the Time Travel bookmark and the application version it matches.
+2. Upgrade the `emdash` package on a branch. The pull request's preview builds it.
+3. Build, then see what is pending: `pnpm emdash migrate --status`. On D1 the command needs the
+   target: `--wrangler-config wrangler.jsonc` (and `--wrangler-env <name>` for an environment).
+   `--status` only reports.
+4. Apply the migrations before deploying: `pnpm emdash migrate`, and confirm the target at the
+   prompt. Then deploy the same build.
+5. Check: `pnpm emdash migrate --check` exits non-zero if migrations are pending or the database
+   has records it does not know.
+
+**Rollback** is the database and the matching code together. Deploying the previous code does not
+reverse a migration. If the old code cannot run on the migrated schema, restore the pre-upgrade
+database (Time Travel with the recorded bookmark) and the matching code. Never delete rows from
+`_emdash_migrations` or run a migration's `down()` function.
+
+Unknown: the docs do not say how to rehearse a migration on the shared preview database, and this
+repository has not yet run an upgrade through this routine. Whether production needs
+`--wrangler-env` depends on how `wrangler.jsonc` is read; check with `--status` first, which
+changes nothing. If a D1 write is ambiguous, do not replay the migration: run `--status` and look.
+
+## Changing the content model on production
+
+Docs: https://docs.emdashcms.com/deployment/schema-evolution/. The schema lives in the database,
+not in the code, and the seed file only applies to a fresh database, so editing the seed changes
+nothing on a live site.
+
+1. Rehearse on the shared preview first. Apply the change there, where it shows on every open
+   preview. Don applies it, by hand or with the slice's script, because no agent holds a token.
+2. Take a backup (see Backups). Removing a field deletes its column and values, and a JSON export
+   cannot bring them back.
+3. Additive changes first (a new collection or an optional field), before the code that uses them.
+   Make them in the admin under Content Types, or with `emdash schema` commands, for example
+   `emdash schema add-field <collection> <field> --type string --label "..." --url <site>`. Those
+   commands are not idempotent: check with `emdash schema list` or `get` first and stop at the
+   first error.
+4. Deploy the code that uses the change.
+5. Removals last, after the code no longer uses the field: `emdash schema remove-field`.
+6. Regenerate the types: `emdash types --url <site>`.
+7. Keep the committed seed in step: load the four-file dump into a local SQLite database, run
+   `emdash export-seed --database <file>` and commit the result with the code that depends on it.
+   The committed seed in this repository is `seed/seed.json`.
+
+Unknown: EmDash 1.7.0's `emdash types` also writes a `schema.json` next to the types, and the
+roadmap promises a committed baseline of it, but the schema-evolution page does not mention that
+file. This repository has not committed one. The first commit happens with the first model change
+(slice 8). Until then there is no tested routine for keeping it in step, and the step above is the
+one the docs name. Also unknown: whether `export-seed` from a dump reproduces `seed/seed.json`
+exactly; the first model change should compare the two.

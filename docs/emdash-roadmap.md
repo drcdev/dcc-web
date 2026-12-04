@@ -753,6 +753,10 @@ Before any real content depends on the database.
 - `docs/operations.md` holds all of it, plus the EmDash upgrade routine and how to change the
   content model on production and keep the committed baseline in step.
 
+Done: see `docs/operations.md`. The real restore drill passed on 2026-12-04 (dump restored into a
+scratch database, Time Travel proved on it, media copied through the backup bucket and compared
+object by object); the page holds the record and what it found.
+
 ### Slices 8 to 11: move content
 
 Every content slice follows the same order, so production never shows a gap:
