@@ -51,7 +51,9 @@ constitution 5.0.0. They are constraints here, not open questions:
   checked on save. The template copes (see FR-012).
 - **Transition rules**: this pull request removes the posts collection's files, schema and
   validators (one home for each collection). Pages, projects, career steps, reading paths, Now and
-  the assessment definition stay in files until their own slices (9 to 11). The backup restore
+  the assessment definition stay in files until their own slices (9 to 11). Every page stays
+  built ahead of time until its slice, except the home page, which shows post lists and so is
+  drawn on request from this slice (FR-003). The backup restore
   that Principle VI requires before any public page reads from the CMS was done in slice 7.
 - **Order of work** (roadmap "Slices 8 to 11"): tests against the fixture seed first; then the new
   data path; then Don runs the migration against production, checks each draft and publishes it,
@@ -72,6 +74,22 @@ constitution 5.0.0. They are constraints here, not open questions:
   `/interactive/wayfinder/`.
 - Q: How do posts stay in the sitemap until slice 9 moves it to EmDash? → A: The sitemap keeps its
   current address and adds the published posts when it is requested.
+- Q: The home page shows post lists (Recent writing and the Start here reading paths) but its own
+  content stays in files until slice 9; how does it get the current published posts? → A: Only the
+  home page switches now to being drawn on request, cached and purged when Don publishes. Every
+  other page still in files stays built ahead of time until slice 9.
+- Q: When Don changes the address of a published post in the admin, should the old address
+  forward? → A: Yes. The site follows the redirect EmDash records, so the old address forwards
+  permanently to the new one, with a test.
+- Q: What replaces the assessment result's per-mindset "Read <mindset>" links and the section
+  addresses on the printable sheet, now that the post's headings have no jump targets? → A: They
+  are removed. The result carries one "Read the Wayfinder post" link, and the printable sheet
+  carries the post's address.
+- Q: What does the assessment page at `/interactive/wayfinder/` show around the assessment, and is
+  it in the menus? → A: A title, a short introduction written in the page's code and a link to the
+  Wayfinder post, then the assessment. It is reached from the post and has no menu entry.
+- Q: What does a draft's signed preview show where the questions panel normally sits? → A: The
+  panel is left out of a draft preview, and nothing calls the questions service.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -111,18 +129,22 @@ served from files today.
 5. **Given** any address listed in the last static sitemap or in `public/_redirects`, **When** it
    is requested after the switch, **Then** it answers as it did before (the same page or the same
    redirect), apart from the sample post, which is a draft today and is not in the sitemap.
-6. **Given** the home page, the About page and a reading path, **When** they list or link posts,
-   **Then** they show the published posts from EmDash, and leave out any post that is missing or
-   unpublished rather than failing.
+6. **Given** the home page's Recent writing and Start here reading paths, **When** they list or
+   link posts, **Then** they show the published posts from EmDash, and leave out any post that is
+   missing or unpublished rather than failing.
+7. **Given** a published post whose address Don has changed in the admin, **When** a reader opens
+   the old address, **Then** it forwards permanently to the post's new address, using the redirect
+   EmDash recorded.
 
 ---
 
 ### User Story 2 - Don writes, previews and publishes a post in the admin (Priority: P1)
 
 Don writes a post in the admin, picks its topics from Categories, adds pictures from the media
-library, saves it as a draft, opens a signed preview link to see it on the real site exactly as a
-reader will, and publishes it. Within a short time the post, the listings that include it, its
-topic and series pages and the feed show it. When he edits or unpublishes a post, those pages
+library, saves it as a draft, opens a signed preview link to see it on the real site as a reader will
+(without the questions panel, which works only on published posts), and publishes it. Within a
+short time the post, the listings that include it, its topic and series pages, the home page and
+the feed show it. When he edits or unpublishes a post, those pages
 follow.
 
 **Why this priority**: easier writing is the reason for the whole move (roadmap "Summary"). If Don
@@ -135,8 +157,9 @@ check it is gone from all of them.
 **Acceptance Scenarios**:
 
 1. **Given** a saved draft, **When** Don opens its signed preview link, **Then** the post is drawn
-   by the site's own post template with the draft's content, and the response tells search engines
-   not to index it and is not kept in the shared cache.
+   by the site's own post template with the draft's content, without the questions panel, and the
+   response tells search engines not to index it and is not kept in the shared cache. Nothing calls
+   the questions service.
 2. **Given** a draft, **When** anyone requests its address without a valid preview link, **Then**
    the site answers as for an address that does not exist, and the draft appears in no listing,
    feed, related-posts list or questions panel.
@@ -155,9 +178,10 @@ check it is gone from all of them.
 ### User Story 3 - A reader takes the self-assessment on its own page (Priority: P2)
 
 A reader of the Wayfinder post reaches the five Practical Application paragraphs as ordinary text,
-and follows a plain link in the post to the self-assessment, which now has its own page. The
-assessment keeps its questions, scoring and result link format. A result link made on the new page
-opens that page and shows the result.
+and follows a plain link in the post to the self-assessment, which now has its own page with a
+title, a short introduction and a link back to the post. The assessment keeps its questions,
+scoring and result link format. A result link made on the new page opens that page and shows the
+result, with one link to read the Wayfinder post in place of the per-mindset section links.
 
 **Why this priority**: decision 15 removes every component from bodies, so the assessment cannot
 stay inside the post. It is one feature on one post, so it follows the posts themselves.
@@ -170,7 +194,9 @@ assessment.
 
 1. **Given** the assessment's own page, **When** a reader answers every statement, **Then** the
    page shows the same result, chart and copyable result link as the in-post assessment does
-   today, and works without JavaScript to the same extent it does today.
+   today, and works without JavaScript to the same extent it does today, except that the result
+   has one "Read the Wayfinder post" link in place of the per-mindset "Read <mindset>" links, and
+   the printable sheet shows the post's address in place of each section's address.
 2. **Given** a result link made on the new page, **When** it is opened, **Then** the new page shows
    that result.
 3. **Given** the Wayfinder post, **When** a reader reads it, **Then** each of the five shifts is
@@ -179,6 +205,9 @@ assessment.
 4. **Given** a result link shared before the move (the Wayfinder post's address followed by
    `#result=…`), **When** it is opened, **Then** the Wayfinder post opens and shows no result
    (FR-020).
+5. **Given** the assessment's own page, **When** a reader opens it, **Then** it shows a title, a
+   short introduction and a link to the Wayfinder post above the assessment, and no header or
+   footer menu links to it.
 
 ---
 
@@ -237,8 +266,11 @@ address, and send a request that carries its own text.
 - A post's feature picture is missing from the media library or has no alt text: the page is drawn
   without the picture, or with the picture marked as decorative, and passes the accessibility check
   (FR-013).
-- A reading path or career step names a post that is not published or no longer exists: the link is
-  left out and the rest of the page is drawn.
+- A reading path names a post that is not published or no longer exists: the link is left out and
+  the rest of the home page is drawn.
+- Don changes the address of a published post: the old address forwards permanently to the new
+  one through the redirect EmDash records (FR-031). If he later gives another post the old
+  address, that post is served there.
 - A topic page or series page has no published posts: it answers as it does today for an empty
   topic.
 - A page number beyond the last page: it answers as an address that does not exist, as today.
@@ -268,9 +300,17 @@ address, and send a request that carries its own text.
   posts from EmDash and keep their current addresses, titles, order, page size and content.
 - **FR-002**: These pages MUST be rendered on request and served from the edge cache, with a cache
   lifetime, and publishing, editing or unpublishing a post MUST purge the pages that show it.
-- **FR-003**: Every other page that shows post data (the home page's recent writing, reading paths,
-  the About page's career timeline links) MUST show published posts from EmDash and leave out any
-  post it cannot find.
+- **FR-003**: The home page, the only other page that lists posts (its Recent writing and its
+  Start here reading paths), MUST be drawn on request and served from the edge cache with a cache
+  lifetime, purged when a post is published, edited or unpublished, like the pages in FR-002. Its
+  own content stays in files until slice 9. It MUST show published posts from EmDash and leave out
+  any post it cannot find. Every other page still in files stays built ahead of time until slice
+  9.
+- **FR-003a**: The About page's career timeline links four posts today (one career step names
+  them), and the About page stays built ahead of time, where the post files it reads titles from
+  will no longer exist. [NEEDS CLARIFICATION: what the About page's career timeline shows for
+  those post links after the switch, given that the page stays built ahead of time until slice 9
+  and slice 11 moves career steps.]
 - **FR-004**: A post page MUST show the same parts as today: title, date, updated date, summary,
   feature picture with alt text and caption, topic pills, series marker, reading time, body, author
   card, views note, related posts and the questions panel.
@@ -294,6 +334,12 @@ address, and send a request that carries its own text.
   image, and the prose blocks, in both themes, meeting contrast requirements, including the caption
   colour fix found in slice 6.
 
+**Changed addresses**
+
+- **FR-031**: When Don changes the address of a published post in the admin, the old address MUST
+  forward permanently to the post's new address, using the redirect EmDash records, and a test
+  MUST cover it.
+
 **Topics and defensive templates**
 
 - **FR-012**: Post pages, listings and topic pages MUST read a post's topics from its Categories
@@ -310,7 +356,8 @@ address, and send a request that carries its own text.
   feed, related posts, the home page, a reading path or the questions panel.
 - **FR-015**: Don MUST be able to open a signed preview link for a draft and see it drawn by the
   site's post template. A preview response MUST be marked not to be indexed and MUST NOT be stored
-  in the shared cache.
+  in the shared cache. A draft preview MUST leave out the questions panel and MUST NOT call the
+  questions service.
 - **FR-016**: Every branch preview MUST be marked not to be indexed, as today, and show the shared
   preview copy of content.
 
@@ -327,9 +374,14 @@ address, and send a request that carries its own text.
 - **FR-019**: The self-assessment MUST have its own page, a code route at
   `/interactive/wayfinder/`, drawn from the assessment definition that stays a file until slice
   11. `/interactive/` is where the site's interactive custom components are to be consolidated;
-  this slice puts only the self-assessment there. It keeps its questions, scoring, chart and result link format, and
-  its page meets the same CSP, accessibility and budget rules as other pages. It is listed in the
-  sitemap.
+  this slice puts only the self-assessment there. It keeps its questions, scoring, chart and result
+  link format, and its page meets the same CSP, accessibility and budget rules as other pages. The
+  page shows a title, a short introduction written in the page's code and a link to the Wayfinder
+  post, then the assessment. It is reached from the post and has no menu entry. It is listed in
+  the sitemap.
+- **FR-019a**: The result's per-mindset "Read <mindset>" links and the section addresses on the
+  printable sheet MUST be removed, since the post's headings have no jump targets. The result MUST
+  carry one "Read the Wayfinder post" link, and the printable sheet the post's address.
 - **FR-020**: A result link shared before the move (the Wayfinder post's address with a
   `#result=…` fragment) MUST open the Wayfinder post and show no result, a loss the roadmap
   accepts (row 36). No post carries a script that forwards old result links. New result links MUST
@@ -372,8 +424,8 @@ address, and send a request that carries its own text.
   seeded test server, with fixed expectations. The assessment's tests MUST follow it to its own
   page.
 - **FR-029**: Cross-file checks that named posts (a reading path or career step pointing at a post
-  file) MUST be removed, since posts are no longer files; their pages handle missing posts by
-  FR-003.
+  file) MUST be removed, since posts are no longer files; the home page handles missing posts by
+  FR-003, and the About page's career links follow FR-003a.
 - **FR-030**: `docs/content-model.md` MUST record that posts are filled and that lost rule 6 is
   settled by FR-013. Author guidance for writing a post in the admin is follow-up work for slice 13
   (`docs/writing.md`).
@@ -407,7 +459,7 @@ address, and send a request that carries its own text.
   picture, apart from the accepted losses (highlighting, copy button, heading ids).
 - **SC-003**: Don can take a new post from first draft to live in the admin in under 10 minutes,
   with no pull request, and see it on a signed preview link before publishing.
-- **SC-004**: A published change appears on the post page and its listings within the cache
+- **SC-004**: A published change appears on the post page, its listings and the home page within the cache
   lifetime in every case, and within one minute when the purge succeeds.
 - **SC-005**: Every post template, listing, series, topic page and the assessment page pass the
   accessibility checks at both viewport widths and in both themes, with zero content security
@@ -448,7 +500,8 @@ address, and send a request that carries its own text.
 
 - Pages, menus, the site chrome, the sitemap's move to EmDash and the old-site redirects' move to
   Astro's configuration (slice 9), except as FR-026 decides for posts. Slice 9 replaces this
-  slice's request-time post list in the sitemap.
+  slice's request-time post list in the sitemap, and moves the home page's own content (drawn on
+  request from this slice, FR-003) and every other page to EmDash.
 - Consolidating the site's other interactive custom components under `/interactive/`, where this
   slice puts the self-assessment (FR-019).
 - Project stories (slice 10); career steps, reading paths, Now and the assessment definition as a
