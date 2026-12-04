@@ -1,0 +1,448 @@
+# Tasks: Serve posts from EmDash
+
+**Input**: `specs/054-posts-from-emdash/` (spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md)
+
+**Prerequisites**: plan.md, spec.md, constitution 5.0.0. Issue #221, slice 8 of `docs/emdash-roadmap.md`.
+
+**Tests are mandatory** (constitution Principle I; the template's "optional" does not apply). Every
+behaviour has test tasks ordered before the implementation they cover, written to fail first. Each test
+task names its one primary layer in `**[Layer: ...]**`, the cheapest layer that can observe the
+behaviour ("Where a test goes" in `docs/testing.md`; Development Workflow in the constitution). A second
+layer appears only with a written reason in the task.
+
+## Format and markers
+
+`- [ ] T### [P?] [US#?] Description with file path`
+
+- **[P]**: can run in parallel with other [P] tasks in the same phase (different files, no unfinished dependency).
+- **[US1]..[US5]**: the spec's user stories. Phases 1 to 4 (setup, platform, data) carry no story label.
+- **`[DON-ONLY]`**: a step only Don can run (decision 14: no agent holds a content token, and agents never
+  run a content script against a deployed site) or a decision only he makes. **An implement subagent MUST NOT
+  attempt it, MUST leave it unticked and MUST list it in its summary.**
+- **`[PREVIEW-CHECK]`**: work a subagent cannot verify locally because it needs a deployment or Don's eyes.
+  Per `.claude/skills/_shared/preview-check.md` (mandatory): leave it unticked, list it in the summary; the
+  orchestrator collects every open one under its own heading in the PR body. They do not hold back auto-merge.
+- Tasks in **Phase 17** carry one or both markers and are the only ones an agent does not do during
+  `/speckit-implement`. Two of them are agent work that waits for Don (reference capture and comparison); they
+  are marked `[PREVIEW-CHECK]` and run by the orchestrator when Don says the step before them is done.
+
+## Commands
+
+Every `pnpm`, `astro`, `playwright` or `wrangler` call follows `CLAUDE.md` "Local toolchain": run `node -v`;
+heavy runs go through `bash scripts/run-guarded.sh <seconds> <cmd...>` and the `RUN_EXIT=` line is read.
+`pnpm run verify:quick` means `bash scripts/run-guarded.sh 900 pnpm run verify:quick`. Ask Don before a full
+`pnpm run verify` (Phase 16). Seeded server = Playwright's fixture site on port 4322 (`fixture-seed` and
+`sections` projects); real-content server = port 4321.
+
+## Checkpoint rule
+
+`verify:quick` runs lint, types, `test:unit`, `test:worker` and the build. It does not run component, build
+or Playwright projects. Each phase's checkpoint says whether `verify:quick` is green, and names any red in
+the other layers as an expected consequence of the switch. **Expected red, by design, until the phase named:**
+
+- Phase 5 commits the seeded tests failing (FR-024a step 1). Red there: the new seeded specs only.
+- Phases 6 to 11 replace file-based routes with EmDash-served ones. From Phase 6, the old file-based **build
+  tests and e2e specs** that still open posts on the real-content server (4321) go red as their routes
+  move. They are listed in Phase 12 and are rewritten or deleted there; none is loosened.
+
+---
+
+## Phase 1: Setup and the build proof
+
+**Purpose**: the plan's first risk. Prove the home and About routes can be drawn on request without modules
+that use `node:fs` or Sätteri (research R10). Later tasks depend on its outcome.
+
+**Fallback (named in the plan, research R10)**: if `render()` of a page file still pulls a Worker-unsafe
+module, import the compiled MDX modules directly (`import Home, { frontmatter } from
+"../content/pages/index.mdx"`, which carries no Markdown processor at run time).
+
+- [ ] T001 Run `node -v` (use `source ~/.nvm/nvm.sh && nvm use` if it differs from `.nvmrc`), confirm no sibling worktree holds ports 4321 or 4322, and read `docs/testing.md` ("Where a test goes", "Servers and the build layout"), `.claude/skills/_shared/visual-baselines.md`, `.claude/skills/_shared/preview-check.md` and research R10. No file changes.
+- [ ] T002 **[Layer: Build]** Write `tests/build/on-demand-routes.test.ts`, run through `tests/build/run-astro.ts`, failing first: after a production build with `src/pages/index.astro` and `src/pages/about.astro` on request, (a) the Worker bundle's chunks for those two routes import no `node:fs` and no Sätteri module, (b) every `_astro/` image the server code names survives the production-only prune step (`src/lib/prune-unreferenced-assets.ts`; About has three `SideImage` pictures; slice 5 barrier), (c) `dist` holds no prerendered `index.html` or `about/index.html`. Why this layer: only the real `astro build` can show bundling and the prune step (research R10; Development Workflow on build tests). The fixture-only preview-link route check is added to this file in Phase 9 (T061).
+- [ ] T003 [P] **[Layer: Unit]** Write `tests/unit/reading-time.test.ts` (moved from `tests/unit/markdown/reading-time.test.ts`): `minutesForWords` and `words` behave as before, at least 1 minute, and the module has no Sätteri or `node:fs` import (FR-005).
+- [ ] T004 [P] **[Layer: Unit]** Extend `tests/unit/content/addresses.test.ts`: the pure href helpers (`postHref`, `projectHref`) are importable from a module with no `node:fs`, and the existence checks stay in a separate module (research R10).
+- [ ] T005 Split `src/lib/content/addresses.ts` into pure href helpers and the `node:fs` checks (new file beside it); move `minutesForWords` and `words` to `src/lib/reading-time.ts`; update every importer; `src/lib/markdown/reading-time.ts` keeps working until Phase 13 deletes it. T003 and T004 pass.
+- [ ] T006 Add `src/pages/index.astro` and `src/pages/about.astro` with `export const prerender = false`, drawing the page files with `render()` exactly as `src/pages/[...slug].astro` does; leave both addresses out of that route's `getStaticPaths()` (so `prerenderConflictBehavior: "error"` never sees two routes). Section components that need posts (`RecentWriting`, `StartHere`, `CareerTimeline`) read through a new `src/lib/cms/posts.ts` placeholder that returns no posts and exports the `PostSummary` type, so nothing on these routes imports `src/lib/posts.ts` (it imports Sätteri). Filled in Phase 7.
+- [ ] T007 Run T002's test. If it passes, record "R10 proof passed, no fallback" as a dated line under R10 in `specs/054-posts-from-emdash/research.md`. If it fails on a Worker-unsafe import, apply the fallback above, run it again and record which fallback was used and why. If prune removes a server-named image, fix `src/lib/prune-unreferenced-assets.ts` to keep it, with a case in the same test.
+
+**Checkpoint**: T002 green; `verify:quick` green. The real-content server (4321) has an empty content database,
+so its home and About pages now draw with no posts; component, build and e2e tests that expect posts there
+are red by design until Phase 12.
+
+---
+
+## Phase 2: Platform configuration (cache, routing, images, headers)
+
+**Purpose**: the settings every on-demand page depends on (FR-002, FR-008, FR-009, FR-016, FR-031a).
+Contracts: `contracts/public-routes.md` rows W1 to W4, C1 to C8, H1, H2.
+
+- [ ] T008 [P] **[Layer: Unit (config)]** Extend `tests/unit/site/config-files.test.ts`: `assets.run_worker_first` holds `/api/*`, `/_emdash/*`, `/_image`, `/`, `/about`, the `/writing` routes and `/interactive`-free paths per W1, with the four negative patterns that keep `public/_redirects` lines (`/writing/topics/drift` and `/writing/topics/convergence`, with and without a tail) on the asset layer (FR-031a); `not_found_handling` stays `404-page` (W2); `images: { binding: "IMAGES" }` at the top level and under `previews` and not in legacy `env.preview` (W3, W4).
+- [ ] T009 [P] **[Layer: Unit (config)]** Extend `tests/unit/site/astro-config.test.ts`: `cache.provider` is `cacheCloudflare()`, `routeRules` come from `src/config/cache.ts` (`maxAge` 300, `swr` 60, one route list), `image.service` is `{ build: "compile", runtime: "cloudflare-binding" }`, `customSitemaps` names `sitemap-writing.xml` (C1, FR-002, FR-009, FR-026).
+- [ ] T010 [P] **[Layer: Unit]** Update `tests/unit/site/prerender.test.ts` and `tests/unit/site/no-content-reads.test.ts` to the allow list of on-demand routes (post pages, listings, series, topics, feed, `sitemap-writing.xml`, question source, home, About, `500.astro`); `/interactive/wayfinder/` and every other page stay prerendered (Principle V, FR-003).
+- [ ] T011 [P] **[Layer: Unit]** Extend `tests/unit/site/worker-entry.test.ts`: the Worker entry's `ASSETS` stand-in answers `question-source.json` by an in-process call to the site with no credentials, cookies or preview token, and passes every other asset request through (FR-017, Q4); `/api/*` responses carry `Cloudflare-CDN-Cache-Control: no-store` (C6).
+- [ ] T012 [P] **[Layer: Unit]** Extend `tests/unit/site/header-contract.test.ts` and `tests/unit/site/middleware.test.ts`: on-demand responses carry the `public/_headers` contract (H1) and a hash-based CSP with no `'unsafe-inline'` (H2); the feed and sitemap carry the same contract as the static files they replace (FR-008). The existing pair that holds `_headers` and `header-middleware.ts` equal stays the second layer; no new second layer.
+- [ ] T013 Add `src/config/cache.ts` (one lifetime: `maxAge` 300, `swr` 60, and the route list); set `cache.provider`, `routeRules`, `image.service` and `customSitemaps` in `astro.config.mjs` (consult the Astro Docs MCP for `experimental` route cache and the Cloudflare adapter image service; name the pages in the commit message or research note, constitution Development Workflow); T009 and T010 pass.
+- [ ] T014 Update `wrangler.jsonc`: `run_worker_first` with the negative patterns, the `IMAGES` binding at the top level and under `previews`, nothing for legacy `env.preview`; adjust `scripts/e2e-wrangler-config.ts` so the seeded server gets the same (and keeps dropping `routes`); T008 passes.
+- [ ] T015 Add the `ASSETS` stand-in and the `/api/*` `no-store` header to `src/lib/worker-entry.ts`; ensure on-demand responses get the header contract and CSP in `src/lib/header-middleware.ts`; T011 and T012 pass.
+- [ ] T016 Run `pnpm run verify:quick`.
+
+**Checkpoint**: `verify:quick` green. No page changes yet.
+
+---
+
+## Phase 3: Data libraries, part 1 (topics, pagination, reading time, post mapping)
+
+**Purpose**: the pure and near-pure code that turns EmDash entries into the existing view shapes
+(`data-model.md` sections 1 and 2; FR-005, FR-006, FR-012, FR-013, FR-002c). New code lives in `src/lib/cms/`.
+
+- [ ] T017 [P] **[Layer: Unit]** Write `tests/unit/cms/topics.test.ts`, failing: `topicsFromTerms(terms, topics)` maps Categories only (tags ignored); no category gives no pills; a repeated category appears once; two series give one series marker, the first in `src/config/topics.ts` order; a term with no settings entry is a free-form `TopicRef` with the term's label; a series-id category (`drift`, `convergence`) is that series (FR-012).
+- [ ] T018 [P] **[Layer: Unit]** Write `tests/unit/cms/pagination.test.ts`, failing: slicing 12 a page, newest first, a page past the last returns nothing (the route answers 404), page 1 has no `/1/` address (FR-001, L1).
+- [ ] T019 [P] **[Layer: Unit]** Extend `tests/unit/reading-time.test.ts` with Portable Text: `readingMinutes(content)` = `minutesForWords(words(extractPlainText(content)))`, code blocks and images handled, empty body gives 1 minute, never throws (FR-005, P7, FR-013).
+- [ ] T020 [P] **[Layer: Unit]** Write `tests/unit/cms/posts.test.ts`, failing: `toPostSummary(entry)` fills `PostSummary` (`data-model.md` 2); missing `alt` on the feature picture gives `alt: ""` (decorative, FR-013); missing picture gives none; `updated` before `date` or unparseable is left out; an entry with no slug is skipped; a reserved slug (`all`, `drift`, `convergence`, `topics`, `rss.xml`) is left out of every list; the list function issues one collection query however many posts there are, and picks related posts in code (FR-002c, with a counting fake of `getEmDashCollection`); a failing query returns an empty list and the page can still draw (L5, FR-013).
+- [ ] T021 [P] Implement `src/lib/cms/topics.ts` (`topicsFromTerms`, pure) and `src/lib/cms/pagination.ts` (pure); T017 and T018 pass.
+- [ ] T022 Implement `readingMinutes` in `src/lib/reading-time.ts` (T019 passes) and `src/lib/cms/posts.ts`: `getPublishedPosts()`, `getPostBySlug(slug, { preview })`, `toPostSummary`, `toPostView` using EmDash `getEmDashCollection`, `getEmDashEntry` and `entry.data.terms`, adding the `posts` cache hint to every list and the entry id hint to the entry (C2, C3); reuse the unchanged `selectRelated`, `selectLanding`, `selectRecent` from `src/lib/content/post-order.ts` (P8, L2, L3). Replaces the Phase 1 placeholder. T020 passes. Consult the Astro Docs MCP and EmDash's query API docs for the exact call shapes.
+- [ ] T023 Run `pnpm run verify:quick`.
+
+**Checkpoint**: `verify:quick` green. Nothing is routed to the new libraries yet.
+
+---
+
+## Phase 4: Data libraries, part 2 (redirect following, question source) and the fixture seed
+
+**Purpose**: renamed posts in lists (FR-003b), the questions text source (FR-017), and the seed that every later
+integration test reads (FR-028, `data-model.md` section 5).
+
+- [ ] T024 [P] **[Layer: Unit]** Write `tests/unit/cms/redirects.test.ts`, failing, given rows: `resolveNamedPosts(slugs, published, redirectRows)` keeps a published slug; follows a renamed slug to the new post with its current title; follows at most 3 hops; a loop, a chain longer than 3 and a chain ending at an unpublished or missing post leave the link out; a slug that resolves to the same post twice appears once; order is the file's order; rows are read once and only when a named post is missing (FR-003b, L4).
+- [ ] T025 [P] **[Layer: Unit]** Rewrite `tests/unit/questions/source.test.ts`, failing: `buildQuestionSource(entry)` takes Portable Text: paragraphs and headings as text, code blocks as `[code example]`, images dropped, capped at `MAX_INPUT_CHARS`; `hash` = SHA-256 of `JSON.stringify([title, summary, JSON.stringify(content)])`; it is built from the published entry only and ignores `_preview` (FR-017, FR-018, Q1 to Q3).
+- [ ] T026 [P] **[Layer: Unit]** Update `tests/unit/content-model/fixture-seed.test.ts` for the seed additions below (model part still equal to `seed/seed.json`), failing until T028.
+- [ ] T027 Implement `src/lib/cms/redirects.ts` (read-only query of `_emdash_redirects` through EmDash's `getDb()`, enabled rows only, source compared with and without the trailing slash) and `src/lib/cms/resolve-posts.ts` (T024 passes); implement `src/lib/questions/source.ts` for Portable Text with EmDash `extractPlainText` (T025 passes).
+- [ ] T028 Add the seed additions of `data-model.md` section 5 to `seed/fixtures.json`: draft `fixture-draft`; redirect `/writing/fixture-old-address/` to `/writing/text-only/`; a reading-path item naming `fixture-old-address` and one naming a slug that does not exist; a career-step post list naming `fixture-old-address` and `fixture-draft`; one post with both `drift` and `convergence` categories; one post whose feature picture has no alt text; one published post with the reserved slug `all`; two redirects pointing at each other (`fixture-loop-a`, `fixture-loop-b`) and a reading-path item naming one. Follow `docs/testing.md` "Real content in tests" (fixture slugs are literals in tests). T026 passes.
+- [ ] T029 [P] Update `scripts/build-fixture-site.ts` and `tests/fixtures/` to carry the seeded reading-path and career-step fixture files that name those slugs (the rule files still take references until Phase 8; the seeded build must not fail on them), and set the preview-signing secret variable for the seeded server (used in Phase 9).
+- [ ] T030 Run `pnpm run verify:quick`.
+
+**Checkpoint**: `verify:quick` green.
+
+---
+
+## Phase 5: Seeded integration tests, written failing (FR-024a step 1)
+
+**Purpose**: Principle I and FR-024a step 1: the tests against the fixture seed exist and fail because the
+data path is not routed yet. **[Layer: Integration on the seeded server]** for every task here, in the
+`sections` project: request-level and journey checks on port 4322, with fixed expectations and fixture slugs
+as literals. Why this layer and not E2E: these behaviours depend on content held in the CMS, which is what
+the constitution's integration layer covers; only journeys and browser-only behaviour go to E2E (Phases 8 to 10, 12).
+
+The plan names one file (`tests/e2e/posts-seeded.spec.ts`). It is split into three files here so Phase 5
+tasks can run in parallel and each stays reviewable; all run in the `sections` project.
+
+- [ ] T031 Register the new specs in the fixture-site list at the top of `playwright.config.ts` (`posts-seeded`, `posts-preview-seeded`, `home-about-seeded`) so they run on 4322 only.
+- [ ] T032 [P] [US1] Write `tests/e2e/posts-seeded.spec.ts` (posts and lists), failing: each seeded post page shows the parts of P1 and a canonical link without query (FR-004, FR-008a); topic pills from categories, free-form topics, no-category post, both-series post shows one series marker (FR-012, P9); related posts published only, at most 3 (FR-006); `/writing/`, `/writing/all/`, `/writing/all/2/`, a page 3 that answers 404, `/writing/drift/`, `/writing/convergence/`, `/writing/topics/<seeded topic>/` list the right posts newest first, 12 a page, with the pagination landmark and current page marked (FR-001, R2 to R5, L1); an unknown topic is 404 (R5); the reserved-slug post `all` is left out of every list, the feed and the sitemap and the code route wins (edge case).
+- [ ] T033 [P] [US1] Same file family, `tests/e2e/posts-seeded.spec.ts` section "feed, sitemap, redirect": `/writing/rss.xml` lists published posts only with title, address, date, summary (FR-007, R6); `/sitemap-index.xml` names the built sitemap and `sitemap-writing.xml`, which lists `/`, `/about/`, every listing, series and topic page with page numbers and every published post, addresses only, no draft; an unreadable source answers an error status (FR-026, R10, R11); `/writing/fixture-old-address/` answers 301 to `/writing/text-only/` with no query string (FR-031, R13); `public/_redirects` sources are not recorded redirects (FR-031a). Run after T032 (same file).
+- [ ] T034 [P] [US1] Same file, section "bodies": for `/built-in-blocks/` and every fixture post, the drawn body has no `style` attribute, no inline `<script>` and no `on*` attribute (FR-010b, B-rows); tables sit in a keyboard-reachable region named "Table 1", "Table 2" in body order with header cells marked (FR-010a); a feature picture with no alt text draws as `alt=""` (FR-013, P5). Run after T033 (same file).
+- [ ] T035 [P] [US2] Write `tests/e2e/posts-preview-seeded.spec.ts`, failing: a draft address without a link answers 404 with the same page as an unknown address, a past-last page and an expired or altered `_preview` token (FR-014, V1, V3); the draft is in no listing, feed, sitemap, related list, home, About, question source (SC-007); a valid signed link (made by the fixture-only page, Phase 9) draws the draft with the post template, a `noindex` meta tag, `Cache-Control: private, no-store, no-transform`, the header contract, no questions panel and no questions script or request, and a canonical link to the public address (FR-015, FR-008a, V2, V5, C5); not-found and error responses from the on-demand routes carry `Cloudflare-CDN-Cache-Control: no-store` (FR-002a, C8); every cached page response carries the `posts` tag and the entry id on R1 and R7, the one lifetime, and no `Set-Cookie` (FR-002, C2 to C4); a request carrying `_preview` can neither fill nor read a visitor's copy (FR-002a).
+- [ ] T036 [P] [US1] Write `tests/e2e/home-about-seeded.spec.ts`, failing: home Recent writing shows the newest published posts (L3); Start here shows the post named by `fixture-old-address` under its new address and current title, leaves out the missing slug and the loop item, and the page still draws (FR-003, FR-003b, L4); About's career step follows the rename and drops `fixture-draft` (FR-003a, R9); an unpublished post is gone from both; a failing post query draws the sections without posts (L5, simulated by the seed's unreachable fixture where possible, otherwise left to the component layer in Phase 8).
+- [ ] T037 [P] [US5] Add to `tests/e2e/posts-preview-seeded.spec.ts` (after T035, same file) or a new `tests/e2e/question-source-seeded.spec.ts`: `/writing/<published>/question-source.json` answers 200 with the published text and hash; a draft or unknown address answers 404 with the same body; `?_preview=` is ignored (FR-017, R7, Q1 to Q3).
+- [ ] T038 Run the new specs: `bash scripts/run-guarded.sh 1500 pnpm exec playwright test --project=fixture-seed --project=sections` on the new files only, and confirm each fails for the expected reason (routes not on EmDash yet), not for a typo. Commit them failing (the `after_tasks`/implement commit hooks do the committing); record the failure list in the PR notes. **Do not weaken a test to get green.**
+
+**Checkpoint**: `verify:quick` green (Playwright is not part of it). **Expected red:** the new seeded specs only.
+
+---
+
+## Phase 6: User Story 1, part A: the post page and its body (Priority: P1) MVP
+
+**Goal**: any seeded post opens at `/writing/<slug>/` with every part of today's page, its body drawn by
+EmDash's renderers (table by the site's `BlockTable`), styled in both themes, images resized on request.
+
+**Independent Test**: the T032 to T034 specs pass for post pages and bodies; a11y and visual runs in Phase 15.
+
+- [ ] T039 [P] [US1] **[Layer: Component]** Update `tests/component/post/PostLayout.test.ts`, failing: parts in P1 order; no assessment link in the title card (P2, `title-extra` slot unfilled); body is `<PortableText>` with `BlockTable` for tables; table regions named "Table 1", "Table 2" in body order (FR-010a); preview variant shows a draft notice and leaves out the questions panel (P10, FR-015); no feature picture or a picture without alt still draws (FR-013). Why not integration: slot and prop wiring is cheapest to see in the component layer; the drawn page is covered by T032.
+- [ ] T040 [P] [US1] **[Layer: Component]** Update `tests/component/post/PostCard.test.ts`, `LeadStory.test.ts`, `PostHero.test.ts`, `SeriesBanner.test.ts` for the EmDash image value (`{ src, alt, caption, width, height }`) at the display widths: cards 320, 400 and 640 at quality 65, the lead story and series banner at their current widths, the hero at the post column widths with early loading and high priority, stored width and height on every picture and none when missing (FR-009, P4, P5). Failing first.
+- [ ] T041 [P] [US1] **[Layer: Component]** Update `tests/component/post/Share.test.ts` and the SEO checks in `tests/component/Seo.test.ts`: share image is a 1200 px wide JPEG of the feature picture through the image endpoint, the site default when none (P6); a preview's canonical link is the public address (FR-008a).
+- [ ] T042 [US1] Add `src/styles/built-in-blocks.css` (imported once from the global styles): styles the code block with its file name in the site mono font and no highlighting, the table, the captioned figure, quotes, lists and headings in both themes; the dark-theme caption colour found in slice 6 (`--emdash-caption-color` per B2); text at least 4.5:1 and meaningful borders 3:1; long code lines wrap so nothing scrolls sideways at 320 px except a table's own region (FR-011, B1 to B4). Consult the Astro Docs MCP for how the site's global CSS is wired.
+- [ ] T043 [US1] Update `src/layouts/PostLayout.astro` and `src/components/post/*` (`PostCard`, `LeadStory`, `PostHero`, `SeriesBanner`, `Share`, `PostMeta`, `TopicPill*`) to take the EmDash image value and `PostView`; use EmDash `<PortableText>` with `components={{ type: { table: BlockTable } }}`, the existing `BlockTable` renderer (named regions "Table n"), and EmDash `<Image>` with widths as props; no `title-extra` slot content; T039 to T041 pass.
+- [ ] T044 [US1] Replace `src/pages/writing/[slug].astro` with an on-request route (`prerender = false`) that reads `getPostBySlug` and answers the site's not-found page (identical for a draft, an unknown slug and a reserved slug, FR-014) and the error page on a failed read (FR-024e); sets the `posts` and entry-id cache hints and `Cloudflare-CDN-Cache-Control: no-store` on a 404 or 5xx (C8); keeps the canonical link and CSP. Preview handling lands in Phase 9. Replace the `src/pages/writing/[slug]/` question-source route with an on-request `question-source.json.ts` using the Phase 4 source, answering 404 the same way for a draft (R7).
+- [ ] T045 [US1] Run T032 (post pages and parts), T034 (bodies) and the question-source cases of T037 on the seeded server; fix until green. Run `pnpm run verify:quick`.
+
+**Checkpoint**: `verify:quick` green. Red in other layers: the old file-based post build tests and 4321 specs that open posts (Phase 12). The listing routes still read files and fail to build against the removed `[slug]` data until Phase 7; if the build fails here, Phase 7's route changes are done first in the same commit series, never by loosening a check.
+
+---
+
+## Phase 7: User Story 1, part B: listings, series, topics, feed and sitemap (Priority: P1)
+
+**Goal**: every listing, series and topic page and its pages, the feed and the sitemap read published
+EmDash posts and keep today's addresses, order, page size and markup.
+
+- [ ] T046 [P] [US1] **[Layer: Component]** Update `tests/component/post/Pagination.test.ts`, `CardGrid.test.ts`, `FeaturedGrid.test.ts`, `SeriesIntro.test.ts`, `TopicBanner.test.ts`, `RelatedPosts.test.ts` for the new post shape and the labelled navigation landmark with the current page marked (FR-001). Failing first.
+- [ ] T047 [P] [US1] **[Layer: Unit]** Update `tests/unit/site/feed.test.ts`: the feed builds from published `PostSummary` items only, same title, address, date and summary, same address `/writing/rss.xml` (FR-007).
+- [ ] T048 [P] [US1] **[Layer: Unit]** Write `tests/unit/site/sitemap-writing.test.ts`: the list function returns `/`, `/about/`, each listing, series and topic page with its page numbers, every published post, `/interactive/wayfinder/` is not duplicated, addresses only, reserved-slug posts left out; a failing read throws so the route answers an error status (FR-026).
+- [ ] T049 [US1] Implement the on-request routes (`prerender = false`, reading `src/lib/cms/posts.ts` and `pagination.ts`) in `src/pages/writing/index.astro`, `all/`, `drift/`, `convergence/`, `topics/` (landing, listing, series and topic pages with page numbers; unknown topic and past-last page answer the shared not-found page), the shared tag and lifetime, and the components of T046; topic pages list `src/config/topics.ts` plus every category in use (`getTaxonomyTerms("category", { includeCounts: true })`, research R12). T046 passes.
+- [ ] T050 [US1] Rewrite `src/lib/feed.ts` and `src/pages/writing/rss.xml.ts` to read published posts through `src/lib/cms/posts.ts` (`@astrojs/rss`, on request, same tag and lifetime). T047 passes.
+- [ ] T051 [US1] Add `src/pages/sitemap-writing.xml.ts` (on request, same tag and lifetime, an error status if posts cannot be read, never a short list) and `src/pages/sitemap-index.xml` handling so the index names the built `sitemap-0.xml` and `sitemap-writing.xml`, with `robots.txt` still naming the index (R10, R11; `src/pages/robots.txt.ts`). T048 passes.
+- [ ] T052 [US1] Run T032 (lists), T033 (feed, sitemap, redirect) on the seeded server; fix until green. Run `pnpm run verify:quick`.
+
+**Checkpoint**: `verify:quick` green. T032 to T034 and T037 green on 4322.
+
+---
+
+## Phase 8: User Story 1, part C: home, About, reading paths, career, error page (Priority: P1)
+
+**Goal**: the home and About pages show current published posts, follow renamed posts, leave out missing
+ones, and a database outage gives the site's error page, never cached.
+
+- [ ] T053 [P] [US1] **[Layer: Unit (schema)]** Update the rule tests under `tests/unit/content/collections/` for `career-rules.ts` and `reading-path-rules.ts`: posts are plain slugs (pattern `^[a-z0-9]+(-[a-z0-9]+)*$`, no repeats in a career list), not checked against any post; project references in reading paths stay `reference("projects")` (FR-029, FR-030, R11). Failing first.
+- [ ] T054 [P] [US1] **[Layer: Component]** Update `tests/component/sections/StartHere.test.ts`, `RecentWriting.test.ts`, `CareerTimeline.test.ts` and `tests/unit/content/reading-path-view.test.ts`, `career-view.test.ts`: sections take resolved posts from `resolveNamedPosts`, show current titles and new addresses, leave out a missing post, and render without posts when the query failed (FR-003, FR-003a, L4, L5). Failing first.
+- [ ] T055 [P] [US1] **[Layer: Component]** Write `tests/component/ServerError.test.ts`: the error page (`src/pages/500.astro`) uses the site layout, meets the accessibility rules (a single level-1 heading, a link home), has no canonical link and says nothing about the cause (FR-024e, FR-008a). Failing first.
+- [ ] T056 [US1] Change `src/content/collections/career-rules.ts` and `reading-path-rules.ts` to plain slugs; update `src/content/career/*.yaml` and `src/content/reading-paths/*.yaml` to plain slugs; remove the cross-file post checks (FR-029). T053 passes.
+- [ ] T057 [US1] Update `src/lib/career.ts`, `src/lib/reading-paths.ts` and `src/components/sections/{RecentWriting,StartHere,CareerTimeline}.astro` to resolve named posts through `src/lib/cms/resolve-posts.ts` (one redirect read per page draw, only when a named post is missing) and fill the Phase 1 placeholders in `src/pages/index.astro` and `src/pages/about.astro` with the real data and the shared tag and lifetime. T054 passes.
+- [ ] T058 [US1] Add `src/pages/500.astro` (the site's error page for on-request routes, never cached, `no-store`) and use it from every on-request route's failure path (FR-024e, FR-002a). T055 passes.
+- [ ] T059 [US1] Re-run `tests/build/on-demand-routes.test.ts` (T002) with the real data path to prove the home and About bundle is still Worker-safe; run T036 (home and About seeded) and fix until green; run `pnpm run verify:quick`.
+
+**Checkpoint**: `verify:quick` green. User Story 1's seeded specs (T032 to T034, T036) green on 4322.
+
+---
+
+## Phase 9: User Story 2: drafts, signed previews and publishing behaviour (Priority: P1)
+
+**Goal**: Don can open a signed preview link for a draft and see it in the site's template; a visitor never
+sees a draft; a publish, edit or unpublish reaches every page that shows posts.
+
+**Independent Test**: T035 passes; the publish-and-purge timing is `[PREVIEW-CHECK]` (caching cannot run locally,
+"Local Vitest tests do not exercise Workers Caching").
+
+- [ ] T060 [P] [US2] **[Layer: Component]** Extend `tests/component/post/PostLayout.test.ts` and `tests/component/DraftNotice.test.ts`: a preview draws the draft notice (meeting contrast), a `noindex` robots meta, no questions panel and no panel script, no analytics beacon marker (FR-015, P10, V5).
+- [ ] T061 [P] [US2] **[Layer: Build]** Extend `tests/build/on-demand-routes.test.ts`: the production build has no fixture-only preview-link route (FR-015); the fixture build has it. Why this layer: only the real build shows which routes exist in each mode.
+- [ ] T062 [US2] Add the preview handling to `src/pages/writing/[slug].astro` using EmDash's signed preview links (`_preview`, `keepDraftsUncached`; consult the EmDash docs through the research notes): a valid token draws the draft's latest content with the post template, `noindex`, `Cache-Control: private, no-store, no-transform`, the header contract, no questions panel, no related-list leak beyond the accepted case (risk table), canonical link to the public address; an expired or altered token and a draft with no token answer the shared 404; site code never logs a preview address (FR-014, FR-015, FR-008a, V2, V3, C5). T060 passes.
+- [ ] T063 [US2] Add `tests/fixtures/server/preview-link.ts` (a fixture-build-only page that signs a link for a seeded draft whose id is made at seed time) and make `scripts/build-fixture-site.ts` copy it into the fixture build only (decision recorded in the plan's Complexity Tracking). T061 passes.
+- [ ] T064 [US2] Make a response to a signed-in editor private (EmDash's editing toolbar marks it) and confirm no response carries `Set-Cookie` or varies by cookie or header (FR-002a, C4): fix in the route or middleware where T035 shows a gap.
+- [ ] T065 [US2] Run T035 on the seeded server and fix until green; run `pnpm run verify:quick`.
+- [ ] T066 [P] [US2] Add a short "After a publish" section to `docs/operations.md`: what purges (the `posts` tag and the entry id, by EmDash), the 5-minute lifetime plus 1-minute stale window, a media edit purges nothing and shows within 6 minutes, a deploy empties the cache (FR-002, FR-002b).
+- [ ] T067 [PREVIEW-CHECK] [US2] A signed preview link from the preview admin shows a draft without the questions panel; the page carries no analytics beacon (FR-015). Don checks it on this branch's preview (quickstart "Preview checks").
+- [ ] T068 [PREVIEW-CHECK] [US2] On this branch's preview, a publish, edit and unpublish show on the post page, listings, home, About, feed and sitemap within 1 minute when the purge succeeds and within 6 minutes in every case (SC-004). Don checks it after Phase 17's preview run.
+
+**Checkpoint**: `verify:quick` green. T035 green on 4322.
+
+---
+
+## Phase 10: User Story 5: the questions panel on EmDash posts (Priority: P3)
+
+**Goal**: the questions API reads a published post's text from the site itself; a draft or unknown address
+answers "not found" without calling a model.
+
+- [ ] T069 [P] [US5] **[Layer: API (vitest-pool-workers)]** Extend the questions API tests under `worker/` (the existing `pnpm run test:worker` suite): the handler reads the source through the `ASSETS` stand-in; a draft and an unknown address get the same status and body and call no model; a caller can supply only an address, a version hash and the fresh flag, and every other field, the query string and the headers are ignored; the same-origin check and the usage bucket run before the source read; a cache keyed by the new hash regenerates once per version (FR-017, FR-018). Failing first.
+- [ ] T070 [P] [US5] **[Layer: Component]** Update `tests/component/post/QuestionsPanel.test.ts`: the panel receives the post's hash and is absent on a preview (P10).
+- [ ] T071 [US5] Adjust the questions handler and `src/lib/questions/` wiring (only where T069 shows a gap: the source address, the stand-in call, the 404 body) and `QuestionsPanel.astro` input; T069 and T070 pass.
+- [ ] T072 [US5] **[Layer: E2E]** Update `tests/e2e/questions.spec.ts` and `tests/e2e/no-js.spec.ts` post cases to the seeded server (4322) with the stubbed API (`tests/e2e/questions-stub.ts`): reading a post with JavaScript off shows the whole post; the panel journey works (P10, P11). Add both files to the fixture-site list in `playwright.config.ts`. Why E2E: a real browser journey; the request-level rows are Phase 5's.
+- [ ] T073 [US5] Run `bash scripts/run-guarded.sh 600 pnpm run test:worker` and the two specs; run `pnpm run verify:quick`.
+
+**Checkpoint**: `verify:quick` green.
+
+---
+
+## Phase 11: User Story 3: the self-assessment on its own page (Priority: P2)
+
+**Goal**: `/interactive/wayfinder/` holds the assessment with a title, introduction and post link; the result
+has one "Read the Wayfinder post" link and the printable sheet shows the post's address.
+
+- [ ] T074 [P] [US3] **[Layer: Unit (schema)]** Update the assessment rule tests under `tests/unit/content/collections/`: `wayfinder.yaml` gains a required `post` address (`/writing/<slug>/`) and `shifts[].anchor` is removed (data-model section 4, FR-019a). Failing first.
+- [ ] T075 [P] [US3] **[Layer: Unit]** Update `tests/unit/assessment/result-link.test.ts`, `lookup.test.ts`, `question-text.test.ts`: result links are `/interactive/wayfinder/#result=...`; no post expansion in question text; a link made on the old post address shows no result (FR-019, FR-020, A2, A7). Failing first.
+- [ ] T076 [P] [US3] **[Layer: Component]** Update `tests/component/assessment/SelfAssessment.test.ts`: one "Read the Wayfinder post" link in the result, none per mindset; the printable sheet shows the post's address; no ARIA label or description names a removed id; nothing else changed (FR-019a, A3, A4).
+- [ ] T077 [P] [US3] **[Layer: Component]** Write `tests/component/assessment/WayfinderPage.test.ts`: one level-1 heading (the page title), an introduction and a post link inside `main` before the assessment, the assessment's own heading is level 2 (FR-019, A1).
+- [ ] T078 [US3] Update `src/content/collections/assessment-rules.ts`, `src/content/assessments/wayfinder.yaml`, `src/lib/assessment/{result-link,client,question-text}.ts`, `src/components/assessment/SelfAssessment.astro` and `src/lib/assessment/client.css`; remove the per-mindset links and section addresses; T074 to T076 pass.
+- [ ] T079 [US3] Add the prerendered page `src/pages/interactive/wayfinder.astro` (title, an introduction written in the page's code, a link to the post from the assessment file, then `SelfAssessment`), with no menu entry (`src/content/` navigation untouched, A6), included in `sitemap-0.xml` and open to search engines, the canonical link `https://www.doncoleman.ca/interactive/wayfinder/`. T077 passes. Add `/interactive/wayfinder/` to the prerender allow list test (T010) as a built page.
+- [ ] T080 [US3] **[Layer: E2E]** Move `tests/e2e/self-assessment.spec.ts` and `tests/e2e/self-assessment.a11y.spec.ts` to `/interactive/wayfinder/` on 4322 (add to the fixture-site list), slimmed to the journey: answer, result, copy the result link, open it in a new window, same result, one post link; a result link opened with JavaScript off shows no result; focus handling, spoken status message, copy confirmation and chart alternative as today. Delete the tests of the removed per-mindset links and section addresses; do not loosen others (FR-019, FR-028). The page's `a11y` and `budget` entries are added in Phase 14. Why E2E: it is a user journey in a browser.
+- [ ] T081 [US3] **[Layer: Build]** Update `tests/build/assessment-scripts.test.ts` so the CSP-hash and script checks target the new page, or delete it with the check moved into T080 if nothing else needs it (FR-008).
+- [ ] T082 [US3] Run `pnpm run verify:quick` and the assessment specs.
+- [ ] T083 [PREVIEW-CHECK] [US3] On this branch's preview, the Wayfinder post (once Don has written its link) links to `/interactive/wayfinder/`, the assessment page works and links back (FR-021, quickstart "Preview checks").
+
+**Checkpoint**: `verify:quick` green.
+
+---
+
+## Phase 12: Move the remaining content-coupled tests to the seeded server (FR-028)
+
+**Purpose**: before anything is deleted, every old test that opened a post has a replacement (or is named for
+deletion with its code). Fixed expectations, fixture slugs as literals; no test on 4321 opens a post address.
+
+- [ ] T084 [P] **[Layer: E2E (a11y project)]** Move post addresses in `tests/e2e/a11y.spec.ts`, `blog-fixture.a11y.spec.ts`, `blog-forced-colors.spec.ts`, `career-timeline.a11y.spec.ts` to seeded ones (post page, listing, topic and series pages, `/built-in-blocks/`, the draft preview, home, About, not-found, the error page, `/interactive/wayfinder/`) at 390 and 1280 px in both themes with zero CSP violations (SC-005, FR-008). Second layer, reason: axe and contrast need a browser; the integration specs cannot see them.
+- [ ] T085 [P] **[Layer: E2E (budget project)]** Update `tests/e2e/budget.spec.ts` to seeded posts, listings, series and topics, home, About and `/interactive/wayfinder/` on 4322, one run each, with the existing profile (SC-006). If over budget, make the fixture pictures smaller in `scripts/fixture-images.ts`, never loosen the budget (plan risk table).
+- [ ] T086 [P] **[Layer: Visual]** Update `tests/e2e/visual.spec.ts` post shots to seeded addresses: post page, post cards on listings, series banner, built-in blocks (both themes, phone and desktop), home, About, assessment page. The baselines are refreshed in Phase 15, not here (FR-028).
+- [ ] T087 [P] **[Layer: E2E]** Rewrite the post and career parts of `tests/e2e/home.spec.ts`, `career-timeline.spec.ts` and `seo.spec.ts` to 4322, or delete the cases that only proved deleted behaviour (the seeded rows cover them); `blog.spec.ts` and `blog.a11y.spec.ts` lose every post case on 4321; add survivors to the fixture-site list (FR-028, plan "Deleted tests").
+- [ ] T088 [P] **[Layer: Unit/Build]** Rewrite the post parts of `tests/build/{indexing,local-site,home-sections,career-timeline,navigation}.test.ts` (home and About now on demand: they check built pages only); mark `tests/build/{post-validation,question-source,blog-listing,drafts}.test.ts` for deletion in Phase 13 with the surviving behaviours mapped in a comment table at the top of the PR notes (each maps to a Phase 5 to 10 row).
+- [ ] T089 Run the seeded Playwright projects and the updated build tests: `bash scripts/run-guarded.sh 1500 pnpm exec playwright test --project=fixture-seed --project=sections --project=a11y` and `bash scripts/run-guarded.sh 900 pnpm run test:build`; fix what moved. Run `pnpm run verify:quick`.
+
+**Checkpoint**: `verify:quick` green. Remaining red in build and e2e, named: the tests listed for deletion in
+Phase 13 (they still open post files that Phase 13 deletes).
+
+---
+
+## Phase 13: User Story 4: delete the file-based machinery (Priority: P2)
+
+**Goal**: the repository holds no post file, schema, validator, file fixture, author guide or body component.
+This lands in the same pull request as the switch, after the EmDash-served routes and their tests exist
+(Phases 5 to 12). Rule for a file not named: delete it when everything using it is deleted here; keep it when
+any page, project or remaining test still uses it (FR-027).
+
+- [ ] T090 [US4] Delete the tests that covered only deleted code: `tests/unit/content/collections/post-schema.test.ts`, `tests/unit/content/sample-posts.test.ts`, `tests/unit/site/fixture-posts.test.ts`, `tests/unit/site/docs-posts.test.ts`, `tests/unit/markdown/reading-time.test.ts`, `tests/unit/markdown/shiki-classes.test.ts`, `tests/component/post/{CodeBlock,ScrollTable,PostImage}.test.ts`, `tests/component/assessment/PracticalApplication.test.ts`, `tests/build/{post-validation,question-source,blog-listing,drafts}.test.ts`, `tests/e2e/{blog-fixtures,blog-pagination}.spec.ts` (replaced by the seeded rows), and the post cases of `tests/unit/content/post-order.test.ts` only if they test removed code (the selectors stay).
+- [ ] T091 [US4] Delete `src/content/posts/**` (the five posts and image folders, the sample post included: FR-022), the posts collection in `src/content.config.ts`, `src/content/collections/post-rules.ts`, `src/lib/posts.ts`, the post part of `src/lib/content/images.ts` and of `src/lib/prune-unreferenced-assets.ts` (if nothing else needs them), `src/lib/markdown/reading-time.ts`, `tests/fixtures/posts/**`, the post build steps in the fixture site build and the changed-paths check (`scripts/ci/changed-paths.ts`, `tests/unit/ci/content-tier.test.ts` drop `src/content/posts`).
+- [ ] T092 [US4] Delete `CodeBlock`, `ScrollTable`, `PostImage`, `Figure` (no page uses it; confirm with `grep`), `PracticalApplication`, `AssessmentLink`, the in-post `SelfAssessment` placement, the assessment heading checks, `src/lib/assessment/question-text.ts`'s post expansion, `src/lib/markdown/shiki-theme.ts` and `shiki-classes.ts`, `markdown.shikiConfig` and the Shiki colours in `src/styles/global.css`; set Markdown `syntaxHighlight: false` in `astro.config.mjs` (a code fence in a page or project then shows as plain code with no inline style; none exists today). Keep `WideImage`, `FullImage`, `SideImage`, `Lead` and `CallToAction` (used by pages until slice 9).
+- [ ] T093 [US4] Delete `docs/posts.md` and its guard (`tests/unit/site/docs-posts.test.ts` already gone in T090); remove post needles from `tests/unit/content/no-real-content-in-tests.test.ts`; remove post exports from `tests/helpers/content.ts`; confirm `tests/unit/content-model/fixture-seed.test.ts` still holds the seed equal to `seed/seed.json`.
+- [ ] T094 [US4] **[Layer: Unit]** Write `tests/unit/site/no-post-files.test.ts`: a guard that fails if any `src/content/posts`, `reference("posts")`, `getCollection("posts")`, `docs/posts.md`, `CodeBlock`, `ScrollTable`, `PostImage`, `Figure`, `PracticalApplication`, `AssessmentLink` or `shiki` remains outside `specs/`, `.specify/` and the roadmap's history (SC-008). Why a unit guard: the repository's own files are the observable; no running site is needed. Write it before T090 to T093 are finished and see it fail, then pass.
+- [ ] T095 [US4] Update `tests/unit/site/astro-config.test.ts` and `config-mdx.test.ts` for removed Shiki settings; run `pnpm run lint` (unused exports and imports left by the deletions) and `pnpm run typecheck`; fix every dangling reference.
+- [ ] T096 [US4] Run `pnpm run verify:quick`, then `bash scripts/run-guarded.sh 900 pnpm run test:build` and `bash scripts/run-guarded.sh 900 pnpm exec playwright test --project=e2e` (the 4321 server) and confirm no test opens a post address there (FR-028).
+
+**Checkpoint**: `verify:quick` green; build and e2e layers green. This ends the "expected red" list.
+
+---
+
+## Phase 14: Documentation and the address reference tooling
+
+**Purpose**: docs the spec requires (FR-030, FR-030a) and the tooling for FR-025's before-and-after comparison.
+
+- [ ] T097 [P] **[Layer: Unit]** Extend `tests/unit/site-check/` (new `capture.test.ts`, `compare.test.ts`, with an injected fetcher like `crawl.ts`): `capture` writes `sitemap-index.xml`, each child sitemap it names and `answers-before.tsv` (status, `Location`, content kind) for every sitemap address, every `public/_redirects` source, `/writing/rss.xml`, `/sitemap-index.xml`, `/robots.txt` and `/writing/sample-everything/`; `compare` passes only when every address has the same status, the same `Location` for a redirect and the same kind of content, addresses requested exactly as listed, the sample post still 404, no other exception (FR-025, FR-025a). Failing first.
+- [ ] T098 Add `capture` and `compare` modes to `scripts/site-check/` (public GETs only, no credentials, no secret in output; Don's Access service token is not needed for the production domain); T097 passes. Add `reference/` as the output directory under `specs/054-posts-from-emdash/` (created at capture time).
+- [ ] T099 [P] **[Layer: Unit]** Update `tests/unit/migrate-content/entries.test.ts` first, failing: the posts collection reader skips draft posts (the sample post is not migrated, FR-022) and every other behaviour is unchanged; the script is safe to run again (a second run on a database that already holds the addresses creates nothing: FR-023). Then edit `scripts/migrate-content/entries.ts` so the tests pass.
+- [ ] T100 [P] Update `docs/content-model.md`: posts are filled; lost rule 6 settled by FR-013; lost rules 1 to 5 now apply to live posts and how templates cope (FR-012, FR-013); career steps and reading paths name posts by plain slug; the reserved post addresses `all`, `drift`, `convergence`, `topics`, `rss.xml` (FR-030).
+- [ ] T101 [P] Update `docs/testing.md`: drop "Post files" from the contract-row mapping, update "Real content in tests" and "Servers and the build layout" (post tests run on 4322; 4321 keeps pages and projects until slice 11) (plan "Guards and helpers").
+- [ ] T102 [P] Add "What slice 8 found" to `docs/emdash-roadmap.md`: results, the home and About pages drawn on request, the assessment's address, the extra child sitemap, the request-count finding (FR-002c, Assumptions) and the R10 proof outcome (FR-030a). The address comparison's result is added in T118.
+- [ ] T103 Run `pnpm run verify:quick` and the docs-structure tests (`tests/unit/site/docs-*.test.ts`, `tests/unit/setup/docs-structure.test.ts`).
+
+**Checkpoint**: `verify:quick` green.
+
+---
+
+## Phase 15: Visual baselines, accessibility and budget on the moved templates
+
+**Purpose**: this slice alters templates and the design system (post body block styles, the post template, the
+new assessment page, the new error page), which the visual project snapshots. Follow
+`.claude/skills/_shared/visual-baselines.md` (mandatory). Refresh only the shots this slice moves; every other
+baseline waits for slice 12 (FR-028). A visual diff nobody predicted is a regression to fix, not a baseline to
+refresh.
+
+- [ ] T104 List the visual shots that move (post page, post cards on listings, series banner, built-in blocks, home, About, assessment page, the error page if shot) from `git diff`/a visual run against the old baselines; any shot outside that list that differs is a regression to fix first.
+- [ ] T105 Refresh the macOS baselines: `bash scripts/run-guarded.sh 1500 pnpm run test:visual:update` (run in the background with the nvm and shim wrapper; open() loads lazy images; compare `-previous.png`). Review each changed image by eye against the plan.
+- [ ] T106 Refresh the Linux baselines (what CI compares against): `bash scripts/run-guarded.sh 1800 pnpm run test:visual:update:linux`, which runs in Apple's `container` when `container system status` succeeds and in Docker otherwise. If neither runs, ask Don to start one with an `AskUserQuestion` whose question text carries the instruction (`CLAUDE.md`, "Local toolchain"). There is no other way to make the Linux baselines.
+- [ ] T107 Commit and push the images in `tests/e2e/visual.spec.ts-snapshots/` before the PR opens so `verify` is green. If CI's visual check fails on images the local runtime made, stop and tell Don; do not refresh from a CI run.
+- [ ] T108 Run `bash scripts/run-guarded.sh 1500 pnpm exec playwright test --project=a11y --project=visual` and `bash scripts/run-guarded.sh 900 pnpm run test:budget`; all green (SC-005, SC-006).
+- [ ] T109 Ask Don (an `AskUserQuestion` whose text says what will run and that his machine may be loaded) before running the full gate, then run `bash scripts/run-guarded.sh 1800 pnpm run verify` or push and let CI be the gate if Don says so (memory: check in before a full verify). Read the `RUN_EXIT=` line.
+
+**Checkpoint**: `verify` green on the branch; baselines committed for both platforms.
+
+---
+
+## Phase 16: Migration script for Don and the PR body
+
+**Purpose**: the agent's part of Don's steps (FR-023, FR-024a). Agents write the guarded script and the
+checklists; they never run them against a deployed database and hold no token (decision 14).
+
+- [ ] T110 [P] **[Layer: Unit]** Write `tests/unit/scripts/migrate-posts-round.test.ts` for `scripts/operations/migrate-posts.sh` with a stubbed CLI: it reads its pauses first (`docs/testing.md` lesson: read a Don-run script's pauses first), runs `scripts/migrate-content/cli.ts --collection posts` against the preview database with `EMDASH_PREVIEW_TOKEN`, pauses for Don to read each draft on this branch's preview, then runs against production with `EMDASH_TOKEN`, prints each report's summary line (drafts created, skipped, pictures uploaded, categories created, errors), never prints a token or `.env*` contents, creates drafts only (no publish call), and works on Linux CI as well as macOS. Failing first.
+- [ ] T111 Write `scripts/operations/migrate-posts.sh` (guarded; Don runs it with `!`; scripts and `docs/operations.md` already hold the backup scripts for A and B: `scripts/operations/backup-content.sh`); T110 passes; run `pnpm run lint` and `pnpm run typecheck`.
+- [ ] T112 Run the migration CLI dry run locally against `astro dev` with an empty local database, twice (quickstart "Local checks" step 5, research R14 step A): four drafts and their pictures the first time, nothing the second time, the sample post skipped, and a report listing the Wayfinder's dropped components and the one code caption. Record the report's summary lines in the PR notes. No token is involved (`--dev-bypass`).
+- [ ] T113 Prepare the PR body sections (open `[PREVIEW-CHECK]` items under their own heading, from Phase 9, 11 and 17; USD 0 a month added; the interpretation for Don to confirm: home and About drawn on request, research R16; the table of Don-only steps in FR-024a with what starts and ends each; the freeze rule FR-024b; the rollback summary FR-024d). The orchestrator opens the PR from `drc-agents` and arms auto-merge after the final push (`.claude/skills/_shared/open-pr.md`).
+
+**Checkpoint**: `verify:quick` green; everything an agent does before Don's steps is done.
+
+---
+
+## Phase 17: Don's steps and the post-deploy checks (not for implement subagents)
+
+**Every task here is `[DON-ONLY]` or `[PREVIEW-CHECK]`. An implement subagent stops before this phase, leaves
+all of it unticked and lists it in its summary.** The binding order is spec FR-024a; Don reports each result
+as a comment on the pull request. No agent runs a content script, holds a token or publishes (Principle III).
+
+- [ ] T114 [DON-ONLY] [PREVIEW-CHECK] Step 3a: take **backup A** (`bash scripts/operations/backup-content.sh`: database dump, Time Travel bookmark, media copy into `dcc-web-media-backup`); comment the time and the bookmark on the PR (FR-024c).
+- [ ] T115 [DON-ONLY] [PREVIEW-CHECK] Step 3b: run `scripts/operations/migrate-posts.sh` round 1 against the shared preview database; the report must show four drafts and no error; read each draft on this branch's preview (SC-002; US2 scenario 1). Paste the summary line in the PR.
+- [ ] T116 [DON-ONLY] [PREVIEW-CHECK] Step 4: run the migration against production; confirm four drafts with their pictures and categories. **The edit freeze starts here (FR-024b)**: no post file changes on `main` and no post entry changes in the admin apart from the step 5 repairs. Paste the summary line in the PR.
+- [ ] T117 [DON-ONLY] [PREVIEW-CHECK] Step 5: before publishing, record each post's production reading time in the PR (FR-005; agent can read today's figures from production's public pages on request). Make the hand repairs from the report: the dropped components, inline HTML, the one code caption as a file name, category labels, any picture the script could not upload (SVGs), the two Wayfinder figures as captioned images, the Wayfinder's five Practical Application paragraphs written in after each shift and its plain link to `/interactive/wayfinder/` (FR-021; his publish approves the copy). Write the accepted differences per post in the PR before the read. Read each post side by side with production's file version, in both themes and with JavaScript off (SC-002), check the heading levels start at 2 with none skipped (FR-011), check reading time within one minute of today's figure, then publish the four posts on production. Nothing public changes until the merge (FR-024).
+- [ ] T118 [PREVIEW-CHECK] Step 6 (agent, public GETs only, runs when Don says step 5 is done): capture the reference set from production with the `capture` mode of `scripts/site-check` into `specs/054-posts-from-emdash/reference/` (`sitemap-index.xml`, each child sitemap, `answers-before.tsv`), commit it to the PR; recapture if anything else deploys to production before the merge (FR-025).
+- [ ] T119 [DON-ONLY] [PREVIEW-CHECK] Step 6: take **backup B** after the four posts are published and before approving (FR-024c); comment the time and the bookmark on the PR.
+- [ ] T120 [DON-ONLY] [PREVIEW-CHECK] Step 7: approve the PR when all four posts are published on production, each side-by-side read and reading-time comparison is recorded, the reference set is committed, both backups are taken, and the `[PREVIEW-CHECK]` items (T067, T068, T083, T117) are ticked. Confirm or reject the Transition-bullet interpretation (research R16); if rejected, a PATCH amendment through `speckit-constitution` comes first. Auto-merge lands it and CI deploys.
+- [ ] T121 [PREVIEW-CHECK] Step 8 (agent, public GETs only, after the deploy has finished): run the `compare` mode against production with `reference/` and record the result for each address in the PR (FR-025, FR-025a, SC-001); also record the same comparison's result in `docs/emdash-roadmap.md` "What slice 8 found" (T102) in a follow-up commit or a docs-only PR. A mismatch is fixed forward the same day; if a post address answers not-found and cannot be fixed that day, revert the merge (FR-024d). The freeze (FR-024b) ends when it passes.
+- [ ] T122 [DON-ONLY] [PREVIEW-CHECK] Step 9: on production, open a signed preview link for a scratch draft (no analytics beacon, no questions panel); check a publish shows on the post, listing, home and About within a minute (SC-004); time the first uncached view of a post against 2.5 s (SC-006); unpublish it and check it goes. Report the result as a PR comment or a new issue (FR-015, FR-024a).
+- [ ] T123 [DON-ONLY] [PREVIEW-CHECK] After the first week: note the Worker's daily request count in the dashboard (about 11,000 page views a day fit under 100,000 requests; the fallback is Workers Paid at USD 5, recorded in its own PR) and the image-transform count against 5,000 a month (FR-009, SC-009, research R2).
+- [ ] T124 [DON-ONLY] [PREVIEW-CHECK] After the merge, switch to `main`, pull and delete the local branch (`git branch -d 054-posts-from-emdash`); `CLAUDE.md` "Merging".
+
+---
+
+## Dependencies and execution order
+
+### Phase dependencies
+
+- Phase 1 (build proof) blocks everything: a failed proof changes the on-demand design (fallback T007).
+- Phase 2 (platform) and Phases 3 and 4 (data libraries and seed) follow; Phase 3 and Phase 2 do not touch the same files and can run in parallel in separate worktrees, but share one branch here, so run in order.
+- Phase 5 (failing seeded tests) needs the seed (Phase 4); it must be committed failing before Phase 6 (FR-024a step 1).
+- Phases 6, 7, 8 (US1 parts A, B, C) in order: the post page, then listings, then home and About.
+- Phase 9 (US2) needs Phase 6; Phase 10 (US5) needs Phases 4 and 6; Phase 11 (US3) needs Phase 6 (the post address) and can run alongside Phase 10 on a separate branch only if no file is shared (they share `playwright.config.ts`, so keep them sequential).
+- Phase 12 (move remaining tests) needs Phases 6 to 11. Phase 13 (deletions) needs Phase 12. Phase 14 follows 13 (T100 to T103 may start earlier). Phase 15 needs 13 and 14. Phase 16 needs 14. Phase 17 needs the PR open.
+
+### User story dependencies
+
+- **US1** (Phases 6 to 8) is the MVP and blocks the rest.
+- **US2** (Phase 9) builds on the post route of US1.
+- **US5** (Phase 10) reads the question source built in Phase 4 and routed in Phase 6.
+- **US3** (Phase 11) needs only the post address and the assessment file; independent of US2 and US5.
+- **US4** (Phases 12 to 14) comes last by design: nothing is deleted before its replacement and tests exist.
+
+### Within a phase
+
+Tests first and seen to fail, then the implementation; [P] tasks touch different files. Where two tasks
+write the same file (T032 to T034, T035 and T037), run them in order.
+
+### Parallel examples
+
+```text
+Phase 3:  T017, T018, T019, T020 (four test files)   then   T021 [P], T022
+Phase 6:  T039, T040, T041 (component tests)         then   T042, T043, T044
+Phase 11: T074, T075, T076, T077 (tests)             then   T078, T079
+Phase 12: T084, T085, T086, T087, T088 (different spec files)
+```
+
+## Implementation strategy
+
+1. Phases 1 to 5 first: the proof, the platform, the data libraries, the seed and the failing seeded tests.
+2. **MVP = Phases 6 to 8** (User Story 1): every address and list reads EmDash on the seeded server. Stop and
+   validate on 4322 before going on.
+3. Add US2 (Phase 9), US5 (Phase 10), US3 (Phase 11) in that order; each is testable on 4322 alone.
+4. Then the cleanup of the file machinery (Phases 12 to 14), baselines and gate (Phase 15), Don's script
+   (Phase 16). Nothing public changes until the PR merges; Don's steps (Phase 17) follow FR-024a exactly.
+5. The merge is the point of no easy return; the rollback is FR-024d.
+
+## Requirement coverage
+
+| Requirement | Tasks |
+|---|---|
+| FR-001 | T018, T032, T046, T049 |
+| FR-002, FR-002a | T008 to T010, T013, T014, T035, T044, T058, T064, T066, T068 |
+| FR-002b | T066, T068 |
+| FR-002c | T020, T022 |
+| FR-003, FR-003a, FR-003b | T024, T027, T036, T054, T057, T059 |
+| FR-004, FR-006 | T032, T039, T043 |
+| FR-005 | T019, T022, T117 |
+| FR-007 | T033, T047, T050 |
+| FR-008, FR-008a | T012, T015, T032, T041, T044, T060, T062, T084 |
+| FR-009 | T009, T040, T043, T085, T123 |
+| FR-010, FR-010a, FR-010b | T034, T039, T043 |
+| FR-011 | T042, T084, T117 |
+| FR-012, FR-013 | T017, T020, T032, T034 |
+| FR-014 | T035, T044, T062, T065 |
+| FR-015, FR-016 | T035, T060 to T063, T067, T122 |
+| FR-017, FR-018 | T011, T025, T027, T037, T069 to T071 |
+| FR-019, FR-019a, FR-020 | T074 to T080, T083 |
+| FR-021 | T117 (Don), T083 |
+| FR-022 | T091, T099 |
+| FR-023 | T099, T110 to T112, T115 to T117 |
+| FR-024, FR-024a to FR-024d | T114 to T124 (Don), T113 |
+| FR-024e | T044, T055, T058 |
+| FR-025, FR-025a | T097, T098, T118, T121 |
+| FR-026 | T033, T048, T051 |
+| FR-027 | T090 to T095 |
+| FR-028 | T031 to T038, T084 to T089, T093 |
+| FR-029, FR-030, FR-030a | T053, T056, T100 to T102 |
+| FR-031, FR-031a | T008, T014, T033 |
+| SC-001 | T121 |
+| SC-002 | T117 |
+| SC-003 | T122 |
+| SC-004 | T068, T122 |
+| SC-005 | T084, T108 |
+| SC-006 | T085, T108, T122 |
+| SC-007 | T035, T036 |
+| SC-008 | T094 |
+| SC-009 | T113, T123 |
