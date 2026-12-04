@@ -52,8 +52,8 @@ constitution 5.0.0. They are constraints here, not open questions:
 - **Transition rules**: this pull request removes the posts collection's files, schema and
   validators (one home for each collection). Pages, projects, career steps, reading paths, Now and
   the assessment definition stay in files until their own slices (9 to 11). Every page stays
-  built ahead of time until its slice, except the home page, which shows post lists and so is
-  drawn on request from this slice (FR-003). The backup restore
+  built ahead of time until its slice, except the home page and the About page, which show post
+  lists and links and so are drawn on request from this slice (FR-003, FR-003a). The backup restore
   that Principle VI requires before any public page reads from the CMS was done in slice 7.
 - **Order of work** (roadmap "Slices 8 to 11"): tests against the fixture seed first; then the new
   data path; then Don runs the migration against production, checks each draft and publishes it,
@@ -75,9 +75,10 @@ constitution 5.0.0. They are constraints here, not open questions:
 - Q: How do posts stay in the sitemap until slice 9 moves it to EmDash? → A: The sitemap keeps its
   current address and adds the published posts when it is requested.
 - Q: The home page shows post lists (Recent writing and the Start here reading paths) but its own
-  content stays in files until slice 9; how does it get the current published posts? → A: Only the
+  content stays in files until slice 9; how does it get the current published posts? → A: The
   home page switches now to being drawn on request, cached and purged when Don publishes. Every
-  other page still in files stays built ahead of time until slice 9.
+  other page still in files stays built ahead of time until slice 9 (round 3 adds the About page
+  to the pages drawn on request; see below).
 - Q: When Don changes the address of a published post in the admin, should the old address
   forward? → A: Yes. The site follows the redirect EmDash records, so the old address forwards
   permanently to the new one, with a test.
@@ -90,13 +91,22 @@ constitution 5.0.0. They are constraints here, not open questions:
   Wayfinder post, then the assessment. It is reached from the post and has no menu entry.
 - Q: What does a draft's signed preview show where the questions panel normally sits? → A: The
   panel is left out of a draft preview, and nothing calls the questions service.
+- Q: The About page's career timeline has one step that links the four real posts, with titles
+  taken from the post files that the switch deletes; what should that step show after the
+  switch? → A: The About page is drawn on request like the home page: cached, and purged when Don
+  publishes. The step lists its post links with their current published titles from EmDash; a
+  changed title shows within the cache lifetime, and an unpublished post drops off the list.
+- Q: When a post named by a home page reading path or the About career step has its address
+  changed in the admin, what should the list do? → A: Follow the rename. The list follows the
+  redirect EmDash recorded and keeps the link, with the new address and current title, so no file
+  needs to change. A renamed post is not a missing post.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A reader finds and reads every post as before (Priority: P1)
 
 A reader opens a post from a search result, an old shared link, the writing listing, a series or
-topic page, the home page, a reading path or the RSS feed. The post opens at the same address as
+topic page, the home page, a reading path, the About page's career timeline or the RSS feed. The post opens at the same address as
 before, with the same title, date, summary, feature picture, topics, reading time, author card,
 views note, related posts and questions panel. Its text, code, tables and pictures read well in
 both themes and with JavaScript off.
@@ -129,9 +139,10 @@ served from files today.
 5. **Given** any address listed in the last static sitemap or in `public/_redirects`, **When** it
    is requested after the switch, **Then** it answers as it did before (the same page or the same
    redirect), apart from the sample post, which is a draft today and is not in the sitemap.
-6. **Given** the home page's Recent writing and Start here reading paths, **When** they list or
-   link posts, **Then** they show the published posts from EmDash, and leave out any post that is
-   missing or unpublished rather than failing.
+6. **Given** the home page's Recent writing and Start here reading paths, and the About page's
+   career step that links posts, **When** they list or link posts, **Then** they show the
+   published posts from EmDash with their current titles, follow a post whose address has changed
+   to its new address, and leave out any post that is missing or unpublished rather than failing.
 7. **Given** a published post whose address Don has changed in the admin, **When** a reader opens
    the old address, **Then** it forwards permanently to the post's new address, using the redirect
    EmDash recorded.
@@ -143,8 +154,8 @@ served from files today.
 Don writes a post in the admin, picks its topics from Categories, adds pictures from the media
 library, saves it as a draft, opens a signed preview link to see it on the real site as a reader will
 (without the questions panel, which works only on published posts), and publishes it. Within a
-short time the post, the listings that include it, its topic and series pages, the home page and
-the feed show it. When he edits or unpublishes a post, those pages
+short time the post, the listings that include it, its topic and series pages, the home page, the
+About page (where its career step links the post) and the feed show it. When he edits or unpublishes a post, those pages
 follow.
 
 **Why this priority**: easier writing is the reason for the whole move (roadmap "Summary"). If Don
@@ -167,7 +178,8 @@ check it is gone from all of them.
    and series pages, the home page's recent writing or the feed, **Then** the post appears there no
    later than the pages' cache lifetime, and usually at once.
 4. **Given** a published post that Don edits and republishes, or unpublishes, **When** a reader
-   loads its pages afterwards, **Then** they show the change no later than the cache lifetime.
+   loads its pages afterwards, including the home page and the About page where they link it,
+   **Then** they show the change (a new title, or the link gone) no later than the cache lifetime.
 5. **Given** a post with a category whose slug has an entry in the topic settings, **When** it is
    shown, **Then** the pill uses that topic's name and colour and the post appears on that topic's
    page (or the series page, for Drift and Convergence). **Given** a category with no entry in the
@@ -266,11 +278,13 @@ address, and send a request that carries its own text.
 - A post's feature picture is missing from the media library or has no alt text: the page is drawn
   without the picture, or with the picture marked as decorative, and passes the accessibility check
   (FR-013).
-- A reading path names a post that is not published or no longer exists: the link is left out and
-  the rest of the home page is drawn.
+- A reading path or the About career step names a post that is not published or no longer
+  exists: the link is left out and the rest of the page is drawn.
 - Don changes the address of a published post: the old address forwards permanently to the new
-  one through the redirect EmDash records (FR-031). If he later gives another post the old
-  address, that post is served there.
+  one through the redirect EmDash records (FR-031), and a reading path or the About career step
+  that names the old address follows the same redirect and keeps the link, with the new address
+  and current title. A renamed post is not a missing post. If he later gives another post the old
+  address, that post is served there, and the lists that name the old address show that post.
 - A topic page or series page has no published posts: it answers as it does today for an empty
   topic.
 - A page number beyond the last page: it answers as an address that does not exist, as today.
@@ -300,17 +314,23 @@ address, and send a request that carries its own text.
   posts from EmDash and keep their current addresses, titles, order, page size and content.
 - **FR-002**: These pages MUST be rendered on request and served from the edge cache, with a cache
   lifetime, and publishing, editing or unpublishing a post MUST purge the pages that show it.
-- **FR-003**: The home page, the only other page that lists posts (its Recent writing and its
-  Start here reading paths), MUST be drawn on request and served from the edge cache with a cache
-  lifetime, purged when a post is published, edited or unpublished, like the pages in FR-002. Its
-  own content stays in files until slice 9. It MUST show published posts from EmDash and leave out
-  any post it cannot find. Every other page still in files stays built ahead of time until slice
-  9.
-- **FR-003a**: The About page's career timeline links four posts today (one career step names
-  them), and the About page stays built ahead of time, where the post files it reads titles from
-  will no longer exist. [NEEDS CLARIFICATION: what the About page's career timeline shows for
-  those post links after the switch, given that the page stays built ahead of time until slice 9
-  and slice 11 moves career steps.]
+- **FR-003**: The home page, which lists posts in its Recent writing and its Start here reading
+  paths, MUST be drawn on request and served from the edge cache with a cache lifetime, purged
+  when a post is published, edited or unpublished, like the pages in FR-002. Its own content stays
+  in files until slice 9. It MUST show published posts from EmDash with their current titles,
+  follow a renamed post by FR-003b, and leave out any post it cannot find. The home page and the
+  About page (FR-003a) are the only pages still in files that are drawn on request; every other
+  page still in files stays built ahead of time until slice 9.
+- **FR-003a**: The About page, whose career timeline has one step that links the four real posts,
+  MUST be drawn on request and served from the edge cache with a cache lifetime, purged when a
+  post is published, edited or unpublished, like the home page. Its own content and the career
+  steps stay in files until slices 9 and 11. The step MUST list its post links with each post's
+  current published title from EmDash, follow a renamed post by FR-003b, and leave out a post that
+  is unpublished or cannot be found. A title changed in the admin shows within the cache lifetime.
+- **FR-003b**: When a reading path or the About career step names a post by an address that Don
+  has since changed in the admin, the list MUST follow the redirect EmDash recorded (FR-031) and
+  keep the link, with the post's new address and current title, with no change to the files. A
+  renamed post is not a missing post. A test MUST cover it.
 - **FR-004**: A post page MUST show the same parts as today: title, date, updated date, summary,
   feature picture with alt text and caption, topic pills, series marker, reading time, body, author
   card, views note, related posts and the questions panel.
@@ -353,7 +373,8 @@ address, and send a request that carries its own text.
 **Drafts and previews**
 
 - **FR-014**: A visitor MUST never see an unpublished post: not at its address, in a listing, the
-  feed, related posts, the home page, a reading path or the questions panel.
+  feed, related posts, the home page, a reading path, the About career step or the questions
+  panel.
 - **FR-015**: Don MUST be able to open a signed preview link for a draft and see it drawn by the
   site's post template. A preview response MUST be marked not to be indexed and MUST NOT be stored
   in the shared cache. A draft preview MUST leave out the questions panel and MUST NOT call the
@@ -424,8 +445,8 @@ address, and send a request that carries its own text.
   seeded test server, with fixed expectations. The assessment's tests MUST follow it to its own
   page.
 - **FR-029**: Cross-file checks that named posts (a reading path or career step pointing at a post
-  file) MUST be removed, since posts are no longer files; the home page handles missing posts by
-  FR-003, and the About page's career links follow FR-003a.
+  file) MUST be removed, since posts are no longer files; the home page handles missing and
+  renamed posts by FR-003 and FR-003b, and the About page's career links by FR-003a and FR-003b.
 - **FR-030**: `docs/content-model.md` MUST record that posts are filled and that lost rule 6 is
   settled by FR-013. Author guidance for writing a post in the admin is follow-up work for slice 13
   (`docs/writing.md`).
@@ -459,8 +480,9 @@ address, and send a request that carries its own text.
   picture, apart from the accepted losses (highlighting, copy button, heading ids).
 - **SC-003**: Don can take a new post from first draft to live in the admin in under 10 minutes,
   with no pull request, and see it on a signed preview link before publishing.
-- **SC-004**: A published change appears on the post page, its listings and the home page within the cache
-  lifetime in every case, and within one minute when the purge succeeds.
+- **SC-004**: A published change appears on the post page, its listings, the home page and the
+  About page within the cache lifetime in every case, and within one minute when the purge
+  succeeds.
 - **SC-005**: Every post template, listing, series, topic page and the assessment page pass the
   accessibility checks at both viewport widths and in both themes, with zero content security
   policy violations.
@@ -468,7 +490,7 @@ address, and send a request that carries its own text.
   contentful paint at most 2.5 s, layout shift under 0.1, at most 10 KB of JavaScript, at most
   150 KB in total).
 - **SC-007**: No draft is reachable by a visitor: zero drafts in listings, the feed, related posts,
-  the home page or the questions API.
+  the home page, the About page or the questions API.
 - **SC-008**: After the merge the repository contains zero post content files and zero of the
   removed body components, and the release gate passes.
 - **SC-009**: The monthly running cost added by this slice is $0.
@@ -500,8 +522,9 @@ address, and send a request that carries its own text.
 
 - Pages, menus, the site chrome, the sitemap's move to EmDash and the old-site redirects' move to
   Astro's configuration (slice 9), except as FR-026 decides for posts. Slice 9 replaces this
-  slice's request-time post list in the sitemap, and moves the home page's own content (drawn on
-  request from this slice, FR-003) and every other page to EmDash.
+  slice's request-time post list in the sitemap, and moves the home page's and the About page's
+  own content (both drawn on request from this slice, FR-003 and FR-003a) and every other page to
+  EmDash.
 - Consolidating the site's other interactive custom components under `/interactive/`, where this
   slice puts the self-assessment (FR-019).
 - Project stories (slice 10); career steps, reading paths, Now and the assessment definition as a

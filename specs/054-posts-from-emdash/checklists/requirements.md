@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,9 +33,9 @@
 
 - The three markers of the first draft (the assessment page's address, old result links and the
   sitemap) were settled in clarify round 1, and round 2 settled the home page, changed post
-  addresses, the assessment's result links and page, and draft previews. One marker remains
-  (FR-003a): what the About page's career timeline shows for its four post links once the post
-  files are gone, since the About page stays built ahead of time until slice 9.
+  addresses, the assessment's result links and page, and draft previews. Round 3 settled the last
+  marker (FR-003a): the About page is drawn on request like the home page, and both follow a
+  renamed post (FR-003b). No markers remain.
 - Names such as EmDash, Categories, the content security policy and `public/_redirects` are the
   project's own vocabulary, fixed by the constitution and the roadmap, and are kept so Don can
   trace each requirement to a decision. No framework, language or code structure is prescribed.
