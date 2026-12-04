@@ -59,6 +59,20 @@ constitution 5.0.0. They are constraints here, not open questions:
   pull request; then the address comparison. Edits to posts are frozen between the migration and
   the merge.
 
+## Clarifications
+
+### Session 2026-12-03
+
+- Q: Which web address should the self-assessment's own page have? → A: `/interactive/wayfinder/`.
+  `/interactive/` is the path where the site's interactive custom components will be consolidated;
+  moving any other component there is follow-up work, not part of this slice.
+- Q: What happens when someone opens a result link shared before the move (the Wayfinder post's
+  address with a `#result=…` fragment)? → A: Accept the loss (roadmap row 36): the link opens the
+  post and shows no result. No post carries a forwarding script. New result links point at
+  `/interactive/wayfinder/`.
+- Q: How do posts stay in the sitemap until slice 9 moves it to EmDash? → A: The sitemap keeps its
+  current address and adds the published posts when it is requested.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A reader finds and reads every post as before (Priority: P1)
@@ -163,7 +177,8 @@ assessment.
    followed by its Practical Application paragraph as ordinary text, and the post links to the
    assessment's page in prose. The post's title card no longer carries an assessment link.
 4. **Given** a result link shared before the move (the Wayfinder post's address followed by
-   `#result=…`), **When** it is opened, **Then** the behaviour is as FR-020 decides.
+   `#result=…`), **When** it is opened, **Then** the Wayfinder post opens and shows no result
+   (FR-020).
 
 ---
 
@@ -232,6 +247,10 @@ address, and send a request that carries its own text.
 - A purge fails or is rate-limited after a publish: the page corrects itself within its cache
   lifetime.
 - A signed preview link has expired or been altered: the draft is not shown.
+- A result link shared before the move is opened: the Wayfinder post opens at the top and shows no
+  result (FR-020).
+- A post is published, edited or unpublished: the sitemap, read at request time, follows within
+  its cache lifetime, like the listings.
 - The content database is briefly unavailable: an uncached post page fails with the site's error
   response, and cached pages keep serving.
 - EmDash changes the markup of a built-in block in a minor release: the fixture seed's
@@ -306,21 +325,15 @@ address, and send a request that carries its own text.
 **Self-assessment and the Wayfinder post**
 
 - **FR-019**: The self-assessment MUST have its own page, a code route at
-  [NEEDS CLARIFICATION: the assessment page's address. Options: (A) `/writing/wayfinder/self-assessment/`
-  beside the writing, (B) `/self-assessment/wayfinder/`, a home that can hold later assessments,
-  (C) `/wayfinder/`, short and memorable. Recommended: B, because it cannot collide with a post
-  address and leaves room for a second assessment], drawn from the assessment definition that
-  stays a file until slice 11. It keeps its questions, scoring, chart and result link format, and
+  `/interactive/wayfinder/`, drawn from the assessment definition that stays a file until slice
+  11. `/interactive/` is where the site's interactive custom components are to be consolidated;
+  this slice puts only the self-assessment there. It keeps its questions, scoring, chart and result link format, and
   its page meets the same CSP, accessibility and budget rules as other pages. It is listed in the
   sitemap.
 - **FR-020**: A result link shared before the move (the Wayfinder post's address with a
-  `#result=…` fragment) MUST
-  [NEEDS CLARIFICATION: forwarding of old result links. Options: (A) be forwarded to the
-  assessment's page with the same fragment, by a small script on the Wayfinder post page, so the
-  sharer's result still shows (adds one script, with its CSP hash, to that one post page); (B)
-  open the post and show no result, which the roadmap accepts (row 36), with no script on any post.
-  Recommended: A, since the fragment never reaches the server and the cost is one small script on
-  one page]. New result links MUST point at the assessment's page.
+  `#result=…` fragment) MUST open the Wayfinder post and show no result, a loss the roadmap
+  accepts (row 36). No post carries a script that forwards old result links. New result links MUST
+  point at `/interactive/wayfinder/`.
 - **FR-021**: The Wayfinder post MUST be migrated as plain prose with each of its five Practical
   Application paragraphs written in after its shift, and a plain link to the assessment's page. Its
   two figures become captioned built-in images. Nothing keeps the post's paragraphs equal to the
@@ -341,13 +354,11 @@ address, and send a request that carries its own text.
 - **FR-025**: After the merge, every address in the last static sitemap built from files, and every
   line of `public/_redirects`, MUST answer as before. The comparison MUST be run against production
   after the deploy and its result recorded.
-- **FR-026**: The sitemap MUST keep listing every published post address after the switch, and
-  [NEEDS CLARIFICATION: how the sitemap covers posts until slice 9 moves it to EmDash. Options:
-  (A) the current sitemap address gains the published posts read at request time, so search
-  engines never lose them; (B) slice 9 is brought forward in part and posts are listed by EmDash's
-  own sitemap at `/sitemap.xml` from this slice, with `robots.txt` naming both; (C) post addresses
-  drop out of the sitemap until slice 9 (search engines still reach them through links and the
-  feed). Recommended: A, the smallest change that keeps today's behaviour].
+- **FR-026**: The sitemap MUST keep listing every published post address after the switch. Until
+  slice 9 moves the sitemap to EmDash, the sitemap keeps its current address and `robots.txt`
+  keeps naming it, and the published posts are added to it when it is requested, so search
+  engines never lose them. Drafts are never listed. The assessment page at
+  `/interactive/wayfinder/` is listed as well.
 
 **Removal**
 
@@ -379,7 +390,7 @@ address, and send a request that carries its own text.
   flag. Unchanged by this slice.
 - **Self-assessment definition**: the Wayfinder assessment's statements, scale and shifts, still a
   file until slice 11, now drawn on its own page.
-- **Result link**: the assessment page's address with a `#result=` fragment holding the statement
+- **Result link**: the assessment page's address (`/interactive/wayfinder/`) with a `#result=` fragment holding the statement
   set version, the date and five sums. The fragment is never sent to a server.
 - **Question source**: the published text of one post version, read by the questions API.
 - **Last static sitemap**: the list of addresses in the sitemap of the last production build that
@@ -436,7 +447,10 @@ address, and send a request that carries its own text.
 ## Follow-up work (out of scope)
 
 - Pages, menus, the site chrome, the sitemap's move to EmDash and the old-site redirects' move to
-  Astro's configuration (slice 9), except as FR-026 decides for posts.
+  Astro's configuration (slice 9), except as FR-026 decides for posts. Slice 9 replaces this
+  slice's request-time post list in the sitemap.
+- Consolidating the site's other interactive custom components under `/interactive/`, where this
+  slice puts the self-assessment (FR-019).
 - Project stories (slice 10); career steps, reading paths, Now and the assessment definition as a
   data module (slice 11).
 - `docs/writing.md`, the retirement of the `/content` skill for posts, and the updates to
