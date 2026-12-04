@@ -457,7 +457,8 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
   });
 
   it("reads the production bucket only with r2 bucket info", () => {
-    for (const env of [{}, { STUB_BACKUP_EMPTY: "1" }]) {
+    const envs: Record<string, string>[] = [{}, { STUB_BACKUP_EMPTY: "1" }];
+    for (const env of envs) {
       rmSync(join(stub, "calls.log"), { force: true });
       writeFileSync(join(stub, "r2.txt"), "");
       writeFileSync(join(stub, "d1.txt"), "");
