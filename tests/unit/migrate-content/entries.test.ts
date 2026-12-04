@@ -26,8 +26,8 @@ const find = (collection: string, slug: string): MappedEntry => {
 beforeAll(() => {
 	// A content root laid out like src/content/, from the fixtures (never the real content).
 	root = mkdtempSync(join(tmpdir(), "entries-"));
-	cpSync(join(fixtures, "posts/valid"), join(root, "posts"), { recursive: true });
-	cpSync(join(fixtures, "posts/images"), join(root, "posts/images"), { recursive: true });
+	cpSync(join(fixtures, "migrate-content/posts/valid"), join(root, "posts"), { recursive: true });
+	cpSync(join(fixtures, "migrate-content/posts/images"), join(root, "posts/images"), { recursive: true });
 	cpSync(join(fixtures, "projects"), join(root, "projects"), { recursive: true, ...skipBroken });
 	cpSync(join(fixtures, "pages"), join(root, "pages"), { recursive: true, ...skipBroken });
 	cpSync(join(fixtures, "career/valid"), join(root, "career"), { recursive: true });

@@ -3,7 +3,7 @@
 // `minutesRead` where Astro's `remarkPluginFrontmatter` reads it.
 import { mdxToJs } from "satteri";
 import { describe, expect, it } from "vitest";
-import { readingTimePlugin } from "../../../src/lib/markdown/reading-time.ts";
+import { readingTimePlugin } from "../../../src/lib/markdown/markdown-reading-time.ts";
 
 const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(" ");
 
@@ -43,7 +43,7 @@ describe("readingTimePlugin", () => {
     ["table cells", "| one | two |\n| --- | --- |\n| three | four five |"],
     ["code sample text", "```ts\none two three four five\n```"],
     ["code fence caption", '```ts caption="one two three four five"\n```'],
-    ["section caption attribute", '<Figure caption="one two three four five" />'],
+    ["section caption attribute", '<WideImage caption="one two three four five" />'],
   ];
 
   it.each(counted)("counts %s exactly", async (_name, block) => {

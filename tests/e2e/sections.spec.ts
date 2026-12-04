@@ -55,7 +55,6 @@ test.describe("without JavaScript", () => {
       "This page uses every section once",
       "Architecture reviews",
       "Get in touch",
-      "A figure with a caption",
       "A full-width image with a caption",
     ]) {
       await expect(page.getByText(text).first()).toBeVisible();

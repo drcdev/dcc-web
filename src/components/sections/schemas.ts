@@ -41,7 +41,6 @@ const needsOneImage = (value: Content, ctx: z.RefinementCtx) => {
 export const sectionSchemas = {
   Lead: section({}, needsText("text")),
   CallToAction: section({ label: text, href: linkTarget }),
-  Figure: section({ caption: text.optional() }, needsOneImage),
   WideImage: section({ caption: text.optional() }, needsOneImage),
   FullImage: section({ caption: text.optional() }, needsOneImage),
   SideImage: section({}, (value, ctx) => {

@@ -3,16 +3,14 @@
 // the whole build suite runs at once), and every describe below reads from those results. The
 // describes were separate files before; each keeps the contract it was written for:
 //   - a page that is one file (SC-002, US3), a project that is one file (SC-004, US7)
-//   - class-based syntax highlighting under the page policy (008-blog T003, T031; FR-053)
+//   - code in a page is drawn as plain text, with no inline style (slice 8, FR-027)
 //   - the page policy of project pages (FR-047; no frame source since 014)
 //   - a story with a picture on every part (014), the story of an every-setting project (US1, FR-080)
-//   - `getPostSummaries` in a real build (T017, T020; R3, R6)
-// A post is no longer a file, so "a post that is one file", "things that are not errors", "posts that must
-// build" and "a local or test build" (a draft post's page, label and sitemap entry) were removed with slice 8
-// (T088, FR-028); each behaviour is a seeded row: a post's page, address and metadata (posts-seeded R1), the
-// listings (R2 to R5), the feed (R6), the sitemap (R10), a draft's notice (posts-preview-seeded V1, V2), and a
-// post with no category, a free-form category or both series (R1 P9). The describes below that still name
-// `getPostSummaries` and the highlighting configuration test the file-based machinery that Phase 13 deletes.
+// A post is no longer a file, so the build tests of post files, drafts, the highlighting configuration
+// and `getPostSummaries` were removed with slice 8 (T088, T090, FR-028); each behaviour is a seeded row: a
+// post's page, address and metadata (posts-seeded R1), the listings (R2 to R5), the feed (R6), the sitemap
+// (R10), a draft's notice (posts-preview-seeded V1, V2), and a post with no category, a free-form category
+// or both series (R1 P9).
 //   - the harness does not leak the runner's WORKERS_CI into a build
 //   - public pages and the CMS admin in one build (053 P1, P2; FR-016)
 import { createHash } from "node:crypto";
@@ -23,46 +21,21 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { filesUnder } from "../helpers/files.ts";
 import { buildFixtureSite, type FixtureSiteOptions, type FixtureSiteResult } from "./fixture-site.ts";
 
-// L1: the default environment, with every page, post and project the describes below need.
+// L1: the default environment, with every page and project the describes below need.
 // L2: L1 with one word changed in workshops.mdx. L3: L1 plus one new project file.
-// Code baseline: code-spike with Astro's default Shiki configuration. Code broken: code-spike
-// with a token colour that has no class.
 let l1: FixtureSiteResult;
 let l2: FixtureSiteResult;
 let l3: FixtureSiteResult;
-let codeBaseline: FixtureSiteResult;
-let codeBroken: FixtureSiteResult;
 
-const route = `import { getPostSummaries } from "../lib/posts.ts";
-export const prerender = true;
-export async function GET() {
-  const posts = await getPostSummaries();
-  return new Response(JSON.stringify(posts.map((p) => ({ slug: p.slug, draft: p.draft, minutesRead: p.minutesRead, href: p.href }))));
-}
-`;
-
-const codeFixture = { from: "../posts/valid/code-spike.mdx", to: "code-spike.mdx" };
+const codeFixture = "code-spike.mdx";
 
 const l1Options: FixtureSiteOptions = {
-  posts: [
-    "valid/published.mdx",
-    "valid/draft.mdx",
-    "valid/text-only.mdx",
-    // Dated earlier than published so the home page's three newest posts still include it.
-    { from: "valid/unknown-language.mdx", replace: ["2026-08-27", "2026-08-09"] },
-    "valid/untagged.mdx",
-    "valid/free-form-only.mdx",
-    "valid/series-and-free-form.mdx",
-    { from: "valid/published.mdx", to: "future-post.mdx", replace: ["2026-08-27", "2099-01-01"] },
-  ],
   projects: ["minimal.mdx", "every-setting.mdx", "every-part.mdx"],
-  overrides: { "src/pages/summaries.json.ts": route },
 };
 
 beforeAll(async () => {
   // The runner's own WORKERS_CI and WORKERS_CI_BRANCH are set while L1 builds. The harness must not
-  // pass them on, so L1 still shows the draft post and the Draft label (replaces the fixture-site
-  // "does not leak" build).
+  // pass them on, so L1 still shows the draft project (replaces the fixture-site "does not leak" build).
   const saved = { ci: process.env.WORKERS_CI, branch: process.env.WORKERS_CI_BRANCH };
   process.env.WORKERS_CI = "1";
   process.env.WORKERS_CI_BRANCH = "main";
@@ -79,22 +52,10 @@ beforeAll(async () => {
     ...l1Options,
     projects: [...l1Options.projects!, { from: "every-setting.mdx", to: "brand-new.mdx" }],
   });
-  codeBaseline = await buildFixtureSite([codeFixture], {
-    overrides: { "astro.config.mjs": (config) => config.replace(/\n[ \t]*shikiConfig:[^\n]*/, "") },
-  });
-  codeBroken = await buildFixtureSite([codeFixture], {
-    overrides: {
-      "src/lib/markdown/shiki-theme.ts": (theme) =>
-        theme.replace(
-          "settings: { foreground: colourOf(cls) },",
-          'settings: { foreground: cls === "hl-comment" ? "#0a0b0c" : colourOf(cls) },',
-        ),
-    },
-  });
 }, 900_000);
 
 afterAll(() => {
-  for (const build of [l1, l2, l3, codeBaseline, codeBroken]) build?.cleanup();
+  for (const build of [l1, l2, l3]) build?.cleanup();
 });
 
 const robotsMeta = (html: string) => /<meta[^>]+name="robots"[^>]*>/.exec(html)?.[0] ?? "";
@@ -107,7 +68,6 @@ const policyOf = (html: string) =>
   html.match(/<meta[^>]+http-equiv="content-security-policy"[^>]+content="([^"]*)"/i)?.[1] ?? "";
 const cspOf = (html: string) =>
   /<meta[^>]+http-equiv="content-security-policy"[^>]*content="([^"]*)"/i.exec(html)?.[1] ?? "";
-const codeBlocks = (html: string) => html.match(/<pre[^>]*class="[^"]*astro-code[^"]*"[\s\S]*?<\/pre>/g) ?? [];
 const count = (html: string, pattern: RegExp) => html.match(pattern)?.length ?? 0;
 
 describe("the local site", () => {
@@ -242,50 +202,25 @@ describe("a project that is one file", () => {
   });
 });
 
-describe("class-based syntax highlighting with the production configuration", () => {
-  it("renders highlighted code with classes and no style attribute anywhere in it", () => {
+describe("code in a page with syntax highlighting off", () => {
+  it("is drawn as plain text, with no highlighting class and no style attribute", () => {
     expect(l1.message).toBe("");
-    expect(l1.ok).toBe(true);
-
     const html = l1.read("code-spike/index.html");
-    const blocks = codeBlocks(html);
+    const blocks = html.match(/<pre[\s\S]*?<\/pre>/g) ?? [];
     expect(blocks).toHaveLength(3);
-    const [typed, plain, unknown] = blocks;
-
-    expect(typed).toMatch(/class="[^"]*\bhl-keyword\b/);
-    expect(typed).toMatch(/class="[^"]*\bhl-comment\b/);
-    expect(typed).toMatch(/class="[^"]*\bhl-string\b/);
-    expect(typed).toMatch(/class="[^"]*\bhl-number\b/);
-    expect(typed).toContain('data-caption="Reading a setting"');
-
-    // No language: the same box, plain text.
-    expect(plain).toContain("plain text without a language");
-    expect(plain).not.toContain("data-caption");
-    // An unknown language is plain text too, not an error.
-    expect(unknown).toContain("text in a language nobody has heard of");
-
-    for (const block of blocks) expect(block).not.toContain("style=");
-    // The whole page: highlighting adds no inline style anywhere.
-    expect(html.match(/<code[\s\S]*?<\/code>/g)?.join("") ?? "").not.toContain("style=");
+    expect(blocks.join("")).toContain("const answer: number = 42;");
+    expect(blocks.join("")).toContain("text in a language nobody has heard of");
+    for (const block of blocks) {
+      expect(block).not.toContain("style=");
+      expect(block).not.toMatch(/astro-code|\bhl-/);
+    }
   });
 
-  it("leaves the content security policy exactly as it is without the highlighting configuration", () => {
-    expect(codeBaseline.ok).toBe(true);
-    expect(l1.ok).toBe(true);
-
-    const before = cspOf(codeBaseline.read("code-spike/index.html"));
-    const after = cspOf(l1.read("code-spike/index.html"));
-    expect(after).not.toBe("");
-    expect(after).toBe(before);
-    const styleSrc = /style-src[^;]*/.exec(after)?.[0] ?? "";
+  it("leaves the content security policy without 'unsafe-inline' for styles", () => {
+    const policy = cspOf(l1.read("code-spike/index.html"));
+    const styleSrc = /style-src[^;]*/.exec(policy)?.[0] ?? "";
     expect(styleSrc).toContain("'self'");
-    expect(styleSrc).not.toContain("'unsafe-inline'");
-    expect(after).not.toContain("'unsafe-inline'");
-  });
-
-  it("fails the build, naming the colour, when a token colour has no class", () => {
-    expect(codeBroken.ok).toBe(false);
-    expect(codeBroken.message).toContain("#0a0b0c");
+    expect(policy).not.toContain("'unsafe-inline'");
   });
 });
 
@@ -476,29 +411,6 @@ describe("the story of a valid every-setting project", () => {
   // script is checked on the seeded server (career-timeline.spec.ts). Here, no built page carries it.
   it("ships the career filter script on no built page", () => {
     for (const [path, html] of l1.htmlFiles()) expect(html, path).not.toContain("career-timeline");
-  });
-});
-
-describe("getPostSummaries", () => {
-  const summaries = () =>
-    JSON.parse(l1.read("summaries.json")) as { slug: string; draft: boolean; minutesRead: number; href: string }[];
-
-  it("includes drafts and reading time in a build that is not production", () => {
-    expect(l1.message).toBe("");
-    const posts = summaries();
-    const slugs = posts.map((p) => p.slug);
-    expect(slugs).toEqual(expect.arrayContaining(["published", "draft", "sample-everything", "text-only"]));
-    expect(posts.find((p) => p.slug === "draft")?.draft).toBe(true);
-    expect(posts.find((p) => p.slug === "published")?.href).toBe("/writing/published/");
-    for (const post of posts) expect(Number.isInteger(post.minutesRead) && post.minutesRead >= 1).toBe(true);
-    expect(posts.find((p) => p.slug === "text-only")?.minutesRead).toBe(1);
-    expect(posts.find((p) => p.slug === "sample-everything")?.minutesRead).toBeGreaterThanOrEqual(1);
-  });
-
-  it("sorts newest first", () => {
-    const posts = summaries();
-    // published (2026-08-27) is newer than text-only (2026-08-10).
-    expect(posts.map((p) => p.slug).indexOf("published")).toBeLessThan(posts.map((p) => p.slug).indexOf("text-only"));
   });
 });
 

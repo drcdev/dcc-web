@@ -1,6 +1,6 @@
-// Unit tests for page, post and project addresses and slugs, and the checks that nothing else
-// claims them (data-model.md "derived values" and invariants; contracts/build-errors.md page rows
-// 13, 14, 17, post rows P13 to P17, project row 27; FR-003, FR-008).
+// Unit tests for page and project addresses and slugs, the post address helpers, and the checks that
+// nothing else claims a page address (data-model.md "derived values" and invariants;
+// contracts/build-errors.md page rows 13, 14, 17, project row 27; FR-003, FR-008).
 import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -9,7 +9,6 @@ import { PageContentError } from "../../../src/lib/content/errors.ts";
 import {
   addressFromPath,
   assertPageAddressesFree,
-  assertPostFiles,
   idFromPath,
   postHref,
   projectHref,
@@ -123,8 +122,7 @@ describe("assertNoTwin", () => {
     return base;
   };
 
-  const pages = folder("pages", ["about.mdx", "x.mdx", "x/index.mdx", "solo.mdx", "legal/index.mdx", "_t.mdx"]);
-  const posts = folder("posts", ["x.mdx", "x.md", "a-post.mdx", "_template.mdx"]);
+  const pages = folder("pages", ["about.mdx", "x.mdx", "x/index.mdx", "solo.mdx", "legal/index.mdx"]);
 
   it("fails for x.mdx together with x/index.mdx, with the same message from either entry (row 13)", () => {
     const message =
@@ -133,21 +131,9 @@ describe("assertNoTwin", () => {
     expect(() => assertNoTwin("page", pages, "x/index.mdx")).toThrow(message);
   });
 
-  it("fails for two post files with one slug, naming both files and the address (P17)", () => {
-    const message =
-      "Post files src/content/posts/x.md and src/content/posts/x.mdx: both make the address /writing/x/. Keep one of them.";
-    expect(() => assertNoTwin("post", posts, "x.mdx")).toThrow(message);
-    expect(() => assertNoTwin("post", posts, "x.md")).toThrow(message);
-  });
-
-  it("accepts a file with no twin, in every collection", () => {
+  it("accepts a file with no twin", () => {
     expect(() => assertNoTwin("page", pages, "solo.mdx")).not.toThrow();
     expect(() => assertNoTwin("page", pages, "legal/index.mdx")).not.toThrow();
-    expect(() => assertNoTwin("post", posts, "a-post.mdx")).not.toThrow();
-  });
-
-  it("does not treat a template file as a twin of anything", () => {
-    expect(() => assertNoTwin("post", posts, "a-post.mdx")).not.toThrow();
   });
 });
 
@@ -234,54 +220,5 @@ describe("assertPageAddressesFree", () => {
       .filter((path) => !/^(writing|projects)\.mdx?$/.test(path) && !ON_DEMAND_PAGES.has(path.replace(/\.mdx?$/, "")));
     expect(pageFiles.length).toBeGreaterThan(0);
     expect(() => assertPageAddressesFree({ ...real, pageFiles })).not.toThrow();
-  });
-});
-
-describe("assertPostFiles", () => {
-  const check = (...files: string[]) => () => assertPostFiles(files);
-
-  it("accepts top-level .mdx files with valid names, and anything under images/", () => {
-    expect(check("a.mdx", "b-2.mdx", "images/a.png", "images/deep/b.jpg", "images/notes.mdx")).not.toThrow();
-    expect(check()).not.toThrow();
-  });
-
-  it("rejects a .md file, naming the file and saying to rename it to .mdx (P13)", () => {
-    const run = check("notes.md");
-    expect(run).toThrow("src/content/posts/notes.md");
-    expect(run).toThrow("rename it to .mdx");
-  });
-
-  it("rejects a post in a sub-folder, naming the file and the sub-folder (P14)", () => {
-    const run = check("2026/recap.mdx");
-    expect(run).toThrow("src/content/posts/2026/recap.mdx");
-    expect(run).toThrow("sub-folder");
-  });
-
-  it.each(["My Post.mdx", "my_post.mdx", "MyPost.mdx", "post!.mdx", "café.mdx"])("rejects the file name %s (P15)", (name) => {
-    const run = check(name);
-    expect(run).toThrow(`src/content/posts/${name}`);
-    expect(run).toThrow("lower-case letters, digits and hyphens");
-  });
-
-  it.each(["all", "topics"])("rejects the reserved slug %s, naming the address (P16)", (slug) => {
-    const run = check(`${slug}.mdx`);
-    expect(run).toThrow(`src/content/posts/${slug}.mdx`);
-    expect(run).toThrow(`/writing/${slug}/`);
-    expect(run).toThrow("reserved");
-  });
-
-  it.each(["drift", "convergence"])("rejects the series slug %s, naming the address (P25)", (slug) => {
-    const run = check(`${slug}.mdx`);
-    expect(run).toThrow(`src/content/posts/${slug}.mdx`);
-    expect(run).toThrow(`/writing/${slug}/`);
-    expect(run).toThrow("reserved for the series page");
-  });
-
-  it.each(["all", "topics"])("says listing page for %s", (slug) => {
-    expect(check(`${slug}.mdx`)).toThrow("reserved for a listing page");
-  });
-
-  it("errors start with Post file", () => {
-    expect(check("x.md")).toThrow(/^Post file src\/content\/posts\/x\.md: /);
   });
 });

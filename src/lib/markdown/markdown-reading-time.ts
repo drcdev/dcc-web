@@ -1,7 +1,7 @@
 // Reading time at build time (research R6; FR-021). A Sätteri mdast plugin,
 // following Astro's "Add reading time" recipe
 // (docs.astro.build/en/recipes/reading-time/), counts the readable words of a
-// post's body and stores `minutesRead` on the front matter, where `render()`
+// file's body (a project story's, since posts moved to EmDash in slice 8) and stores `minutesRead` on the front matter, where `render()`
 // returns it as `remarkPluginFrontmatter.minutesRead`. The recipe's
 // `reading-time` package is not used: a word count is ten lines of code.
 //
@@ -27,7 +27,7 @@ function fenceCaption(meta: string | null | undefined): string | undefined {
   return match?.[1] ?? match?.[2];
 }
 
-/** The text of a string `caption` attribute on an MDX element such as `<Figure caption="...">`. */
+/** The text of a string `caption` attribute on an MDX element such as `<WideImage caption="...">`. */
 function elementCaption(node: { attributes?: readonly { type: string; name?: string; value?: unknown }[] }): string | undefined {
   const attribute = node.attributes?.find((a) => a.type === "mdxJsxAttribute" && a.name === "caption");
   return typeof attribute?.value === "string" ? attribute.value : undefined;

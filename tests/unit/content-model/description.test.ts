@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { z } from "astro/zod";
-import { postSchema } from "../../../src/content/collections/post-rules.ts";
 import { pageSchema } from "../../../src/content/collections/page-rules.ts";
 import { projectSchema } from "../../../src/content/collections/project-rules.ts";
 import { careerSchema } from "../../../src/content/collections/career-rules.ts";
@@ -63,7 +62,6 @@ const names = (lines: string[]) => lines.flatMap((l) => (/^\|\s*`([^`]+)`\s*\|/.
 
 const image = () => z.any();
 const fileSchemas: Record<string, { shape: Record<string, unknown> }> = {
-  posts: postSchema({ image: image as never }) as never,
   pages: pageSchema({ image: image as never }) as never,
   projects: projectSchema({ image: image as never }) as never,
   career: careerSchema() as never,

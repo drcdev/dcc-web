@@ -4,7 +4,6 @@
 import CareerTimeline from "./CareerTimeline.astro";
 import CallToAction from "./CallToAction.astro";
 import ContactForm from "./ContactForm.astro";
-import Figure from "./Figure.astro";
 import FullImage from "./FullImage.astro";
 import Lead from "./Lead.astro";
 import Now from "./Now.astro";
@@ -16,7 +15,6 @@ import WideImage from "./WideImage.astro";
 export const sectionNames = [
   "Lead",
   "CallToAction",
-  "Figure",
   "WideImage",
   "FullImage",
   "SideImage",
@@ -37,7 +35,6 @@ export type SectionName = (typeof sectionNames)[number];
 export const sectionComponents = {
   Lead,
   CallToAction,
-  Figure,
   WideImage,
   FullImage,
   SideImage,

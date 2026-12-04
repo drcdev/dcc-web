@@ -1,6 +1,6 @@
 // BlockTable draws EmDash's Portable Text `table` node (slice 6, #219; roadmap "Built-in blocks are
 // tested as a reader sees them"): a focusable, labelled scroll region around a table, reusing the
-// classes ScrollTable uses, with no `style` attribute (Content Security Policy). Layer: component,
+// classes the site's scrolling tables use, with no `style` attribute (Content Security Policy). Layer: component,
 // because the node-to-markup mapping is a pure function of the node; the running page is covered in
 // tests/e2e/built-in-blocks.spec.ts.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";

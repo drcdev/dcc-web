@@ -243,14 +243,6 @@ the setting.
 
 | Today | Becomes |
 |---|---|
-| `posts.title` | Field `title` of `posts` |
-| `posts.summary` | Field `summary` of `posts` |
-| `posts.date` | Field `date` of `posts` |
-| `posts.updated` | Field `updated` of `posts` |
-| `posts.topics` | Taxonomy `category` (Categories) |
-| `posts.featureImage` | Field `feature_image` of `posts` (its alt text and caption belong to the picture) |
-| `posts.featured` | Field `featured` of `posts` |
-| `posts.draft` | Built in: the draft state |
 | `pages.title` | Field `title` of `pages` |
 | `pages.description` | Field `description` of `pages` |
 | `pages.image` | Field `share_image` of `pages` |

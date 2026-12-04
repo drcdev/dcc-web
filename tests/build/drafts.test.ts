@@ -1,9 +1,9 @@
 // SC-004 and FR-032, FR-045, FR-046, US7 and FR-073: drafts are built and labelled on every build
 // except a Workers Builds build of `main` (or one with no branch variable), and are always
 // noindex. Two builds share every case: production (Workers Builds, main) and preview (another
-// branch), each with a draft and a published post and a draft and a published project. The sample
-// post in src/content/posts/ is a draft, so a site with only draft posts has nothing to show in
-// production. The "no branch variable" case (FR-046) has no build of its own: the unit tests in
+// branch), each with a draft and a published project and a set of draft, hidden and visible pages. Posts are
+// in EmDash and have no draft build rule: a draft post is for a signed-in admin or a signed preview link only
+// (slice 8; tests/e2e/posts-preview-seeded.spec.ts). The "no branch variable" case (FR-046) has no build of its own: the unit tests in
 // tests/unit/site/build-mode.test.ts and tests/unit/content/build-mode.test.ts cover the rule,
 // the production build here runs the same includeDrafts call, and
 // tests/unit/site/astro-config.test.ts checks the one build-only factor (astro:env hands over
@@ -11,10 +11,9 @@
 // project-validation.test.ts. The draft project uses its own image, so its
 // absence from dist/ proves draft-only assets are dropped. The local or test build (no
 // environment) runs in local-site.test.ts.
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { topicHref, topics } from "../../src/config/topics.ts";
 import { buildFixtureSite, type FixtureFile, type FixtureSiteResult } from "./fixture-site.ts";
 import { filesUnder } from "../helpers/files.ts";
 
@@ -32,33 +31,17 @@ const draftWithAssets: FixtureFile = {
 const retiredPointingAtDraft: FixtureFile = { from: "retired.mdx", replace: [["project: minimal", "project: draft"]] };
 const projects = ["minimal.mdx", draftWithAssets, retiredPointingAtDraft];
 
-// A throwaway route written into the copied site prints what getPostSummaries() returns
-// (tasks T017, T020; research R3, R6).
-const summariesRoute = `import { getPostSummaries } from "../lib/posts.ts";
-export const prerender = true;
-export async function GET() {
-  const posts = await getPostSummaries();
-  return new Response(JSON.stringify(posts.map((p) => ({ slug: p.slug, draft: p.draft, minutesRead: p.minutesRead, href: p.href }))));
-}
-`;
-const overrides = { "src/pages/summaries.json.ts": summariesRoute };
-type Summary = { slug: string; draft: boolean; minutesRead: number; href: string };
-
 const builds: Record<string, FixtureSiteResult> = {};
 
 beforeAll(async () => {
   // One after the other: parallel builds starve each other when the whole build suite runs at once.
   // Workers Builds sets WORKERS_CI; the harness supplies the Turnstile test key the build then requires.
   builds.production = await buildFixtureSite(["draft-page.mdx", "workshops.mdx", "hidden-page.mdx", "hidden-draft-page.mdx", "visible-page.mdx"], {
-    posts: ["valid/draft.mdx"],
     projects,
-    overrides,
     env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" },
   });
   builds.preview = await buildFixtureSite(["draft-page.mdx", "hidden-page.mdx", "hidden-draft-page.mdx", "visible-page.mdx"], {
-    posts: ["valid/published.mdx", "valid/draft.mdx"],
     projects,
-    overrides,
     env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "some-branch" },
   });
 }, 900_000);
@@ -68,9 +51,6 @@ afterAll(() => {
 });
 
 const robots = (html: string) => /<meta[^>]+name="robots"[^>]*>/.exec(html)?.[0] ?? "";
-const written = (build: FixtureSiteResult, path: string) => (existsSync(join(build.dist, path)) ? build.read(path) : "");
-const summaries = (build: FixtureSiteResult) => JSON.parse(build.read("summaries.json")) as Summary[];
-const items = (xml: string) => [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]!);
 
 // The story navigation block (spec 042): after the invitation, outside the story article.
 const storyNav = (html: string) => /<nav[^>]*data-story-nav[^>]*>[\s\S]*?<\/nav>/.exec(html)?.[0] ?? "";
@@ -89,66 +69,6 @@ describe("a production build (Workers Builds, main)", () => {
 
   it("builds", () => {
     expect(build().message).toBe("");
-  });
-
-  it("has no draft page under writing/", () => {
-    const dirs = readdirSync(join(build().dist, "writing"));
-    expect(dirs.filter((name) => name === "draft" || name.startsWith("sample-"))).toEqual([]);
-  });
-
-  it("mentions no draft in the landing page, sitemap, feed or home page", () => {
-    const sitemap = build().read("sitemap-0.xml");
-    expect(sitemap).not.toMatch(/\/writing\/(draft|sample-[a-z-]+)\//);
-    for (const path of ["writing/index.html", "index.html", "writing/rss.xml"]) {
-      const text = written(build(), path);
-      expect(text, path).not.toMatch(/\/writing\/(draft|sample-[a-z-]+)\//);
-      expect(text, path).not.toContain("A draft post");
-    }
-  });
-
-  it("leaves the Recent writing section off the home page (US7 AC2, FR-038)", () => {
-    const html = build().read("index.html");
-    expect(html).not.toContain("data-recent-writing");
-    expect(html).not.toContain("Recent writing");
-  });
-
-  it("keeps the listing pages in the sitemap although no post is visible (FR-042)", () => {
-    const sitemap = build().read("sitemap-0.xml");
-    expect(sitemap).toContain("/writing/</loc>");
-    expect(sitemap).toContain("/writing/all/</loc>");
-    for (const topic of topics) expect(sitemap).toContain(`${topicHref(topic.id)}</loc>`);
-    expect(sitemap).not.toContain("/writing/topics/drift/");
-    expect(sitemap).not.toContain("/writing/topics/convergence/");
-  });
-
-  it("adds no listing pages because of drafts (FR-012)", () => {
-    expect(existsSync(join(build().dist, "writing/all/2/index.html"))).toBe(false);
-  });
-
-  it("shows the empty landing page with its title, h1, landmarks and topic pill row (FR-014)", () => {
-    const html = build().read("writing/index.html");
-    expect(html).toContain("There are no posts yet.");
-    expect(html).toContain("<title>Writing");
-    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(html).toContain("<main");
-    expect(html).toContain('aria-label="Topics"');
-    expect(html).toContain('href="/writing/all/"');
-  });
-
-  it("shows the empty all posts page with the topic pill row (Phase 6)", () => {
-    const html = build().read("writing/all/index.html");
-    expect(html).toContain("There are no posts yet.");
-    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(html).toContain("<main");
-    expect(html).toContain('aria-label="Topics"');
-  });
-
-  it("shows each empty topic page with its own message, title and h1 (Phase 6)", () => {
-    const html = build().read("writing/topics/agentic-ai/index.html");
-    expect(html).toContain("There are no posts on this topic yet.");
-    expect(html).toContain("Agentic AI in legacy environments");
-    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(html).toContain("<main");
   });
 
   // 042 FR-002, FR-004: only the real build applies the production draft filter to routes. The site
@@ -248,17 +168,6 @@ describe("a production build (Workers Builds, main)", () => {
   it("sets the site address from WORKERS_CI and the branch, so main serves www.doncoleman.ca", () => {
     expect(build().read("sitemap-0.xml")).toContain("https://www.doncoleman.ca/");
   });
-
-  // Moved from the post summaries test; the "no branch variable" case is the unit tests' (FR-046).
-  it("leaves every draft out of getPostSummaries although a draft post is in the input", () => {
-    expect(summaries(build())).toEqual([]);
-  });
-
-  it("is a valid empty feed channel (the blog listing test covers a feed with posts)", () => {
-    const xml = build().read("writing/rss.xml");
-    expect(items(xml)).toHaveLength(0);
-    expect(xml).toMatch(/<channel>[\s\S]*<\/channel><\/rss>$/);
-  });
 });
 
 describe("draft pages in the sitemap", () => {
@@ -283,7 +192,7 @@ describe("a visible draft page and a visible published page (029 US2)", () => {
       expect(html).toMatch(/data-draft-notice[^>]*>\s*<strong>Draft\.<\/strong>/);
       expect(robots(html)).toMatch(/^<meta name="robots" content="noindex"\s*\/?>$/);
       expect(build.read("sitemap-0.xml")).not.toContain("/draft-page/");
-      expect(headerLinks(build.read("index.html"))).toContain('href="/draft-page/"');
+      expect(headerLinks(build.read("projects/index.html"))).toContain('href="/draft-page/"');
     });
   }
 
@@ -310,7 +219,7 @@ describe("a page with visible: false and draft: true (029 US2 scenario 4)", () =
     const plain = build.read("hidden-page/index.html");
     expect(html).toMatch(/data-draft-notice[^>]*>\s*<strong>Draft\.<\/strong>/);
     expect(robots(html)).toBe(robots(plain));
-    expect(build.read("index.html")).toContain('href="/hidden-draft-page/"');
+    expect(build.read("projects/index.html")).toContain('href="/hidden-draft-page/"');
     expect(build.read("sitemap-0.xml")).not.toContain("/hidden-draft-page/");
   });
 });
@@ -343,34 +252,8 @@ describe("a page with visible: false", () => {
 describe("a preview build (Workers Builds, another branch)", () => {
   const build = () => builds.preview!;
 
-  it("builds the draft page with a Draft notice and a noindex robots tag", () => {
+  it("builds", () => {
     expect(build().message).toBe("");
-    const html = build().read("writing/draft/index.html");
-    expect(html).toMatch(/data-draft-notice[^>]*>\s*<strong>Draft\.<\/strong>/);
-    expect(robots(html)).toMatch(/^<meta name="robots" content="noindex"\s*\/?>$/);
-  });
-
-  it("does not show a notice on a published post", () => {
-    expect(build().read("writing/published/index.html")).not.toContain("data-draft-notice");
-  });
-
-  it("lists the draft with a Draft label on the landing page and in the sitemap", () => {
-    expect(build().read("writing/index.html")).toMatch(/data-draft-label[^>]*>\s*Draft\s*</);
-    expect(build().read("sitemap-0.xml")).toContain("/writing/draft/");
-  });
-
-  it("keeps drafts out of the feed on every build (Phase 8) and holds the published post", () => {
-    const xml = build().read("writing/rss.xml");
-    expect(xml).toContain("/writing/published/");
-    expect(xml).not.toContain("/writing/draft/");
-    expect(xml).not.toMatch(/\/writing\/sample-/);
-    expect(build().read("writing/index.html")).toContain("Draft");
-  });
-
-  it("includes drafts in getPostSummaries", () => {
-    const posts = summaries(build());
-    expect(posts.some((p) => p.draft)).toBe(true);
-    expect(posts.map((p) => p.slug)).toContain("draft");
   });
 
   // Moved from the project drafts test.

@@ -65,7 +65,7 @@ describe("docs/pages.md", () => {
     positions.forEach((at, n) => expect(at, `${sectionNames[n]} is documented`).toBeGreaterThanOrEqual(0));
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
-  it.each(["Lead", "CallToAction", "Figure", "WideImage", "FullImage", "SideImage", "ContactForm", "RecentWriting", "Now", "StartHere"])(
+  it.each(["Lead", "CallToAction", "WideImage", "FullImage", "SideImage", "ContactForm", "RecentWriting", "Now", "StartHere"])(
     "has an example of %s",
     (name) => {
       expect(guide()).toContain(`<${name}`);
@@ -74,7 +74,6 @@ describe("docs/pages.md", () => {
   it.each([
     ["Lead", null],
     ["CallToAction", ["label", "href"]],
-    ["Figure", ["caption"]],
     ["WideImage", ["caption"]],
     ["FullImage", ["caption"]],
   ])("names the props of %s", (name, props) => {
@@ -121,14 +120,6 @@ describe("docs/pages.md", () => {
     const blocks = mdxExamples();
     expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) expect(() => validatePageBody("src/content/pages/x.mdx", block)).not.toThrow();
-  });
-});
-
-describe("docs/posts.md", () => {
-  const posts = () => readFileSync(root("docs/posts.md"), "utf-8");
-  it("names Lead and CallToAction as the page sections usable in posts", () => {
-    expect(posts()).toContain("`Lead`");
-    expect(posts()).toContain("`CallToAction`");
   });
 });
 

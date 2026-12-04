@@ -81,7 +81,7 @@ describe("convertBody", () => {
 	});
 
 	it("converts the every-part fixture: code with its caption and the table", () => {
-		const source = readFileSync("tests/fixtures/posts/valid/every-part.mdx", "utf8").replace(/^---[\s\S]*?\n---\n/, "");
+		const source = readFileSync("tests/fixtures/migrate-content/posts/valid/every-part.mdx", "utf8").replace(/^---[\s\S]*?\n---\n/, "");
 		const { blocks, report } = convert(source);
 		const types = blocks.map((b) => b._type);
 		expect(types).toContain("code");

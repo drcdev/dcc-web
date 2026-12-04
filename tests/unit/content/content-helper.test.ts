@@ -1,24 +1,18 @@
 // The shared content helper (tests/helpers/content.ts) reads src/content/** for the tests, so no
-// test needs to name a real post or project. Unit layer: it reads files and builds nothing. Each
+// test needs to name a real project. Unit layer: it reads files and builds nothing. Each
 // assertion compares the helper with the files themselves, never with today's slugs.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { filesUnder } from "../../helpers/files.ts";
-import { seriesIds } from "../../../src/config/topics.ts";
 import {
   inBuild,
-  isSample,
   landingPages,
   pages,
   pickedStory,
-  posts,
   projects,
   readEntries,
-  realPosts,
-  postsWithAssessment,
-  seriesPost,
   sitemapPaths,
 } from "../../helpers/content.ts";
 
@@ -35,7 +29,7 @@ function filesIn(dir: string): string[] {
     });
 }
 
-const collections = { pages, posts, projects } as const;
+const collections = { pages, projects } as const;
 
 describe.each(Object.entries(collections))("the %s entries", (name, entries) => {
   const dir = join(root, "src/content", name);
@@ -64,8 +58,7 @@ describe.each(Object.entries(collections))("the %s entries", (name, entries) => 
 });
 
 describe("addresses", () => {
-  it("puts posts under /writing/ and projects under /projects/", () => {
-    for (const post of posts) expect(post.address).toBe(`/writing/${post.slug}/`);
+  it("puts projects under /projects/", () => {
     for (const project of projects) expect(project.address).toBe(`/projects/${project.slug}/`);
   });
 
@@ -79,11 +72,9 @@ describe("addresses", () => {
 });
 
 describe("build modes", () => {
-  it("leaves out exactly the draft posts and projects of a production build", () => {
-    for (const entries of [posts, projects]) {
-      expect(inBuild(entries, { production: true })).toEqual(entries.filter((entry) => !entry.draft));
-      expect(inBuild(entries, { production: false })).toEqual(entries);
-    }
+  it("leaves out exactly the draft projects of a production build", () => {
+    expect(inBuild(projects, { production: true })).toEqual(projects.filter((entry) => !entry.draft));
+    expect(inBuild(projects, { production: false })).toEqual(projects);
   });
 
   it("leaves out the not-visible pages of a production build and keeps every page otherwise", () => {
@@ -100,13 +91,6 @@ describe("build modes", () => {
   it("reads the landing files apart from the pages", () => {
     expect(landingPages.length).toBeGreaterThan(0);
     for (const landing of landingPages) expect(pages).not.toContain(landing);
-  });
-});
-
-describe("the sample post", () => {
-  it("matches only sample-* posts", () => {
-    for (const post of posts) expect(isSample(post), post.slug).toBe(post.slug.startsWith("sample-"));
-    expect(realPosts).toEqual(posts.filter((post) => !isSample(post)));
   });
 });
 
@@ -149,23 +133,4 @@ describe("picked entries", () => {
     expect(Boolean(data.source ?? data.demo ?? data.standIn)).toBe(true);
   });
 
-  it("picks the newest real post that is in a series", () => {
-    const tagged = realPosts.filter((post) => (post.data.topics as string[]).some((id) => seriesIds.includes(id as never)));
-    expect(seriesPost.collection).toBe("posts");
-    expect(tagged).toContain(seriesPost);
-    const newest = Math.max(...tagged.map((post) => (post.data.date as Date).getTime()));
-    expect((seriesPost.data.date as Date).getTime()).toBe(newest);
-  });
-});
-
-describe("postsWithAssessment", () => {
-  it("returns exactly the real posts whose body renders the block, each with its parsed data file", () => {
-    const expected = realPosts.filter((post) => /<SelfAssessment\b/.test(post.body)).map((post) => post.slug);
-    const found = postsWithAssessment();
-    expect(found.map(({ post }) => post.slug)).toEqual(expected);
-    for (const { id, assessment } of found) {
-      expect(id.length).toBeGreaterThan(0);
-      expect(assessment.shifts).toHaveLength(5);
-    }
-  });
 });

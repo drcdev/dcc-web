@@ -1,15 +1,13 @@
-// The fixture site (port 4322) holds fixture content only (issue #69): its posts and projects
-// are the generated and fixture ones, never the real ones, so the specs that run on it own every
-// item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
+// The fixture site (port 4322) holds fixture content only (issue #69): its projects are the fixture
+// ones, never the real ones, and its posts are the seed's (seed/fixtures.json), so the specs that run
+// on it own every item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   FIXTURE_PAGES,
-  FIXTURE_POSTS,
   fixtureCaches,
-  generateFixturePosts,
   lowerFilterThreshold,
   prepareFixtureSite,
 } from "../../../scripts/build-fixture-site.ts";
@@ -28,9 +26,8 @@ describe("the fixture site's content", () => {
   });
   afterAll(() => rmSync(siteRoot, { recursive: true, force: true }));
 
-  it("holds the generated and fixture posts only", () => {
-    const expected = [...generateFixturePosts().map((post) => `${post.slug}.mdx`), ...FIXTURE_POSTS].sort();
-    expect(mdxNames(resolve(siteRoot, "src/content/posts"))).toEqual(expected);
+  it("holds no post file: posts come from the seed", () => {
+    expect(existsSync(resolve(siteRoot, "src/content/posts"))).toBe(false);
   });
 
   it("holds the fixture projects only", () => {
@@ -96,7 +93,7 @@ describe("the fixture site's root", () => {
 });
 
 describe("the specs that run only on the fixture site", () => {
-  const specs = ["blog-cards-seeded", "blog-seeded", "seo-seeded", "blog-pagination", "projects-fixtures"].map((name) => `tests/e2e/${name}.spec.ts`);
+  const specs = ["blog-cards-seeded", "blog-seeded", "posts-seeded", "posts-preview-seeded", "home-about-seeded", "seo-seeded", "blog-pagination", "projects-fixtures"].map((name) => `tests/e2e/${name}.spec.ts`);
 
   it.each(specs)("%s reads no real content", (spec) => {
     const source = readFileSync(resolve(repoRoot, spec), "utf8");

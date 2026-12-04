@@ -8,7 +8,7 @@ import { byName, tags } from "../html.ts";
 import { render } from "../sections/helpers.ts";
 
 const data = sampleAssessment();
-const FILE = "src/content/posts/example.mdx";
+const FILE = "src/pages/interactive/wayfinder.astro";
 
 // The dev-mode container adds data-astro-source attributes; the built page has none.
 const html = (await render(SelfAssessment, { assessment: "sample", data }, undefined, { pageFile: FILE })).replace(

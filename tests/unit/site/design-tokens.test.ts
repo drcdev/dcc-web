@@ -120,8 +120,6 @@ describe("src/styles/global.css design tokens", () => {
     const rule = css.match(/[^{}]*\bkbd\b[^{}]*\{([^{}]*)\}/g)?.find((r) => /--font-mono/.test(r)) ?? "";
     expect(rule).not.toBe("");
     expect(rule).not.toMatch(/font-size|color|font-weight|font-style|padding|line-height|font-synthesis|font-feature-settings/);
-    const hl = css.match(/\.hl-[^{}]*\{[^{}]*\}/g) ?? [];
-    for (const r of hl) expect(r).not.toMatch(/font-style|font-weight/);
   });
 
   it("has no @font-face declaration", () => {

@@ -76,11 +76,8 @@ describe("isSkipSafe()", () => {
 const CONTENT_TRUE = [
   "src/content/pages/about.mdx",
   "src/content/pages/legal/index.mdx",
-  "src/content/posts/starting-something-new.mdx",
   "src/content/projects/focus-pocus.mdx",
   "src/content/pages/images/example-page/feature.webp",
-  "src/content/posts/images/example-post/hero.jpg",
-  "src/content/posts/images/example-post/figure.png",
   "src/content/projects/images/example-project/architecture.svg",
   "src/content/projects/images/example-project/clip.webm",
   "src/content/career/example-entry.yaml",
@@ -90,9 +87,10 @@ const CONTENT_TRUE = [
 ];
 
 const CONTENT_FALSE = [
-  "src/content/collections/post-rules.ts",
+  "src/content/collections/page-rules.ts",
   "src/content.config.ts",
-  "src/content/posts/x.md",
+  "src/content/pages/x.md",
+  "src/content/posts/x.mdx",
   "src/content/pages/about.ts",
   "src/content/pages/images/example-page/x.ts",
   "src/content/pages/images/example-page/notes.txt",
@@ -182,7 +180,7 @@ describe("decide() docs tier", () => {
     expect(pr([".specify/feature.json"]).tier).toBe("skip-safe");
   });
   it("picks content-only for docs plus content", () => {
-    expect(pr(["docs/testing.md", "src/content/posts/starting-something-new.mdx"]).tier).toBe("content-only");
+    expect(pr(["docs/testing.md", "src/content/projects/focus-pocus.mdx"]).tier).toBe("content-only");
   });
   it("runs full for docs plus source, naming the file", () => {
     const d = pr(["docs/testing.md", "src/pages/index.astro"]);
@@ -245,15 +243,15 @@ describe("decide()", () => {
     expect(d.reason).toContain("src/pages/index.astro");
   });
   it("picks the content-only tier for a single content file", () => {
-    const d = decide({ event: "pull_request", files: ["src/content/posts/starting-something-new.mdx"] });
+    const d = decide({ event: "pull_request", files: ["src/content/projects/focus-pocus.mdx"] });
     expect(d.tier).toBe("content-only");
   });
   it("picks the content-only tier for content plus skip-safe files", () => {
     const d = decide({
       event: "pull_request",
       files: [
-        "src/content/posts/starting-something-new.mdx",
-        "src/content/posts/images/example-post/hero.jpg",
+        "src/content/projects/focus-pocus.mdx",
+        "src/content/projects/images/example-project/hero.jpg",
         ".specify/feature.json",
         ".specify/chores/x/plan.md",
       ],
@@ -263,10 +261,10 @@ describe("decide()", () => {
   it("runs the full tier when content changes with a schema", () => {
     const d = decide({
       event: "pull_request",
-      files: ["src/content/posts/starting-something-new.mdx", "src/content/collections/post-rules.ts"],
+      files: ["src/content/projects/focus-pocus.mdx", "src/content/collections/page-rules.ts"],
     });
     expect(d.tier).toBe("full");
-    expect(d.reason).toContain("src/content/collections/post-rules.ts");
+    expect(d.reason).toContain("src/content/collections/page-rules.ts");
   });
   it.each([[[]], [["", "  "]], [null]] as const)("fails closed for %j", (files) => {
     const d = decide({ event: "pull_request", files: files as string[] | null });
@@ -274,7 +272,7 @@ describe("decide()", () => {
   });
   it.each(["workflow_dispatch", "pull_request_target"])("always runs everything for %s", (event) => {
     expect(decide({ event, files: [".specify/feature.json"] }).tier).toBe("full");
-    expect(decide({ event, files: ["src/content/posts/starting-something-new.mdx"] }).tier).toBe("full");
+    expect(decide({ event, files: ["src/content/projects/focus-pocus.mdx"] }).tier).toBe("full");
   });
   it("runs the docs tier when only pipeline skills, shared wording, CLAUDE.md or the constitution change", () => {
     const d = decide({

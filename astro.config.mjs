@@ -20,10 +20,8 @@ import { pruneDraftAssets } from "./src/lib/prune-unreferenced-assets.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK, SYSTEM_FONT_STACK } from "./src/lib/fonts/charset.ts";
 import { unlistedPageAddresses } from "./src/lib/content/draft-pages.ts";
 import { resolveSiteOrigin } from "./src/lib/site-origin.ts";
-import { readingTimePlugin } from "./src/lib/markdown/reading-time.ts";
+import { readingTimePlugin } from "./src/lib/markdown/markdown-reading-time.ts";
 import { projectPartsPlugin } from "./src/lib/markdown/project-parts.ts";
-import { shikiClassTransformer } from "./src/lib/markdown/shiki-classes.ts";
-import { shikiTheme } from "./src/lib/markdown/shiki-theme.ts";
 
 // Astro evaluates this file before loading .env files, so the build's own
 // address is resolved from process.env (set by Cloudflare Workers Builds) and
@@ -130,19 +128,16 @@ export default defineConfig({
     ],
   },
 
-  // Sätteri is Astro's default Markdown processor; it is named here only to add
-  // the reading-time plugin, which stores `minutesRead` for posts
-  // (docs.astro.build/en/recipes/reading-time/; specs/008-blog/research.md R6), and the
-  // project parts plugin (specs/014-project-four-part-story/research.md R2).
-  //
-  // Code is highlighted with Astro's Shiki, using a semantic theme and a
-  // transformer that turns every token colour into a class, so no inline style
-  // reaches the page and the content security policy below needs no
-  // 'unsafe-inline' for styles (docs.astro.build/en/guides/syntax-highlighting/;
-  // specs/008-blog/research.md R7). The colours are in src/styles/global.css.
+  // Sätteri is Astro's default Markdown processor; it is named here only to add the reading-time plugin,
+  // which stores `minutesRead` for project stories (docs.astro.build/en/recipes/reading-time/;
+  // specs/008-blog/research.md R6), and the project parts plugin (specs/014-project-four-part-story/research.md R2).
+  // Posts are drawn from EmDash's built-in renderers, so no Markdown on the site holds a post. Syntax
+  // highlighting is off: a code fence in a page or project shows as plain code with no inline style, and the
+  // content security policy below needs no 'unsafe-inline' for styles
+  // (docs.astro.build/en/reference/configuration-reference/#markdownsyntaxhighlight; specs/054 FR-027).
   markdown: {
     processor: satteri({ mdastPlugins: [readingTimePlugin, projectPartsPlugin] }),
-    shikiConfig: { theme: shikiTheme, transformers: [shikiClassTransformer] },
+    syntaxHighlight: false,
   },
 
   // Self-hosted Inter through Astro's Fonts API: four committed subset files, hashed into
@@ -219,7 +214,7 @@ export default defineConfig({
   // specs/007-contact-form/research.md R6).
   //
   // The two Workers Builds variables that tell production from a preview build,
-  // read by src/lib/posts.ts to decide whether draft posts are built
+  // read by src/lib/build-mode.ts to decide whether draft projects are built
   // (specs/008-blog/research.md R3).
   env: {
     schema: {

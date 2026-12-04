@@ -1,10 +1,9 @@
 // The `assessments` collection's rules: its schema (specs/037-wayfinder-self-assessment/data-model.md
 // section 1; contracts/assessment-data.md rows A1 to A3; specs/054-posts-from-emdash/data-model.md
-// section 4: a required `post` address and no shift anchors) and the build-time checks on a post that
-// renders it (rows A4, A5, A7, A10; the file posts go in slice 8). Strict throughout, so an unknown or misspelled key fails the build,
-// and Astro names the file. Zod comes from Astro's own re-export
-// (docs.astro.build/en/reference/modules/astro-zod/). Pure; the reader in src/lib/assessment/
-// loads the collection and the post route calls the checks.
+// section 4: a required `post` address and no shift anchors) and the lookup of an assessment by id
+// (row A4). Strict throughout, so an unknown or misspelled key fails the build, and Astro names the
+// file. Zod comes from Astro's own re-export (docs.astro.build/en/reference/modules/astro-zod/).
+// Pure; the reader in src/lib/assessment/ loads the collection.
 import { z } from "astro/zod";
 import { contentError } from "../../lib/content/errors.ts";
 
@@ -58,36 +57,6 @@ export const assessmentSchema = z
   });
 
 export type Assessment = z.infer<typeof assessmentSchema>;
-export type AssessmentShift = Assessment["shifts"][number];
-
-/**
- * A10: a Practical Application text that moved to the data file must not stay in the post's prose
- * (FR-004), so the text lives in one place.
- */
-export function checkNoMovedText({ file, body, assessment }: { file: string; body: string; assessment: Assessment }): void {
-  const stillThere = (text: string) => body.includes(text);
-  for (const shift of assessment.shifts) {
-    if (stillThere(shift.practicalApplication)) {
-      throw contentError(
-        "post",
-        file,
-        `the practicalApplication text of "${shift.name}" is still in the post. Replace it with <PracticalApplication shift="${shift.id}" />.`,
-      );
-    }
-  }
-}
-
-/**
- * The assessment ids a post body names: `used` for either component, `withBlock` for
- * those it renders a `SelfAssessment` block for (the A9 check applies to those only).
- */
-export function assessmentsNamedIn(body: string): { used: string[]; withBlock: string[] } {
-  const ids = (pattern: RegExp) => [...new Set([...body.matchAll(pattern)].map((match) => match[1]!))];
-  return {
-    used: ids(/<(?:PracticalApplication|SelfAssessment)\b[^>]*\bassessment="([^"]*)"/g),
-    withBlock: ids(/<SelfAssessment\b[^>]*\bassessment="([^"]*)"/g),
-  };
-}
 
 export type Assessments = Readonly<Record<string, Assessment>>;
 
@@ -95,25 +64,8 @@ export function findAssessment(file: string, id: string, known: Assessments): As
   const found = known[id];
   if (found) return found;
   throw contentError(
-    "post",
+    "assessment",
     file,
     `assessment="${id}" has no data file in src/content/assessments/. The known assessments are: ${Object.keys(known).join(", ") || "none"}.`,
   );
-}
-
-export function findShift(file: string, assessment: Assessment, id: string): AssessmentShift {
-  const found = assessment.shifts.find((shift) => shift.id === id);
-  if (found) return found;
-  throw contentError(
-    "post",
-    file,
-    `shift="${id}" is not a shift of this assessment. The known shifts are: ${assessment.shifts.map((shift) => shift.id).join(", ")}.`,
-  );
-}
-
-/** A7: the post renders the block for an assessment once. */
-export function checkBlockTargets({ file, id, blockCount }: { file: string; id: string; blockCount: number }): void {
-  if (blockCount > 1) {
-    throw contentError("post", file, `the self-assessment "${id}" is rendered ${blockCount} times. Render <SelfAssessment assessment="${id}" /> once.`);
-  }
 }

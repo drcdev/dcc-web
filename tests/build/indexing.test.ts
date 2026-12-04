@@ -50,7 +50,7 @@ describe.each(environments)("astro build with the $label environment", ({ env })
 
   beforeAll(async () => {
     // Inside the repository, not the system temp directory: the prerender step imports packages
-    // (satteri, shiki) from the built chunks, and they resolve through the repository's node_modules.
+    // (satteri) from the built chunks, and they resolve through the repository's node_modules.
     mkdirSync(join(root, ".cache"), { recursive: true });
     buildDir = mkdtempSync(join(root, ".cache/build-env-"));
     outDir = join(buildDir, "client");

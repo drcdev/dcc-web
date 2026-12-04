@@ -6,7 +6,6 @@
 // with the fixture's fixed `EMDASH_PREVIEW_SECRET` (a test constant in the generated wrangler config, the
 // same value EmDash's request middleware verifies with), so a link made here is one the site accepts and
 // an altered or expired one is not.
-// eslint-disable-next-line astro/no-prerender-export-outside-pages -- copied into src/pages of the fixture site
 export const prerender = false;
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";

@@ -19,6 +19,11 @@ describe("MDX and fixture-site configuration", () => {
     expect(config).toMatch(/integrations:\s*\[[^\]]*mdx\(\)/s);
   });
 
+  it("FR-027: does not configure Shiki and does not depend on it", () => {
+    expect(read("astro.config.mjs")).not.toMatch(/shiki/i);
+    expect(JSON.stringify(pkg.dependencies)).not.toMatch(/shiki/i);
+  });
+
   it("serves the fixture site on port 4322 and isolates the sections project", () => {
     const config = read("playwright.config.ts");
     expect(config).toContain("pnpm run build:fixtures");

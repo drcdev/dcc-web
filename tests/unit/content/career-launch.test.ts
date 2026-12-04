@@ -1,9 +1,9 @@
 // The real career step files (specs/041-career-timeline). This skeleton reads src/content/career/
-// through the content helper and names no role, organization or post. The rules that need the
+// through the content helper and names no role, organization or post. Posts live in EmDash, so whether a step's post exists is not checked here: a post that is missing or unpublished is left out when the page is drawn (slice 8, FR-003). The rules that need the
 // launch files to exist (at least one step, the launch content) are added with them (T018).
 import { describe, expect, it } from "vitest";
 import { orderSteps } from "../../../src/content/collections/career-rules.ts";
-import { careerSteps, currentCareerStep, pages, posts } from "../../helpers/content.ts";
+import { careerSteps, currentCareerStep, pages } from "../../helpers/content.ts";
 
 describe("the real career steps", () => {
   it("gives every step file an id, a start and an end", () => {
@@ -53,15 +53,5 @@ describe("the real career steps, as rules", () => {
     expect(ordered[0]!.id).toBe(currentCareerStep(careerSteps).id);
     const starts = ordered.map((s) => s.data.start);
     expect(starts).toEqual([...starts].sort().reverse());
-  });
-
-  it("lists only published posts", () => {
-    for (const step of careerSteps) {
-      for (const slug of step.data.posts ?? []) {
-        const post = posts.find((entry) => entry.slug === slug);
-        expect(post, `${step.file}: ${slug}`).toBeDefined();
-        expect(post!.draft, `${step.file}: ${slug}`).toBe(false);
-      }
-    }
   });
 });

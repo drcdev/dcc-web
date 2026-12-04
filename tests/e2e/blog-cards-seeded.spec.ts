@@ -1,11 +1,11 @@
 // Blog cases checked on the fixture site (port 4322, playwright.config.ts project `sections`;
-// scripts/build-fixture-site.ts). The fixture site holds fixture posts only, 16 in all: three
-// fixture posts from tests/fixtures/posts/valid/: text-only.mdx, a post with no feature image
-// (healthcare-leadership, technology-teams, fixture-cards), long-title.mdx, a post
+// scripts/build-fixture-site.ts). The fixture site holds fixture posts only, in the fixture seed
+// (seed/fixtures.json), 16 in all: three named posts: text-only, a post with no feature image
+// (healthcare-leadership, technology-teams, fixture-cards), long-title, a post
 // whose title is very long and holds an unbroken word (technology-teams, fixture-cards), and
-// every-part.mdx, a featured post that shows every part of the post template (2099-01-01, so it
+// every-part, a featured post that shows every part of the post template (2099-01-01, so it
 // is always the lead; drift, compliant-data, healthcare-leadership, fixture-cards). It also holds
-// 13 generated posts, fixture-post-01 to -13, all on agentic-ai: fixture-post-01 is dated
+// 13 more posts, fixture-post-01 to -13, all on agentic-ai: fixture-post-01 is dated
 // 2026-06-30 and featured, and posts 02 to 13 run 2026-06-29 back to 2026-06-18. With no real
 // post in the build, the lead, Featured, Latest and Recent writing are fixed lists, asserted
 // literally below and checked against the selection rules, and every check runs unconditionally.

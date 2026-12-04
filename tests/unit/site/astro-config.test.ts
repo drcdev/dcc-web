@@ -115,6 +115,14 @@ describe("astro.config.mjs site resolution", () => {
     const names = (config.markdown?.processor?.options?.mdastPlugins ?? []).map((plugin) => plugin?.name);
     expect(names).toContain("reading-time");
   });
+
+  it("FR-027: sets no Shiki configuration and turns Markdown syntax highlighting off", async () => {
+    const config = (await importFreshConfig()) as unknown as {
+      markdown?: { syntaxHighlight?: unknown; shikiConfig?: unknown };
+    };
+    expect(config.markdown?.shikiConfig).toBeUndefined();
+    expect(config.markdown?.syntaxHighlight).toBe(false);
+  });
 });
 
 // Self-hosted Inter through Astro's Fonts API (FR-001, FR-002, FR-005, FR-006).

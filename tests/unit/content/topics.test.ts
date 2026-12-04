@@ -6,14 +6,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  controlledIds,
   findTopic,
   otherSeries,
   pillRowTopics,
   seriesIds,
   seriesOf,
   topicHref,
-  topicIds,
   topics,
 } from "../../../src/config/topics.ts";
 import { cardEdge, draftLabel, featuredMark, topicStyles } from "../../../src/components/post/topic-styles.ts";
@@ -116,8 +114,6 @@ describe("topics", () => {
       ["drift", "lavender"],
       ["convergence", "sage"],
     ]);
-    expect([...controlledIds]).toEqual(topics.map((t) => t.id));
-    expect([...topicIds]).toEqual(topics.map((t) => t.id));
   });
 
   it("pins the series descriptions to the agreed copy (R8)", () => {
