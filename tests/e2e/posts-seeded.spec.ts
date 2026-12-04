@@ -38,7 +38,7 @@ const PAGE_2 = paths(NEWEST_FIRST.slice(PAGE_SIZE));
 
 // Cards on a listing page, in page order. `main` excludes the header and footer.
 // Cards on a listing page carry an h2 (under the page's h1) and the landing page's and a post's related cards an
-// h3, as today's markup does (blog-fixtures.spec.ts), so either level counts.
+// h3, as today's markup does (blog-cards-seeded.spec.ts, once blog-fixtures.spec.ts), so either level counts.
 const cardHrefs = (page: Page) =>
   page.locator("main [data-post-card] :is(h2, h3) a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
 const canonicalOf = (page: Page) => page.locator('link[rel="canonical"]').getAttribute("href");

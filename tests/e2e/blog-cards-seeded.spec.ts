@@ -9,10 +9,9 @@
 // 2026-06-30 and featured, and posts 02 to 13 run 2026-06-29 back to 2026-06-18. With no real
 // post in the build, the lead, Featured, Latest and Recent writing are fixed lists, asserted
 // literally below and checked against the selection rules, and every check runs unconditionally.
-// Where the real content guarantees live: the landing page over real posts (no post twice, parts in
-// order) is blog.spec.ts "landing page", Recent writing over real posts is blog.spec.ts "home page
-// recent writing (US7)", and the selection rules are tests/unit/content/post-order.test.ts (all
-// port 4321 or unit).
+// Where the guarantees live: the landing page's parts (no post twice, in order) and Recent writing are
+// posts-seeded.spec.ts and home-about-seeded.spec.ts on this server, and the selection rules are
+// tests/unit/content/post-order.test.ts (unit). The real-content server (4321) holds no post.
 // Card, title-card, series-tile, series-banner and topic-page cases checked on the seeded fixture server (port
 // 4322, playwright.config.ts project `sections`; seed/fixtures.json). Renamed from blog-fixtures.spec.ts and
 // rewritten with fixed expectations and fixture slugs as literals (slice 8, T087, FR-028): the old file derived

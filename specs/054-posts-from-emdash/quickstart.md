@@ -27,7 +27,9 @@ posts. Contracts: `contracts/public-routes.md` (R, W, C, V, H rows) and `contrac
    `bash scripts/run-guarded.sh 900 pnpm run test:budget`. Visual: only the shots this slice moves are
    refreshed (`.claude/skills/_shared/visual-baselines.md`), Linux baselines through `container`.
 5. Migration CLI dry run (research R14 step A): against `astro dev` with an empty local database,
-   `node scripts/migrate-content/cli.ts --collection posts --dev-bypass` twice. Expected: four drafts
+   `node scripts/migrate-content/cli.ts --collection posts --dev-bypass --content-root <dir>` twice, where
+   `<dir>` is the `src/content` folder of an extract of `main` in git (`git archive origin/main src/content/posts`
+   unpacked into a temporary folder; the branch no longer holds the files, and Don's script reads `main` the same way). Expected: four drafts
    and their pictures the first time, nothing the second time, the sample post skipped, and a report
    listing the Wayfinder's dropped components and the one code caption.
 
@@ -61,7 +63,8 @@ The binding version of this order, with what starts and ends each step, is spec 
 2. **Don, backup A:** `bash scripts/operations/backup-content.sh` (dump, Time Travel bookmark, media
    copy into `dcc-web-media-backup`), before any migration run (FR-024c). He comments the time and
    bookmark on the PR.
-3. **Don, round 1 (one guarded script):** run the migration CLI with `--collection posts` against the
+3. **Don, round 1 (one guarded script):** run the migration CLI with `--collection posts` (reading the
+   post files from `main` in git: the script prints the commit it read, and both rounds use it) against the
    shared preview database with `EMDASH_PREVIEW_TOKEN`; read each draft on this branch's preview;
    then run it against production with `EMDASH_TOKEN`. Both create drafts only and print a report,
    whose summary line goes in the PR. The agent writes the script; Don runs it with `!`. **Post

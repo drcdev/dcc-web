@@ -1,9 +1,9 @@
 // The fixture seed (seed/fixtures.json) is the committed twin of the fixture files under tests/fixtures/:
 // a whole seed (the model plus fixture content) that the fixture site's build bundles and EmDash's
 // setup call applies to a fresh local database (.specify/chores/fixture-seed-migration-tools/plan.md, W5).
-// EmDash's validateSeed does not check content against the fields, so this file does. The generator
-// (scripts/migrate-content/fixture-seed.ts) writes the seed once; nothing here pins it to the files,
-// because each content slice deletes the file fixtures it replaces. Layer: unit.
+// EmDash's validateSeed does not check content against the fields, so this file does. The seed is
+// maintained by hand (docs/testing.md, "Changing the seed"): its generator is deleted and nothing pins it to
+// any file, because each content slice deleted the file fixtures it replaced. Layer: unit.
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";

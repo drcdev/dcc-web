@@ -12,7 +12,7 @@ so instead of guessing.
 
 The two production resources are the content database `dcc-web-content` (Cloudflare D1) and the
 media bucket `dcc-web-media` (Cloudflare R2). The shared preview uses `dcc-web-content-preview`.
-Production content is near-empty today; slices 8 to 11 of `docs/emdash-roadmap.md` move the real
+Production content is filling slice by slice; slices 8 to 11 of `docs/emdash-roadmap.md` move the real
 content in, and slice 8 could not start until the drill below passed.
 
 ## Backups
@@ -288,3 +288,51 @@ change on the next request. Nothing is purged by hand.
   arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
 - A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
 - Worker Previews are never cached, so on a preview address every change shows on the next request.
+
+## Writing and publishing a post
+
+Posts are entries in the EmDash admin, not files. There is no pull request, no build and no agent in the
+path: Don writes, previews and publishes a post himself, and it is live within a minute of publishing
+(see "After a publish"). `docs/content-model.md`, "Posts", says what each field is for.
+
+**Write.** In the admin, add an entry to Posts. Fill in the title, the summary, the date, and the
+Categories the post belongs to (they are its topics; a Category named `drift` or `convergence` makes it part
+of that series). The address comes from the title, so check it before the first publish: a published
+address that changes forwards to the new one, but a draft's does not. Do not use `all`, `drift`,
+`convergence`, `topics` or `rss.xml` as an address. The site's listing, series, topic and feed pages
+already live there, so the post would be unreachable and nothing warns on save. Add alt text to every
+picture in the media library; a feature picture saved without it is drawn as decorative.
+
+**What the body can hold.** Only EmDash's built-in blocks: headings, paragraphs, lists, quotations,
+tables, code blocks and pictures with a caption. Start headings at level 2, because the title is the
+page's only level-1 heading. A code block can carry a file name, which the site shows above it. A table
+scrolls inside its own region.
+
+**What the move to EmDash lost.** Three things: syntax highlighting and the copy button on code blocks,
+and heading anchors (the link icon beside a heading). Don decided (roadmap decision 15) to accept this and
+revisit custom behaviour later. Nothing in the four migrated posts links to a heading.
+
+**Preview.** Before publishing, open the signed preview link the admin gives for the draft. It shows the
+post as the site draws it, with a notice that it is a draft. The link lasts 1 hour unless Don asks for
+longer (at most 7 days) and cannot be withdrawn one link at a time; changing EmDash's preview signing
+secret withdraws all of them. A preview shows no questions panel and is never stored in a cache, and a
+draft's own address answers not-found to everyone else.
+
+**Publish.** Publishing purges the cached pages that show posts, so the post page, the listings, the
+home page, About, the feed and the sitemap draw the change on the next request.
+Unpublishing does the same. Picture captions and alt text edited in the media library show within 6
+minutes.
+
+**Where the migrated posts came from.** The four real posts were moved from files by the migration
+script `migrate-posts.sh` in `scripts/operations/`. It reads the post files as they stand on `main` in
+git, not the files in a branch's working tree, and it prints the one commit it read so the run can be
+repeated. The branch that switched the site to EmDash deletes `src/content/posts/`, so the script cannot
+read them from that branch; main holds them until the switch merges. After the merge `main` no longer
+holds them, so a later run must name a commit that does. The last such commit is the merge's first parent.
+Post files on `main` are under an edit freeze from the production migration run until the address comparison after the
+deploy passes: a change to a post in that time is made in the admin and in the file on `main`, on the
+same day, so the two never differ. The reason is simple. The migration copies what the files say at one
+moment, and a later edit in only one place would be lost or overwritten.
+
+The script creates drafts only and is safe to run again: it skips a post whose address already exists,
+reuses a picture the media library already holds and reuses a category that exists.

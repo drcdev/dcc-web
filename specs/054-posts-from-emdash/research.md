@@ -488,12 +488,21 @@ Agents build and test the code and the CLI changes; Don runs every step against 
 | Step | Who | What |
 |---|---|---|
 | A | Agent | CLI: posts with `draft: true` are skipped (the sample post is not migrated, FR-022). Dry run locally against `astro dev` twice; the second run creates nothing. |
-| B | Don | Run the CLI with `--collection posts` against the **shared preview** first, read the report, check each draft on a preview. |
-| C | Don | Run it against **production** (his Admin token, his shell). Four drafts, their pictures and categories arrive. |
+| A2 | Agent | Migration source (decision, Phase 13 finding): the CLI reads the post files from `main` in git, not from the branch. Don's script `migrate-posts.sh` fetches `origin/main`, resolves it to one commit and prints it, extracts `src/content/posts` from that commit with `git archive` into a temporary folder and passes that folder as the content root, in both rounds. It takes an optional commit for a later re-run, and after the merge refuses unless a commit that holds the files is named (the merge's first parent is the last one). |
+| B | Don | Run the script (the CLI with `--collection posts`) against the **shared preview** first, read the report, check each draft on a preview. |
+| C | Don | Run it against **production**, on the same commit of `main` the preview run printed (his Admin token, his shell). Four drafts, their pictures and categories arrive. |
 | D | Don | Hand repairs in the admin, from the report: the Wayfinder's five Practical Application paragraphs written in, the link to `/interactive/wayfinder/`, the two figures as captioned images, the one code caption, category labels. |
 | E | Don | Open each draft's signed preview link (the admin's preview button). It is drawn by the current production template only after the merge, so before the merge he checks the draft in the admin editor and on the branch preview against the preview database; after the merge the signed link on production uses the new template. Publish each. Freeze post edits from here to the merge. |
 | F | Agent | Merge-ready PR; Don approves; CI deploys. |
 | G | Agent | Address comparison against production (public GETs only) and record the result in the PR. |
+
+**Why `main` and not the branch.** The issue requires the post files to be deleted in the same pull
+request as the switch, so the branch holds no post file once Phase 16 is done, and the migration has to
+run before the merge. Reading `main` keeps both true: the files are still there until the merge, and the
+edit freeze (FR-024b) keeps them unchanged from the production run until the comparison passes. The
+alternatives were a copy of the posts kept somewhere else in the repository (a second source of truth that
+needs deleting later) and deleting the files after the merge in a second pull request (the issue says
+the same one).
 
 **Evidence.** `scripts/migrate-content/cli.ts` (`--collection`, `--dry-run`, `--dev-bypass`, drafts
 only, skips existing slugs, no publish call); roadmap "What slice 6 found" (the dry run's repair list:

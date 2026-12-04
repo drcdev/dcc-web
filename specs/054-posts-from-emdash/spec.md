@@ -573,7 +573,8 @@ address, and send a request that carries its own text.
   approval of the copy.
 - **FR-022**: The sample post (`sample-everything`) MUST be retired: it is not migrated and its
   file is deleted. Its address answers as an address that does not exist, as it does on production
-  today.
+  today. The migration skips a post file marked `draft: true`, which is how the sample post is left
+  out.
 
 **Migration and switch-over**
 
@@ -588,6 +589,18 @@ address, and send a request that carries its own text.
     them) is uploaded by hand in the repair step.
   - A category that already exists is reused, not duplicated. Don may correct a label at any time
     in the admin; that changes the name shown for a free-form topic and never its slug or address.
+  - **Migration source.** The migration reads the post files as they stand on `main` in git, not
+    the files in this branch's working tree. The same pull request deletes `src/content/posts/**`
+    (FR-027), so the branch cannot be the source, and the migration has to run before the merge.
+    Don's script `scripts/operations/migrate-posts.sh` fetches `origin/main`, resolves it to one
+    commit, prints that commit, extracts `src/content/posts` from it into a temporary folder
+    (`git archive`) and passes that folder to the migration CLI as its content root, in the preview
+    round and again in the production round, so both rounds read the same files. It takes an
+    optional commit to read instead, for a later re-run. After the merge `main` no longer holds the
+    files, so the script refuses with a clear message unless a commit that holds them is named; the
+    last such commit is the merge's first parent. The edit freeze (FR-024b) keeps `main`'s post files
+    unchanged from the production run until the comparison passes, so what the migration copied is
+    what `main` still holds.
   - The script MUST be safe to run again after a partial failure: it skips every post whose
     address already exists and creates only drafts, so a second run creates no duplicate post,
     category or picture. The local dry run proves this by running twice (the second run creates
@@ -611,10 +624,11 @@ address, and send a request that carries its own text.
      data path does not exist yet (Principle I). Ends when they are committed failing.
   2. **Data path.** The new templates and routes are built. Ends when the seeded tests and the
      release gate pass on the branch.
-  3. **Preview run.** Don takes backup A (FR-024c) and runs the migration against the shared
-     preview database. Ends when its report shows four drafts and no error, and Don has read each
+  3. **Preview run.** Don takes backup A (FR-024c) and runs the migration, reading the post files
+     from `main` (FR-023, "Migration source"), against the shared preview database. Ends when its report shows four drafts and no error, and Don has read each
      draft on this branch's preview.
-  4. **Production run.** Don runs the migration against production. Ends when four drafts and their
+  4. **Production run.** Don runs the migration against production, reading the same commit of
+     `main` that the preview run printed. Ends when four drafts and their
      pictures and categories are there. The edit freeze (FR-024b) starts here.
   5. **Repair, read and publish.** Don makes the hand repairs (FR-023), reads each post side by side
      against production's file version (SC-002), and publishes the four posts on production.
@@ -641,8 +655,8 @@ address, and send a request that carries its own text.
   request body records it: for each migration run, the report's summary line (drafts created,
   skipped, pictures uploaded, categories created, errors).
 - **FR-024b**: Posts are frozen from the production migration run (step 4) until the comparison
-  passes (step 8). Don owns the freeze. During it, no post file changes on `main` and no post
-  entry changes in the admin, apart from the repairs in step 5. If a post must change inside the
+  passes (step 8). Don owns the freeze. During it, no post file changes on `main` (the migration's source, FR-023)
+  and no post entry changes in the admin, apart from the repairs in step 5. If a post must change inside the
   freeze (a reader reports a mistake), Don makes the same change in both places on the same day
   and that post's side-by-side read is done again.
 - **FR-024c**: Don MUST take a full backup (`docs/operations.md`, "Backups") twice: **A** before
@@ -723,7 +737,10 @@ address, and send a request that carries its own text.
   body today: `CodeBlock`, `ScrollTable`, `PostImage`, `Figure`, the Shiki plugin and theme,
   `PracticalApplication`, the in-post `SelfAssessment` placement and the title-card link to the
   assessment. Components still used by pages or projects that have not moved are kept: `WideImage`,
-  `FullImage`, `SideImage`, `Lead` and `CallToAction`. The rule for a file not named here: it is
+  `FullImage`, `SideImage`, `Lead` and `CallToAction`. The post files are deleted last, once the
+  code that read them is gone, and they stay readable on `main` until the switch merges, which is
+  why the migration reads them from `main` (FR-023, "Migration source"). The rule for a file not
+  named here: it is
   deleted when everything that uses it is deleted in this pull request, and kept when any page,
   project or remaining test still uses it. A shared helper (address, picture and asset-pruning
   helpers) loses only its post parts. The build steps that read post files lose those reads: the
@@ -763,9 +780,10 @@ address, and send a request that carries its own text.
   (FR-012, FR-013), that career steps and reading paths name posts by plain slug, and the reserved
   post addresses (`all`, `drift`, `convergence`, `topics`, `rss.xml`). Until slice 13 writes
   `docs/writing.md`, Don writes posts in the admin with `docs/content-model.md` "Posts" and
-  `docs/operations.md` as his reference, and agents write no posts, since they hold no token. The
-  mentions of post files in `CLAUDE.md`, the pipeline skills and the `/content` skill are left for
-  slice 13 (#226), which owns them; until then `/content` has no post files to edit.
+  `docs/operations.md` "Writing and publishing a post" as his reference, and agents write no posts,
+  since they hold no token. This slice corrects only the wording in `CLAUDE.md` and the `/content`
+  skill that it makes false (posts are no longer files under `src/content/`); redesigning the
+  pipeline skills for posts is slice 13 (#226).
 - **FR-030a**: `docs/emdash-roadmap.md` MUST gain a "What slice 8 found" section recording the
   slice's results and where it went beyond the roadmap: the home and About pages drawn on request,
   the assessment's address, the extra child sitemap, the request-count finding (FR-002c,
@@ -844,8 +862,9 @@ address, and send a request that carries its own text.
   `building-focus-pocus-what-i-learned-about-ai-coding-and-integration` and
   `the-systems-leadership-wayfinder-five-mindset-shifts-for-leading-complex-change`. The sample
   post is a draft today and is not on production.
-- The migration script from slice 6 is used as is, apart from fixes found while running it; Don
-  runs it against the preview database first and then production, and does the hand repairs the
+- The migration script from slice 6 is used as is, apart from fixes found while running it and the
+  skip of draft post files (FR-022); it reads the post files from `main` in git, not from this branch
+  (FR-023, "Migration source"); Don runs it against the preview database first and then production, and does the hand repairs the
   slice 6 dry run listed (dropped components, inline HTML, one code caption).
 - The fixture seed already holds fixture posts and a `/built-in-blocks/` page from slice 6; this
   slice extends it only with the cases FR-028 lists.
@@ -900,10 +919,9 @@ address, and send a request that carries its own text.
   content database loaded into it (correct hash reached generation, a changed hash answered `stale`, an unknown
   address `not_found`); the worker tests (`worker/test/questions-source.test.ts`) hold it in CI through the
   real Worker entry. A running-server test needs the seeded content behind the site's own Worker entry.
-- The fixture-seed generator (`scripts/migrate-content/fixture-seed.ts`): `seed/fixtures.json` has been edited by
-  hand since its one run, so `docs/testing.md` and `docs/emdash-roadmap.md` are wrong to say it regenerates
-  byte-identically. T091 deletes the generator's inputs, so delete the generator there or in slice 12 and fix both
-  docs then.
+- The fixture-seed generator (`scripts/migrate-content/fixture-seed.ts`) was deleted in Phase 13;
+  `seed/fixtures.json` is maintained by hand, and `docs/testing.md` ("Changing the seed") and
+  `docs/emdash-roadmap.md` now say so.
 - Moving the 4321 empty-state a11y targets (the empty writing listing and series pages) to the seeded server: they
   stay on 4321 while its database holds no posts, and need a move when it gets some.
 - Phase 12 build-test map for Phase 13: `post-validation`, `question-source`, `blog-listing` and `drafts` build

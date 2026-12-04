@@ -18,8 +18,9 @@ through the `IMAGES` binding. Drafts are seen only through EmDash's signed previ
 post's old address forwards through EmDash's redirect middleware, and the home page's reading paths
 and the About career step follow the same redirect record. The self-assessment moves to a prerendered
 page at `/interactive/wayfinder/`. The questions API reads a server route through an `ASSETS` stand-in.
-Don migrates the four real posts as drafts with the slice 6 CLI, repairs and publishes them before the
-merge, and the switch-over pull request deletes the post files, schema, validators, file fixtures,
+Don migrates the four real posts as drafts with the slice 6 CLI, which reads the post files as they stand
+on `main` in git (the branch deletes them, so it cannot be the source), repairs and publishes them before
+the merge, and the switch-over pull request deletes the post files, schema, validators, file fixtures,
 body components, `docs/posts.md` and the tests that only covered them. Research: `research.md`.
 
 ## Technical Context
@@ -228,7 +229,10 @@ src/styles/built-in-blocks.css  # NEW: block CSS for both themes
 src/content/collections/{career,reading-path,assessment}-rules.ts  # plain slugs; `post`, no anchors
 src/content/{career,reading-paths,assessments}/*.yaml  # follow the rules
 scripts/migrate-content/entries.ts    # skip draft posts
-scripts/operations/migrate-posts.sh   # NEW: Don's guarded migration round (preview, pause, production)
+scripts/operations/migrate-posts.sh   # NEW: Don's guarded migration round (preview, pause, production). Reads the post files from
+                                      # `origin/main` (one printed commit, `git archive` into a temporary folder, passed as
+                                      # `--content-root`); an optional commit argument for a later re-run; refuses after the
+                                      # merge unless a commit that holds the files is named (the merge's first parent)
 scripts/site-check/             # capture and compare modes for the address reference (FR-025)
 scripts/build-fixture-site.ts   # copies the fixture-only preview-link page; preview secret var; IMAGES binding
 seed/fixtures.json              # additions in data-model section 5a
@@ -236,7 +240,8 @@ tests/fixtures/{reading-paths,career/valid}/  # additions in data-model section 
 tests/fixtures/server/preview-link.ts # NEW, fixture build only
 ```
 
-**Deleted in the same PR (FR-027):** `src/content/posts/**` (five posts and their image folders), the
+**Deleted in the same PR (FR-027):** `src/content/posts/**` (five posts and their image folders; deleted
+last, in Phase 16, because the migration reads them from `main` in git, not from this branch), the
 posts collection in `src/content.config.ts`, `src/content/collections/post-rules.ts`, `src/lib/posts.ts`,
 the post part of `src/lib/content/images.ts` and `prune-unreferenced-assets.ts` (if nothing else needs
 them), `src/lib/markdown/reading-time.ts`, `src/lib/markdown/shiki-theme.ts` and `shiki-classes.ts`

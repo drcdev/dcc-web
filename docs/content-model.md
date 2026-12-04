@@ -7,8 +7,10 @@ person who edits in the admin and for whoever builds the templates. The model it
 equal, so a field cannot be added to one without the others.
 
 The seed holds the model only. It has no posts, no pages, no categories or tags and no menu links.
-Those arrive in later slices of `docs/emdash-roadmap.md`: posts in slice 8, pages in slice 9,
-project stories in slice 10, and career steps, reading paths and Now in slice 11.
+The content arrives through the admin and the migration scripts, a collection at a time, in the slices
+of `docs/emdash-roadmap.md`. Posts are filled (slice 8: the four real posts are in the production
+database and the site draws them from it). Pages arrive in slice 9, project stories in slice 10, and
+career steps, reading paths and Now in slice 11.
 
 Fixture content for the Playwright server lives in `seed/fixtures.json`, never in `seed/seed.json`.
 
@@ -34,7 +36,8 @@ Fixture content for the Playwright server lives in `seed/fixtures.json`, never i
 
 ## Posts (`posts`)
 
-Long-form writing at `/writing/<address>/`. Filled in slice 8.
+Long-form writing at `/writing/<address>/`. Filled in slice 8: the post files are gone, and every post is an
+entry in the admin.
 
 | Field | Purpose and where it shows | Empty | Rule |
 |---|---|---|---|
@@ -48,6 +51,36 @@ Long-form writing at `/writing/<address>/`. Filled in slice 8.
 
 A post's topics are its Categories (`category`), not a field. Rules lost: at least one topic (2),
 no topic twice (3), at most one series (4), spelling check (5).
+
+How the pages cope with the rules that are lost on live posts:
+
+- A post's topics come from its Categories only; its Tags are ignored. A Category with an entry in
+  `src/config/topics.ts` takes that entry's name, colour, description and series flag. Any other Category
+  is a free-form topic, shown with the site's neutral pill colour and the label saved in the admin. A
+  Category whose address is `drift` or `convergence` is that series, and its old topic address
+  forwards to the series page.
+- A post with no Category shows no topic pill. The same Category twice is shown once. Two series on one
+  post show one series marker, the first in the order of `src/config/topics.ts`. None of these fails a page.
+- A feature picture with no alt text is drawn as decorative, so the page still passes the accessibility
+  check (lost rule 6). That is a safety net: each migrated picture carries its alt text, and Don adds
+  it in the media library for a new picture.
+- An "updated" date before the date is shown as written; the admin does not stop it (lost rule 1).
+- Body headings should start at level 2 and skip no level, because the title is the page's only level-1
+  heading. The page does not change what Don writes (lost rule 32).
+
+Reserved addresses: a post cannot use `all`, `drift`, `convergence`, `topics` or `rss.xml` as its
+address, because those are listing, series, topic-index and feed addresses under `/writing/`. The page
+for that address wins, so such a post is unreachable and the site leaves it out of every list, the
+feed and the sitemap. Nothing checks this when Don saves, because EmDash cannot without a plugin, so
+Don avoids those addresses.
+
+A career step's `related_posts` and a reading path's items name a post by its plain address (for
+example `starting-something-new`), not by an id. A post that is not published, or no longer exists, is
+left out and the rest of the page is drawn. A post whose address changed is followed through the redirect
+EmDash records, so the link stays.
+
+The body is EmDash's built-in blocks only (see "How to read this page"). Writing, previewing and publishing a post
+is in `docs/operations.md`, "Writing and publishing a post".
 
 ## Pages (`pages`)
 
@@ -308,11 +341,11 @@ item is the item number in the roadmap's list of lost rules.
 | # | Collection, field | Rule lost | Roadmap item | Covered by |
 |---|---|---|---|---|
 | 1 | posts, `updated` | not before `date` | 1 | Editor |
-| 2 | posts, topics (Categories) | at least one topic | 1 | Template, slice 8 (no topic tags shown) |
-| 3 | posts, topics (Categories) | no topic twice | 1 | Template, slice 8 (each term shown once) |
-| 4 | posts, topics (Categories) | at most one series | 1 | Template, slice 8 |
+| 2 | posts, topics (Categories) | at least one topic | 1 | Template (no topic pill shown); done in slice 8 |
+| 3 | posts, topics (Categories) | no topic twice | 1 | Template (each term shown once); done in slice 8 |
+| 4 | posts, topics (Categories) | at most one series | 1 | Template (one series marker, the first in topic-settings order); done in slice 8 |
 | 5 | posts, topics (Categories) | near-miss typo check | 1 | Replaced: terms are picked from the list |
-| 6 | posts, `feature_image` | alt text required | 1 | Slice 8 decides (spec follow-up) |
+| 6 | posts, `feature_image` | alt text required | 1 | Template: a picture with no alt text is drawn as decorative (settled in slice 8) |
 | 7 | pages, intro fields | all or nothing | 1 | Template, slice 9 (leaves out what is missing) |
 | 8 | pages, home | always visible | 2 | Editor (the home page is published) |
 | 9 | pages, `share_image`, `feature_image`, `intro_photo` | alt text required | 1 | Slice 9 decides (spec follow-up) |
@@ -338,7 +371,7 @@ item is the item number in the roadmap's list of lost rules.
 | 29 | now | exactly one entry | 2 | Template, slice 11 (copes with none or several) |
 | 30 | now, `updated` | not in the future | 1 | Editor |
 | 31 | now, body | one paragraph | 1 | Replaced: two fields |
-| 32 | every body | no level-1 heading | 1 | Slice 8 decides (spec follow-up) |
+| 32 | every body | no level-1 heading | 1 | Editor for posts (slice 8 leaves the body as written); pages and projects in slices 9 and 10 decide |
 | 33 | every body | alt text on every image | 1 | Slices 8 to 10 decide (spec follow-up) |
 | 34 | every image | the file exists | 1 | Template drops a missing image |
 | 35 | every date | a real calendar date written one way | 1 | Replaced: the date picker |

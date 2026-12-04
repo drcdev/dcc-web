@@ -115,8 +115,10 @@ describe("mapEntries", () => {
 		expect(Array.isArray(post.data.content)).toBe(true);
 	});
 
-	it("reports a draft post as a note instead of keeping the flag", () => {
-		expect(find("posts", "draft").report).toEqual([expect.objectContaining({ kind: "draft" })]);
+	it("skips a post file marked draft (the retired sample post) and keeps the others", () => {
+		const slugs = entries.filter((e) => e.collection === "posts").map((e) => e.slug);
+		expect(slugs).not.toContain("draft");
+		expect(slugs).toContain("published");
 		expect(find("posts", "published").report).toEqual([]);
 	});
 
