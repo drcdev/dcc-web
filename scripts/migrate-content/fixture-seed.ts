@@ -1,4 +1,8 @@
 /**
+ * SUPERSEDED (slice 8, T088): `seed/fixtures.json` has been edited by hand since the one run, so running this
+ * again would not reproduce it. Its inputs (`tests/fixtures/posts`, `FIXTURE_POSTS`, `generateFixturePosts`) go in
+ * T091, so delete this file there or in slice 12; do not repair it.
+ *
  * Generator for the fixture seed (`seed/fixtures.json`) and the pictures it names
  * (`tests/fixtures/seed/media/`). Run once, by hand, with
  * `node scripts/migrate-content/fixture-seed.ts`, then commit the output and edit it by hand from

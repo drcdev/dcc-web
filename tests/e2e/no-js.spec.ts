@@ -100,23 +100,23 @@ for (const template of TEMPLATES) {
   });
 }
 
-test("the writing landing lead and both series links are present and usable without JavaScript", async ({ page }) => {
-  await page.goto("/writing/");
-  const lead = page.locator("main [data-series-intro]");
-  await expect(lead.getByRole("heading", { level: 2, name: "Drift & Convergence" })).toBeVisible();
-  await expect(lead.getByRole("link", { name: "Read Convergence" })).toBeVisible();
-  await lead.getByRole("link", { name: "Read Drift" }).click();
-  await expect(page).toHaveURL(/\/writing\/drift\/$/);
-  await expect(page.locator("main h1")).toHaveText("Drift");
-});
-
-// The post cases run on the seeded server (port 4322), because the real-content server holds no posts (slice 8,
+// The post and writing-landing cases run on the seeded server (port 4322), because the real-content server holds no posts (slice 8,
 // specs/054 FR-028). The e2e project depends on the seed, so it is loaded whichever project is selected.
 const SEEDED_SITE = "http://localhost:4322";
 const SEEDED_POST = "/writing/text-only/";
 
 test.describe("a seeded post without JavaScript", () => {
   test.use({ baseURL: SEEDED_SITE });
+
+  test("the writing landing lead and both series links are present and usable without JavaScript", async ({ page }) => {
+    await page.goto("/writing/");
+    const lead = page.locator("main [data-series-intro]");
+    await expect(lead.getByRole("heading", { level: 2, name: "Drift & Convergence" })).toBeVisible();
+    await expect(lead.getByRole("link", { name: "Read Convergence" })).toBeVisible();
+    await lead.getByRole("link", { name: "Read Drift" }).click();
+    await expect(page).toHaveURL(/\/writing\/drift\/$/);
+    await expect(page.locator("main h1")).toHaveText("Drift");
+  });
 
   // specs/022 P05, FR-011: without JavaScript the questions panel is not shown at all (no dead
   // button) and the post reads in full (specs/054 P10, P11).

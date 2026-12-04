@@ -2,6 +2,12 @@
 @import "./built-in-blocks.css";
 @plugin "@tailwindcss/typography";
 
+/* Tailwind reads the project for class names. The build's own output and Astro's generated types are not
+   sources: a build made in a folder with no .gitignore (the fixture sites) would otherwise read the prerender
+   chunks, which name EmDash's hooks (`emdash:loader`), and write them into the public stylesheet. */
+@source not "../../dist";
+@source not "../../.astro";
+
 @theme {
   /* Accent - fixed, derived from the rust brand colour (#d68844) */
   --color-accent-BASE: #d68844;

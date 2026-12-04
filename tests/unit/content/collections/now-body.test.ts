@@ -1,6 +1,6 @@
 // checkNowBody(): the Now body is the "open to" line (contracts/build-errors.md rows N06 and N08).
 import { describe, expect, it } from "vitest";
-import { checkNowBody } from "../../../../src/content/collections/now-rules.ts";
+import { checkNowBody, checkNowFiles } from "../../../../src/content/collections/now-rules.ts";
 
 const file = "src/content/now/now.mdx";
 
@@ -27,5 +27,13 @@ describe("checkNowBody", () => {
   it("N08: a heading fails", () => {
     expect(() => checkNowBody(file, "## Open\n\n[x](/contact/)")).toThrow(`the "open to" line is one paragraph.`);
     expect(() => checkNowBody(file, "# Open [x](/contact/)")).toThrow(`the "open to" line is one paragraph.`);
+  });
+});
+
+describe("checkNowFiles", () => {
+  it("N07: accepts exactly one Now file and rejects none or two", () => {
+    expect(() => checkNowFiles(1)).not.toThrow();
+    expect(() => checkNowFiles(0)).toThrow("there must be exactly one Now file, now.mdx.");
+    expect(() => checkNowFiles(2)).toThrow("there must be exactly one Now file, now.mdx.");
   });
 });

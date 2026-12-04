@@ -13,43 +13,25 @@
 // order) is blog.spec.ts "landing page", Recent writing over real posts is blog.spec.ts "home page
 // recent writing (US7)", and the selection rules are tests/unit/content/post-order.test.ts (all
 // port 4321 or unit).
+// Card, title-card, series-tile, series-banner and topic-page cases checked on the seeded fixture server (port
+// 4322, playwright.config.ts project `sections`; seed/fixtures.json). Renamed from blog-fixtures.spec.ts and
+// rewritten with fixed expectations and fixture slugs as literals (slice 8, T087, FR-028): the old file derived
+// its lists from the post files. The seed holds 19 listed posts: every-part (2099, featured, in Drift),
+// fixture-no-alt, fixture-both-series, long-title (a very long title with an unbroken word), text-only (no
+// feature picture), fixture-post-01 (featured) to -13 (all on agentic-ai; the last also on the free-form
+// topic cloud-cost), and built-in-blocks. Which posts each listing holds is posts-seeded.spec.ts (R2 to R5) and
+// home-about-seeded.spec.ts (L3); this file keeps the layout and interaction cases.
+// Not here: the "card images at phone width pick the 400w file" case. The seeded pictures are not resized on
+// this server (the image endpoint refuses its host), so cards have no srcset to choose from; the widths the
+// card asks for are tests/component/post/PostCard.test.ts.
 import { test, expect, type Page } from "@playwright/test";
-import { blog } from "../../src/config/blog.ts";
-import { selectLanding, selectRecent, sortNewestFirst } from "../../src/lib/content/post-order.ts";
-import { FIXTURE_POSTS, generateFixturePosts } from "../../scripts/build-fixture-site.ts";
-import { postSummary, readEntries } from "../helpers/content.ts";
 
 const LANDING = "/writing/";
 const TEXT_ONLY = "/writing/text-only/";
 const LONG_TITLE = "/writing/long-title/";
 const LONG_TITLE_START = "A very long title that keeps going to check wrapping";
-
-const generated = generateFixturePosts().map((post) => {
-  const field = (name: string) => new RegExp(`^${name}: (.*)$`, "m").exec(post.source)?.[1] ?? "";
-  return {
-    slug: post.slug,
-    title: field("title"),
-    date: new Date(field("date")),
-    updated: undefined,
-    topics: [...(/^topics:\n((?:  - .*\n)+)/m.exec(post.source)?.[1] ?? "").matchAll(/  - (.*)/g)].map((match) => match[1]!),
-    featured: field("featured") === "true",
-    draft: false,
-    href: `/writing/${post.slug}/`,
-  };
-});
-const fixtureOwned = readEntries("posts", "tests/fixtures/posts/valid")
-  .filter((entry) => (FIXTURE_POSTS as readonly string[]).includes(`${entry.slug}.mdx`))
-  .map(postSummary);
-// Every post the fixture site builds, newest first.
-const SITE_POSTS = sortNewestFirst([...fixtureOwned, ...generated]);
-const LANDING_POSTS = selectLanding(SITE_POSTS);
-// The fixed lists the fixture site shows (the selection rules must produce exactly these).
 const LEAD = "/writing/every-part/";
-const FEATURED = ["/writing/fixture-post-01/"];
-const LATEST = [LONG_TITLE, TEXT_ONLY, ...[2, 3, 4, 5].map((n) => `/writing/fixture-post-0${n}/`)];
-const RECENT = [LEAD, LONG_TITLE, TEXT_ONLY];
 const FIXTURE_CARDS = "/writing/topics/fixture-cards/";
-const hrefsWithTopic = (id: string) => SITE_POSTS.filter((post) => post.topics.includes(id)).map((post) => post.href);
 
 const noSidewaysScroll = async (page: Page, what: string) => {
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({
@@ -59,30 +41,7 @@ const noSidewaysScroll = async (page: Page, what: string) => {
   expect(scrollWidth, what).toBeLessThanOrEqual(clientWidth);
 };
 
-const cardHrefs = (page: Page, selector: string) =>
-  page.locator(`${selector} [data-post-card] h3 a`).evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-
 test.describe("landing page on the fixture site", () => {
-  // every-part is the lead (2099). Featured holds the one other featured post and Latest the six
-  // newest others, as fixed lists that the selection rules must also produce, so no post outside
-  // the lead, Featured and Latest is linked in those grids.
-  test("fills Featured with the newest featured posts and Latest with the newest others", async ({ page }) => {
-    await page.goto(LANDING);
-    expect(await page.locator("[data-lead-story] h2 a").getAttribute("href")).toBe("/writing/every-part/");
-    expect(LANDING_POSTS.lead?.href).toBe(LEAD);
-    expect(LANDING_POSTS.featured.map((post) => post.href)).toEqual(FEATURED);
-    expect(LANDING_POSTS.latest.map((post) => post.href)).toEqual(LATEST);
-    const featured = await cardHrefs(page, "[data-featured-grid]");
-    expect(featured).toEqual(FEATURED);
-    await expect(page.locator("[data-featured-grid] [data-featured-mark]")).toHaveCount(featured.length);
-    const latest = await cardHrefs(page, "[data-latest-grid]");
-    expect(latest).toEqual(LATEST);
-    const shown = new Set([LANDING_POSTS.lead!, ...LANDING_POSTS.featured, ...LANDING_POSTS.latest].map((post) => post.href));
-    for (const post of SITE_POSTS.filter((candidate) => !shown.has(candidate.href))) {
-      await expect(page.locator(`main a[href="${post.href}"]`), post.href).toHaveCount(0);
-    }
-  });
-
   test("shows the text-only post as a card with no image and no empty picture box", async ({ page }) => {
     await page.goto(LANDING);
     const textOnly = page.locator(`[data-post-card]:has(a[href="${TEXT_ONLY}"])`);
@@ -120,12 +79,12 @@ test.describe("post with no feature image", () => {
 test.describe("very long title", () => {
   test("wraps without sideways scrolling at 320 px on every page that shows it", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    // long-title is on the home page's Recent writing, the landing's Latest grid, the first page
-    // of all posts and the first page of technology-teams, so each is checked.
+    // long-title is on the fixture-cards topic, the landing's Latest grid, the first page of all posts
+    // and the first page of technology-teams, so each is checked (the home page lists the newest three,
+    // which do not include it).
     const pages: Array<readonly [string, string]> = [
       [FIXTURE_CARDS, "h2"],
       [LONG_TITLE, "h1"],
-      ["/", "h3"],
       [LANDING, "h3"],
       ["/writing/all/", "h2"],
       ["/writing/topics/technology-teams/", "h2"],
@@ -138,28 +97,9 @@ test.describe("very long title", () => {
   });
 });
 
-test.describe("topic page on the fixture site", () => {
-  test("lists the first page of technology-teams posts newest first", async ({ page }) => {
-    await page.goto("/writing/topics/technology-teams/");
-    const hrefs = await page
-      .locator("main [data-post-card] h2 a")
-      .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-    expect(hrefs).toEqual(hrefsWithTopic("technology-teams").slice(0, blog.pageSize));
-  });
-
-  test("lists the fixture-cards posts, the long-title and text-only cards among them", async ({ page }) => {
-    await page.goto(FIXTURE_CARDS);
-    const hrefs = await page
-      .locator("main [data-post-card] h2 a")
-      .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-    expect(hrefs).toEqual(hrefsWithTopic("fixture-cards"));
-    expect(hrefs).toEqual(expect.arrayContaining([LONG_TITLE, TEXT_ONLY]));
-  });
-});
-
 // The oldest generated post, fixture-post-13, also carries the free-form topic `cloud-cost`
-// (scripts/build-fixture-site.ts). The empty series page needs a site with no posts, so it is
-// checked in blog-fixture.a11y.spec.ts (empty-site build) and in tests/build/blog-listing.test.ts.
+// (seed/fixtures.json). The empty series page needs a database with no posts, so it is checked on the 4321
+// server in blog-fixture.a11y.spec.ts.
 test.describe("free-form topic page on the fixture site", () => {
   test("renders a plain banner and a listing of the posts that name the topic", async ({ page }) => {
     await page.goto("/writing/topics/cloud-cost/");
@@ -175,9 +115,8 @@ test.describe("free-form topic page on the fixture site", () => {
   });
 
   test("reaches the page from the neutral pill on the post's card", async ({ page }) => {
-    const place = SITE_POSTS.findIndex((post) => post.slug === "fixture-post-13");
-    const pageNumber = Math.floor(place / blog.pageSize) + 1;
-    await page.goto(pageNumber === 1 ? "/writing/all/" : `/writing/all/${pageNumber}/`);
+    // fixture-post-13 is the 18th of the 19 listed posts, so it is on page 2 of 12.
+    await page.goto("/writing/all/2/");
     const pill = page.locator("main [data-post-card] a[data-topic-pill][data-free-form]");
     await expect(pill).toHaveText("Cloud cost");
     await pill.click();
@@ -186,8 +125,8 @@ test.describe("free-form topic page on the fixture site", () => {
 });
 
 test.describe("series lead on the fixture site", () => {
-  // The lead (every-part) is the only post in drift and none is in convergence, so the lead links both series.
-  test("links both series even though neither has a post", async ({ page }) => {
+  // The lead links both series, whatever posts each holds.
+  test("links both series", async ({ page }) => {
     await page.goto(LANDING);
     const lead = page.locator("[data-series-intro]");
     await expect(lead.getByRole("link", { name: "Read Convergence" })).toHaveAttribute("href", "/writing/convergence/");
@@ -336,46 +275,6 @@ test.describe("series banner strip on the fixture site", () => {
           return rect.left - reach >= header.left && rect.right + reach <= header.right && rect.bottom + reach <= header.bottom && rect.top - reach >= header.top;
         });
         expect(inside, `${name} focus indicator`).toBe(true);
-      }
-    });
-  }
-});
-
-test.describe("home page recent writing on the fixture site", () => {
-  test("lists the newest posts, the fixture lead first", async ({ page }) => {
-    await page.goto("/");
-    const section = page.locator("section[aria-labelledby]").filter({
-      has: page.getByRole("heading", { level: 2, name: "Recent writing" }),
-    });
-    const recent = selectRecent(SITE_POSTS);
-    expect(recent.map((post) => post.href)).toEqual(RECENT);
-    const cards = section.locator("article[data-post-card]");
-    await expect(cards).toHaveCount(recent.length);
-    for (const [index, post] of recent.entries()) {
-      await expect(cards.nth(index).getByRole("heading", { level: 3 })).toContainText(post.title);
-    }
-  });
-});
-
-test.describe("card images at phone width", () => {
-  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
-  const PAGES = ["/", "/writing/", "/writing/all/", FIXTURE_CARDS, "/writing/drift/"];
-  for (const path of PAGES) {
-    test(`${path} picks at most the 400w card file`, async ({ page }) => {
-      await page.goto(path);
-      const images = page.locator("[data-post-card] img");
-      const count = await images.count();
-      expect(count, "image cards on the page").toBeGreaterThan(0);
-      for (let i = 0; i < count; i++) {
-        const img = images.nth(i);
-        await img.scrollIntoViewIfNeeded();
-        await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.currentSrc !== "")).toBe(true);
-        const picked = await img.evaluate((el: HTMLImageElement) => {
-          const entry = el.srcset.split(",").map((part) => part.trim().split(/\s+/)).find(([url]) => el.currentSrc.endsWith(url!) || url === el.currentSrc);
-          return entry?.[1] ?? "";
-        });
-        expect(picked, `candidate chosen for ${await img.getAttribute("alt")}`).not.toBe("");
-        expect(parseInt(picked, 10)).toBeLessThanOrEqual(400);
       }
     });
   }

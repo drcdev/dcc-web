@@ -9,8 +9,8 @@
 // description, T097): "zero <script> elements", "CLS exactly 0" and
 // "total under 30 KB". The total-transfer limit is 150 KB since feature 018 (self-hosted type).
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { TEMPLATES } from "./templates.ts";
-import { postsWithAssessment } from "../helpers/content.ts";
+import { FIXTURE_SITE, TEMPLATES } from "./templates.ts";
+import { readAssessment } from "../helpers/content.ts";
 
 const BUDGET = {
   lcpMs: 2500,
@@ -87,21 +87,15 @@ async function measure(browser: Browser, path: string, interact?: (page: Page) =
   return { ...vitals, jsBytes, totalBytes };
 }
 
-// Page weight of a full listing (specs/008-blog T058; FR-041). The fixture site (port 4322) has 16
-// fixture posts, so `/writing/all/` shows 12 cards on page 1; the existing budget applies unchanged.
-// `measure` takes an absolute address, so this case needs no project of its own.
-test.describe("writing-all template with 12 cards on the fixture site — page budget", () => {
-  test("meets LCP, CLS, long-task, JavaScript and total-transfer budgets on simulated mobile", async ({ browser }) => {
-    const m = await measure(browser, "http://localhost:4322/writing/all/");
-    test.info().annotations.push({ type: "budget", description: JSON.stringify(m) });
-    expect(m.lcp, "LCP was recorded").not.toBeNull();
-    expect(m.lcp!, "LCP (ms)").toBeLessThanOrEqual(BUDGET.lcpMs);
-    expect(m.cls, "CLS").toBeLessThan(BUDGET.cls);
-    expect(m.longTaskMs, "long-task time (ms)").toBeLessThanOrEqual(BUDGET.longTaskMs);
-    expect(m.jsBytes, "JavaScript transferred (bytes)").toBeLessThanOrEqual(BUDGET.jsBytes);
-    expect(m.totalBytes, "total transferred (bytes)").toBeLessThanOrEqual(BUDGET.totalBytes);
-  });
-});
+// What this measures, and what it does not (slice 8, T085; FR-028, SC-006). Every post, listing, series, topic,
+// home and About page in TEMPLATES is measured on the seeded fixture site (port 4322), one run each, with the
+// profile above; `writing-all` is the 12-card listing (the fixture has 21 published posts). The weights are
+// those of the pages the post routes draw, with their scripts, styles and fonts.
+// NOT measured: the weight of resized pictures. The seeded pictures are small flat PNGs served from
+// /fixture-media/ with no stored width or height, and `image.remotePatterns` allows only the site's own
+// https hosts, so the image endpoint refuses them on 4322 and a picture draws at its stored size. The
+// resized-picture weight is the production check on a cached page (quickstart), and the srcset and sizes the
+// route asks for are unit and component tests (tests/component/post/PostHero.test.ts, PostCard.test.ts).
 
 for (const template of TEMPLATES) {
   test.describe(`${template.name} template — page budget`, () => {
@@ -139,42 +133,42 @@ for (const template of TEMPLATES) {
   });
 }
 
-// specs/037 FR-018b, SC-005: the post that renders the self-assessment keeps the same budget at load
-// and after the lazily loaded module has run (scroll to the block, answer, show the results).
-// Written before the assessment code existed; the limits are not changed.
-for (const { post, assessment } of postsWithAssessment()) {
-  test.describe(`${post.address} with the self-assessment — page budget`, () => {
-    const check = (m: Measurement) => {
-      expect(m.lcp, "LCP was recorded").not.toBeNull();
-      expect(m.lcp!, "LCP (ms)").toBeLessThanOrEqual(BUDGET.lcpMs);
-      expect(m.cls, "CLS").toBeLessThan(BUDGET.cls);
-      expect(m.longTaskMs, "long-task time (ms)").toBeLessThanOrEqual(BUDGET.longTaskMs);
-      expect(m.jsBytes, "JavaScript transferred (bytes)").toBeLessThanOrEqual(BUDGET.jsBytes);
-      expect(m.totalBytes, "total transferred (bytes)").toBeLessThanOrEqual(BUDGET.totalBytes);
-    };
+// specs/037 FR-018b, SC-005 (slice 8 FR-019): the self-assessment page keeps the same budget at load and after
+// the lazily loaded module has run (scroll to the block, answer, show the results). The page is built from
+// the assessment file, on the seeded fixture site. The limits are not changed.
+const ASSESSMENT_PAGE = `${FIXTURE_SITE}/interactive/wayfinder/`;
+const assessment = readAssessment("wayfinder");
+test.describe("the self-assessment page — page budget", () => {
+  const check = (m: Measurement) => {
+    expect(m.lcp, "LCP was recorded").not.toBeNull();
+    expect(m.lcp!, "LCP (ms)").toBeLessThanOrEqual(BUDGET.lcpMs);
+    expect(m.cls, "CLS").toBeLessThan(BUDGET.cls);
+    expect(m.longTaskMs, "long-task time (ms)").toBeLessThanOrEqual(BUDGET.longTaskMs);
+    expect(m.jsBytes, "JavaScript transferred (bytes)").toBeLessThanOrEqual(BUDGET.jsBytes);
+    expect(m.totalBytes, "total transferred (bytes)").toBeLessThanOrEqual(BUDGET.totalBytes);
+  };
 
-    test("meets the budgets at load", async ({ browser }) => {
-      const m = await measure(browser, post.address);
-      test.info().annotations.push({ type: "budget", description: JSON.stringify(m) });
-      check(m);
-    });
-
-    test("meets the budgets after scrolling to the block, answering and showing the results", async ({ browser }) => {
-      const m = await measure(browser, post.address, async (page) => {
-        const block = page.locator("[data-assessment]");
-        await block.scrollIntoViewIfNeeded();
-        await expect(block).toHaveAttribute("data-assessment-ready", "true", { timeout: 30_000 });
-        await block.locator("details[data-assessment-details] > summary").click();
-        for (let s = 0; s < assessment.shifts.length; s++) {
-          for (let i = 0; i < 3; i++) {
-            await page.locator(`[data-statement="${s}.${i}"]`).getByLabel(assessment.scale[2]!, { exact: true }).check();
-          }
-        }
-        await page.locator("[data-assessment-show]").click();
-        await expect(page.locator("[data-assessment-results]")).toBeVisible();
-      });
-      test.info().annotations.push({ type: "budget", description: JSON.stringify(m) });
-      check(m);
-    });
+  test("meets the budgets at load", async ({ browser }) => {
+    const m = await measure(browser, ASSESSMENT_PAGE);
+    test.info().annotations.push({ type: "budget", description: JSON.stringify(m) });
+    check(m);
   });
-}
+
+  test("meets the budgets after scrolling to the block, answering and showing the results", async ({ browser }) => {
+    const m = await measure(browser, ASSESSMENT_PAGE, async (page) => {
+      const block = page.locator("[data-assessment]");
+      await block.scrollIntoViewIfNeeded();
+      await expect(block).toHaveAttribute("data-assessment-ready", "true", { timeout: 30_000 });
+      await block.locator("details[data-assessment-details] > summary").click();
+      for (let s = 0; s < assessment.shifts.length; s++) {
+        for (let i = 0; i < 3; i++) {
+          await page.locator(`[data-statement="${s}.${i}"]`).getByLabel(assessment.scale[2]!, { exact: true }).check();
+        }
+      }
+      await page.locator("[data-assessment-show]").click();
+      await expect(page.locator("[data-assessment-results]")).toBeVisible();
+    });
+    test.info().annotations.push({ type: "budget", description: JSON.stringify(m) });
+    check(m);
+  });
+});

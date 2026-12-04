@@ -900,3 +900,13 @@ address, and send a request that carries its own text.
   content database loaded into it (correct hash reached generation, a changed hash answered `stale`, an unknown
   address `not_found`); the worker tests (`worker/test/questions-source.test.ts`) hold it in CI through the
   real Worker entry. A running-server test needs the seeded content behind the site's own Worker entry.
+- The fixture-seed generator (`scripts/migrate-content/fixture-seed.ts`): `seed/fixtures.json` has been edited by
+  hand since its one run, so `docs/testing.md` and `docs/emdash-roadmap.md` are wrong to say it regenerates
+  byte-identically. T091 deletes the generator's inputs, so delete the generator there or in slice 12 and fix both
+  docs then.
+- Moving the 4321 empty-state a11y targets (the empty writing listing and series pages) to the seeded server: they
+  stay on 4321 while its database holds no posts, and need a move when it gets some.
+- Phase 12 build-test map for Phase 13: `post-validation`, `question-source`, `blog-listing` and `drafts` build
+  tests are left in place for T090. Their surviving behaviours are the seeded rows (a post's page and metadata,
+  R1; listings, R2 to R5; feed, R6; sitemap, R10; draft notice, posts-preview-seeded V1 and V2; the question
+  source, the questions-API test of Phase 10).

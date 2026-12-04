@@ -133,7 +133,7 @@ const PAGES: Page_[] = [
   {
     path: "/writing/every-part/",
     ready: async (page) => {
-      await expect(page.locator(".code-card__button")).toBeVisible();
+      await expect(page.locator(".emdash-code")).toBeVisible();
     },
     probes: [
       {
@@ -168,21 +168,17 @@ const PAGES: Page_[] = [
         selector: "[data-title-card] [data-featured-mark]",
         props: { "background-color": ["accent-100", "accent-900"], color: ["accent-900", "accent-100"] },
       },
+      // EmDash's code block, restyled by src/styles/built-in-blocks.css: dark in both themes (B3).
       {
-        name: "code card",
-        selector: "[data-code-block]",
-        props: { "background-color": ["dusk-50", "dusk-900"], "border-top-color": ["dusk-200", "dusk-700"] },
+        name: "code block",
+        selector: ".emdash-code pre",
+        props: { "background-color": ["dusk-900", "dusk-900"], "border-bottom-color": ["dusk-600", "dusk-600"] },
       },
       {
-        name: "copy button",
-        selector: ".code-card__button",
-        props: {
-          "background-color": ["white", "dusk-800"],
-          color: ["dusk-800", "mist-100"],
-          "border-top-color": ["dusk-300", "dusk-600"],
-        },
+        name: "code file name",
+        selector: ".emdash-code .emdash-code-filename",
+        props: { "background-color": ["dusk-800", "dusk-800"], color: ["mist-200", "mist-200"] },
       },
-      { name: "code text", selector: ".astro-code", props: { color: ["dusk-800", "mist-200"] } },
       { name: "table cell", selector: ".table-wrapper td", first: true, props: { color: ["dusk-700", "mist-200"] } },
       {
         name: "table header rule",

@@ -2,17 +2,21 @@
 // Each build runs once in `beforeAll`, one after the other (parallel builds starve each other when
 // the whole build suite runs at once), and every describe below reads from those results. The
 // describes were separate files before; each keeps the contract it was written for:
-//   - a page that is one file (SC-002, US3), a post that is one file, a project that is one file (SC-004, US7)
+//   - a page that is one file (SC-002, US3), a project that is one file (SC-004, US7)
 //   - class-based syntax highlighting under the page policy (008-blog T003, T031; FR-053)
 //   - the page policy of project pages (FR-047; no frame source since 014)
 //   - a story with a picture on every part (014), the story of an every-setting project (US1, FR-080)
 //   - `getPostSummaries` in a real build (T017, T020; R3, R6)
-//   - things that are not errors, and posts that must build (contracts/build-errors.md)
-//   - drafts in a local or test build (SC-004, FR-032, FR-045, FR-046)
+// A post is no longer a file, so "a post that is one file", "things that are not errors", "posts that must
+// build" and "a local or test build" (a draft post's page, label and sitemap entry) were removed with slice 8
+// (T088, FR-028); each behaviour is a seeded row: a post's page, address and metadata (posts-seeded R1), the
+// listings (R2 to R5), the feed (R6), the sitemap (R10), a draft's notice (posts-preview-seeded V1, V2), and a
+// post with no category, a free-form category or both series (R1 P9). The describes below that still name
+// `getPostSummaries` and the highlighting configuration test the file-based machinery that Phase 13 deletes.
 //   - the harness does not leak the runner's WORKERS_CI into a build
 //   - public pages and the CMS admin in one build (053 P1, P2; FR-016)
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -105,7 +109,6 @@ const cspOf = (html: string) =>
   /<meta[^>]+http-equiv="content-security-policy"[^>]*content="([^"]*)"/i.exec(html)?.[1] ?? "";
 const codeBlocks = (html: string) => html.match(/<pre[^>]*class="[^"]*astro-code[^"]*"[\s\S]*?<\/pre>/g) ?? [];
 const count = (html: string, pattern: RegExp) => html.match(pattern)?.length ?? 0;
-const written = (build: FixtureSiteResult, path: string) => (existsSync(join(build.dist, path)) ? build.read(path) : "");
 
 describe("the local site", () => {
   it("builds", () => {
@@ -147,7 +150,7 @@ describe("a page that is one file", () => {
     expect(sitemap).toContain("/workshops/");
 
     // Header navigation is unchanged: no entry for the new page.
-    const about = l1.read("about/index.html");
+    const about = l1.read("contact/index.html");
     expect(navList(html)).not.toContain("Workshops");
     expect(withoutCurrent(navList(html))).toBe(withoutCurrent(navList(about)));
 
@@ -207,52 +210,6 @@ describe("a page that is one file", () => {
     expect(labels.indexOf("Projects")).toBeGreaterThanOrEqual(0);
     expect(labels.indexOf("About")).toBeGreaterThan(labels.indexOf("Projects"));
     expect(labels.indexOf("About")).toBeLessThan(labels.indexOf("Contact"));
-  });
-});
-
-describe("a post that is one file", () => {
-  it("builds", () => {
-    expect(l1.message).toBe("");
-    expect(l1.ok).toBe(true);
-  });
-
-  it("publishes /writing/{slug}/ with its own title, description and canonical address", () => {
-    const html = l1.read("writing/published/index.html");
-    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(html).toMatch(/<h1[^>]*>\s*A published post\s*<\/h1>/);
-    expect(html).toContain("A published post used by the build tests.");
-    expect(html).toMatch(/<link[^>]+rel="canonical"[^>]+href="[^"]*\/writing\/published\/"/);
-    expect(html).not.toContain("data-draft-notice");
-  });
-
-  it("adds the post to the sitemap", () => {
-    expect(l1.read("sitemap-0.xml")).toContain("/writing/published/");
-  });
-
-  it("lists the post on the landing page", () => {
-    expect(l1.read("writing/index.html")).toContain('href="/writing/published/"');
-  });
-
-  it("lists the post on the all posts page (Phase 6)", () => {
-    expect(l1.read("writing/all/index.html")).toContain('href="/writing/published/"');
-  });
-
-  it("lists the post on the page of its topic (Phase 6)", () => {
-    expect(l1.read("writing/topics/agentic-ai/index.html")).toContain('href="/writing/published/"');
-  });
-
-  it("adds the post to the feed (Phase 8)", () => {
-    expect(l1.read("writing/rss.xml")).toContain("/writing/published/");
-  });
-
-  it("adds the post to the home page section (Phase 9)", () => {
-    expect(l1.read("index.html")).toContain('href="/writing/published/"');
-  });
-
-  it("publishes a post dated in the future like any other (no scheduling)", () => {
-    expect(l1.read("writing/future-post/index.html")).toMatch(/<h1[^>]*>\s*A published post\s*<\/h1>/);
-    expect(l1.read("sitemap-0.xml")).toContain("/writing/future-post/");
-    expect(l1.read("writing/index.html")).toContain('href="/writing/future-post/"');
   });
 });
 
@@ -338,7 +295,7 @@ describe("the page policy of project pages", () => {
   });
 
   it("leaves every project page, the index and other pages on the site policy, with no frame source", () => {
-    for (const path of ["projects/every-setting/index.html", "projects/minimal/index.html", "projects/index.html", "about/index.html"]) {
+    for (const path of ["projects/every-setting/index.html", "projects/minimal/index.html", "projects/index.html", "terms-of-use/index.html"]) {
       const policy = policyOf(l1.read(path));
       expect(policy, path).not.toContain("frame-src");
       expect(policy, path).toContain("default-src 'self'");
@@ -378,7 +335,11 @@ const islandStyles: string = createRequire(createRequire(import.meta.url).resolv
 // Admin code: a script or stylesheet that names EmDash, or a stylesheet that names Kumo, the admin's
 // component library. The site's own stylesheet must name neither: when a fixture build scanned
 // EmDash's sources it wrote their classes into that stylesheet (research.md R16).
-const isAdminCode = (url: string, text: string) => (url.endsWith(".js") ? /emdash/i : /emdash|kumo/i).test(text);
+// The site's own block rules name EmDash's classes (`.emdash-code`, `--emdash-caption-color`; src/styles/
+// built-in-blocks.css), so those names are not counted.
+const siteBlockNames = /[.-]{1,2}emdash-[\w-]+/gi;
+const isAdminCode = (url: string, text: string) =>
+  url.endsWith(".js") ? /emdash/i.test(text) : /emdash|kumo/i.test(text.replace(siteBlockNames, ""));
 
 /** Every `/_astro/` script or stylesheet a page loads, following the imports between scripts. */
 function loadedAssets(build: FixtureSiteResult, html: string): Set<string> {
@@ -424,7 +385,9 @@ describe("public pages and the CMS admin in one build", () => {
     for (const [path, html] of l1.htmlFiles()) {
       for (const url of loadedAssets(l1, html)) {
         if (url.endsWith(".css")) stylesheets += 1;
-        expect(isAdminCode(url, readFileSync(join(l1.dist, url), "utf-8")), `${path} loads ${url}, which is admin code`).toBe(false);
+        const text = readFileSync(join(l1.dist, url), "utf-8");
+        const hit = /.{0,40}(emdash|kumo).{0,40}/i.exec(text.replace(siteBlockNames, ""))?.[0];
+        expect(isAdminCode(url, text), `${path} loads ${url}, which is admin code (${hit})`).toBe(false);
       }
     }
     // The site's own stylesheet is among the files checked.
@@ -509,17 +472,10 @@ describe("the story of a valid every-setting project", () => {
     expect(html).not.toContain("career-timeline");
   });
 
-  it("ships the career filter script only on pages that render the timeline", () => {
-    const scripts = (page: string) => count(page, /<script\b/g);
-    const about = l1.read("about/index.html");
-    const shell = l1.read("terms-of-use/index.html");
-    // The script defines the element; it ships with the page that uses CareerTimeline, whether or
-    // not this build's content has any career steps. Vite inlines it while it is under 4 KB and
-    // emits it as an /_astro/ module (allowed by the CSP's 'self') once it grows past that.
-    const external = [...about.matchAll(/<script type="module" src="\/(_astro\/[^"]+\.js)"/g)].map((m) => l1.read(m[1]!));
-    expect([about, ...external].some((code) => code.includes("customElements.define(`career-timeline`"))).toBe(true);
-    expect(shell).not.toContain("career-timeline");
-    expect(scripts(about)).toBe(scripts(shell) + 1);
+  // About, which renders the timeline, is drawn on request since slice 8, so it is not a built file: the
+  // script is checked on the seeded server (career-timeline.spec.ts). Here, no built page carries it.
+  it("ships the career filter script on no built page", () => {
+    for (const [path, html] of l1.htmlFiles()) expect(html, path).not.toContain("career-timeline");
   });
 });
 
@@ -543,50 +499,6 @@ describe("getPostSummaries", () => {
     const posts = summaries();
     // published (2026-08-27) is newer than text-only (2026-08-10).
     expect(posts.map((p) => p.slug).indexOf("published")).toBeLessThan(posts.map((p) => p.slug).indexOf("text-only"));
-  });
-});
-
-describe("things that are not errors", () => {
-  it("builds a post whose code fence names an unknown language (shown as plain text)", () => {
-    expect(l1.message).toBe("");
-    expect(l1.read("writing/unknown-language/index.html")).toContain("text in a language nobody has heard of");
-  });
-});
-
-describe("posts that must build (contracts/build-errors.md)", () => {
-  const mustBuild = [
-    ["untagged", "untagged"],
-    ["free-form only", "free-form-only"],
-    ["series plus others", "series-and-free-form"],
-  ] as const;
-  it.each(mustBuild)("builds a post that is %s, with a silent build", (_label, slug) => {
-    expect(l1.ok, l1.message).toBe(true);
-    expect(l1.message).toBe("");
-    expect(existsSync(join(l1.dist, "writing", slug, "index.html"))).toBe(true);
-  });
-});
-
-describe("a local or test build (no environment)", () => {
-  const robots = (html: string) => /<meta[^>]+name="robots"[^>]*>/.exec(html)?.[0] ?? "";
-
-  it("builds the draft page with a Draft notice and a noindex robots tag", () => {
-    expect(l1.message).toBe("");
-    const html = l1.read("writing/draft/index.html");
-    expect(html).toMatch(/data-draft-notice[^>]*>\s*<strong>Draft\.<\/strong>/);
-    expect(robots(html)).toMatch(/^<meta name="robots" content="noindex"\s*\/?>$/);
-  });
-
-  it("does not show a notice on a published post", () => {
-    expect(l1.read("writing/published/index.html")).not.toContain("data-draft-notice");
-  });
-
-  it("lists the draft with a Draft label on the landing page and in the sitemap", () => {
-    expect(l1.read("writing/index.html")).toMatch(/data-draft-label[^>]*>\s*Draft\s*</);
-    expect(l1.read("sitemap-0.xml")).toContain("/writing/draft/");
-  });
-
-  it("keeps drafts out of the feed on every build (Phase 8)", () => {
-    expect(written(l1, "writing/rss.xml")).not.toContain("/writing/draft/");
   });
 });
 

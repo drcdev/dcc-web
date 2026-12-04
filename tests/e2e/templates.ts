@@ -12,24 +12,26 @@ import { pickedStory } from "../helpers/content";
  */
 export const FIXTURE_SITE = "http://localhost:4322";
 
+// Every template that shows a post (the post page, the listings, the series and topic pages, and the home
+// and About pages that draw from posts) is on the seeded fixture site, whose database holds the posts
+// (slice 8, FR-028). The 4321 server's local database holds none. Its addresses are absolute.
 export const TEMPLATES = [
-  { name: "home", path: "/", built: true },
+  { name: "home", path: `${FIXTURE_SITE}/`, built: true },
   { name: "not-found", path: "/nope/", built: true },
   { name: "work-with-me", path: "/work-with-me/", built: true },
-  { name: "about", path: "/about/", built: true },
+  { name: "about", path: `${FIXTURE_SITE}/about/`, built: true },
   { name: "privacy-policy", path: "/privacy-policy/", built: true },
   { name: "terms-of-use", path: "/terms-of-use/", built: true },
   { name: "technology", path: "/technology/", built: true },
   { name: "contact", path: "/contact/", built: true },
-  { name: "writing-landing", path: "/writing/", built: true },
-  { name: "writing-all", path: "/writing/all/", built: true },
-  { name: "writing-topic", path: "/writing/topics/technology-teams/", built: true },
-  { name: "writing-series-drift", path: "/writing/drift/", built: true },
-  { name: "writing-series-convergence", path: "/writing/convergence/", built: true },
-  // Blog post pages. The sample post is a draft, so it also covers the draft post page (FR-039).
-  { name: "writing-post", path: "/writing/sample-everything/", built: true },
-  // A post with no feature image: the fixture post tests/fixtures/posts/valid/text-only.mdx, which
-  // only the fixture site has (the site itself has no post without a feature image).
+  { name: "writing-landing", path: `${FIXTURE_SITE}/writing/`, built: true },
+  { name: "writing-all", path: `${FIXTURE_SITE}/writing/all/`, built: true },
+  { name: "writing-topic", path: `${FIXTURE_SITE}/writing/topics/technology-teams/`, built: true },
+  { name: "writing-series-drift", path: `${FIXTURE_SITE}/writing/drift/`, built: true },
+  { name: "writing-series-convergence", path: `${FIXTURE_SITE}/writing/convergence/`, built: true },
+  // Blog post pages: the seeded post that shows every part of the template, and the seeded post with no
+  // feature image. The draft post page is the signed preview (a11y.spec.ts).
+  { name: "writing-post", path: `${FIXTURE_SITE}/writing/every-part/`, built: true },
   { name: "writing-post-text-only", path: `${FIXTURE_SITE}/writing/text-only/`, built: true },
   { name: "projects", path: "/projects/", built: true },
   { name: "project-story", path: pickedStory.address, built: true },

@@ -96,7 +96,7 @@ describe("the fixture site's root", () => {
 });
 
 describe("the specs that run only on the fixture site", () => {
-  const specs = ["blog-fixtures", "blog-pagination", "projects-fixtures"].map((name) => `tests/e2e/${name}.spec.ts`);
+  const specs = ["blog-cards-seeded", "blog-seeded", "seo-seeded", "blog-pagination", "projects-fixtures"].map((name) => `tests/e2e/${name}.spec.ts`);
 
   it.each(specs)("%s reads no real content", (spec) => {
     const source = readFileSync(resolve(repoRoot, spec), "utf8");

@@ -4,6 +4,10 @@
 // https://www.doncoleman.ca everywhere; a branch build is noindex everywhere and names
 // its alias origin; _headers holds the host rules, not a site-wide noindex
 // (FR-010a, FR-010d, FR-017a, FR-019; contracts/indexing-and-origin.md).
+// The home page, About and everything under /writing/ are drawn on request since slice 8, so they are not
+// built files: this test checks the built pages only, and the on-request pages (their origin, their drafts and
+// their sitemap) are checked on the seeded server (tests/e2e/posts-seeded.spec.ts, posts-preview-seeded.spec.ts,
+// seo-seeded.spec.ts) and by tests/unit/site/feed.test.ts and sitemap-writing.test.ts (FR-028).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -12,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { isProductionBuild } from "../../src/lib/build-mode.ts";
 import { resolveSiteOrigin } from "../../src/lib/site-origin.ts";
-import { inBuild, pages, posts, projects, isSample, sitemapPaths } from "../helpers/content.ts";
+import { inBuild, pages, projects, sitemapPaths } from "../helpers/content.ts";
 import { filesUnder } from "../helpers/files.ts";
 
 const run = promisify(execFile);
@@ -101,19 +105,12 @@ describe.each(environments)("astro build with the $label environment", ({ env })
     }
   });
 
-  it("names the resolved origin in the writing feed", () => {
-    const feed = readFileSync(join(outDir, "writing/rss.xml"), "utf-8");
-    const links = [...feed.matchAll(/<link>([^<]+)<\/link>/g)].map((m) => m[1]!);
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) expect(new URL(link).origin, link).toBe(expectedOrigin);
-  });
-
-  it("uses the resolved origin for the home page's canonical and og:url", () => {
-    const html = readFileSync(join(outDir, "index.html"), "utf-8");
+  it("uses the resolved origin for a built page's canonical and og:url", () => {
+    const html = readFileSync(join(outDir, "projects/index.html"), "utf-8");
     const canonical = /<link\s+rel="canonical"\s+href="([^"]+)"/.exec(html)?.[1];
     const ogUrl = /<meta\s+property="og:url"\s+content="([^"]+)"/.exec(html)?.[1];
-    expect(canonical).toBe(`${expectedOrigin}/`);
-    expect(ogUrl).toBe(`${expectedOrigin}/`);
+    expect(canonical).toBe(`${expectedOrigin}/projects/`);
+    expect(ogUrl).toBe(`${expectedOrigin}/projects/`);
   });
 
   it("uses that one origin for every site address in the build", () => {
@@ -151,12 +148,13 @@ describe.each(environments)("astro build with the $label environment", ({ env })
   it("uses the resolved origin for every sitemap entry and excludes the not-found page (FR-017a, FR-018)", () => {
     const index = readFileSync(join(outDir, "sitemap-index.xml"), "utf-8");
     const sitemaps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
-    expect(sitemaps).toEqual([`${expectedOrigin}/sitemap-0.xml`]);
+    // The index names the built sitemap and the one drawn on request for the writing pages (FR-026).
+    expect([...sitemaps].sort()).toEqual([`${expectedOrigin}/sitemap-0.xml`, `${expectedOrigin}/sitemap-writing.xml`]);
     const entries = [...readFileSync(join(outDir, "sitemap-0.xml"), "utf-8").matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (m) => m[1]!,
     );
-    // The sitemap lists every page, the listings and one page per topic, and the posts and projects
-    // the build contains: a production build leaves drafts out, any other build lists them.
+    // The built sitemap lists every page not drawn on request, the projects index, the self-assessment page and
+    // the projects the build contains: a production build leaves drafts out, any other build lists them.
     const expected = sitemapPaths({ production });
     expect([...entries].sort()).toEqual(expected.map((path) => `${expectedOrigin}${path}`).sort());
   });
@@ -174,43 +172,34 @@ describe.each(environments)("astro build with the $label environment", ({ env })
     }
   });
 
-  const drafts = [...posts, ...projects].filter((entry) => entry.draft);
+  const drafts = projects.filter((entry) => entry.draft);
   const pageFile = (address: string) => join(outDir, address, "index.html");
-  const listingOf = (entry: (typeof drafts)[number]) =>
-    readFileSync(join(outDir, entry.collection === "posts" ? "writing/all" : "projects", "index.html"), "utf-8");
-
-  it("has a draft to check: the test-owned sample post is a draft", () => {
-    expect(posts.filter(isSample).every((post) => post.draft)).toBe(true);
-    expect(posts.some(isSample)).toBe(true);
-  });
+  const listingOf = () => readFileSync(join(outDir, "projects", "index.html"), "utf-8");
 
   it.each(drafts.map((entry) => [entry.address, entry] as const))(
     "leaves the draft %s out of production and builds it, labelled, elsewhere (FR-032, FR-046)",
     (_address, entry) => {
-      const label = entry.collection === "posts" ? "data-draft-label" : "data-draft-mark";
       if (production) {
         expect(existsSync(pageFile(entry.address)), entry.address).toBe(false);
-        expect(listingOf(entry)).not.toContain(`href="${entry.address}"`);
-        expect(listingOf(entry)).not.toContain(label);
+        expect(listingOf()).not.toContain(`href="${entry.address}"`);
+        expect(listingOf()).not.toContain("data-draft-mark");
       } else {
         const html = readFileSync(pageFile(entry.address), "utf-8");
         expect(html).toContain("data-draft-notice");
         expect(html).toMatch(/<meta\s+name="robots"\s+content="noindex"\s*\/?>/);
-        expect(listingOf(entry)).toContain(`href="${entry.address}"`);
-        expect(listingOf(entry)).toContain(label);
+        expect(listingOf()).toContain(`href="${entry.address}"`);
+        expect(listingOf()).toContain("data-draft-mark");
       }
     },
   );
 
-  it("lists every post and project the build contains on its listing", () => {
-    const writing = readFileSync(join(outDir, "writing/all/index.html"), "utf-8");
-    for (const post of inBuild(posts, { production })) expect(writing, post.address).toContain(`href="${post.address}"`);
+  it("lists every project the build contains on its listing", () => {
     const listing = readFileSync(join(outDir, "projects/index.html"), "utf-8");
     for (const project of inBuild(projects, { production })) expect(listing, project.address).toContain(`href="${project.address}"`);
   });
 
-  it("places the pre-paint theme script before the stylesheet in the built home page", () => {
-    const html = readFileSync(join(outDir, "index.html"), "utf-8");
+  it("places the pre-paint theme script before the stylesheet in a built page", () => {
+    const html = readFileSync(join(outDir, "projects/index.html"), "utf-8");
     const head = html.slice(0, html.indexOf("</head>"));
     const scriptAt = head.indexOf(themeInitSource);
     expect(scriptAt).toBeGreaterThan(-1);

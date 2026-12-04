@@ -57,8 +57,9 @@ describe("production menus", () => {
     expect(checked).toBeGreaterThan(5);
   });
 
+  // The home page and About are drawn on request (slice 8), so a built page stands in for them here.
   it("leave the not-visible fixture out of the footer", () => {
-    const found = shellMenus(builds.production.read("index.html"))!;
+    const found = shellMenus(builds.production.read("projects/index.html"))!;
     expect(found.footer.map((link) => link.href)).not.toContain("/hidden-page/");
   });
 });
@@ -69,7 +70,7 @@ describe("preview menus", () => {
   it("link the not-visible fixture in the footer, in position order", () => {
     const expected = menusOf({ production: false }, hidden);
     expect(expected.footer.at(-1)?.href).toBe("/hidden-page/");
-    for (const path of ["index.html", "about/index.html", "404.html"]) {
+    for (const path of ["projects/index.html", "contact/index.html", "404.html"]) {
       const found = shellMenus(builds.preview.read(path))!;
       expect(found.footer, path).toEqual(expected.footer);
       expect(found.header, path).toEqual(expected.header);
@@ -79,7 +80,8 @@ describe("preview menus", () => {
 
 // US4 scenario 1: a visible page with no `nav` is served and listed, and is in no menu.
 describe("pages that belong in no menu", () => {
-  const unlisted = pages.filter((page) => page.visible && !page.data.nav);
+  // The home page and About are drawn on request: not built files, and listed by sitemap-writing.xml.
+  const unlisted = pages.filter((page) => page.visible && !page.data.nav && page.address !== "/" && page.address !== "/about/");
   let real: FixtureSiteResult;
 
   beforeAll(async () => {
@@ -94,7 +96,7 @@ describe("pages that belong in no menu", () => {
 
   it("have an HTML file and no link in either menu", () => {
     const files = real.htmlFiles();
-    const home = shellMenus(real.read("index.html"))!;
+    const home = shellMenus(real.read("projects/index.html"))!;
     const menuHrefs = [...home.header, ...home.footer].map((link) => link.href);
     for (const page of inBuild(unlisted, { production: true })) {
       const path = `${page.address.replace(/^\//, "")}index.html`;

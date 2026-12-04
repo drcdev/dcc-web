@@ -10,7 +10,7 @@ const rules = headerRules();
 const allPaths = rules.get("/*")!;
 const astroCache = rules.get("/_astro/*")!.get("cache-control")!;
 
-test("the home page is served with the /* rule and a page CSP that holds", async ({ page }) => {
+test("a built page is served with the /* rule and a page CSP that holds", async ({ page }) => {
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   page.on("console", (message) => {
@@ -21,7 +21,9 @@ test("the home page is served with the /* rule and a page CSP that holds", async
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await recordCspViolations(page);
 
-  const response = (await page.goto("/"))!;
+  // A built page: the pages drawn on request (the home page, About, every post) carry their policy in a
+  // response header, which posts-preview-seeded.spec.ts checks against the same contract.
+  const response = (await page.goto("/contact/"))!;
   expect(response.status()).toBe(200);
   const headers = response.headers();
   for (const [name, value] of allPaths) expect(headers[name], name).toBe(value);

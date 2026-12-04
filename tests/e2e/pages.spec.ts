@@ -12,7 +12,9 @@ const PAGES = pages.map((entry) => [entry.address, entry.title, entry.draft] as 
 
 // Old Ghost addresses (spec 030). E2E because only the real Cloudflare runtime shows the 301
 // answering before html_handling and not_found_handling. The rules are read from the file, so
-// no post names live here.
+// no post names live here. The 301 is checked here; that the new address answers 200 needs the post,
+// which lives in EmDash and is not in this server's local database (slice 8, FR-028), so it is the live
+// site check after a deploy (scripts/site-check, which follows redirects).
 const GHOST_RULES = readFileSync("public/_redirects", "utf-8")
   .split("\n")
   .map((line) => line.trim().split(/\s+/))
@@ -23,11 +25,10 @@ test.describe("redirects from the old Ghost addresses", () => {
     expect(GHOST_RULES.length).toBeGreaterThan(0);
   });
   for (const [from, to] of GHOST_RULES) {
-    test(`${from} answers 301 to ${to}, which answers 200`, async ({ request }) => {
+    test(`${from} answers 301 to ${to}`, async ({ request }) => {
       const response = await request.get(from!, { maxRedirects: 0 });
       expect(response.status()).toBe(301);
       expect(new URL(response.headers().location!, "http://127.0.0.1:4321").pathname).toBe(to);
-      expect((await request.get(to!)).status()).toBe(200);
     });
   }
 });
@@ -179,7 +180,7 @@ test.describe("home introduction card (FR-016 to FR-019, FR-028a)", () => {
     await page.goto("/");
     const img = page.locator("main section").first().locator("img");
     await expect(img).toHaveAttribute("fetchpriority", "high");
-    await expect(img).toHaveAttribute("src", /\.webp/);
+    await expect(img).toHaveAttribute("src", /\.webp|f=webp/);
     const type = await page.evaluate(async () => {
       const src = document.querySelector("main section img")!.getAttribute("src")!;
       return (await fetch(src)).headers.get("content-type");
@@ -385,34 +386,4 @@ test.describe("home introduction card buttons (spec 051)", () => {
       });
     });
   }
-});
-
-test.describe("home recent writing keeps the introduction intact (US7)", () => {
-  test("Recent writing comes after the body content, and Home keeps one h1", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.locator("h1")).toHaveCount(1);
-    const recentFollowsBody = await page.evaluate(() => {
-      // Spec 040 FR-016: the order is intro, Now, Start here, Recent writing.
-      const order = ["h1", "[data-now]", "[data-start-here]", "[data-recent-writing]"].map((selector) =>
-        document.querySelector(selector),
-      );
-      return (
-        order.every((el) => !!el) &&
-        order.every(
-          (el, i) => i === 0 || !!(order[i - 1]!.compareDocumentPosition(el!) & Node.DOCUMENT_POSITION_FOLLOWING),
-        )
-      );
-    });
-    expect(recentFollowsBody).toBe(true);
-  });
-});
-
-test("home Recent writing names the series and links to both (US5)", async ({ page }) => {
-  await page.goto("/");
-  const recent = page.locator("[data-recent-writing]");
-  await expect(recent.getByRole("link", { name: "Convergence", exact: true })).toHaveAttribute(
-    "href",
-    "/writing/convergence/",
-  );
-  await expect(recent.getByRole("link", { name: "Drift", exact: true })).toHaveAttribute("href", "/writing/drift/");
 });

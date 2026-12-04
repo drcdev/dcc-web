@@ -6,7 +6,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { filesUnder } from "../../helpers/files.ts";
-import { seriesIds, topicHref, topics } from "../../../src/config/topics.ts";
+import { seriesIds } from "../../../src/config/topics.ts";
 import {
   inBuild,
   isSample,
@@ -111,21 +111,22 @@ describe("the sample post", () => {
 });
 
 describe("sitemapPaths", () => {
-  it("lists the published pages, the listings, every topic page and each visible post and project", () => {
+  it("lists the built sitemap: the published pages not drawn on request, the projects index, the self-assessment page and each visible project", () => {
     for (const production of [true, false]) {
       const paths = sitemapPaths({ production });
       expect(new Set(paths).size).toBe(paths.length);
       // A draft page is built with noindex and left out of the sitemap (issue #119).
       // A page with visible: false is also left out (029; it is not built on production).
-      for (const page of pages) expect(paths.includes(page.address), page.address).toBe(!page.draft && (page.visible || !production));
-      for (const listing of ["/writing/", "/writing/all/", "/projects/"]) expect(paths).toContain(listing);
-      for (const topic of topics) expect(paths).toContain(topicHref(topic.id));
-      for (const entry of [...inBuild(posts, { production }), ...inBuild(projects, { production })]) {
-        expect(paths).toContain(entry.address);
+      // The home page and About are drawn on request and listed by sitemap-writing.xml (slice 8, FR-026).
+      for (const page of pages) {
+        const drawnOnRequest = page.address === "/" || page.address === "/about/";
+        expect(paths.includes(page.address), page.address).toBe(!drawnOnRequest && !page.draft && (page.visible || !production));
       }
-      for (const entry of [...posts, ...projects].filter((item) => item.draft && production)) {
-        expect(paths).not.toContain(entry.address);
-      }
+      for (const listing of ["/projects/", "/interactive/wayfinder/"]) expect(paths).toContain(listing);
+      for (const entry of inBuild(projects, { production })) expect(paths).toContain(entry.address);
+      for (const entry of projects.filter((item) => item.draft && production)) expect(paths).not.toContain(entry.address);
+      // Nothing under /writing/: those pages are drawn on request from EmDash.
+      expect(paths.filter((path) => path.startsWith("/writing/"))).toEqual([]);
     }
   });
 });

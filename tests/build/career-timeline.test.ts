@@ -22,14 +22,8 @@ describe("career timeline wiring", () => {
     expect(result.message).toContain("rename it to .yaml");
   });
 
-  it("T09: the About page build fails on a latest step that does not end present, naming the file", async () => {
-    // Only the real build shows that checkCareer() runs from the page (its one build run).
-    result = await buildFixtureSite([], { career: ["broken/latest-not-present.yaml"] });
-    expect(result.ok).toBe(false);
-    expect(result.message).toContain("latest-not-present.yaml");
-    expect(result.message).toContain("end must be present");
-  });
-
+  // T09 (the About page build fails on a latest step that does not end present) is checkCareer's C2 rule,
+  // unit-tested in tests/unit/content/collections/career.test.ts; About is drawn on request since slice 8.
   it("a site with no step files syncs", async () => {
     result = await buildFixtureSite([], { mode: "sync" });
     expect(result.ok, result.message).toBe(true);

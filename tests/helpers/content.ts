@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Assessment } from "../../src/content/collections/assessment-rules.ts";
-import { seriesIds, topicHref, topics } from "../../src/config/topics.ts";
+import { seriesIds } from "../../src/config/topics.ts";
 import { filesUnder } from "./files.ts";
 import { addressFromPath, idFromPath, postHref, projectHref, slugFromPath, slugFromPostPath } from "../../src/lib/content/addresses.ts";
 
@@ -198,17 +198,19 @@ export function inBuild(entries: readonly Entry[], { production }: { production:
   });
 }
 
-/** The addresses in the sitemap of a build. A draft or not-visible page is never listed (issue #119, 029). */
+/**
+ * The addresses in the built sitemap (`sitemap-0.xml`) of a build. The pages that show posts (the home page,
+ * About and everything under /writing/) are drawn on request and listed by `sitemap-writing.xml` instead
+ * (slice 8, FR-026), so they are not here. A draft or not-visible page is never listed (issue #119, 029). The
+ * self-assessment page is built and listed (FR-019).
+ */
 export function sitemapPaths({ production }: { production: boolean }): string[] {
   return [
     ...inBuild(pages, { production })
-      .filter((page) => page.visible && !page.draft)
+      .filter((page) => page.visible && !page.draft && page.address !== "/" && page.address !== "/about/")
       .map((page) => page.address),
-    "/writing/",
-    "/writing/all/",
     "/projects/",
-    ...topics.map((topic) => topicHref(topic.id)),
-    ...inBuild(posts, { production }).map((post) => post.address),
+    "/interactive/wayfinder/",
     ...inBuild(projects, { production }).map((project) => project.address),
   ];
 }

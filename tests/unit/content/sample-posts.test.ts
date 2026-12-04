@@ -145,7 +145,7 @@ describe("series tagging of the real posts (FR-005)", () => {
 });
 
 // The fixture posts that stand in for the removed samples on the fixture site
-// (scripts/build-fixture-site.ts FIXTURE_POSTS; tests/e2e/blog-fixtures.spec.ts).
+// (scripts/build-fixture-site.ts FIXTURE_POSTS; tests/e2e/blog-cards-seeded.spec.ts).
 describe("fixture posts for the fixture site", () => {
   it("has a post with a very long title containing a long unbroken word", () => {
     const long = fixture("long-title\\.mdx");

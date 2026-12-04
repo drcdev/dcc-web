@@ -1,19 +1,17 @@
 // Pagination on the fixture site (port 4322, playwright.config.ts project `sections`; specs/008-blog
-// tasks.md T057; FR-012). The fixture site holds fixture posts only: the three FIXTURE_POSTS
-// (text-only, long-title and every-part) and 13 generated posts, 16 in all. Every generated post
-// carries the agentic-ai topic, so the all posts listing and that topic each have a second page.
-// The totals are fixed, so the cases do not move when a real post is published. Where the real
-// content guarantees live: every real post is listed as a card, newest first, by blog.spec.ts "all
-// posts page" (port 4321).
+// tasks.md T057; FR-012; slice 8 FR-028). The seeded fixture server holds fixture posts only (seed/fixtures.json):
+// 19 listed posts (the draft and the reserved-slug post `all` are not listed), 13 of them on the agentic-ai
+// topic, so the all posts listing and that topic each have a second page. The totals are fixed. Which posts
+// each page holds is posts-seeded.spec.ts (R3, R5).
 import { test, expect } from "@playwright/test";
 import { blog } from "../../src/config/blog.ts";
 
 const ALL = "/writing/all/";
 const TOPIC = "/writing/topics/agentic-ai/";
 
-// 13 generated posts + 3 fixture posts = 16 posts; the topic is on the 13 generated ones only.
+// 19 listed posts; the topic is on the 13 generated ones only.
 const TOTALS = new Map<string, number>([
-  [ALL, 16],
+  [ALL, 19],
   [TOPIC, 13],
 ]);
 for (const [first, total] of TOTALS) {
