@@ -164,7 +164,8 @@ case "$mode" in
   resume) say "Resuming at the media comparison. Only $D1_DRILL and $R2_DRILL are written." ;;
   cleanup) say "Deleting leftover scratch resources ($D1_DRILL, $R2_DRILL) only." ;;
 esac
-say "Wrangler is signed in as: $who"
+# The identity (an email address) goes to the terminal only, never to the log (the log is names, sizes and counts).
+printf 'Wrangler is signed in as: %s\n' "$who"
 printf 'Is that the right Cloudflare account? Type yes to continue: ' >&2
 read -r answer || answer=""
 [ "$answer" = "yes" ] || refuse "you did not type yes."
@@ -187,7 +188,7 @@ step() {
   log "run: $1"
   printf -- '- %s\n' "$1"
 }
-log "start: mode $mode, signed in as $who, guards passed"
+log "start: mode $mode, guards passed"
 
 # ---- The one place that writes -----------------------------------------------------------------
 

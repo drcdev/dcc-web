@@ -312,7 +312,11 @@ describe("restore-drill.sh write guard (--check-target)", () => {
   it("sends every writing wrangler call in the script through the guard", () => {
     const src = readFileSync(drillSource, "utf8");
     const lines = src.split("\n").filter((l) => !l.trim().startsWith("#"));
-    const writing = lines.filter((l) => /\b(d1 create|d1 delete|time-travel restore|bucket create|bucket delete|r2 object (put|delete)|--file=)/.test(l) && /\bwr\b/.test(l));
+    const writing = lines.filter(
+      (l) =>
+        /\b(d1 create|d1 delete|time-travel restore|bucket create|bucket delete|r2 object (put|delete)|--file=)/.test(l) &&
+        (/\bwr\b/.test(l) || /\bpnpm exec wrangler\b/.test(l)),
+    );
     // all such lines sit inside the one guarded helper
     const start = lines.findIndex((l) => /^drill_write\(\)/.test(l));
     expect(start).toBeGreaterThan(-1);
@@ -678,9 +682,26 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
     expect(log).not.toContain("INSERT INTO");
     expect(`${r.out}${log}`).not.toContain("ENV-FILE-TOKEN-MUST-NOT-APPEAR");
   });
+
+  it("shows the signed-in identity on the terminal only, never in the log", () => {
+    const r = fromRun();
+    expect(r.out).toContain("don@example.test");
+    const dir = join(repo, ".cache", "operations");
+    for (const f of readdirSync(dir)) expect(readFileSync(join(dir, f), "utf8"), f).not.toContain("@");
+  });
 });
 
 describe("restore-drill.sh without --from", () => {
+  it("keeps the account email out of the log, including the backup output it tees", () => {
+    const r = run();
+    expect(r.status).toBe(0);
+    const dir = join(repo, ".cache", "operations");
+    const logs = readdirSync(dir).filter((f) => f.startsWith("restore-drill-"));
+    expect(logs).toHaveLength(1);
+    expect(readFileSync(join(dir, logs[0]!), "utf8")).not.toContain("@");
+    expect(r.out).toContain("don@example.test");
+  });
+
   it("takes the backup first (with --yes), then restores from its newest complete directory", () => {
     const r = run();
     expect(r.status).toBe(0);

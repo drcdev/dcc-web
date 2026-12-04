@@ -46,7 +46,7 @@ function secretsFromEnv(env: NodeJS.ProcessEnv): string[] {
     .split("\n")
     .map((line) => line.slice(line.indexOf(":") + 1).trim())
     .filter((value) => value.length >= 4);
-  return [env.EMDASH_TOKEN ?? "", env.EMDASH_HEADERS ?? "", ...parts].filter(Boolean);
+  return [env.EMDASH_TOKEN ?? "", env.EMDASH_PREVIEW_TOKEN ?? "", env.EMDASH_HEADERS ?? "", ...parts].filter(Boolean);
 }
 
 function commandLine(step: Step): string {
@@ -109,7 +109,11 @@ async function main(argv: string[]): Promise<number> {
       const line = `${i + 1}. [${step.writes ? "writes" : "reads"}] ${commandLine(step)}\n     ${step.touches}\n`;
       process.stdout.write(redact(line, secrets));
     });
+    if (options.reset && options.to === "preview") {
+      process.stdout.write(`A real run first asks for a typed confirmation. Type the database name ${targets.preview.name} to continue; nothing is asked in a dry run.\n`);
+    }
     process.stdout.write(`EMDASH_TOKEN: ${process.env.EMDASH_TOKEN ? "set" : "not set"} (never printed)\n`);
+    process.stdout.write(`EMDASH_PREVIEW_TOKEN: ${process.env.EMDASH_PREVIEW_TOKEN ? "set" : "not set"} (never printed)\n`);
     return 0;
   }
 
@@ -131,7 +135,14 @@ async function main(argv: string[]): Promise<number> {
       if (!sendsSecrets) {
         delete env.EMDASH_TOKEN;
         delete env.EMDASH_HEADERS;
+      } else if (step.id !== "export" && options.to === "preview") {
+        // EmDash tokens belong to one site: the import into the preview takes the preview's own token.
+        // With --package no export runs, so EMDASH_TOKEN can only be the target's and is used.
+        const token = env.EMDASH_PREVIEW_TOKEN ?? (options.package ? env.EMDASH_TOKEN : undefined);
+        if (token) env.EMDASH_TOKEN = token;
+        else delete env.EMDASH_TOKEN;
       }
+      delete env.EMDASH_PREVIEW_TOKEN;
       const args = [...step.args, ...extra];
       say(`$ pnpm exec ${step.tool} ${args.join(" ")}\n`);
       const child = spawn("pnpm", ["exec", step.tool, ...args], { env, stdio: ["ignore", "pipe", "pipe"] });

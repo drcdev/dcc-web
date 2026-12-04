@@ -57,6 +57,23 @@ describe("parsePullArgs", () => {
     expect(() => parsePullArgs(["--to", "local", "--preview-url", PREVIEW_URL])).toThrow(/--preview-url/);
   });
 
+  it("refuses a production version address (<8 hex>-dcc-web), which runs with production's bindings", () => {
+    for (const bad of [
+      "https://0a1b2c3d-dcc-web.drc-dev.workers.dev",
+      "https://deadbeef-dcc-web.drc-dev.workers.dev/",
+    ]) {
+      expect(() => parsePullArgs(["--to", "preview", "--preview-url", bad])).toThrow(/version address/);
+    }
+    // nine or seven hex characters, and a longer alias, are branch aliases
+    for (const ok of [
+      "https://0a1b2c3d4-dcc-web.drc-dev.workers.dev",
+      "https://0a1b2c3-dcc-web.drc-dev.workers.dev",
+      "https://br-0a1b2c3d-dcc-web.drc-dev.workers.dev",
+    ]) {
+      expect(parsePullArgs(["--to", "preview", "--preview-url", ok]).to).toBe("preview");
+    }
+  });
+
   it("takes a loopback --local-url for a dev server on another port, and nothing else", () => {
     expect(parsePullArgs(["--to", "local"]).localUrl).toBe("http://localhost:4321");
     expect(parsePullArgs(["--to", "local", "--local-url", "http://localhost:4330/"]).localUrl).toBe(
@@ -145,7 +162,7 @@ describe("planSteps", () => {
 
   it("local reset moves the state aside before the import", () => {
     const steps = plan(["--to", "local", "--reset"]);
-    expect(steps.map((s) => s.id)).toEqual(["export", "move-state", "analyze", "confirm-import"]);
+    expect(steps.map((s) => s.id)).toEqual(["export", "move-state"]);
     expect(steps[1]).toMatchObject({ tool: "fs", writes: true });
     expect(steps[1]!.args.join(" ")).toContain(".wrangler/state");
   });
@@ -153,7 +170,7 @@ describe("planSteps", () => {
   it("preview reset records the bookmark before it drops, and only touches the preview database", () => {
     const steps = plan(["--to", "preview", "--preview-url", PREVIEW_URL, "--reset"]);
     const ids = steps.map((s) => s.id);
-    expect(ids).toEqual(["export", "bookmark", "list-tables", "drop", "analyze", "confirm-import"]);
+    expect(ids).toEqual(["export", "bookmark", "list-tables", "drop"]);
     expect(ids.indexOf("bookmark")).toBeLessThan(ids.indexOf("drop"));
     expect(steps[1]!.writes).toBe(false);
     expect(steps[2]!.writes).toBe(false);
@@ -329,9 +346,13 @@ describe("helpText", () => {
       "--preview-url",
       "EMDASH_TOKEN",
       "EMDASH_HEADERS",
+      "EMDASH_PREVIEW_TOKEN",
     ]) {
       expect(helpText).toContain(needle);
     }
+    expect(helpText).toMatch(/never a version address/i);
+    expect(helpText).toMatch(/production's Admin token/);
+    expect(helpText).not.toMatch(/needs no token/);
     expect(helpText).toMatch(/wipes/i);
   });
 });

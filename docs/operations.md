@@ -66,14 +66,18 @@ backups guide.
 **From the offsite dump.** Never run the dump against production. Create an empty recovery
 database, import the four files in this order with `wrangler d1 execute <database> --remote
 --file=<file>`: schema, folders, data, indexes. `scripts/operations/restore-drill.sh` does exactly
-this into a scratch database and is the source of the commands. Then point a non-production
-binding at the recovery database and check the site. Making the recovered database the live one is
-a change to the `CONTENT_DB` binding in `wrangler.jsonc`, made by pull request.
+this into a scratch database and is the source of the commands. Checking the site against the
+recovered database is not drilled, and the pages cited here do not give the steps: Unknown how a
+non-production binding is pointed at it. Making the recovered database the live one is a change to
+the `CONTENT_DB` binding in `wrangler.jsonc`, made by pull request.
 
 **What a restore does not bring back.**
 
-- Media files. Time Travel and the dump cover the database only. Restore the bucket from
-  `dcc-web-media-backup` with Super Slurper (backup bucket to an empty bucket, then check).
+- Media files. Time Travel and the dump cover the database only. The drill copied
+  `dcc-web-media-backup` to a new scratch bucket with Super Slurper and compared the objects. Doing
+  that into the real media bucket is not drilled, and the pages cited here do not say what
+  happens to a bucket that is not empty: Unknown. Do not guess; read the Super Slurper page again
+  at that time.
 - `EMDASH_ENCRYPTION_KEY`. It is a Cloudflare secret and is in no database backup. EmDash says to
   keep the full list of keys in a separate secret store. Setting it back is Don's step.
 - The search index. A restored database has none; EmDash rebuilds it the first time
@@ -130,8 +134,10 @@ the copy, in the same dashboard page that made them. The offsite dump stays on D
    not match, prints both migrations in that order, with the access keys each one needs.
 2. **`wrangler r2 bucket info` figures lagged the finished migrations.** The first run's check at 00:55 UTC and three
    `--resume-media` runs at 00:57, 00:58 and 01:14 UTC on 2026-12-04 still showed 0
-   objects for both new buckets, more than 20 minutes after both migrations had completed. By
-   the passing run at 02:19 UTC, about an hour and a half later, the figures were right. The media
+   objects for both new buckets (that is the logged part). Don saw in the dashboard that both
+   migrations had completed more than 20 minutes before the last of those runs; that part is his
+   observation, not in the logs. By the passing run at 02:19 UTC, about an hour and a half later,
+   the figures were right. The media
    check was changed to fetch every object named in production's `media` table from each bucket
    and compare size and SHA-256. The bucket figures are printed for information only and never
    fail the run.
@@ -172,14 +178,29 @@ of the exact steps.
 being tested on the previews, so it must not happen on a timer or while a test is in progress.
 **Agents never run it,** against a deployed site or at all, and never run any restore.
 
-- `pnpm content:pull --to local` needs no token; EmDash's CLI treats a loopback address as
-  trusted development. `--to preview --preview-url <alias URL>` needs an Admin-role token in
-  `EMDASH_TOKEN` and, if Access blocks the call, the headers in `EMDASH_HEADERS`. The token lives
-  only in Don's shell and is never printed or logged.
+- **Tokens.** EmDash tokens belong to one site. A pull that exports from production needs
+  production's Admin token in `EMDASH_TOKEN`, whatever the target. The import into `--to local`
+  needs no token, because EmDash's CLI treats a loopback address as trusted development. The
+  import into the preview needs the preview's own Admin token, in `EMDASH_PREVIEW_TOKEN`; the
+  script sends it, and only it, to the preview, and sends `EMDASH_TOKEN` only to the production
+  export. When a run has `--package` (no export), `EMDASH_TOKEN` is used for the import instead,
+  so the flow after a reset is: export first, then `--package` with the target's token. If Access
+  blocks a call, put the headers in `EMDASH_HEADERS`. Tokens live only in Don's shell and are
+  never printed or logged.
+- **The preview address must be a branch preview alias, never a version address.** The address is
+  `https://<alias>-dcc-web.<subdomain>.workers.dev`. With preview URLs on, every production version
+  also has an address of the form `<8 hex characters>-dcc-web.<subdomain>.workers.dev`, and it runs
+  with production's bindings and secrets, so an import aimed there could reach production. The
+  script refuses an address whose label before `-dcc-web` is exactly 8 hex characters. A branch
+  alias can be any lowercase slug (`scripts/deploy/preview.ts`), so no fixed prefix can be required;
+  the check cannot tell a branch named like 8 hex letters (`deadbeef`) from a version address, and
+  refuses it too. Take the address from the preview deploy of the branch.
 - A package only goes into an empty site. `--reset` empties the target first. For local it moves
   `.wrangler/state` aside into `.cache/content-pull/`. For the preview it records a Time Travel
   bookmark (the undo), then drops every table after Don types the database name; the preview
-  database cannot be deleted and recreated because its id is committed in `wrangler.jsonc`.
+  database cannot be deleted and recreated because its id is committed in `wrangler.jsonc`. A
+  `--reset` run ends at the reset; run the pull again afterwards (`--dry-run` lists exactly those
+  steps).
 - After a preview reset the preview has no users. Open the preview admin, finish setup, sign in,
   create a new Admin token, then run the pull again without `--reset`.
 - A content-model change being tried on the preview is lost by a reset. Re-apply it afterwards.

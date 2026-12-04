@@ -340,6 +340,13 @@ R2 write; read-only Wrangler commands carry `--env-file /dev/null`. Never print 
   scratch names; refusal when either exists; import order; a count mismatch stops the run before
   any delete; the marker check; the deletes name only the scratch resources; no forbidden command.
 - **Run:** `bash scripts/run-guarded.sh 300 pnpm exec vitest run --project unit tests/unit/scripts/restore-drill.test.ts`
+- **Changes found during the run (2026-12-03):** the media gate became a per-object size and
+  SHA-256 comparison (every object named in production's `media` table, fetched from each bucket),
+  because `r2 bucket info` figures lagged the finished migrations by more than 20 minutes and the
+  count and size check could not pass. Bucket figures are printed for information only. The drill
+  also gained `--from`, `--cleanup`, `--resume-media` and `--check-target`, and an Empty Bucket
+  step, because R2 refuses to delete a non-empty bucket
+  (https://developers.cloudflare.com/r2/buckets/delete-buckets/). Original text above is unchanged.
 
 ### W6 `docs/operations.md`, its structure test and the drill record
 
@@ -411,6 +418,8 @@ Checked on 2026-12-03 (pages fetched; `--help` read for Wrangler 4.169.1 and EmD
 - Wrangler D1 and R2 commands: https://developers.cloudflare.com/workers/wrangler/commands/
   (`d1 create`, `d1 delete`, `d1 execute`, `r2 bucket create|info|delete`; `wrangler r2 object` has
   get, put and delete only, no list).
+- R2 API tokens (the access keys Super Slurper asks for): https://developers.cloudflare.com/r2/api/tokens/
+- R2 delete buckets (a bucket must be empty first): https://developers.cloudflare.com/r2/buckets/delete-buckets/
 - R2 Super Slurper: https://developers.cloudflare.com/r2/data-migration/super-slurper/ — R2 is a
   supported source; dashboard "Data migration", "Migrate files"; Overwrite (default) or Skip; ETags
   may not match after migration. Pricing: https://developers.cloudflare.com/r2/pricing/ — free,
@@ -447,6 +456,8 @@ Checked on 2026-12-03 (pages fetched; `--help` read for Wrangler 4.169.1 and EmD
   is Don's first preview reset, with the bookmark as the undo.
 - **Super Slurper is dashboard-only**, so the media part of the backup and drill is manual; the
   scripts verify by count and size, not by checksum (ETags may differ after migration).
+  *Changed during the run (2026-12-03):* the check became a per-object size and SHA-256
+  comparison, because bucket figures lagged; it covers only objects a `media` row names.
 - **EmDash's four-file procedure may change** between releases; W4 fetches the guide when it is
   written, and the upgrade routine says to re-read it on each EmDash upgrade.
 - **Sibling worktree ports:** W3 uses 4330 and checks it first.

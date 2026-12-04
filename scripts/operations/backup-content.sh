@@ -90,8 +90,10 @@ auth_type="$(printf '%s' "$whoami_json" | jq -r 'if .loggedIn then .authType els
 who="$(printf '%s' "$whoami_json" | jq -r '"\(.email) / \([.accounts[]?.name] | join(", "))"')"
 
 say "This script reads the production content database \"$D1_PROD\" and writes a backup under $resolved."
-say "Wrangler is signed in as: $who"
 if [ -z "$assume_yes" ]; then
+  # Terminal only: the identity is an email address. Under --yes the caller (the restore drill) has
+  # already shown it and tees this script's output into its log, so it is not printed again.
+  say "Wrangler is signed in as: $who"
   printf 'Is that the right Cloudflare account? Type yes to continue: ' >&2
   read -r answer || answer=""
   [ "$answer" = "yes" ] || refuse "you did not type yes."

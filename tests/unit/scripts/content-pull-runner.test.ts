@@ -17,6 +17,7 @@ const script = join(repoRoot, "scripts", "content-pull.ts");
 const TOKEN = "TOKEN-SENTINEL-0123456789";
 const HEADER_SECRET = "ACCESS-SECRET-SENTINEL-abcdef";
 const HEADERS = `CF-Access-Client-Id: id-sentinel.access\nCF-Access-Client-Secret: ${HEADER_SECRET}`;
+const PREVIEW_TOKEN = "PREVT-SENTINEL-9876543210";
 const PREVIEW_URL = "https://alpha-dcc-web.example-sub.workers.dev";
 
 const WRANGLER = `{
@@ -41,6 +42,7 @@ set -u
 d="$STUB_DIR"
 echo "pnpm $*" >> "$d/calls.log"
 echo "  env token=$([ -n "\${EMDASH_TOKEN:-}" ] && echo yes || echo no) headers=$([ -n "\${EMDASH_HEADERS:-}" ] && echo yes || echo no)" >> "$d/calls.log"
+echo "$(printf %s "\${EMDASH_TOKEN:-}" | cut -c1-5) preview=$([ -n "\${EMDASH_PREVIEW_TOKEN:-}" ] && echo leaked || echo no)" >> "$d/tokens.log"
 [ "$1" = "exec" ] || { echo "stub pnpm: only exec is stubbed" >&2; exit 90; }
 shift
 tool="$1"; shift
@@ -67,11 +69,15 @@ if [ "$tool" = "emdash" ]; then
 fi
 [ "$tool" = "wrangler" ] || { echo "stub pnpm: unknown tool $tool" >&2; exit 91; }
 case "$args" in
-  "d1 time-travel info"*) echo '{"bookmark":"BOOKMARK-1"}' ;;
+  "d1 time-travel info"*)
+    if [ -n "\${STUB_TT_FAIL:-}" ]; then echo "time travel unavailable" >&2; echo '{"bookmark":"BOOKMARK-1"}'; exit 1; fi
+    if [ -n "\${STUB_TT_NOBOOKMARK:-}" ]; then echo '{"note":"no bookmark here"}'; exit 0; fi
+    echo '{"bookmark":"BOOKMARK-1"}' ;;
   "d1 execute"*"DELETE FROM _emdash_relations"*)
     if [ -n "\${STUB_CLEAR_FAIL:-}" ]; then echo "no such table" >&2; exit 1; fi
     echo '[{"results":[],"success":true}]' ;;
   "d1 execute"*"--command"*)
+    if [ -n "\${STUB_LIST_FAIL:-}" ]; then echo "listing failed" >&2; echo '[{"results":[{"type":"table","name":"things","sql":"x"}],"success":false}]'; exit 1; fi
     echo '[{"results":[{"type":"table","name":"things","sql":"CREATE TABLE things (id)"},{"type":"table","name":"sqlite_sequence","sql":"x"}],"success":true}]' ;;
   "d1 execute"*"--file"*)
     f=""; prev=""; for a in "$@"; do [ "$prev" = "--file" ] && f="$a"; prev="$a"; done
@@ -130,7 +136,7 @@ function logFiles(): string[] {
 }
 
 function expectNoSecrets(text: string) {
-  for (const secret of [TOKEN, HEADER_SECRET, "id-sentinel.access"]) expect(text).not.toContain(secret);
+  for (const secret of [TOKEN, PREVIEW_TOKEN, HEADER_SECRET, "id-sentinel.access"]) expect(text).not.toContain(secret);
 }
 
 describe("refusals before any call", () => {
@@ -157,6 +163,16 @@ describe("refusals before any call", () => {
     expect(calls()).toEqual([]);
   });
 
+  it("refuses a production version address (<8 hex>-dcc-web), with no call at all", () => {
+    for (const reset of [[], ["--reset"]]) {
+      const r = run(["--to", "preview", "--preview-url", "https://0a1b2c3d-dcc-web.drc-dev.workers.dev", ...reset], { input: "content-prev\n" });
+      expect(r.status).not.toBe(0);
+      expect(r.out).toMatch(/version address/);
+      expect(calls()).toEqual([]);
+    }
+    expect(existsSync(join(stubDir, "dropped.sql"))).toBe(false);
+  });
+
   it("prints the help with exit 0 and makes no call", () => {
     const r = run(["--help"]);
     expect(r.status).toBe(0);
@@ -171,9 +187,25 @@ describe("--dry-run", () => {
     expect(r.status).toBe(0);
     expect(r.out).toContain("site export");
     expect(r.out).toContain("time-travel info content-prev");
+    expect(r.out).toContain("Type the database name content-prev");
     expectNoSecrets(r.out);
     expect(calls()).toEqual([]);
     expect(existsSync(join(work, ".cache", "content-pull", "state"))).toBe(false);
+  });
+});
+
+describe("--dry-run of a reset", () => {
+  it("lists only the steps a reset takes, ending at the reset, for the preview and for local", () => {
+    const preview = run(["--to", "preview", "--preview-url", PREVIEW_URL, "--reset", "--dry-run"]);
+    expect(preview.out).toContain("Dry run: 4 steps");
+    expect(preview.out).toContain("--file");
+    expect(preview.out).not.toContain("--analyze");
+    expect(preview.out).not.toContain("--confirm");
+    const local = run(["--to", "local", "--reset", "--dry-run"]);
+    expect(local.out).toContain("Dry run: 2 steps");
+    expect(local.out).not.toContain("--analyze");
+    expect(local.out).not.toContain("Type the database name");
+    expect(calls()).toEqual([]);
   });
 });
 
@@ -304,6 +336,60 @@ describe("a preview reset", () => {
     expect(c.some((l) => l.includes("--confirm"))).toBe(false);
     const log = readFileSync(join(work, ".cache", "content-pull", logFiles()[0]!), "utf8");
     expect(log).toContain("BOOKMARK-1");
+  });
+});
+
+describe("a preview reset that stops before the drop", () => {
+  const args = ["--to", "preview", "--preview-url", PREVIEW_URL, "--reset"];
+  const noDrop = () => {
+    expect(calls().some((l) => l.includes("--file"))).toBe(false);
+    expect(existsSync(join(stubDir, "dropped.sql"))).toBe(false);
+    const dir = join(work, ".cache", "content-pull");
+    expect(existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".sql")) : []).toEqual([]);
+  };
+
+  it("stops when time-travel info fails", () => {
+    const r = run(args, { input: "content-prev\n", env: { STUB_TT_FAIL: "1" } });
+    expect(r.status).not.toBe(0);
+    expect(r.out).toContain("Could not read the Time Travel bookmark");
+    expect(calls().some((l) => l.includes("--command"))).toBe(false);
+    noDrop();
+  });
+
+  it("stops when time-travel info succeeds but prints no bookmark", () => {
+    const r = run(args, { input: "content-prev\n", env: { STUB_TT_NOBOOKMARK: "1" } });
+    expect(r.status).not.toBe(0);
+    expect(r.out).toContain("Could not read the Time Travel bookmark");
+    noDrop();
+  });
+
+  it("stops when the table listing fails", () => {
+    const r = run(args, { input: "content-prev\n", env: { STUB_LIST_FAIL: "1" } });
+    expect(r.status).not.toBe(0);
+    expect(r.out).toContain("Could not list the preview database's tables");
+    noDrop();
+  });
+});
+
+describe("which token reaches which site", () => {
+  const tokens = () => (existsSync(join(stubDir, "tokens.log")) ? readFileSync(join(stubDir, "tokens.log"), "utf8").split("\n").filter(Boolean) : []);
+
+  it("sends EMDASH_TOKEN to the production export and EMDASH_PREVIEW_TOKEN to the preview import", () => {
+    const r = run(["--to", "preview", "--preview-url", PREVIEW_URL], { env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN } });
+    expect(r.status).toBe(0);
+    expect(tokens()).toEqual(["TOKEN preview=no", "PREVT preview=no", "PREVT preview=no"]);
+    expectNoSecrets(r.out);
+  });
+
+  it("does not send the production token to the preview when no preview token is set", () => {
+    run(["--to", "preview", "--preview-url", PREVIEW_URL]);
+    expect(tokens()[0]).toBe("TOKEN preview=no");
+    expect(tokens().slice(1)).toEqual([" preview=no", " preview=no"]);
+  });
+
+  it("with --package, imports with EMDASH_TOKEN (no export runs, so it is the target's)", () => {
+    run(["--to", "preview", "--preview-url", PREVIEW_URL, "--package", "x.emdash"]);
+    expect(tokens()).toEqual(["TOKEN preview=no", "TOKEN preview=no"]);
   });
 });
 

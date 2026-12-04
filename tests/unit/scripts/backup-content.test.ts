@@ -354,6 +354,19 @@ describe("backup-content.sh run", () => {
     expect(`${r.out}${log}`).not.toContain("ENV-FILE-TOKEN-MUST-NOT-APPEAR");
   });
 
+  it("shows the signed-in identity on the terminal when it asks, and logs no email address", () => {
+    const asked = run({ input: "yes\n", args: [] });
+    expect(asked.out).toContain("don@example.test");
+    const dir = join(repo, ".cache", "operations");
+    for (const f of readdirSync(dir)) expect(readFileSync(join(dir, f), "utf8"), f).not.toContain("@");
+  });
+
+  it("prints no email address under --yes, so the drill's teed copy of the output holds none", () => {
+    const r = run({ args: ["--yes"] });
+    expect(r.status).toBe(0);
+    expect(r.out).not.toContain("@");
+  });
+
   it("leaves the repository's tracked files and index untouched", () => {
     run();
     const status = spawnSync("git", ["status", "--porcelain"], { cwd: repo, encoding: "utf8" }).stdout;

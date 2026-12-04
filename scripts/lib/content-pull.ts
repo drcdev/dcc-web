@@ -43,6 +43,11 @@ export const LOCAL_URL = "http://localhost:4321";
 export const PACKAGE_DIR = ".cache/content-pull";
 
 const PREVIEW_URL_PATTERN = /^https:\/\/[a-z0-9-]+-dcc-web\.[a-z0-9-]+\.workers\.dev\/?$/;
+// With preview_urls on, every production version has its own address, `<8 hex>-dcc-web.<sub>.workers.dev`,
+// and it runs with production's bindings and secrets. A branch alias (scripts/deploy/preview.ts, from
+// previewAlias) can be any lowercase slug, so there is no fixed prefix to require; an alias of exactly
+// 8 hex characters (a branch named like `deadbeef`) is indistinguishable and is refused too.
+const VERSION_ADDRESS_PATTERN = /^https:\/\/[0-9a-f]{8}-dcc-web\./;
 const LOOPBACK_URL_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?\/?$/;
 const NO_ENV = ["--env-file", "/dev/null"];
 
@@ -53,8 +58,13 @@ shared preview, using EmDash's own site export and site import. Don runs it, whe
 never on a schedule; agents never run it against a deployed site.
 
 Targets (production is only ever the source):
-  --to local      the local astro dev site (${LOCAL_URL}); needs no token.
-  --to preview    the shared preview. Needs --preview-url <https://...-dcc-web.<subdomain>.workers.dev>.
+  --to local      the local astro dev site (${LOCAL_URL}); the import takes no token (EmDash
+                  trusts a loopback address), but a pull that exports from production still
+                  needs production's Admin token.
+  --to preview    the shared preview. Needs --preview-url <https://<alias>-dcc-web.<subdomain>.workers.dev>.
+                  The address must be a branch preview alias, never a version address
+                  (<8 hex>-dcc-web.<subdomain>.workers.dev): a version address runs with
+                  production's bindings, so an import there could reach production. Those are refused.
                   WARNING: a preview pull wipes whatever is being tested on the previews.
 
 Options:
@@ -69,7 +79,11 @@ Options:
   --help             Show this text.
 
 Environment:
-  EMDASH_TOKEN       Admin token for production and the preview (or use \`emdash login\`).
+  EMDASH_TOKEN       Admin token for production, used by the export (or use \`emdash login\`).
+                     EmDash tokens belong to one site, so the same token cannot serve both sites.
+  EMDASH_PREVIEW_TOKEN  The preview's own Admin token, used by the import into the preview. With
+                     --package (no export in that run), EMDASH_TOKEN is used for the import
+                     instead, so export first, then run with --package and the target's token.
   EMDASH_HEADERS     Cloudflare Access headers, as scripts/migrate-content/cli.ts reads them.
 `;
 
@@ -114,6 +128,11 @@ export function parsePullArgs(argv: string[]): PullOptions {
 
   const previewUrl = values["preview-url"];
   if (options.to === "preview") {
+    if (previewUrl !== undefined && VERSION_ADDRESS_PATTERN.test(previewUrl)) {
+      throw new Error(
+        `--preview-url "${previewUrl}" is a production version address (<8 hex>-dcc-web), which runs with production's bindings. Use a branch preview alias.`,
+      );
+    }
     if (previewUrl === undefined) {
       throw new Error("--preview-url is required for --to preview (an https://*-dcc-web.<subdomain>.workers.dev alias).");
     }
@@ -222,6 +241,8 @@ export function planSteps(options: PullOptions, targets: Targets, ctx: { stamp?:
       },
     );
   }
+  // A reset stops once the target is empty (users do not travel, so the pull is run again after setup).
+  if (options.reset) return steps;
   if (ctx.seed && ctx.seed.relations.length > 0) {
     const where = options.to === "local" ? ["CONTENT_DB", "--local"] : [db, "--remote"];
     steps.push({
