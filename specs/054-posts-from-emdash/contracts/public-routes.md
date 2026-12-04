@@ -7,7 +7,7 @@ Row ids (`R1` …) go in test titles so a search finds the test (`docs/testing.m
 
 | Id | Address | Rendering | Reads | Answers |
 |---|---|---|---|---|
-| R1 | `/writing/<slug>/` | on request | one published post; all published posts for related | 200 post page; 404 for a draft, an unknown slug or a code-route name |
+| R1 | `/writing/<slug>/` | on request | one published post; all published posts for related | 200 post page; 404 for a draft, an unknown slug or a code-route name, the same not-found page for each |
 | R2 | `/writing/` | on request | published posts | 200 landing: lead story, featured, latest, series lead (as today) |
 | R3 | `/writing/all/`, `/writing/all/<n>/` | on request | published posts | 200, 12 a page, newest first; page 1 has no number; `n` past the last page or `n` = 1 → 404 (as today) |
 | R4 | `/writing/drift/[<n>/]`, `/writing/convergence/[<n>/]` | on request | published posts in that series category | as R3 |
@@ -16,7 +16,7 @@ Row ids (`R1` …) go in test titles so a search finds the test (`docs/testing.m
 | R7 | `/writing/<slug>/question-source.json` | on request | one published post | 200 JSON `QuestionSource`; 404 for draft or unknown; ignores `_preview` |
 | R8 | `/` | on request | home page file; published posts (Recent writing, Start here) | 200; a missing or unpublished post is left out |
 | R9 | `/about/` | on request | About page file; career files; published posts for the step's links | 200; links show current titles; rename followed; missing left out |
-| R10 | `/sitemap-writing.xml` | on request | published posts and topics | 200 sitemap: `/`, `/about/`, R2 to R5 addresses with every page number, every published post; no draft |
+| R10 | `/sitemap-writing.xml` | on request | published posts and topics | 200 sitemap: `/`, `/about/`, R2 to R5 addresses with every page number, every published post (not reserved slugs); addresses only, no `lastmod`; no draft; 503 `no-store` if the post read fails |
 | R11 | `/sitemap-index.xml` | prerendered | — | names `sitemap-0.xml` and `sitemap-writing.xml` |
 | R12 | `/interactive/wayfinder/` | prerendered | assessment file | 200; in `sitemap-0.xml`; no menu entry |
 | R13 | `/writing/<old-slug>/` after a rename | EmDash middleware | `_emdash_redirects` | 301 to `/writing/<new-slug>/` |
@@ -43,9 +43,10 @@ Every address in the last static sitemap and every line of `public/_redirects` a
 | C2 | R1 to R10 responses to a visitor carry `Cloudflare-CDN-Cache-Control` with `max-age=300` and `stale-while-revalidate=60`, and a `Cache-Tag` that includes `posts` |
 | C3 | R1 and R7 responses also carry the entry's id tag |
 | C4 | no cached public response carries `Set-Cookie` |
-| C5 | a response to a request with `_preview` carries `Cache-Control: private, no-store` and no shared-cache directive |
+| C5 | a response to a request with `_preview` carries `Cache-Control: private, no-store, no-transform` and no shared-cache directive |
 | C6 | `/api/*` responses carry `Cloudflare-CDN-Cache-Control: no-store` (the API router does not pass through Astro, so the adapter's default does not reach it) |
 | C7 | the site writes no purge code; EmDash's purge of `posts` and the entry id covers every row above |
+| C8 | a 404 or 5xx response from R1 to R10 carries `Cloudflare-CDN-Cache-Control: no-store` (spec FR-002a); the 5xx is the site's own error page (`src/pages/500.astro`) |
 
 ## Visibility (FR-014, FR-015, FR-016)
 
@@ -53,7 +54,8 @@ Every address in the last static sitemap and every line of `public/_redirects` a
 |---|---|
 | V1 | a draft appears in no R1 to R10 response to a visitor, including related posts, home lists, the career step, the feed, the sitemap and R7 |
 | V2 | a valid signed preview link on R1 draws the draft with the post template, a `noindex` robots meta tag, the draft notice, no questions panel and no question hash |
-| V3 | an expired or altered `_preview` token on R1 answers 404 for a draft |
+| V3 | an expired or altered `_preview` token on R1 answers 404 for a draft, the same page and status as an unknown slug |
+| V5 | a preview response carries no questions-panel script, makes no request to `/api/questions`, and has a canonical link to the post's public address (no `_preview`) |
 | V4 | a branch preview build is `noindex` on every page, as today (build-time `WORKERS_CI_BRANCH`) |
 
 ## Headers and policy (FR-008)

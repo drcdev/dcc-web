@@ -53,7 +53,7 @@ JavaScript off; Workers Free (10 ms CPU and 50 D1 queries per request, 100,000 r
 with the cache on includes static files); 5,000 image transformations a month; Workers Cache purges at
 Free-tier rate limits; no plugins and no custom blocks.
 
-**Scale/Scope**: 4 real posts (9 body pictures), 6 categories in use, 2 reading paths, 1 career step
+**Scale/Scope**: 4 real posts (9 pictures: 4 feature pictures, 5 in bodies), 6 categories in use, 2 reading paths, 1 career step
 that links posts. Fixture seed: 17 published posts plus the additions in `data-model.md` section 5.
 About 30 test files deleted or rewritten (see "Test plan").
 
@@ -189,14 +189,16 @@ specs/054-posts-from-emdash/
 ├── contracts/
 │   ├── public-routes.md        # routes, Worker routing, caching, visibility, headers
 │   └── post-rendering.md       # post page, block CSS, lists, assessment page, questions source
-├── last-static-sitemap.xml     # saved from production before the merge (FR-025)
+├── reference/                  # saved from production in FR-024a step 6, before the merge (FR-025):
+│                               #   sitemap-index.xml, each child sitemap, answers-before.tsv
 └── tasks.md                    # Phase 2 (speckit-tasks)
 ```
 
 ### Source code (what changes)
 
 ```text
-astro.config.mjs                # cache provider, routeRules, imageService, customSitemaps; drop Shiki config
+astro.config.mjs                # cache provider, routeRules, imageService, customSitemaps; drop Shiki config,
+                                # markdown syntaxHighlight: false (FR-027)
 wrangler.jsonc                  # run_worker_first, IMAGES (top level and previews)
 src/config/cache.ts             # NEW: one lifetime (maxAge 300, swr 60) and the route list
 src/lib/cms/
@@ -210,6 +212,7 @@ src/lib/worker-entry.ts         # ASSETS stand-in for question-source.json; API 
 src/lib/career.ts, reading-paths.ts   # resolve post slugs through src/lib/cms
 src/lib/content/addresses.ts    # split: pure href helpers vs node:fs checks
 src/pages/index.astro           # NEW: home, on request
+src/pages/500.astro             # NEW: the site's error page for on-request routes (FR-024e), never cached
 src/pages/about.astro           # NEW: About, on request
 src/pages/[...slug].astro       # leaves out home and About
 src/pages/writing/**            # every route on request, reading src/lib/cms
@@ -262,19 +265,20 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 | Career and reading-path rules take plain slugs; assessment `post`, no anchors | Unit (schema) | the rule tests under `tests/unit/content/collections/` |
 | Result link base, one post link, sheet address | Unit / component | `tests/unit/assessment/*`, `tests/component/assessment/SelfAssessment.test.ts` |
 | Post layout parts, preview variant | Component | `tests/component/post/PostLayout.test.ts` and card tests (image prop) |
-| On-demand home and About bundle; prune keeps server-named images | Build | one new file in `tests/build/` (research R10; first task) |
-| Post page, listings, series, topics, feed, sitemap, drafts hidden, preview link, 301, home and About lists, question source, cache headers, no `Set-Cookie` | Integration on the seeded server | `tests/e2e/posts-seeded.spec.ts` (request-level, `sections` project), replacing `blog-fixtures.spec.ts`, `blog-pagination.spec.ts` and the post parts of `home.spec.ts`, `career-timeline.spec.ts` |
+| On-demand home and About bundle; prune keeps server-named images; the fixture-only preview-link page is absent from the production build (FR-015) | Build | one new file in `tests/build/` (research R10; first task) |
+| Table regions named "Table 1", "Table 2" in body order (FR-010a) | Component | `tests/component/post/PostLayout.test.ts` |
+| Post page, listings, series, topics, feed, sitemap, drafts hidden, preview link (headers per FR-015), 301, home and About lists (rename within 3 hops, loop left out), question source, cache headers, not-found and error responses `no-store` (FR-002a), identical 404s (FR-014), reserved-slug post left out of lists, no `style`/inline script/`on*` attribute in any drawn body (FR-010b), no `Set-Cookie` | Integration on the seeded server | `tests/e2e/posts-seeded.spec.ts` (request-level, `sections` project), replacing `blog-fixtures.spec.ts`, `blog-pagination.spec.ts` and the post parts of `home.spec.ts`, `career-timeline.spec.ts` |
 | Reading a post, JS off, the questions panel journey | E2E | `questions.spec.ts`, `no-js.spec.ts` (post parts to 4322) |
 | Assessment page journey | E2E | `self-assessment.spec.ts` (to `/interactive/wayfinder/` on 4322, slimmed) |
 | Templates: post, listing, topic, assessment page, built-in blocks in both themes | A11y | `a11y.spec.ts`, `blog-fixture.a11y.spec.ts`, `self-assessment.a11y.spec.ts`, `blog-forced-colors.spec.ts` (post addresses to seeded ones) |
 | Post template, cards, series banner, built-in blocks | Visual | `visual.spec.ts` post shots from the seed; only moved shots refreshed |
 | Post and listing pages | Budget | `budget.spec.ts` on 4322 seeded posts |
-| Every old address answers as before | Post-deploy check | `scripts/site-check` compare mode, run against production after the deploy |
+| Every old address answers as before | Post-deploy check | a compare mode added to `scripts/site-check` (unit-tested with an injected fetcher, like `crawl.ts`): `capture` writes `reference/` from production in FR-024a step 6; `compare` checks it after the deploy (FR-025, FR-025a) |
 
 Second layers, with reasons: the built-in blocks are under a11y and visual as well as the integration
 spec because only a browser shows contrast and pixels; the header contract keeps its existing two
 layers. Caching itself cannot be exercised locally ("Local Vitest tests do not exercise Workers
-Caching"), so the seeded server checks the headers that drive it, and Don's step 8 checks a hit and a
+Caching"), so the seeded server checks the headers that drive it, and Don's step 9 (quickstart) checks a hit and a
 purge on production.
 
 **Deleted tests (covered only deleted code):** `tests/unit/content/collections/post-schema.test.ts`,
@@ -312,12 +316,16 @@ loses post needles; `tests/unit/ci/content-tier.test.ts` and `scripts/ci/changed
 | EmDash renames `_emdash_redirects` columns in an upgrade | The seeded redirect test fails at upgrade |
 | A draft preview's related posts can include drafts | Signed link only, `no-store`; accepted |
 | The fixture's `/fixture-media/` pictures are local PNGs, not media-library files | Budget measured on seeded posts; if over, the fixture pictures are made smaller, not the budget loosened |
-| A purge is refused or rate-limited | 5-minute lifetime corrects it (Principle V) |
+| A purge is refused or rate-limited | 5-minute lifetime plus 60 s stale window corrects it within 6 minutes (Principle V, FR-002) |
+| Cloudflare's automatic Web Analytics injection ignores `no-transform` on a preview response | Don's production check (quickstart step 9) looks for the beacon on a signed preview page; if present, the fallback is turning automatic injection off and adding the beacon in the layout, leaving it out on previews (a PR of its own) |
+| A post is changed in the admin after the switch and the merge must be reverted | Copy each changed post back to files in the revert PR (spec FR-024d); backups A and B (FR-024c) |
 | Interpretation of the Transition bullet (research R16) | Don confirms; else a PATCH amendment through `speckit-constitution` before merge |
 
-**Steps only Don can run:** the migration against the preview and production databases (one guarded
-script, round 1), the hand repairs and publishing in the admin, the edit freeze, approving the PR, the
-production preview-link and publish check, and watching the daily request count. No Cloudflare
+**Steps only Don can run:** backups A and B (spec FR-024c, `scripts/operations/backup-content.sh`),
+the migration against the preview and production databases (one guarded script, round 1), the hand
+repairs, side-by-side reads and publishing in the admin, the edit freeze (FR-024b), approving the PR,
+the production preview-link and publish check, and watching the daily request count. The binding
+order, with what starts and ends each step, is spec FR-024a; going back is FR-024d. No Cloudflare
 dashboard change is needed: the `IMAGES` binding and the Workers Cache setting are applied by the
 deploy. If the first deploy shows the `IMAGES` binding refused on the account, enabling Images is a
 dashboard step for Don.

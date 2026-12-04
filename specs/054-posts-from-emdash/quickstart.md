@@ -54,26 +54,43 @@ posts. Contracts: `contracts/public-routes.md` (R, W, C, V, H rows) and `contrac
 From `docs/emdash-roadmap.md` "Slices 8 to 11". Agents never run a content script against a deployed
 site and hold no token (decision 14, `docs/operations.md`).
 
-1. **Agent:** tests against the fixture seed, then the new data path, on this branch.
-2. **Agent:** before the merge, save the last static sitemap from production:
-   `curl -s https://www.doncoleman.ca/sitemap-0.xml` → `specs/054-posts-from-emdash/last-static-sitemap.xml`
-   (public addresses only), committed with the PR.
+The binding version of this order, with what starts and ends each step, is spec FR-024a.
+
+1. **Agent:** tests against the fixture seed (committed failing), then the new data path, on this
+   branch.
+2. **Don, backup A:** `bash scripts/operations/backup-content.sh` (dump, Time Travel bookmark, media
+   copy into `dcc-web-media-backup`), before any migration run (FR-024c). He comments the time and
+   bookmark on the PR.
 3. **Don, round 1 (one guarded script):** run the migration CLI with `--collection posts` against the
-   shared preview database with `EMDASH_PREVIEW_TOKEN`, then against production with `EMDASH_TOKEN`.
-   Both create drafts only and print a report. The agent writes the script; Don runs it with `!`.
+   shared preview database with `EMDASH_PREVIEW_TOKEN`; read each draft on this branch's preview;
+   then run it against production with `EMDASH_TOKEN`. Both create drafts only and print a report,
+   whose summary line goes in the PR. The agent writes the script; Don runs it with `!`. **Post
+   edits are frozen from the production run until step 8 passes (FR-024b).**
 4. **Don, in the admin:** hand repairs from the report (the Wayfinder's five Practical Application
    paragraphs and its link to `/interactive/wayfinder/`, the two figures as captioned images, the one
-   code caption as a file name, category labels). He checks each migrated draft on this branch's
-   preview, which reads the shared preview database, and in the production admin's editor.
+   code caption as a file name, category labels, any picture the CLI did not upload). The agent
+   records each post's reading time on production in the PR first. Don reads each migrated draft side
+   by side with production's file version (SC-002) on this branch's preview, which reads the shared
+   preview database, and in the production admin's editor.
 5. **Don:** publishes the four posts on production. Nothing public changes: production's post pages
-   are still built from files. **Post edits are frozen from here until the merge.**
-6. **Don:** approves the PR after the `[PREVIEW-CHECK]` items; auto-merge lands it; CI deploys.
-7. **Agent, after the deploy (public GETs only):** compare every address in
-   `last-static-sitemap.xml` and every line of `public/_redirects` against production with the
-   site-check crawler; record status and destination for each in the PR (FR-025, SC-001).
-8. **Don:** opens a signed preview link on production for a scratch draft, checks a publish shows
-   on the post, listing, home and About within a minute, and unpublishes it. He notes the Worker's
-   daily request count in the dashboard after the first week (research R2 cost finding).
+   are still built from files.
+6. **Agent, reference (public GETs only):** capture the reference set from production with the
+   site-check `capture` mode into `specs/054-posts-from-emdash/reference/` (`sitemap-index.xml`, each
+   child sitemap it names, and `answers-before.tsv` with status, `Location` and content kind for every
+   sitemap address, every `public/_redirects` source, `/writing/rss.xml`, `/sitemap-index.xml`,
+   `/robots.txt` and `/writing/sample-everything/`), and commit it to the PR. Recapture if anything
+   else deploys to production before the merge. **Don, backup B** (as step 2).
+7. **Don:** approves the PR once the ready-to-merge conditions in FR-024a step 7 hold and the
+   `[PREVIEW-CHECK]` items are ticked; auto-merge lands it; CI deploys.
+8. **Agent, after the deploy has finished (public GETs only):** run the site-check `compare` mode
+   against production with `reference/`; record the result for each address in the PR (FR-025,
+   FR-025a, SC-001). Any mismatch: fix forward the same day, or revert if a post address is
+   not-found and cannot be fixed that day.
+9. **Don:** opens a signed preview link on production for a scratch draft (checking it has no
+   analytics beacon and no questions panel), checks a publish shows on the post, listing, home and
+   About within a minute, times the first uncached view of a post against 2.5 s (SC-006), and
+   unpublishes it. He notes the Worker's daily request count in the dashboard after the first week
+   (research R2 cost finding). He reports the result as a PR comment or a new issue.
 
 ## Preview checks for the PR body
 
@@ -88,5 +105,11 @@ site and hold no token (decision 14, `docs/operations.md`).
 
 ## Rollback
 
-Revert the merge (roadmap "Rollback"): the revert restores the post files and the prerendered pages.
-Edits made in the admin after the switch would need copying back by hand. The EmDash entries stay.
+Spec FR-024d is the binding version. In short: before the merge, delete the drafts or restore
+backup A with Time Travel and run the migration again. After the merge, revert the merge in a normal
+PR (roadmap "Rollback"): the revert restores the post files and the prerendered pages, and the
+EmDash entries stay, unread. Posts created or changed in the admin after the switch must be copied
+back to files by hand in that revert PR. After slice 9 merges, slice 8 cannot be reverted alone. A
+post damaged in the admin comes back from EmDash's trash or revisions, or from Time Travel (7 days on
+Workers Free) or the latest dump, with media from `dcc-web-media-backup` (`docs/operations.md`); Don
+runs every restore.

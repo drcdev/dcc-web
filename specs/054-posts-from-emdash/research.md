@@ -161,7 +161,9 @@ to 404 handling, which slice 9 owns. Move the four `/writing/topics/*` redirects
    (R3).
 2. Reading paths and the About career step name posts by slug. When a named slug has no published
    post, `src/lib/cms/redirects.ts` looks the old address up in EmDash's redirect table and follows
-   it once (chains are collapsed by EmDash) to the new slug, then reads that post. A slug that
+   it to the new slug, then reads that post. EmDash collapses chains, so one hop is the normal case;
+   the resolver follows at most 3 hops in memory over the rows already read, and a loop, a longer
+   chain or a destination with no published post leaves the link out (spec FR-003b). A slug that
    resolves to nothing is left out.
 3. The lookup reads `_emdash_redirects` through EmDash's own database handle, `getDb()` from
    `emdash/runtime`, read-only: `select source, destination from _emdash_redirects where enabled = 1`.
@@ -257,6 +259,8 @@ on-demand public address: the home page, `/about/`, `/writing/`, every page of `
 two series pages and every topic page (with their page numbers), and every published post. Name it in
 the index with the integration's `customSitemaps` option (`new URL("/sitemap-writing.xml", site)`).
 It carries the `posts` tag and the 5-minute lifetime, so it follows publishing like the listings.
+If its post query fails it answers 503 with `no-store` rather than a short list (spec FR-026), and it
+leaves out any post whose slug is a reserved code-route name.
 `/interactive/wayfinder/` is prerendered, so the integration lists it in `sitemap-0.xml` without help.
 
 **Evidence.**
@@ -282,7 +286,10 @@ server route that replaces the index: it would have to rebuild the static page l
 
 **Decision.** The post route reads with `getEmDashEntry`; when the result's `isPreview` is true the
 template adds `noindex`, the draft notice, and leaves out the questions panel and the question hash
-(so nothing calls the questions service). Production needs no new secret: EmDash generates and stores
+(so nothing calls the questions service). The route also appends `no-transform` to the
+`Cache-Control: private, no-store` that `keepDraftsUncached` sets, so Cloudflare's automatic Web
+Analytics injection (zone-level, `docs/setup.md` item 15) does not add the beacon and the token
+reaches no other service (spec FR-015). Production needs no new secret: EmDash generates and stores
 its preview signing secret. The fixture server sets `EMDASH_PREVIEW_SECRET` to a fixed test value in
 its generated `wrangler.jsonc` vars, and a fixture-only server page (`tests/fixtures/server/preview-link.ts`,
 copied into the fixture build like `header-probe.astro`) returns a signed link for a seeded draft by

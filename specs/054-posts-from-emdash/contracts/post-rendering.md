@@ -6,7 +6,7 @@
 |---|---|
 | P1 | Parts in order as today (`PostLayout`): title card (draft notice on a preview, section name, title, summary, featured mark, meta: date, updated, reading time, topics, series marker), questions panel, body, footer (author card, views note, share), related posts |
 | P2 | The title card has no assessment link (the `title-extra` slot is not filled) |
-| P3 | Body is `<PortableText value={content} components={{ type: { table: BlockTable } }} />`; no other site renderer |
+| P3 | Body is `<PortableText value={content} components={{ type: { table: BlockTable } }} />`; no other site renderer. Before rendering, the template numbers the table nodes in body order so `BlockTable` gets `label` "Table 1", "Table 2" … (spec FR-010a) |
 | P4 | Body images get display widths for the post column, so `sizes` names the column, not the image's own width |
 | P5 | The feature picture is drawn at the column width; no `alt` → `alt=""`; no picture → no hero image |
 | P6 | Share image: 1200 px wide JPEG of the feature picture through the image endpoint; none → `public/og-default.png` |
@@ -22,7 +22,7 @@
 |---|---|
 | B1 | Site CSS (in `src/styles/`, one file for the built-in blocks) styles EmDash's code block with its file name, the table (through `BlockTable`), the captioned image, headings, lists, quotes and links in both themes |
 | B2 | Caption colour in the dark theme uses the value slice 6 found (`--emdash-caption-color`, the page-local rule on `/built-in-blocks/`), moved into the real block CSS; contrast at least 4.5:1 in both themes |
-| B3 | The code block uses the site's mono font; no highlighting, no copy button (accepted losses) |
+| B3 | The code block uses the site's mono font; no highlighting, no copy button (accepted losses); long lines wrap (`white-space: pre-wrap`), so the body has no sideways scroll at 320 CSS px (spec FR-011) |
 | B4 | `/built-in-blocks/` and the fixture post pages pass axe at 390 and 1280 px in both themes with zero CSP violations |
 
 ## Lists
@@ -32,7 +32,7 @@
 | L1 | Order: `date` newest first, existing tie-break; page size 12 |
 | L2 | Landing selection: `selectLanding` unchanged |
 | L3 | Home Recent writing: `selectRecent` unchanged |
-| L4 | Home Start here and the About career step: named slugs resolved by published post, else redirect map, else left out (data-model section 4) |
+| L4 | Home Start here and the About career step: named slugs resolved by published post, else redirect map (at most 3 hops), else left out (data-model section 4) |
 | L5 | A list query that errors renders the section without posts, never a failed page (FR-013) |
 
 ## Self-assessment page (`/interactive/wayfinder/`)

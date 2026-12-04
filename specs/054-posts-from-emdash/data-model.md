@@ -9,7 +9,7 @@ data that changes shape because posts leave the repository.
 
 | Model field | Read as | Used by | When empty or unusable (FR-013) |
 |---|---|---|---|
-| slug | `entry.id` slug → address `/writing/<slug>/` | every link | an entry with no slug is skipped |
+| slug | `entry.id` slug → address `/writing/<slug>/` | every link | an entry with no slug is skipped; a reserved slug (`all`, `drift`, `convergence`, `topics`, `rss.xml`) is unreachable and left out of every list, the feed and the sitemap |
 | status | EmDash's draft or published | visibility | drafts never listed; draft served only on a signed preview link |
 | `title` | text | post page, cards, feed, sitemap, lists | required by the model |
 | `summary` | text | post page, cards, feed | required by the model |
@@ -43,7 +43,7 @@ data that changes shape because posts leave the repository.
 | Column | Use |
 |---|---|
 | `source` | old address, e.g. `/writing/old-slug/` (compared with and without the trailing slash) |
-| `destination` | new address; one hop (EmDash collapses chains) |
+| `destination` | new address; normally one hop (EmDash collapses chains); followed for at most 3 hops |
 | `enabled` | only `1` rows |
 
 Read by `src/lib/cms/redirects.ts` only when a slug named by a reading path or the career step has no
@@ -60,7 +60,8 @@ published post. Written only by EmDash (on a slug change) and, in tests, by the 
 | `src/content/assessments/wayfinder.yaml` | `shifts[].anchor` | the post heading id | removed (headings have no ids) |
 
 Resolution at render (`src/lib/cms/resolve-posts.ts`): for each named slug, a published post with that
-slug; else the redirect map's destination slug, if it names a published post; else left out. Order is
+slug; else the redirect map's destination slug, followed for at most 3 hops in memory, if it ends at
+a published post; else left out (a loop or a longer chain is left out too, spec FR-003b). Order is
 the file's order; a slug that resolves to the same post twice appears once.
 
 ## 5. Fixture seed additions (`seed/fixtures.json`)
@@ -75,6 +76,11 @@ Only what a test needs and the seed lacks (FR-028):
 | a career step post list naming `fixture-old-address` and `fixture-draft` | About step follows rename, drops unpublished |
 | one fixture post with both `drift` and `convergence` categories | one series marker |
 | one fixture post whose feature picture has no alt text | decorative picture, a11y passes |
+| one published fixture post with the reserved slug `all` | the code route wins; the post is left out of lists, the feed and the sitemap |
+| two redirects that point at each other (`/writing/fixture-loop-a/` ↔ `/writing/fixture-loop-b/`) and a reading-path item naming one | a loop in a list is left out, the page still draws (FR-003b) |
+
+Already in the seed and reused: `built-in-blocks` has no category; `cloud-cost` and `fixture-cards`
+are free-form topics.
 
 Fixture slugs are the test's own content (`docs/testing.md` "Real content in tests"), so tests name
 them as literals. `fixture-seed.test.ts` keeps holding the model part of the seed equal to

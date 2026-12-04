@@ -41,3 +41,8 @@
   trace each requirement to a decision. No framework, language or code structure is prescribed.
 - Lost content rule 6 (feature picture alt text) is settled in the spec (FR-013: drawn as
   decorative), not left open.
+- The domain checklists (2026-12-03) asked for measurable promises, so the spec now names a few
+  observable values: the cache lifetime (5 minutes plus a 1-minute stale window), the preview
+  response's headers, picture widths, and the place the address reference is stored. These are
+  what a reader or a test can observe at the site's edge, not a code structure, so they do not
+  break "no implementation details".
