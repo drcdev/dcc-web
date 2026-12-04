@@ -3,9 +3,6 @@
 // for the route to pass to `Astro.cache.set()` (C2, C3). A failed query throws, so the route answers
 // the error page and never a short list (L5, FR-024e). Entries are mapped one by one: a missing or
 // unusable value is left out and the rest is kept (FR-013).
-//
-// The two placeholder readers at the foot (`getPostSummaries`, `getPostLookup`) keep the home and
-// About sections drawing until they are wired to the readers above (task T057).
 import { getEmDashCollection, getEmDashEntry } from "emdash";
 import type { ImageValue } from "emdash";
 import { topics } from "../../config/topics.ts";
@@ -138,14 +135,4 @@ export async function getPostBySlug(
     isPreview: previewing,
     cacheHint: { ...list.cacheHint, ...cacheHint, tags: [...new Set([...(cacheHint.tags ?? []), ...(list.cacheHint.tags ?? [])])] },
   };
-}
-
-/** Every post visible to a visitor, newest first (placeholder until T057). */
-export async function getPostSummaries(): Promise<PostSummary[]> {
-  return [];
-}
-
-/** Title and draft flag of every post, by slug (placeholder until T057). */
-export async function getPostLookup(): Promise<Map<string, { title: string; draft: boolean }>> {
-  return new Map();
 }

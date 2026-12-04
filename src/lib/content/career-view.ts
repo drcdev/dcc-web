@@ -1,9 +1,11 @@
 // The view of the career timeline (specs/041-career-timeline): sorts, formats and resolves, and holds
 // no rule. src/lib/career.ts reads the collection and passes the steps in, so these functions need
 // no Astro runtime and the CareerTimeline client bundle never reaches `astro:content`.
-import { orderSteps, type Award, type PostLookup, type StepFile } from "../../content/collections/career-rules.ts";
-import { postHref } from "./addresses.ts";
+import { orderSteps, type Award, type StepFile } from "../../content/collections/career-rules.ts";
 import { categoryIds, type CategoryId } from "./career-filter.ts";
+
+/** The posts a step names, by the slug it names, each resolved to its current title and address. */
+export type NamedPosts = ReadonlyMap<string, { title: string; href: string }>;
 
 export interface Part {
   label: string;
@@ -59,7 +61,7 @@ const partFields = [
 ] as const;
 
 /** The view the component renders (posts resolved through `posts`): steps in order with only the parts present, and the used categories. */
-export function buildTimeline(files: readonly StepFile[], posts?: PostLookup): Timeline {
+export function buildTimeline(files: readonly StepFile[], posts?: NamedPosts): Timeline {
   const steps = orderSteps(files).map(({ id, data }): TimelineStep => ({
     id,
     role: oneLine(data.role),
@@ -74,7 +76,7 @@ export function buildTimeline(files: readonly StepFile[], posts?: PostLookup): T
     volunteer: data.volunteer ?? false,
     posts: (data.posts ?? []).flatMap((slug) => {
       const post = posts?.get(slug);
-      return post ? [{ title: oneLine(post.title), href: postHref(slug) }] : [];
+      return post ? [{ title: oneLine(post.title), href: post.href }] : [];
     }),
   }));
   const categories = categoryIds.filter((id) => steps.some((step) => stepHas(step, id)));

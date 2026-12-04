@@ -4,4 +4,5 @@ position: 2
 items:
   - post: fixture-post-03
   - project: minimal
+  - post: fixture-loop-a
   - post: long-title

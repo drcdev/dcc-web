@@ -221,7 +221,8 @@ describe("mapEntries", () => {
 				relation: "career_posts",
 				targets: [
 					{ collection: "posts", slug: "every-part" },
-					{ collection: "posts", slug: "text-only" },
+					{ collection: "posts", slug: "fixture-old-address" },
+					{ collection: "posts", slug: "fixture-draft" },
 				],
 			},
 		]);
@@ -234,7 +235,8 @@ describe("mapEntries", () => {
 			position: 1,
 			items: [
 				{ kind: "post", entry: "fixture-post-02" },
-				{ kind: "post", entry: "text-only" },
+				{ kind: "post", entry: "fixture-old-address" },
+				{ kind: "post", entry: "fixture-missing-post" },
 				{ kind: "post", entry: "every-part" },
 			],
 		});

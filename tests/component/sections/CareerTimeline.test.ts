@@ -13,8 +13,8 @@ const file = (id: string, start: string, end: string, extra: Partial<StepFile["d
 });
 
 const known = new Map([
-  ["p1", { title: "First <post>", draft: false }],
-  ["p2", { title: "Second post", draft: false }],
+  ["p1", { title: "First <post>", href: "/writing/p1/" }],
+  ["p2", { title: "Second post", href: "/writing/p2/" }],
 ]);
 
 const timeline = buildTimeline([

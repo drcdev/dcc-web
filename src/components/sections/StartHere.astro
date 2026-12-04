@@ -12,7 +12,7 @@ export interface Props {
   paths?: readonly ResolvedPath[];
 }
 
-const paths = Astro.props.paths ?? (await getReadingPaths());
+const paths = Astro.props.paths ?? (await getReadingPaths(Astro.request));
 ---
 
 {

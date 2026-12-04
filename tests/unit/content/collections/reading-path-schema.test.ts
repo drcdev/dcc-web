@@ -36,6 +36,13 @@ describe("reading path schema", () => {
     expect(schema.safeParse({ ...valid, description: `${"x".repeat(159)}.` }).success).toBe(true);
   });
 
+  it("FR-029: a post item is a plain slug; a project item stays a reference", () => {
+    for (const bad of ["Not A Slug", "under_score", "-lead", "double--dash", "a/b", ""]) {
+      expect(schema.safeParse({ ...valid, items: [{ post: bad }] }).success, bad).toBe(false);
+    }
+    expect(schema.safeParse({ ...valid, items: [{ post: "fixture-old-address" }, { project: "two" }] }).success).toBe(true);
+  });
+
   it("R03: items must be between 1 and 5", () => {
     expect(problems({ ...valid, items: [] })).toContain("list between 1 and 5 items");
     expect(problems({ ...valid, items: Array.from({ length: 6 }, (_, i) => ({ post: `p${i}` })) })).toContain("list between 1 and 5 items");

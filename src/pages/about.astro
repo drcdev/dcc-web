@@ -4,7 +4,20 @@ export const prerender = false;
 // CMS (slice 8, research R10). Its text stays in src/content/pages/about.mdx and is drawn the way
 // src/pages/[...slug].astro draws every other page file.
 import PageEntry from "../components/page/PageEntry.astro";
+import { cacheForPosts } from "../lib/cms/cache.ts";
+import { answerReadFailure } from "../lib/cms/failure.ts";
+import { postsForRequest } from "../lib/cms/request-posts.ts";
 import { getPages } from "../lib/pages";
+
+// The sections in the page text share this one read. A failed read is the error page, never a page drawn
+// without posts (FR-024e); a good one tags the response for the edge cache (C2).
+let read: Awaited<ReturnType<typeof postsForRequest>>;
+try {
+  read = await postsForRequest(Astro.request);
+} catch (error) {
+  return answerReadFailure(Astro, error);
+}
+cacheForPosts(Astro.cache, read.cacheHint);
 
 const entry = (await getPages()).find((page) => page.id === "about");
 if (!entry) return Astro.rewrite("/404");

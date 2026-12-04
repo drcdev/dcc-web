@@ -14,7 +14,7 @@ export interface Props {
   timeline?: Timeline;
 }
 
-const timeline = Astro.props.timeline ?? (await getCareerTimeline());
+const timeline = Astro.props.timeline ?? (await getCareerTimeline(Astro.request));
 
 const categoryLabels: Record<CategoryId, string> = { leadership: "Leadership", awards: "Recognition", volunteer: "Volunteer" };
 /** The categories a step matches (items, or the volunteer flag), in the fixed order, for the filter script. */

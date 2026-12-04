@@ -9,7 +9,7 @@ const file = (id: string, position: number, items: PathFile["data"]["items"]): P
   data: { title: `Path ${id}`, description: "A path.", position, items },
 });
 
-const exists = { posts: new Set(["alpha", "beta", "gamma", "same"]), projects: new Set(["delta", "same"]) };
+const exists = { projects: new Set(["delta", "same"]) };
 
 describe("checkReadingPaths", () => {
   it("passes valid paths, and the same post in two paths", () => {
@@ -18,10 +18,8 @@ describe("checkReadingPaths", () => {
     ).not.toThrow();
   });
 
-  it("R04: names the file, item number and kind for a missing target", () => {
-    expect(() => checkReadingPaths([file("a", 1, [{ post: "alpha" }, { post: "nope" }])], exists)).toThrow(
-      "Reading path file src/content/reading-paths/a.yaml: item 2 (post: nope) does not exist. Use the file name of a post in src/content/posts/.",
-    );
+  it("R04 (FR-029): a post is not checked against anything, so an unknown post is no error; a missing project names the file and item", () => {
+    expect(() => checkReadingPaths([file("a", 1, [{ post: "alpha" }, { post: "nope" }])], exists)).not.toThrow();
     expect(() => checkReadingPaths([file("a", 1, [{ project: "nope" }])], exists)).toThrow(
       "item 1 (project: nope) does not exist. Use the file name of a project in src/content/projects/.",
     );

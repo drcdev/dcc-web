@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 const getDb = vi.fn();
 vi.mock("emdash/runtime", () => ({ getDb }));
 
-const { resolveNamedPosts } = await import("../../../src/lib/cms/resolve-posts.ts");
+const { resolveNamedPosts, resolveNamedPostMap } = await import("../../../src/lib/cms/resolve-posts.ts");
 const { readPostRedirects } = await import("../../../src/lib/cms/redirects.ts");
 
 const post = (slug: string, title = `Title ${slug}`) => ({ slug, title });
@@ -84,5 +84,21 @@ describe("readPostRedirects", () => {
     expect(calls).toContainEqual(["selectFrom", "_emdash_redirects"]);
     expect(calls).toContainEqual(["where", "enabled", "=", 1]);
     expect(calls.filter((c) => c[0] === "selectFrom")).toHaveLength(1);
+  });
+});
+
+describe("resolveNamedPostMap", () => {
+  it("maps each named slug to its post, the old slug to the renamed post, and leaves unresolved slugs out", async () => {
+    const read = rows([row("old", "b"), row("l1", "l2"), row("l2", "l3"), row("l3", "l4"), row("l4", "a")]);
+    const map = await resolveNamedPostMap(["a", "old", "missing", "l1"], published, read);
+    expect([...map.keys()]).toEqual(["a", "old"]);
+    expect(map.get("old")).toEqual(post("b"));
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads no rows when every named slug is published", async () => {
+    const read = rows([]);
+    expect((await resolveNamedPostMap(["a", "b"], published, read)).size).toBe(2);
+    expect(read).not.toHaveBeenCalled();
   });
 });

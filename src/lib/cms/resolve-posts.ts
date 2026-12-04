@@ -17,15 +17,16 @@ function slugOf(address: string): string | undefined {
 }
 
 /**
- * The published posts for `slugs`, in the order named, each at most once. A slug that is not published
- * is followed through the redirects for at most {@link MAX_REDIRECT_HOPS} hops; a loop, a longer chain
- * and a chain that ends at an unpublished or missing post leave the link out.
+ * Each named slug mapped to its published post, in the order named. A slug that is not published is
+ * followed through the redirects for at most {@link MAX_REDIRECT_HOPS} hops; a loop, a longer chain and
+ * a chain that ends at an unpublished or missing post leave the slug out of the map. `readRows` is
+ * called at most once, and only when a named post is missing.
  */
-export async function resolveNamedPosts<T extends { slug: string }>(
+export async function resolveNamedPostMap<T extends { slug: string }>(
   slugs: readonly string[],
   published: readonly T[],
   readRows: () => Promise<readonly RedirectRow[]>,
-): Promise<T[]> {
+): Promise<Map<string, T>> {
   const bySlug = new Map(published.map((post) => [post.slug, post]));
   let map: Map<string, string> | undefined;
   const destinationOf = async (slug: string): Promise<string | undefined> => {
@@ -40,8 +41,7 @@ export async function resolveNamedPosts<T extends { slug: string }>(
     return map.get(slug);
   };
 
-  const result: T[] = [];
-  const seen = new Set<string>();
+  const result = new Map<string, T>();
   for (const named of slugs) {
     let slug = named;
     let hops = 0;
@@ -52,10 +52,17 @@ export async function resolveNamedPosts<T extends { slug: string }>(
       hops += 1;
     }
     const post = bySlug.get(slug);
-    if (post && !seen.has(post.slug)) {
-      seen.add(post.slug);
-      result.push(post);
-    }
+    if (post) result.set(named, post);
   }
   return result;
+}
+
+/** The published posts for `slugs`, in the order named, each at most once (see {@link resolveNamedPostMap}). */
+export async function resolveNamedPosts<T extends { slug: string }>(
+  slugs: readonly string[],
+  published: readonly T[],
+  readRows: () => Promise<readonly RedirectRow[]>,
+): Promise<T[]> {
+  const seen = new Set<string>();
+  return [...(await resolveNamedPostMap(slugs, published, readRows)).values()].filter((post) => !seen.has(post.slug) && seen.add(post.slug));
 }

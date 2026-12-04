@@ -1,11 +1,13 @@
 // All of the `readingPaths` collection's rules (specs/040-home-now-start-here/data-model.md; contracts/
 // build-errors.md rows R01 to R08, R10). One YAML file per path: a name, a one-sentence description, a
-// position and one to five items, each a post or a project named by its file name. Items are references
-// (docs.astro.build/en/guides/content-collections/#defining-collection-references). Beside the schema:
+// position and one to five items, each a post or a project. A project is a reference
+// (docs.astro.build/en/guides/content-collections/#defining-collection-references); a post is a plain slug,
+// because posts live in the CMS and the home page resolves them when it is drawn (slice 8, FR-029). Beside the schema:
 // the rules that span files (R04 to R07), run by src/lib/reading-paths.ts when the home page builds.
 // Zod comes from Astro's own re-export.
 import { reference } from "astro:content";
 import { z } from "astro/zod";
+import { POST_SLUG } from "./career-rules.ts";
 import { contentError, PageContentError } from "../../lib/content/errors.ts";
 
 /** The most paths the home page shows, and the most items in one. */
@@ -30,7 +32,7 @@ const description = text
 
 export function readingPathSchema() {
   const item = z.union(
-    [z.strictObject({ post: reference("posts") }), z.strictObject({ project: reference("projects") })],
+    [z.strictObject({ post: z.string().regex(POST_SLUG, "write the post address as lower-case words joined by hyphens") }), z.strictObject({ project: reference("projects") })],
     { error: itemMessage },
   );
   return z.strictObject({
@@ -54,13 +56,13 @@ export const kindOf = (item: PathFile["data"]["items"][number]): { kind: ItemKin
   "post" in item ? { kind: "post", slug: item.post } : { kind: "project", slug: item.project };
 
 /**
- * Checks what no single file can: every item exists (a draft counts as existing), no item is
+ * Checks what no single file can: every project exists, no item is
  * listed twice in one path, there are at most four paths and no two share a position. Throws a
  * PageContentError naming the file.
  */
 export function checkReadingPaths(
   files: readonly PathFile[],
-  exists: { posts: ReadonlySet<string>; projects: ReadonlySet<string> },
+  exists: { projects: ReadonlySet<string> },
 ): void {
   if (files.length > MAX_PATHS) {
     throw new PageContentError(
@@ -80,12 +82,12 @@ export function checkReadingPaths(
     file.data.items.forEach((item, index) => {
       const { kind, slug } = kindOf(item);
       const number = index + 1;
-      const known = kind === "post" ? exists.posts : exists.projects;
-      if (!known.has(slug)) {
+      // A post is not checked: it lives in the CMS and the page leaves out one it cannot find (FR-029).
+      if (kind === "project" && !exists.projects.has(slug)) {
         throw contentError(
           "reading path",
           file.file,
-          `item ${number} (${kind}: ${slug}) does not exist. Use the file name of a ${kind} in src/content/${kind}s/.`,
+          `item ${number} (${kind}: ${slug}) does not exist. Use the file name of a project in src/content/projects/.`,
         );
       }
       const key = `${kind}:${slug}`;

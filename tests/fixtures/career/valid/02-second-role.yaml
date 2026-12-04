@@ -18,4 +18,5 @@ awards:
     href: https://example.com/recognition
 posts:
   - every-part
-  - text-only
+  - fixture-old-address
+  - fixture-draft
