@@ -252,11 +252,11 @@ run locally, "Local Vitest tests do not exercise Workers Caching", and Worker Pr
 **Goal**: the questions API reads a published post's text from the site itself; a draft or unknown address
 answers "not found" without calling a model.
 
-- [ ] T069 [P] [US5] **[Layer: API (vitest-pool-workers)]** Extend the questions API tests under `worker/` (the existing `pnpm run test:worker` suite): the handler reads the source through the `ASSETS` stand-in; a draft and an unknown address get the same status and body and call no model; a caller can supply only an address, a version hash and the fresh flag, and every other field, the query string and the headers are ignored; the same-origin check and the usage bucket run before the source read; a cache keyed by the new hash regenerates once per version (FR-017, FR-018). Failing first.
-- [ ] T070 [P] [US5] **[Layer: Component]** Update `tests/component/post/QuestionsPanel.test.ts`: the panel receives the post's hash and is absent on a preview (P10).
-- [ ] T071 [US5] Adjust the questions handler and `src/lib/questions/` wiring (only where T069 shows a gap: the source address, the stand-in call, the 404 body) and `QuestionsPanel.astro` input; T069 and T070 pass.
-- [ ] T072 [US5] **[Layer: E2E]** Update `tests/e2e/questions.spec.ts` and `tests/e2e/no-js.spec.ts` post cases to the seeded server (4322) with the stubbed API (`tests/e2e/questions-stub.ts`): reading a post with JavaScript off shows the whole post; the panel journey works (P10, P11). Add both files to the fixture-site list in `playwright.config.ts`. Why E2E: a real browser journey; the request-level rows are Phase 5's.
-- [ ] T073 [US5] Run `bash scripts/run-guarded.sh 600 pnpm run test:worker` and the two specs; run `pnpm run verify:quick`.
+- [X] T069 [P] [US5] **[Layer: API (vitest-pool-workers)]** Extend the questions API tests under `worker/` (the existing `pnpm run test:worker` suite): the handler reads the source through the `ASSETS` stand-in; a draft and an unknown address get the same status and body and call no model; a caller can supply only an address, a version hash and the fresh flag, and every other field, the query string and the headers are ignored; the same-origin check and the usage bucket run before the source read; a cache keyed by the new hash regenerates once per version (FR-017, FR-018). Failing first.
+- [X] T070 [P] [US5] **[Layer: Component]** Update `tests/component/post/QuestionsPanel.test.ts`: the panel receives the post's hash and is absent on a preview (P10).
+- [X] T071 [US5] Adjust the questions handler and `src/lib/questions/` wiring (only where T069 shows a gap: the source address, the stand-in call, the 404 body) and `QuestionsPanel.astro` input; T069 and T070 pass.
+- [X] T072 [US5] **[Layer: E2E]** Update `tests/e2e/questions.spec.ts` and `tests/e2e/no-js.spec.ts` post cases to the seeded server (4322) with the stubbed API (`tests/e2e/questions-stub.ts`): reading a post with JavaScript off shows the whole post; the panel journey works (P10, P11). Add both files to the fixture-site list in `playwright.config.ts`. Why E2E: a real browser journey; the request-level rows are Phase 5's.
+- [X] T073 [US5] Run `bash scripts/run-guarded.sh 600 pnpm run test:worker` and the two specs; run `pnpm run verify:quick`.
 
 **Checkpoint**: `verify:quick` green.
 

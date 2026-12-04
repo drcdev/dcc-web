@@ -894,3 +894,9 @@ address, and send a request that carries its own text.
   allows (the production and preview hosts), so the resized addresses on the seeded pages point at
   `localhost` and are refused there; the pictures draw from their stored size. Authorising the fixture host in
   the fixture build, if a test ever needs the resized files.
+- A committed end-to-end test of the questions API reading a seeded post's question source. The seeded server
+  (4322) is built without the site's Worker entry, so it has no `/api/*` and no `ASSETS` stand-in, and the
+  real-content server (4321) holds no posts. Phase 10 proved the path by hand on 4321 with the fixture
+  content database loaded into it (correct hash reached generation, a changed hash answered `stale`, an unknown
+  address `not_found`); the worker tests (`worker/test/questions-source.test.ts`) hold it in CI through the
+  real Worker entry. A running-server test needs the seeded content behind the site's own Worker entry.

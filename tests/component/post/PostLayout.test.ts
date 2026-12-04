@@ -320,6 +320,12 @@ describe("PostLayout questions panel (specs/022 P01, P03)", () => {
     expect(html).toContain('data-slug="one"');
   });
 
+  it("hands the panel the post's hash, which is the one the API checks (FR-017, P10)", async () => {
+    const hash = "cd".repeat(32);
+    const html = await render(cmsView("one"), { questionHash: hash });
+    expect(html).toContain(`data-hash="${hash}"`);
+  });
+
   it("leaves the panel out when the route gives no hash", async () => {
     expect(await render(cmsView("one"))).not.toContain("data-questions");
   });
