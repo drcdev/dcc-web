@@ -47,6 +47,43 @@ describe("countWords and minutesForWords", () => {
   });
 });
 
+// Portable Text (FR-005, P7, FR-013): the body of an EmDash post is a list of blocks.
+const para = (text: string) => ({
+  _type: "block",
+  _key: `k${Math.random()}`,
+  style: "normal",
+  children: [{ _type: "span", _key: "s", text, marks: [] }],
+});
+
+describe("readingMinutes of Portable Text", () => {
+  it("counts the words of text blocks across their spans", () => {
+    const split = {
+      _type: "block",
+      _key: "a",
+      children: [
+        { _type: "span", _key: "1", text: words(200) },
+        { _type: "span", _key: "2", text: ` ${words(25)}` },
+      ],
+    };
+    expect(readingMinutes([split])).toBe(1);
+    expect(readingMinutes([split, para("one more")])).toBe(2);
+  });
+
+  it("counts the text of code blocks and image captions, and tolerates an image with no text", () => {
+    expect(readingMinutes([{ _type: "code", _key: "c", code: words(300) }])).toBe(2);
+    expect(readingMinutes([{ _type: "image", _key: "i", caption: words(300) }])).toBe(2);
+    expect(readingMinutes([{ _type: "image", _key: "i", asset: { _ref: "x" } }])).toBe(1);
+  });
+
+  it("gives 1 minute for an empty body and never throws on odd input", () => {
+    expect(readingMinutes([])).toBe(1);
+    expect(readingMinutes(undefined)).toBe(1);
+    expect(readingMinutes(null)).toBe(1);
+    expect(readingMinutes([{ _type: "block", _key: "x" }, null, 7, { _type: "block", children: [null, { text: 5 }] }] as never)).toBe(1);
+    expect(readingMinutes({ not: "an array" } as never)).toBe(1);
+  });
+});
+
 describe("module", () => {
   it("imports no Sätteri and no node:fs (FR-005)", () => {
     const source = readFileSync(new URL("../../src/lib/reading-time.ts", import.meta.url), "utf-8");
