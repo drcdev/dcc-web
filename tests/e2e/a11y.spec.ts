@@ -14,6 +14,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { TEMPLATES } from "./templates.ts";
 import { pickedStory } from "../helpers/content";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
+import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
@@ -388,6 +389,31 @@ test.describe("built-in-blocks fixture page", () => {
         await page.goto(`${FIXTURE}/built-in-blocks/`);
         await expectThemeClass(page, theme);
         await expectNoAxeViolations(page);
+      });
+    }
+  }
+});
+
+// A seeded post page, drawn by the post template with EmDash's renderers (slice 8, T126; FR-011, B2, B4):
+// `/writing/built-in-blocks/` holds the code block, the table and the captioned picture. Written first and
+// failing: the post route does not read EmDash until T044, and the dark-theme caption fails contrast on
+// `/built-in-blocks/` above until the block CSS (T042) replaces the page-local rule T125 removed. Zero CSP
+// violations are part of the check (B4). T084 extends the matrix to every other moved template.
+test.describe("seeded post page", () => {
+  for (const size of WIDTHS) {
+    for (const theme of THEMES) {
+      test(`has zero axe violations and no CSP violations at ${size.name} width in the ${theme} theme`, async ({
+        page,
+      }) => {
+        await recordCspViolations(page);
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await setTheme(page, theme);
+        const response = await page.goto(`${FIXTURE}/writing/built-in-blocks/`);
+        expect(response!.status()).toBe(200);
+        await expect(page.locator("[data-post-body]")).toHaveCount(1);
+        await expectThemeClass(page, theme);
+        await expectNoAxeViolations(page);
+        expect(await cspViolations(page)).toEqual([]);
       });
     }
   }

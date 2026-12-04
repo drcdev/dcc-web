@@ -142,6 +142,23 @@ describe("Seo article times (FR-030)", () => {
   });
 });
 
+// Slice 8 (T041; FR-008a, FR-015): a canonical link never carries a query string, so a draft preview opened on a
+// signed link (`?_preview=...`) and a listing opened with a stray query both point at the plain public address.
+// This already holds (the address is built from the path), so these are guards that the switch keeps it.
+describe("Seo canonical link and a query string (FR-008a)", () => {
+  it("drops the preview token from the canonical link and og:url", async () => {
+    const html = await render({ title: "A draft", type: "article" }, "/writing/a-draft/?_preview=signed-token");
+    expect(byName(html, "link").find((l) => l.attrs.rel === "canonical")!.attrs.href).toBe(`${ORIGIN}/writing/a-draft/`);
+    expect(content(html, "property", "og:url")).toBe(`${ORIGIN}/writing/a-draft/`);
+    expect(html).not.toContain("signed-token");
+  });
+
+  it("drops any other query string, so page 2 keeps its own address", async () => {
+    const html = await render({ title: "Writing" }, "/writing/all/2/?utm_source=x");
+    expect(byName(html, "link").find((l) => l.attrs.rel === "canonical")!.attrs.href).toBe(`${ORIGIN}/writing/all/2/`);
+  });
+});
+
 // The default follows the build decision (isIndexableBuild); an explicit noindex wins (FR-010d).
 describe("Seo robots meta follows the build", () => {
   afterEach(() => {

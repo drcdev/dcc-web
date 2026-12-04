@@ -1,9 +1,11 @@
+// Updated for slice 8 (T046; FR-001, FR-009): posts arrive in the EmDash shape (feature picture as an image
+// value), so a card with a picture reads it through the media URL. Failing until Phase 7 (T043, T049).
 // CardGrid: a <ul> of post cards (contracts/blog-pages.md "Post card"; FR-044).
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import CardGrid from "../../../src/components/post/CardGrid.astro";
 import { byName } from "../html.ts";
-import { summary, withImage } from "./fixtures.ts";
+import { cmsWithImage, summary } from "./fixtures.ts";
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -14,7 +16,7 @@ const render = (props: Record<string, unknown>) => container.renderToString(Card
 
 describe("CardGrid", () => {
   it("renders one <ul> with a card per post, in the order given", async () => {
-    const html = await render({ posts: [summary("a"), withImage("b"), summary("c")] });
+    const html = await render({ posts: [summary("a"), cmsWithImage("b"), summary("c")] });
     const lists = byName(html, "ul").filter((u) => !("aria-label" in u.attrs));
     expect(lists).toHaveLength(1);
     expect(byName(html, "article")).toHaveLength(3);

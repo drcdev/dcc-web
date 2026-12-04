@@ -70,3 +70,20 @@ describe("Share", () => {
     }
   });
 });
+
+// Slice 8 (T041; FR-008a, FR-015): a draft preview is opened on a signed link, but the address it shares is the
+// post's public one, with no preview token. This already holds (the address is built from `href` and the site
+// origin, never from the request), so the test is a guard that the switch to EmDash keeps it.
+describe("Share on a preview", () => {
+  it("shares the public address, never the signed preview link", async () => {
+    const html = await container.renderToString(Share, {
+      props,
+      request: new Request("https://example.test/writing/one/?_preview=signed-token"),
+    });
+    const [section] = tags(html).filter((t) => "data-share" in t.attrs);
+    expect(section!.attrs["data-share-url"]).toBe("https://example.test/writing/one/");
+    expect(html).not.toContain("signed-token");
+    expect(html).not.toContain("_preview");
+  });
+});
+

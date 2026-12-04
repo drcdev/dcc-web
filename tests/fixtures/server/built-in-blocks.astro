@@ -40,10 +40,3 @@ if (!entry) return new Response("Not found", { status: 404 });
   </body>
 </html>
 
-<style is:global>
-  /* EmDash's Image block draws its caption in #666, which is 2.97:1 on the dark page (axe, WCAG 1.4.3);
-     it reads --emdash-caption-color first. This is the smallest fix; slice 8 writes the real block CSS (#219). */
-  .dark article {
-    --emdash-caption-color: #b9b6c9;
-  }
-</style>
