@@ -11,6 +11,7 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tmpdir } from "node:os";
 import { prepareFixtureSite } from "../../scripts/build-fixture-site.ts";
+import { ON_DEMAND_PAGES } from "../../src/lib/on-demand-pages.ts";
 import { filesUnder } from "../helpers/files.ts";
 import { buildFixtureSite, type FixtureSiteResult } from "./fixture-site.ts";
 
@@ -97,6 +98,44 @@ describe("home and About on request (R10)", () => {
     expect(wanted.size).toBeGreaterThanOrEqual(5);
     const built = readdirSync(join(site.dist, "_astro"));
     expect([...wanted].filter((stem) => !built.some((name) => name.startsWith(`${stem}.`)))).toEqual([]);
+  });
+
+  it("(d) the production-only prune step removes no file a page drawn on request can load", () => {
+    // Every page the Worker draws loads its stylesheets, scripts, fonts and pictures by names only
+    // the server code holds, and no preview or test server runs the prune step, so only this build
+    // shows what it removed. Astro writes every file the server code names, so a named file missing
+    // from dist is one the prune step removed. Two kinds may go, and only these: an SVG imported as
+    // a component (drawn inline as <svg>, its file never requested) and a picture a content entry
+    // names that is not one of the on-request page files (a project's, a draft's; the project pages
+    // are prerendered and name their resized copies). A stylesheet, script, font or any other
+    // picture that goes would break a page on production alone.
+    // Names in string literals only (the bundler writes double quotes; a doc comment's example in single quotes is no reference).
+    const texts = filesUnder(server).filter((path) => /\.(mjs|js|json)$/.test(path)).map((path) => readFileSync(path, "utf-8"));
+    const named = new Set(texts.flatMap((text) => [...text.matchAll(/"\/_astro\/([\w./-]+\.\w+)/g)].map((m) => m[1]!)));
+    expect(named.size).toBeGreaterThan(20);
+    const onDemandPictures = new RegExp(`(^|/)src/content/pages/images/(${[...ON_DEMAND_PAGES].join("|")})/`);
+    // The declaration the bundler writes for an imported asset, in whichever chunk holds it (the source path
+    // is relative to the folder the build ran in, which for this fixture site is under .cache/):
+    // `// <source>?astroContentImageFlag` (content pictures only), then `var x = createImageAsset({ "src": "/_astro/<name>"`, or createSvgComponent.
+    const declaration = (name: string): { kind?: string; source?: string } => {
+      for (const text of texts) {
+        for (let at = text.indexOf(`"/_astro/${name}"`); at !== -1; at = text.indexOf(`"/_astro/${name}"`, at + 1)) {
+          const before = text.slice(Math.max(0, at - 400), at);
+          const kind = /\b(createSvgComponent|createImageAsset)\(\{[^}]*$/.exec(before)?.[1];
+          if (kind) return { kind, source: [...before.matchAll(/\/\/ (\S+?)\?astroContentImageFlag/g)].at(-1)?.[1] };
+        }
+      }
+      return {};
+    };
+    const unexpected: string[] = [];
+    for (const name of named) {
+      if (existsSync(join(site.dist, "_astro", name))) continue;
+      const { kind, source } = declaration(name);
+      const contentPicture = kind === "createImageAsset" && source !== undefined && /(^|\/)src\/content\//.test(source) && !onDemandPictures.test(source);
+      if (kind === "createSvgComponent" || contentPicture) continue;
+      unexpected.push(source ? `${name} (${source})` : name);
+    }
+    expect(unexpected, "files the server code names that the production build removed").toEqual([]);
   });
 
   it("(c) dist holds no prerendered home or About page", () => {

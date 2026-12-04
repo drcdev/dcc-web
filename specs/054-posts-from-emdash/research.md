@@ -436,6 +436,20 @@ draw (the `_astro` originals of About's award pictures, its feature image, and `
 those in `src/assets`; other pictures the server names, a draft project's among them, are still
 removed. The sitemap integration still lists `/` and `/about/` (it reads routes, not prerendered files).
 
+**Prune check across every on-request route (2026-12-04).** A production-mode build (`WORKERS_CI=1`,
+`WORKERS_CI_BRANCH=main`) lacks 21 files a build without those conditions has: the draft page
+`work-with-me/index.html` and 20 `_astro` files. Of the 104 `_astro` names the server code holds, those
+20 are the only ones missing: 12 SVGs imported as components (six icons, five project architecture
+diagrams and one pipeline diagram), which are drawn inline as `<svg>` and never requested, and 8
+project picture originals, whose prerendered project pages name only their resized copies. The built
+Worker, seeded with `seed/fixtures.json`, drew 35 on-request addresses (home, About, `/writing/`, the
+listing pages, both series, six topics, every seeded post including the one with a table and code
+block, and the 404 answers), and all 52 same-origin files they reference answered 200, the originals
+behind the 24 `/_image` addresses included. Nothing an on-request page loads was removed.
+`tests/build/on-demand-routes.test.ts` (d) now fails if the production build removes any file the
+server code names other than those two kinds; with the server-code pass of the prune step taken out
+it failed on the post page stylesheet and the EmDash admin and block scripts.
+
 **Alternatives.** Server islands (`server:defer`) for the post lists on prerendered pages: they need
 client JavaScript to load, so the lists vanish with JavaScript off (Principle V), and they add a
 script to the CSP. Keeping the pages prerendered and rebuilding on publish: decision 2 rejected it.
