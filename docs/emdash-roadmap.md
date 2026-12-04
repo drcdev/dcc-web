@@ -764,8 +764,11 @@ Every content slice follows the same order, so production never shows a gap:
 
 1. Write the tests against the fixture seed (Principle I).
 2. Build the templates' new data path (EmDash query, route cache, purge on publish).
-3. Run the migration script against production. Entries arrive as drafts. Don checks each in the
-   admin and publishes. Nothing public changes yet, because no template reads them.
+3. Run the migration script against the shared preview database first and then against production.
+   Entries arrive as drafts. Don checks each on the branch preview, makes the hand repairs and
+   publishes them in the preview admin, so the preview crawl that gates the merge finds every
+   linked post and `verify` can pass. He then checks each on production and publishes there.
+   Nothing public changes yet, because no template reads them.
 4. Merge the switch-over pull request. The templates now read EmDash.
 5. In the same pull request, delete that collection's files, validators, fixtures, tests and
    author docs.
@@ -874,6 +877,12 @@ result is added here when it has run.
   image addresses (localhost is not an allowed image host), and Astro reuses
   `node_modules/.astro/data-store.json` unless `content.config.ts` itself changes (`docs/testing.md`).
 - **Address comparison.** Result recorded after the deploy (T121).
+- **The preview crawl needs the posts published on the preview.** The crawl gates the merge and
+  follows the links from the project stories and the assessment page to the posts, and the shared
+  preview database holds no published post until Don publishes them there. The content-slice order
+  therefore needs "publish on the shared preview database" before `verify` can pass, and the posts
+  stay published there because every later pull request's preview reads that database. Slices 9 to 11
+  (pages, projects, the rest) will meet the same thing for any page the crawl reaches.
 
 ### Slice 12: test suite consolidation
 

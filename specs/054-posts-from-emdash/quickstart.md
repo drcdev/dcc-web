@@ -66,7 +66,13 @@ The binding version of this order, with what starts and ends each step, is spec 
 3. **Don, round 1 (one guarded script):** run the migration CLI with `--collection posts` (reading the
    post files from `main` in git: the script prints the commit it read, and both rounds use it) against the
    shared preview database with `EMDASH_PREVIEW_TOKEN`; read each draft on this branch's preview;
-   then run it against production with `EMDASH_TOKEN`. Both create drafts only and print a report,
+   after reading each draft, make the same hand repairs there as on production (or enough that a
+   reviewer can read the post) and **publish the four posts in the preview admin**, then re-run the
+   failed `verify` job on the PR until the preview crawl passes (`gh run rerun <run id> --failed`, or
+   "Re-run failed jobs" on the PR's checks). The crawl gates the merge, and the project stories and
+   the assessment page link to these posts. The shared preview database serves every later pull
+   request's preview once this merges, so the four posts stay published there. Then run the migration
+   against production with `EMDASH_TOKEN`. Both runs create drafts only and print a report,
    whose summary line goes in the PR. The agent writes the script; Don runs it with `!`. **Post
    edits are frozen from the production run until step 8 passes (FR-024b).**
 4. **Don, in the admin:** hand repairs from the report (the Wayfinder's five Practical Application

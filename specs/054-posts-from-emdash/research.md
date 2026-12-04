@@ -503,7 +503,7 @@ Agents build and test the code and the CLI changes; Don runs every step against 
 |---|---|---|
 | A | Agent | CLI: posts with `draft: true` are skipped (the sample post is not migrated, FR-022). Dry run locally against `astro dev` twice; the second run creates nothing. |
 | A2 | Agent | Migration source (decision, Phase 13 finding): the CLI reads the post files from `main` in git, not from the branch. Don's script `migrate-posts.sh` fetches `origin/main`, resolves it to one commit and prints it, extracts `src/content/posts` from that commit with `git archive` into a temporary folder and passes that folder as the content root, in both rounds. It takes an optional commit for a later re-run, and after the merge refuses unless a commit that holds the files is named (the merge's first parent is the last one). |
-| B | Don | Run the script (the CLI with `--collection posts`) against the **shared preview** first, read the report, check each draft on a preview. |
+| B | Don | Run the script (the CLI with `--collection posts`) against the **shared preview** first, read the report, check each draft on a preview, make the same hand repairs there as he will on production (or enough that a reviewer can read the post) and publish the four posts in the preview admin. The preview crawl gates the merge and the project stories and the assessment page link to these posts, so `verify` passes only after this, on a re-run of the failed CI job. The shared preview database serves every later pull request's preview once this merges, so the posts stay published there. |
 | C | Don | Run it against **production**, on the same commit of `main` the preview run printed (his Admin token, his shell). Four drafts, their pictures and categories arrive. |
 | D | Don | Hand repairs in the admin, from the report: the Wayfinder's five Practical Application paragraphs written in, the link to `/interactive/wayfinder/`, the two figures as captioned images, the one code caption, category labels. |
 | E | Don | Open each draft's signed preview link (the admin's preview button). It is drawn by the current production template only after the merge, so before the merge he checks the draft in the admin editor and on the branch preview against the preview database; after the merge the signed link on production uses the new template. Publish each. Freeze post edits from here to the merge. |
@@ -526,7 +526,8 @@ run content scripts against a deployed site); decision 14 (no agent token).
 **Note on step E.** Until the merge, production's post pages are prerendered from files and do not
 read EmDash, so a signed link on production shows nothing new. The preview of this branch reads the
 shared preview database, which holds the preview run (step B). That is where Don sees the new
-template on the migrated drafts before the merge.
+template on the migrated drafts before the merge. Step B ends with the four posts published in the
+preview admin, because the preview crawl follows links to them and gates the merge.
 
 ## R15. Tests that read post files move to the seed (clarify risk 7)
 

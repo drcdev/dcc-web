@@ -211,6 +211,15 @@ being tested on the previews, so it must not happen on a timer or while a test i
   and with `--package <the package the reset run exported>`. No new export runs, so the package
   from before the reset is what goes in.
 - A content-model change being tried on the preview is lost by a reset. Re-apply it afterwards.
+- **Posts the repository links to must be published on the preview too.** A pull request's preview
+  crawl (the `verify` check's "Check the preview's sitemap and links" step) follows every link on the
+  preview, and every pull request's preview reads the one shared preview database. A post that a page
+  in the repository links to (a project story, the assessment page, a reading path) must therefore be
+  published in the shared preview database as well as on production, or the crawl finds a 404 and
+  `verify` stays red. Get it there by publishing it in the preview admin, or by a preview reset and
+  pull from production (`pnpm content:pull --reset`, then the pull it prints), which brings
+  production's published posts across. Posts in the preview are test copies and may drift from
+  production's wording; a reset replaces them with production's.
 - Take a backup first (see Backups).
 - An import that is refused midway leaves a write block until `site import abandon <operation-id>`;
   the script prints the command.
@@ -317,6 +326,13 @@ post as the site draws it, with a notice that it is a draft. The link lasts 1 ho
 longer (at most 7 days) and cannot be withdrawn one link at a time; changing EmDash's preview signing
 secret withdraws all of them. A preview shows no questions panel and is never stored in a cache, and a
 draft's own address answers not-found to everyone else.
+
+**Publish on the preview too.** The preview crawl that gates every pull request follows links to
+posts, and every preview reads the shared preview database. A post that a page in the repository links
+to (a project story, the assessment page, a reading path) must be published there as well as on
+production. For the four migrated posts, the migration's preview round ends with Don publishing them
+in the preview admin; they stay published so later pull requests' previews pass. See "Copying content
+between environments" for the reset and pull that brings production's posts to the preview.
 
 **Publish.** Publishing purges the cached pages that show posts, so the post page, the listings, the
 home page, About, the feed and the sitemap draw the change on the next request.

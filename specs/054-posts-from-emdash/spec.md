@@ -273,6 +273,10 @@ address, and send a request that carries its own text.
 
 ### Edge Cases
 
+- The posts published in the shared preview database are test copies and may drift from production's
+  wording. A preview reset (`pnpm content:pull --reset`, then the pull it prints, `docs/operations.md`,
+  "Copying content between environments") brings production's published posts back to the preview, so
+  after one the four posts are there again with production's wording.
 - A post has no categories, the same category twice, or more than one series category: it shows no
   topic pills, each topic once, and one series marker (the first in topic-settings order),
   respectively; it never fails.
@@ -630,8 +634,16 @@ address, and send a request that carries its own text.
   2. **Data path.** The new templates and routes are built. Ends when the seeded tests and the
      release gate pass on the branch.
   3. **Preview run.** Don takes backup A (FR-024c) and runs the migration, reading the post files
-     from `main` (FR-023, "Migration source"), against the shared preview database. Ends when its report shows four drafts and no error, and Don has read each
-     draft on this branch's preview.
+     from `main` (FR-023, "Migration source"), against the shared preview database. After reading
+     each draft on this branch's preview, Don makes the same hand repairs he will make on
+     production (or at least enough that a reviewer can read the post) and publishes the four
+     posts in the preview admin. Ends when its report shows four drafts and no error, Don has read
+     each draft on this branch's preview, the four posts are published in the preview admin, and the
+     pull request's preview crawl passes on a re-run of the failed CI job (`verify`). The preview
+     crawl gates the merge, and the project stories and the assessment page link to these posts, so
+     `verify` cannot go green while the preview holds no published post. The shared preview
+     database also serves every later pull request's preview once this merges, so the four posts
+     stay published there.
   4. **Production run.** Don runs the migration against production, reading the same commit of
      `main` that the preview run printed. Ends when four drafts and their
      pictures and categories are there. The edit freeze (FR-024b) starts here.
@@ -655,7 +667,7 @@ address, and send a request that carries its own text.
   9. **Don's production check.** Don checks a signed preview link and a publish on production
      (quickstart, step 9) and reports any failure as a comment on the pull request or a new issue.
 
-  Only Don can run steps 3, 4, 5, the backups, the approval in step 7, and step 9 (decision 14).
+  Only Don can run steps 3 (including publishing in the preview admin), 4, 5, the backups, the approval in step 7, and step 9 (decision 14).
   He reports each one's result, or a failure, as a comment on the pull request, and the pull
   request body records it: for each migration run, the report's summary line (drafts created,
   skipped, pictures uploaded, categories created, errors).

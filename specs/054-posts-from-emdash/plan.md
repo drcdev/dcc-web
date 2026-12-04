@@ -342,7 +342,9 @@ loses post needles; `tests/unit/ci/content-tier.test.ts` and `scripts/ci/changed
 
 **Steps only Don can run:** backups A and B (spec FR-024c, `scripts/operations/backup-content.sh`),
 the migration against the preview and production databases (one guarded script, round 1), the hand
-repairs, side-by-side reads and publishing in the admin, the edit freeze (FR-024b), approving the PR,
+repairs, side-by-side reads and publishing in the admin (in the preview admin too, so the preview crawl
+that gates the merge finds the posts the project stories and the assessment page link to; they stay
+published there for every later pull request's preview), the edit freeze (FR-024b), approving the PR,
 the production preview-link and publish check, and watching the daily request count. The binding
 order, with what starts and ends each step, is spec FR-024a; going back is FR-024d. No Cloudflare
 dashboard change is needed: the `IMAGES` binding and the Workers Cache setting are applied by the
