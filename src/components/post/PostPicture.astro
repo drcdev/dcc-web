@@ -1,0 +1,34 @@
+---
+// A post's feature picture, drawn from the EmDash image value (slice 8, FR-009, contracts/post-rendering.md
+// P4, P5). It goes through Astro's <Image>, so the image endpoint (the Cloudflare IMAGES binding on the
+// Worker) resizes it per candidate width, and the stored width and height stay on the element so
+// nothing shifts when it loads. A value with no stored size cannot be resized, so it is a plain
+// <img> with no size attributes. EmDash's own <Image> is not used here: it ignores a `widths` prop and
+// derives `sizes` from the picture's own width, not the column it sits in
+// (docs.astro.build/en/guides/images/#astro-components-for-images).
+import { Image } from "astro:assets";
+import type { HTMLAttributes } from "astro/types";
+import { cappedWidths, mediaSource, pixels, type PostImageValue } from "../../lib/cms/media.ts";
+
+export interface Props extends Omit<HTMLAttributes<"img">, "src" | "width" | "height" | "alt"> {
+  value: PostImageValue;
+  /** Empty draws alt="" (a decorative picture, FR-013). */
+  alt: string;
+  widths?: number[];
+  sizes?: string;
+  quality?: number;
+}
+
+const { value, alt, widths, sizes, quality, ...attributes } = Astro.props;
+const src = mediaSource(value, Astro.url.origin);
+const width = pixels(value.width);
+const height = pixels(value.height);
+---
+
+{
+  width && height ? (
+    <Image src={src} alt={alt} width={width} height={height} widths={widths && cappedWidths(widths, width)} sizes={sizes} quality={quality} {...attributes} />
+  ) : (
+    <img src={src} alt={alt} {...attributes} />
+  )
+}

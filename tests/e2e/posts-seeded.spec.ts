@@ -37,8 +37,10 @@ const PAGE_1 = paths(NEWEST_FIRST.slice(0, PAGE_SIZE));
 const PAGE_2 = paths(NEWEST_FIRST.slice(PAGE_SIZE));
 
 // Cards on a listing page, in page order. `main` excludes the header and footer.
+// Cards on a listing page carry an h2 (under the page's h1) and the landing page's and a post's related cards an
+// h3, as today's markup does (blog-fixtures.spec.ts), so either level counts.
 const cardHrefs = (page: Page) =>
-  page.locator("main [data-post-card] h3 a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+  page.locator("main [data-post-card] :is(h2, h3) a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
 const canonicalOf = (page: Page) => page.locator('link[rel="canonical"]').getAttribute("href");
 
 test.describe("post pages (R1)", () => {
@@ -108,12 +110,13 @@ test.describe("post pages (R1)", () => {
 
   test("R1 P9 shows one series marker, for a post in a series and for a post in both", async ({ page }) => {
     await page.goto(path("every-part"));
-    await expect(page.locator("[data-series-marker]")).toHaveCount(1);
-    await expect(page.locator("[data-series-marker]")).toHaveAttribute("href", "/writing/drift/");
+    // The title card holds the one marker; a related post's card may carry its own.
+    await expect(page.locator("[data-title-card] [data-series-marker]")).toHaveCount(1);
+    await expect(page.locator("[data-title-card] [data-series-marker]")).toHaveAttribute("href", "/writing/drift/");
 
     await page.goto(path("fixture-both-series"));
     await expect(page.locator("[data-title-card]")).toContainText("A post in both series");
-    await expect(page.locator("[data-series-marker]")).toHaveCount(1);
+    await expect(page.locator("[data-title-card] [data-series-marker]")).toHaveCount(1);
   });
 
   test("R1 P8 FR-006 shows at most 3 related posts, published only, never the post itself", async ({ page }) => {
@@ -166,7 +169,10 @@ test.describe("lists (R2 to R5)", () => {
       .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
     expect(latest).toEqual(paths(["fixture-no-alt", "fixture-both-series", "long-title", "text-only", "fixture-post-02", "fixture-post-03"]));
     const html = await page.content();
-    for (const hidden of [...HIDDEN, "all"]) expect(html, hidden).not.toContain(`href="${path(hidden)}"`);
+    for (const hidden of HIDDEN) expect(html, hidden).not.toContain(`href="${path(hidden)}"`);
+    // The reserved-slug post shares /writing/all/ with the listing, which the landing page links to, so it is
+    // checked by its title.
+    expect(html).not.toContain("A post with a reserved slug");
   });
 
   test("R3 L1 /writing/all/ lists 12 posts newest first with the pagination landmark and page 1 marked", async ({ page }) => {

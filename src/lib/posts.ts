@@ -73,7 +73,9 @@ function summaryOf(entry: PostEntry, minutesRead: number): PostSummary {
     ...(updated ? { updated } : {}),
     topics,
     // `image()` validates the file and returns its metadata, but the shared schema types it as unknown.
-    ...(featureImage ? { featureImage: featureImage as PostSummary["featureImage"] } : {}),
+    // No route reads this file any more (slice 8 moved them to EmDash); phase 13 deletes it, and the
+    // picture is no longer the EmDash image value `PostSummary` now holds.
+    ...(featureImage ? { featureImage: featureImage as unknown as PostSummary["featureImage"] } : {}),
     featured,
     draft,
     minutesRead,

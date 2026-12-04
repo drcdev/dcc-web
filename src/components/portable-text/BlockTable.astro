@@ -21,12 +21,12 @@ interface Row {
   cells?: Cell[];
 }
 export interface Props {
-  node: { rows?: Row[]; hasHeaderRow?: boolean };
-  /** The region's accessible name. */
+  node: { rows?: Row[]; hasHeaderRow?: boolean; /** Set by numberTables() in the post template. */ label?: string };
+  /** The region's accessible name; the node's own `label` when none is passed. */
   label?: string;
 }
 
-const { node, label = "Table" } = Astro.props;
+const { node, label = node.label ?? "Table" } = Astro.props;
 const span = (n?: number) => (n && n > 1 ? n : undefined);
 // Each row with the element each of its cells is drawn as: the first row is the header when the
 // node says so; a cell flagged as a header in any other row is a row header.

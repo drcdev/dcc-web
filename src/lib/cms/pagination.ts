@@ -28,3 +28,18 @@ export function paginate<T>(items: readonly T[], page: number, pageSize: number 
 export function pageHref(base: string, page: number): string {
   return page <= 1 ? base : `${base}${page}/`;
 }
+
+/**
+ * The page a route's `[...page]` parameter names: no parameter is page 1, a plain whole number from 2 up is
+ * that page, and anything else (`1`, `0`, `x`, a sign, a fraction, a deeper address) is undefined, so the
+ * route answers 404. Page 1 has no number in its address (L1).
+ */
+export function pageNumber(param: string | undefined): number | undefined {
+  if (param === undefined) return 1;
+  return /^[2-9]$|^[1-9]\d+$/.test(param) ? Number(param) : undefined;
+}
+
+/** How many pages `count` items fill: at least one, so an empty listing is still one page. */
+export function pageCount(count: number, pageSize: number = blog.pageSize): number {
+  return Math.max(1, Math.ceil(count / pageSize));
+}

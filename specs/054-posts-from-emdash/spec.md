@@ -886,3 +886,11 @@ address, and send a request that carries its own text.
   longer sees (roadmap row 30).
 - Reading posts in pages rather than all at once, if the site ever nears 200 published posts
   (FR-002c).
+- Reserving `500` as a page-address segment (`PAGE_RESERVED_SEGMENTS`, the pattern in `seed/seed.json`), now that
+  `src/pages/500.astro` is a route. Changing the pattern changes the content model the production database
+  already holds, so it waits for slice 9 (page addresses in the CMS); `seed.test.ts` leaves `500` out of the
+  list it compares until then.
+- Image resizing on the seeded server (4322): the image endpoint only resizes hosts `image.remotePatterns`
+  allows (the production and preview hosts), so the resized addresses on the seeded pages point at
+  `localhost` and are refused there; the pictures draw from their stored size. Authorising the fixture host in
+  the fixture build, if a test ever needs the resized files.

@@ -6,6 +6,11 @@
 // "views are my own" note, then Share; specs/045) as the article's last child. A draft
 // starts its title card with the Draft notice and is always noindex (FR-032,
 // FR-045). The Related posts follow outside the article (FR-028, FR-029).
+// The body is the post's Portable Text, drawn by PostBody (EmDash's <PortableText> with the site's
+// BlockTable for tables; src/lib/cms/PostBody.astro).
+// A preview (a draft opened on a signed link) is a draft page that is never indexed and has no
+// questions panel (FR-015).
+import { getImage } from "astro:assets";
 import type { ComponentProps } from "astro/types";
 import BaseLayout from "./BaseLayout.astro";
 import DraftNotice from "../components/page/DraftNotice.astro";
@@ -16,12 +21,15 @@ import QuestionsPanel from "../components/post/QuestionsPanel.astro";
 import RelatedPosts from "../components/post/RelatedPosts.astro";
 import { featuredMark } from "../components/post/topic-styles.ts";
 import { blog } from "../config/blog.ts";
+import { mediaSource, pixels } from "../lib/cms/media.ts";
+import PostBody from "../lib/cms/PostBody.astro";
+import type { CmsPostView } from "../lib/cms/posts.ts";
 import { proseClasses } from "../lib/prose.ts";
 import type { SiteNavigation } from "../config/navigation";
 import type { PostSummary } from "../lib/content/post-summary.ts";
 
 export interface Props {
-  post: PostSummary;
+  post: CmsPostView;
   navigation: SiteNavigation;
   /** The sharing image path (the feature image resized for Open Graph); the site default when omitted. */
   image?: string;
@@ -33,11 +41,25 @@ export interface Props {
 
 const { post, navigation, image, related = [], questionHash } = Astro.props;
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
+const isDraft = post.draft || post.isPreview;
+// The sharing image: a 1200 px wide JPEG of the feature picture through the image endpoint, unless the
+// route passed one; a post with no picture (or none with a stored size) leaves Seo.astro's site default.
+let share = image;
+const feature = post.featureImage;
+const width = pixels(feature?.value.width);
+const height = pixels(feature?.value.height);
+if (!share && feature && width && height) {
+  share = (
+    await getImage({ src: mediaSource(feature.value, Astro.url.origin), width: 1200, height: Math.round((1200 * height) / width), format: "jpg" })
+  ).src;
+}
 const seo: Partial<ComponentProps<typeof BaseLayout>> = {
-  ...(image ? { image, imageAlt: post.featureImage?.alt } : {}),
+  ...(share ? { image: share, imageAlt: feature?.alt || post.title } : {}),
   // A draft is never indexed. Other posts keep the site-wide default (Seo.astro).
-  ...(post.draft ? { noindex: true } : {}),
+  ...(isDraft ? { noindex: true } : {}),
 };
+// The questions panel is for a published post only.
+const panelHash = post.isPreview ? undefined : questionHash;
 ---
 
 <BaseLayout
@@ -59,7 +81,7 @@ const seo: Partial<ComponentProps<typeof BaseLayout>> = {
         post.featureImage?.caption ? "mt-4" : post.featureImage ? "-mt-12 sm:-mt-16" : "mt-2",
       ]}
     >
-      {post.draft && <DraftNotice message="This post is a draft and is not on the live site." />}
+      {isDraft && <DraftNotice message="This post is a draft and is not on the live site." />}
       <p class="m-0 text-xs font-semibold uppercase tracking-wider text-rust-800 dark:text-rust-300">
         {blog.sectionName}
       </p>
@@ -67,20 +89,18 @@ const seo: Partial<ComponentProps<typeof BaseLayout>> = {
         {post.title}
       </h1>
       <p class="m-0 mb-4 text-lg text-dusk-700 [overflow-wrap:anywhere] dark:text-mist-300">{post.summary}</p>
-      {/* Optional: a post that renders the self-assessment puts its one-line link here (specs/037). Empty renders nothing. */}
-      <slot name="title-extra" />
       {post.featured && <p class="m-0 mb-3"><span data-featured-mark class={featuredMark}>Featured</span></p>}
       <PostMeta post={post} />
     </div>
     {/* Below xl the panel is a closed disclosure bar above the body. From xl the two share a grid row: the panel in
         a right-hand column, the body in the left, which is the row the sticky panel stays inside. */}
-    <div class:list={[questionHash && "xl:grid xl:grid-cols-[minmax(0,1fr)_15rem] xl:gap-x-8"]}>
-      {questionHash && <QuestionsPanel slug={post.slug} hash={questionHash} />}
+    <div class:list={[panelHash && "xl:grid xl:grid-cols-[minmax(0,1fr)_15rem] xl:gap-x-8"]}>
+      {panelHash && <QuestionsPanel slug={post.slug} hash={panelHash} />}
       <div
         data-post-body
-        class:list={[proseClasses, "mx-auto mt-8 max-w-3xl", questionHash && "w-full xl:col-start-1 xl:row-start-1"]}
+        class:list={[proseClasses, "mx-auto mt-8 max-w-3xl", panelHash && "w-full xl:col-start-1 xl:row-start-1"]}
       >
-        <slot />
+        <PostBody content={post.content} />
       </div>
     </div>
     <PostFooter topics={post.topics} title={post.title} href={post.href} />

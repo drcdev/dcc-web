@@ -6,19 +6,19 @@
 // when the post has a feature image, so there is never an empty box. A caption
 // is a figcaption under the image (FR-023); the title card stops overlapping
 // the image when there is one, so the caption is never hidden.
-import { Image } from "astro:assets";
-import type { ImageMetadata } from "astro";
+import type { PostImageValue } from "../../lib/cms/media.ts";
+import PostPicture from "./PostPicture.astro";
 
 export interface Props {
-  image: { src: ImageMetadata; alt: string; caption?: string };
+  image: { value: PostImageValue; alt: string; caption?: string };
 }
 
 const { image } = Astro.props;
 ---
 
 <figure data-post-hero class="m-0">
-  <Image
-    src={image.src}
+  <PostPicture
+    value={image.value}
     alt={image.alt}
     widths={[480, 800, 1024, 1280]}
     sizes="(min-width: 1280px) 1280px, 100vw"

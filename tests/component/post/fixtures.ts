@@ -1,5 +1,4 @@
 // Post summaries for the post component tests (data-model.md "PostSummary").
-import sample from "../../fixtures/assets/sample.png";
 import type { PostSummary } from "../../../src/lib/content/post-summary.ts";
 
 export function summary(slug: string, extra: Partial<PostSummary> = {}): PostSummary {
@@ -16,9 +15,6 @@ export function summary(slug: string, extra: Partial<PostSummary> = {}): PostSum
     ...extra,
   };
 }
-
-export const withImage = (slug: string, extra: Partial<PostSummary> = {}) =>
-  summary(slug, { featureImage: { src: sample, alt: `Picture for ${slug}` }, ...extra });
 
 // The same posts in the shape the EmDash reader returns (`src/lib/cms/posts.ts`, slice 8): the feature
 // picture is an EmDash image value, `{ id, src, alt, width, height }`, not an imported `ImageMetadata`.

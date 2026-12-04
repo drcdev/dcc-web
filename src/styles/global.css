@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./built-in-blocks.css";
 @plugin "@tailwindcss/typography";
 
 @theme {

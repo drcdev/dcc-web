@@ -8,11 +8,12 @@
 // About sections drawing until they are wired to the readers above (task T057).
 import { getEmDashCollection, getEmDashEntry } from "emdash";
 import type { ImageValue } from "emdash";
-import { seriesIds, topics } from "../../config/topics.ts";
+import { topics } from "../../config/topics.ts";
 import { selectRelated, sortNewestFirst } from "../content/post-order.ts";
 import type { PostSummary } from "../content/post-summary.ts";
 import { readingMinutes } from "../reading-time.ts";
-import { topicsFromTerms, type TermsByTaxonomy, type TopicRef } from "./topics.ts";
+import { RESERVED_SLUGS } from "./reserved.ts";
+import { categoryIds, topicsFromTerms, type TermsByTaxonomy, type TopicRef } from "./topics.ts";
 
 export type { PostSummary };
 
@@ -22,12 +23,8 @@ export interface CmsCacheHint {
   lastModified?: Date;
 }
 
-/** Addresses under /writing/ that a code route owns; a post with one of these slugs is unreachable. */
-const RESERVED_SLUGS: ReadonlySet<string> = new Set(["all", "topics", "rss.xml", ...seriesIds]);
-
-/** `PostSummary` with the feature picture as the EmDash image value (T043 makes this the one `PostSummary`). */
-export interface CmsPostSummary extends Omit<PostSummary, "featureImage"> {
-  featureImage?: { value: ImageValue; alt: string; caption?: string };
+/** `PostSummary` with the category terms it was made from (labels and series flags). */
+export interface CmsPostSummary extends PostSummary {
   topicRefs: TopicRef[];
 }
 
@@ -84,6 +81,7 @@ export function toPostSummary(entry: RawEntry): CmsPostSummary | undefined {
     date,
     ...(updated && updated.getTime() >= date.getTime() ? { updated } : {}),
     topics: topicRefs.map((ref) => ref.id),
+    categories: categoryIds(data.terms as TermsByTaxonomy | undefined),
     topicRefs,
     ...(featureImage ? { featureImage } : {}),
     featured: data.featured === true,

@@ -115,7 +115,10 @@ describe("seed/seed.json", () => {
     // same addresses, so they are not reserved: the page will be that address.
     const fromPages = entries("src/pages")
       .map((n) => n.replace(/\.(astro|ts|md|mdx)$/, ""))
-      .filter((n) => isSegment(n) && !ON_DEMAND_PAGES.has(n));
+      // `500` is the site's error page for on-request routes (slice 8, src/pages/500.astro), not a page
+      // address; it is left out of the reserved list because adding it would change the content model
+      // the production database already holds. Slice 9 (page addresses in the CMS) reserves it.
+      .filter((n) => isSegment(n) && !ON_DEMAND_PAGES.has(n) && n !== "500");
     const fromPublic = entries("public").filter((n) => statSync(root(`public/${n}`)).isDirectory() && isSegment(n));
 
     it("reserves the top-level routes of src/pages and public, plus the Worker's own api route", () => {

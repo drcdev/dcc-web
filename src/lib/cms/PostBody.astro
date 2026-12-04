@@ -1,0 +1,20 @@
+---
+// The body of a post: its Portable Text drawn by EmDash's <PortableText> with the site's BlockTable for
+// tables (slice 8, contracts/post-rendering.md P3; FR-010, FR-010a). It lives in src/lib/cms/ because that
+// is the one place that may import EmDash (tests/unit/site/no-content-reads.test.ts). The built-in table
+// failed the strict content security policy in the slice 6 spike, so the table is the site's own. Each
+// table node is numbered in body order first, so its region is named "Table 1", "Table 2".
+import { PortableText } from "emdash/ui";
+import type { ComponentProps } from "astro/types";
+import BlockTable from "../../components/portable-text/BlockTable.astro";
+import { numberTables } from "./tables.ts";
+
+export interface Props {
+  /** The post's Portable Text blocks. */
+  content: readonly unknown[];
+}
+
+const { content } = Astro.props;
+---
+
+<PortableText value={numberTables(content) as ComponentProps<typeof PortableText>["value"]} components={{ type: { table: BlockTable } }} />

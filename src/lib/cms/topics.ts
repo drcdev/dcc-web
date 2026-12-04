@@ -45,3 +45,26 @@ export function topicsFromTerms(terms: TermsByTaxonomy | undefined, topics: read
   const firstSeries = topics.find((topic) => topic.series === true && seen.has(topic.id))?.id;
   return refs.filter((ref) => !ref.series || ref.id === firstSeries);
 }
+
+/**
+ * The ids that have a topic page at `/writing/topics/<id>/`: every non-series topic in the settings
+ * (a topic with no posts still has its page), then each other category a post uses, sorted. A series has
+ * its own address and is never listed here.
+ */
+export function topicPageIds(posts: readonly { topics: readonly string[]; categories?: readonly string[] }[], settings: readonly Topic[]): string[] {
+  const controlled = settings.filter((topic) => topic.series !== true).map((topic) => topic.id);
+  const known = new Set(settings.map((topic) => topic.id));
+  const freeForm = [...new Set(posts.flatMap((post) => post.categories ?? post.topics))].filter((id) => !known.has(id)).sort();
+  return [...controlled, ...freeForm];
+}
+
+/** Every category slug of an entry, once each, in term order. Lists read this (see `PostSummary.categories`). */
+export function categoryIds(terms: TermsByTaxonomy | undefined): string[] {
+  const slugs = (terms?.category ?? []).flatMap((term) => (term && typeof term.slug === "string" && term.slug !== "" ? [term.slug] : []));
+  return [...new Set(slugs)];
+}
+
+/** Whether a post is listed under a topic or series: any of its categories, not only the ones its pills show. */
+export function isInTopic(post: { topics: readonly string[]; categories?: readonly string[] }, id: string): boolean {
+  return (post.categories ?? post.topics).includes(id);
+}

@@ -1,6 +1,6 @@
 // Pages of 12, newest first (FR-001, L1). Pure.
 import { describe, expect, it } from "vitest";
-import { pageHref, paginate } from "../../../src/lib/cms/pagination.ts";
+import { pageHref, pageNumber, paginate } from "../../../src/lib/cms/pagination.ts";
 
 const items = Array.from({ length: 30 }, (_, i) => i + 1);
 
@@ -40,5 +40,19 @@ describe("pageHref", () => {
     expect(pageHref("/writing/", 1)).toBe("/writing/");
     expect(pageHref("/writing/", 2)).toBe("/writing/2/");
     expect(pageHref("/writing/topics/agentic-ai/", 3)).toBe("/writing/topics/agentic-ai/3/");
+  });
+});
+
+describe("pageNumber (the route's `[...page]` parameter)", () => {
+  it("reads no parameter as page 1 and a plain number from 2 up as that page", () => {
+    expect(pageNumber(undefined)).toBe(1);
+    expect(pageNumber("2")).toBe(2);
+    expect(pageNumber("13")).toBe(13);
+  });
+
+  it("answers nothing for page 1 with a number, zero, a non-number, a sign, a fraction or a deeper address", () => {
+    for (const bad of ["1", "0", "x", "-2", "2.5", "02", "2/3", "", "2e1"]) {
+      expect(pageNumber(bad), bad).toBeUndefined();
+    }
   });
 });
