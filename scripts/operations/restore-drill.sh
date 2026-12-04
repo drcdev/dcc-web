@@ -474,12 +474,13 @@ valid_key() { # <key>: refuse anything that is not a plain object key
 sha_of() { shasum -a 256 "$1" | cut -c1-64; }
 size_of() { wc -c < "$1" | tr -d ' '; }
 
-rows="$(wr d1 execute "$D1_PROD" --remote --json --command "SELECT storage_key, size FROM media ORDER BY storage_key" | jq -r '.[0].results[] | "\(.storage_key | @base64) \(.size // "")"')"
+rows="$(wr d1 execute "$D1_PROD" --remote --json --command "SELECT storage_key, size FROM media ORDER BY storage_key" | jq -r '.[0].results[] | "\(.storage_key | @base64)|\(.size // "")"')"
 keys=()
 sizes=()
 if [ -n "$rows" ]; then
-  while IFS=' ' read -r b64 tsize; do
-    k="$(printf '%s' "$b64" | base64 -d; printf x)"
+  # "|" keeps an empty key as an empty field (a space would let the size slide into its place).
+  while IFS='|' read -r b64 tsize; do
+    k="$(printf '%s' "$b64" | base64 -d 2> /dev/null || true; printf x)"
     k="${k%x}"
     valid_key "$k" || fail_run "unsafe media key in the media table (empty, leading - or /, containing .., whitespace or a control character): refusing to use it in a command. Nothing was fetched."
     keys+=("$k")
