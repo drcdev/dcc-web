@@ -127,12 +127,14 @@ describe("the fixture site's seed", () => {
     expect(read(resolve(root, ".emdash/seed.json"))).toBe(committed());
   });
 
-  it("declares the two local stores and the Node built-ins EmDash needs, and no asset rules, so the adapter's defaults stay", () => {
+  it("declares the two local stores, the Images binding and the Node built-ins EmDash needs, and no asset rules, so the adapter's defaults stay", () => {
     const config = JSON.parse(read(resolve(root, "wrangler.jsonc")) || "{}") as Record<string, unknown>;
     expect(((config.d1_databases ?? []) as Array<{ binding: string }>).map((d) => d.binding)).toEqual(["CONTENT_DB"]);
     expect(((config.r2_buckets ?? []) as Array<{ binding: string }>).map((r) => r.binding)).toEqual(["MEDIA"]);
-    expect(Object.keys(config).filter((key) => !["compatibility_flags", "d1_databases", "r2_buckets"].includes(key))).toEqual([]);
+    expect(Object.keys(config).filter((key) => !["compatibility_flags", "d1_databases", "images", "r2_buckets"].includes(key))).toEqual([]);
     expect(config.compatibility_flags).toEqual(["nodejs_compat"]);
+    // W5: the seeded server's /_image resizes through the Images binding.
+    expect(config.images).toEqual({ binding: "IMAGES" });
     expect(config).not.toHaveProperty("assets");
   });
 

@@ -45,6 +45,30 @@ describe("header middleware on a server-rendered public response (M2)", () => {
     expect(out2.headers.get("x-frame-options")).toBeTruthy();
   });
 
+  // FR-008: the feed and the sitemap now come from the Worker and carry what the static files carried.
+  it.each(["/writing/rss.xml", "/sitemap-writing.xml", "/writing/a-post/question-source.json", "/"])(
+    "applies the contract to the on-demand address %s (H1)",
+    async (path) => {
+      const url = `https://www.doncoleman.ca${path}`;
+      const out = await run(url, new Response("<x/>", { headers: { "content-type": "application/xml", "server-timing": "q" } }));
+      const expected = headersFor(new URL(url), rules);
+      for (const [name, value] of expected) expect(out.headers.get(name), name).toBe(value);
+      expect(out.headers.get("server-timing")).toBeNull();
+    },
+  );
+
+  it("leaves an upstream Cache-Control and Cloudflare-CDN-Cache-Control alone (C2, C5, C8)", async () => {
+    const out = await run(
+      URLS[0],
+      new Response("", {
+        headers: { "cache-control": "private, no-store, no-transform", "cloudflare-cdn-cache-control": "no-store", "cache-tag": "posts" },
+      }),
+    );
+    expect(out.headers.get("cache-control")).toBe("private, no-store, no-transform");
+    expect(out.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+    expect(out.headers.get("cache-tag")).toBe("posts");
+  });
+
   it.each([404, 500])("also covers a %s error response (FR-014)", async (status) => {
     const out = await run(URLS[0], new Response("", { status, headers: { "server-timing": "x" } }));
     expect(out.status).toBe(status);

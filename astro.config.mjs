@@ -9,9 +9,11 @@ import sitemap from "@astrojs/sitemap";
 import mdx from "@astrojs/mdx";
 import { satteri } from "@astrojs/markdown-satteri";
 import cloudflare from "@astrojs/cloudflare";
+import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import react from "@astrojs/react";
 import emdash from "emdash/astro";
 
+import { cacheRouteRules } from "./src/config/cache.ts";
 import { emdashOptions } from "./src/lib/emdash-options.ts";
 import { imageFolderCheck } from "./src/lib/content/images.ts";
 import { pruneDraftAssets } from "./src/lib/prune-unreferenced-assets.ts";
@@ -36,6 +38,10 @@ const site = resolveSiteOrigin(process.env, setupConfig);
 // point search engines at pages it asks them to skip. The filter gets only a URL, so the draft
 // addresses are read here (docs.astro.build/en/guides/integrations-guide/sitemap/#filter).
 const draftPages = unlistedPageAddresses(fileURLToPath(new URL("./src/content/pages/", import.meta.url)));
+
+// The writing sitemap is drawn on request, so the sitemap integration cannot list it; its index names
+// it instead (docs.astro.build/en/guides/integrations-guide/sitemap/#customsitemaps; specs/054 R6, FR-026).
+const writingSitemaps = [new URL("/sitemap-writing.xml", site).href];
 
 // The pre-paint theme script is rendered with is:inline (src/layouts/BaseLayout.astro),
 // which Astro's CSP does not hash automatically, so its hash is computed here from
@@ -74,12 +80,19 @@ export default defineConfig({
   adapter: cloudflare({
     // The site's render-time code uses node:fs and the Sätteri processor, which fail in workerd.
     prerenderEnvironment: "node",
-    // Every image is built at build time, so no IMAGES binding is needed until a server-rendered
-    // page serves an image.
-    imageService: "compile",
+    // Images in pages drawn at build time are compiled by Sharp, as before. Images in pages drawn on
+    // request (a post's pictures) are resized by the Images binding, which wrangler.jsonc declares as
+    // IMAGES (docs.astro.build/en/guides/integrations-guide/cloudflare/#imageservice; specs/054 FR-009).
+    imageService: { build: "compile", runtime: "cloudflare-binding" },
     // No local or CI build or preview opens a remote session for the `ai` binding, matching the Worker tests.
     remoteBindings: false,
   }),
+
+  // Pages that show posts are drawn on request and kept in Cloudflare's cache for five minutes; EmDash
+  // purges them on every publish (docs.astro.build/en/guides/caching/#adapter-cache-providers;
+  // src/config/cache.ts; specs/054-posts-from-emdash research R2).
+  cache: { provider: cacheCloudflare() },
+  routeRules: cacheRouteRules(),
 
   // EmDash serves uploaded media from /_emdash/api/media/file/. The image service may resize files
   // from that route on the site's own host and on a preview's address, over https, and from nowhere
@@ -219,6 +232,7 @@ export default defineConfig({
   // pruneDraftAssets drops what only a draft project used from the production build.
   integrations: [
     sitemap({
+      customSitemaps: writingSitemaps,
       filter: (page) => {
         const { pathname } = new URL(page);
         // The per-post question source files are data for the questions API, not pages (specs/022).

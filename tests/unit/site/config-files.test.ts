@@ -40,7 +40,7 @@ describe("wrangler.jsonc", () => {
   // production's.
   it("adds exactly the preview content database, media bucket and session store to previews (W4)", () => {
     const previews = config.previews;
-    expect(Object.keys(previews).sort()).toEqual(["ai", "d1_databases", "kv_namespaces", "r2_buckets", "send_email", "vars"]);
+    expect(Object.keys(previews).sort()).toEqual(["ai", "d1_databases", "images", "kv_namespaces", "r2_buckets", "send_email", "vars"]);
     expect(previews.d1_databases.map((d: { binding: string }) => d.binding).sort()).toEqual(["CONTENT_DB", "DB"]);
     const content = previews.d1_databases.find((d: { binding: string }) => d.binding === "CONTENT_DB");
     const prodContent = config.d1_databases.find((d: { binding: string }) => d.binding === "CONTENT_DB");
@@ -107,8 +107,9 @@ describe("wrangler.jsonc", () => {
   });
 
   // W11
-  it("has no image binding, worker loader, Durable Object or exports (W11)", () => {
-    for (const key of ["images", "worker_loaders", "durable_objects", "exports", "migrations"]) {
+  // Slice 8 adds the IMAGES binding on purpose (W3 above), so W11 no longer names it.
+  it("has no worker loader, Durable Object or exports (W11)", () => {
+    for (const key of ["worker_loaders", "durable_objects", "exports", "migrations"]) {
       expect(config, key).not.toHaveProperty(key);
       expect(config.env.preview, key).not.toHaveProperty(key);
       expect(config.previews, key).not.toHaveProperty(key);
@@ -196,8 +197,43 @@ describe("wrangler.jsonc", () => {
   it("has one Worker entry, and runs it only for /api/* and /_emdash/* (Principle VIII, W1)", () => {
     expect(config.main).toBe("./src/worker.ts");
     // W1: the Worker runs for the API and the admin only; everything else is a static asset.
-    expect(config.assets?.run_worker_first).toEqual(["/api/*", "/_emdash/*"]);
     expect(config.assets?.not_found_handling).toBe("404-page");
+  });
+
+  // W1 (slice 8, FR-031a): the Worker also runs for every on-demand page. The assessment page stays a
+  // static asset, and the redirect lines in public/_redirects stay on the asset layer, so the four
+  // negative patterns take the old topic addresses back out of `/writing/*`.
+  it("runs the Worker first for the API, the admin, the image endpoint and every on-demand page (W1, W2)", () => {
+    const rules: string[] = config.assets?.run_worker_first;
+    for (const rule of ["/api/*", "/_emdash/*", "/_image", "/", "/about", "/about/", "/writing", "/writing/*", "/sitemap-writing.xml"]) {
+      expect(rules, rule).toContain(rule);
+    }
+    expect(rules.filter((rule) => rule.startsWith("!")).sort()).toEqual(
+      [
+        "!/writing/topics/convergence",
+        "!/writing/topics/convergence/*",
+        "!/writing/topics/drift",
+        "!/writing/topics/drift/*",
+      ].sort(),
+    );
+    expect(rules.some((rule) => rule.includes("interactive"))).toBe(false);
+    expect(rules.length).toBeLessThanOrEqual(100);
+    expect(config.assets?.not_found_handling).toBe("404-page");
+  });
+
+  it("keeps the redirect lines for the old topic addresses on the asset layer (FR-031a)", () => {
+    const redirects = readFileSync(fileURLToPath(new URL("../../../public/_redirects", import.meta.url)), "utf-8");
+    for (const from of ["/writing/topics/drift", "/writing/topics/drift/*", "/writing/topics/convergence", "/writing/topics/convergence/*"]) {
+      expect(redirects, from).toContain(`${from} `);
+      expect(config.assets.run_worker_first, from).toContain(`!${from}`);
+    }
+  });
+
+  // W3: the Images binding the image endpoint resizes with; W4: not on the legacy preview block.
+  it("binds IMAGES at the top level and under previews, and not in env.preview (W3, W4)", () => {
+    expect(config.images).toEqual({ binding: "IMAGES" });
+    expect(config.previews.images).toEqual({ binding: "IMAGES" });
+    expect(config.env.preview).not.toHaveProperty("images");
   });
 
   // The D1 assertions check shape and internal consistency, never live ids or names, so they hold

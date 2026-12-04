@@ -171,6 +171,10 @@ export const FIXTURE_WRANGLER_CONFIG = {
   compatibility_flags: ["nodejs_compat"],
   d1_databases: [{ binding: "CONTENT_DB", database_name: "fixture-content", database_id: "fixture-content" }],
   r2_buckets: [{ binding: "MEDIA", bucket_name: "fixture-media" }],
+  // The image endpoint of the on-request pages resizes with it (contracts/public-routes.md W5). The
+  // fixture config has no `assets` rules, so every request reaches the Worker and `run_worker_first`
+  // is not exercised here; tests/unit/site/config-files.test.ts checks it on the real config.
+  images: { binding: "IMAGES" },
 };
 
 /** Lays out the fixture site's source tree in `siteRoot` (everything but the Astro build). */
