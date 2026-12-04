@@ -47,6 +47,8 @@ echo "$(printf %s "\${EMDASH_TOKEN:-}" | cut -c1-5) preview=$([ -n "\${EMDASH_PR
 shift
 tool="$1"; shift
 args="$*"
+# envs.log: per child, which sentinel values are anywhere in its environment (never the values).
+echo "$tool prod=$(env | grep -c 'TOKEN-SENTINEL-0123456789') preview=$(env | grep -c 'PREVT-SENTINEL-9876543210') :: $args" >> "$d/envs.log"
 if [ "$tool" = "emdash" ]; then
   case "$args" in
     "site export"*)
@@ -130,6 +132,11 @@ function callsLog(): string {
   return existsSync(file) ? readFileSync(file, "utf8") : "";
 }
 
+function envsLog(): string[] {
+  const file = join(stubDir, "envs.log");
+  return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
+}
+
 function logFiles(): string[] {
   const dir = join(work, ".cache", "content-pull");
   return existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".log")) : [];
@@ -177,6 +184,9 @@ describe("refusals before any call", () => {
     const r = run(["--help"]);
     expect(r.status).toBe(0);
     expect(r.out).toContain("wipes whatever is being tested");
+    expect(r.out).toContain("EMDASH_PREVIEW_TOKEN");
+    expect(r.out).not.toMatch(/EMDASH_TOKEN is used for the import/);
+    expect(r.out).not.toMatch(/any lowercase slug/);
     expect(calls()).toEqual([]);
   });
 });
@@ -206,6 +216,18 @@ describe("--dry-run of a reset", () => {
     expect(local.out).not.toContain("--analyze");
     expect(local.out).not.toContain("Type the database name");
     expect(calls()).toEqual([]);
+  });
+});
+
+describe("--dry-run header", () => {
+  it("says a reset empties the target and does not say it copies content", () => {
+    const preview = run(["--to", "preview", "--preview-url", PREVIEW_URL, "--reset", "--dry-run"]);
+    expect(preview.out).toMatch(/^Dry run: 4 steps to empty the preview/);
+    expect(preview.out.split("\n")[0]).not.toMatch(/copy/i);
+    const local = run(["--to", "local", "--reset", "--dry-run"]);
+    expect(local.out.split("\n")[0]).toMatch(/to empty the local site/);
+    expect(local.out.split("\n")[0]).not.toMatch(/copy/i);
+    expect(run(["--to", "local", "--dry-run"]).out.split("\n")[0]).toMatch(/to copy production content into the local site/);
   });
 });
 
@@ -381,15 +403,93 @@ describe("which token reaches which site", () => {
     expectNoSecrets(r.out);
   });
 
-  it("does not send the production token to the preview when no preview token is set", () => {
-    run(["--to", "preview", "--preview-url", PREVIEW_URL]);
-    expect(tokens()[0]).toBe("TOKEN preview=no");
-    expect(tokens().slice(1)).toEqual([" preview=no", " preview=no"]);
+
+  // Replaces the old "with --package, imports with EMDASH_TOKEN" test. That test pinned the fallback
+  // that could send production's token to a preview. The check is stricter now: it asserts the
+  // preview import sees the preview token, and (next tests) that production's never reaches it.
+  it("with --package, the preview imports see only the preview token, never production's", () => {
+    const r = run(["--to", "preview", "--preview-url", PREVIEW_URL, "--package", "x.emdash"], { env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN } });
+    expect(r.status).toBe(0);
+    expect(tokens()).toEqual(["PREVT preview=no", "PREVT preview=no"]);
+    const envs = envsLog();
+    expect(envs).toHaveLength(2);
+    for (const l of envs) expect(l).toMatch(/prod=0 preview=1/);
+    expectNoSecrets(r.out);
   });
 
-  it("with --package, imports with EMDASH_TOKEN (no export runs, so it is the target's)", () => {
-    run(["--to", "preview", "--preview-url", PREVIEW_URL, "--package", "x.emdash"]);
-    expect(tokens()).toEqual(["TOKEN preview=no", "TOKEN preview=no"]);
+  it("with --package and only EMDASH_TOKEN set, stops before any child call and names EMDASH_PREVIEW_TOKEN", () => {
+    const r = run(["--to", "preview", "--preview-url", PREVIEW_URL, "--package", "x.emdash"]);
+    expect(r.status).not.toBe(0);
+    expect(r.out).toContain("EMDASH_PREVIEW_TOKEN");
+    expect(calls()).toEqual([]);
+    expectNoSecrets(r.out);
+  });
+
+  it("without --package, the export sees only production's token and the import only the preview's", () => {
+    const r = run(["--to", "preview", "--preview-url", PREVIEW_URL], { env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN } });
+    expect(r.status).toBe(0);
+    const envs = envsLog();
+    expect(envs[0]).toMatch(/^emdash prod=1 preview=0 :: site export/);
+    for (const l of envs.slice(1)) expect(l).toMatch(/^emdash prod=0 preview=1 :: site import/);
+  });
+
+  it("without --package and without EMDASH_PREVIEW_TOKEN, stops before the export", () => {
+    const r = run(["--to", "preview", "--preview-url", PREVIEW_URL]);
+    expect(r.status).not.toBe(0);
+    expect(r.out).toContain("EMDASH_PREVIEW_TOKEN");
+    expect(calls()).toEqual([]);
+  });
+
+  it("a local pull sends production's token only to the export; the local import and every wrangler call get neither", () => {
+    mkdirSync(join(work, "seed"));
+    writeFileSync(join(work, "seed", "seed.json"), JSON.stringify({ collections: [], relations: [{ slug: "rel_a" }] }));
+    run(["--to", "local"], { env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN } });
+    const envs = envsLog();
+    expect(envs[0]).toMatch(/^emdash prod=1 preview=0 :: site export/);
+    expect(envs.length).toBeGreaterThan(3);
+    for (const l of envs.slice(1)) expect(l).toMatch(/prod=0 preview=0/);
+  });
+
+  it("a local pull with --package sends neither token anywhere", () => {
+    run(["--to", "local", "--package", "x.emdash"], { env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN } });
+    expect(envsLog().length).toBe(2);
+    for (const l of envsLog()) expect(l).toMatch(/prod=0 preview=0/);
+  });
+});
+
+describe("no wrangler child holds a token, and no output carries one, in any mode", () => {
+  const modes: Array<{ name: string; args: string[]; input?: string; seed?: boolean }> = [
+    { name: "preview", args: ["--to", "preview", "--preview-url", PREVIEW_URL], seed: true },
+    { name: "preview --package", args: ["--to", "preview", "--preview-url", PREVIEW_URL, "--package", "x.emdash"], seed: true },
+    { name: "preview --reset", args: ["--to", "preview", "--preview-url", PREVIEW_URL, "--reset"], input: "content-prev\n" },
+    { name: "local", args: ["--to", "local"], seed: true },
+    { name: "local --package", args: ["--to", "local", "--package", "x.emdash"], seed: true },
+    { name: "local --reset", args: ["--to", "local", "--reset"] },
+  ];
+  for (const mode of modes) {
+    it(`${mode.name}`, () => {
+      if (mode.seed) {
+        mkdirSync(join(work, "seed"));
+        writeFileSync(join(work, "seed", "seed.json"), JSON.stringify({ collections: [], relations: [{ slug: "rel_a" }] }));
+      }
+      const r = run(mode.args, { input: mode.input, env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN } });
+      const wranglers = envsLog().filter((l) => l.startsWith("wrangler "));
+      if (mode.name !== "local --reset") expect(wranglers.length).toBeGreaterThan(0);
+      for (const l of wranglers) expect(l).toMatch(/^wrangler prod=0 preview=0 ::/);
+      expectNoSecrets(r.out);
+      for (const f of logFiles()) expectNoSecrets(readFileSync(join(work, ".cache", "content-pull", f), "utf8"));
+    });
+  }
+});
+
+describe("the printed next steps after a preview reset", () => {
+  it("name EMDASH_PREVIEW_TOKEN and the exact --package command, never EMDASH_TOKEN for the preview's token", () => {
+    const r = run(["--to", "preview", "--preview-url", PREVIEW_URL, "--reset"], { input: "content-prev\n", env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN } });
+    expect(r.status).toBe(0);
+    expect(r.out).toContain("EMDASH_PREVIEW_TOKEN");
+    expect(r.out).toMatch(/pnpm content:pull --to preview --preview-url https:\/\/alpha-dcc-web\.example-sub\.workers\.dev --package \.cache\/content-pull\/\d{8}T\d{6}Z\.emdash/);
+    expect(r.out).not.toMatch(/export it as EMDASH_TOKEN/);
+    expect(r.out).not.toMatch(/(create|export|put|set)[^\n]*(token)[^\n]*\bEMDASH_TOKEN\b(?!\s+stays)/i);
   });
 });
 

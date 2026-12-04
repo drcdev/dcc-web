@@ -45,8 +45,10 @@ export const PACKAGE_DIR = ".cache/content-pull";
 const PREVIEW_URL_PATTERN = /^https:\/\/[a-z0-9-]+-dcc-web\.[a-z0-9-]+\.workers\.dev\/?$/;
 // With preview_urls on, every production version has its own address, `<8 hex>-dcc-web.<sub>.workers.dev`,
 // and it runs with production's bindings and secrets. A branch alias (scripts/deploy/preview.ts, from
-// previewAlias) can be any lowercase slug, so there is no fixed prefix to require; an alias of exactly
-// 8 hex characters (a branch named like `deadbeef`) is indistinguishable and is refused too.
+// previewAlias in src/lib/site-origin.ts) is lowercase letters, digits and dashes, always starts with a
+// letter (a `br-` prefix is added otherwise) and is length-capped, so there is no fixed prefix to require.
+// Only an alias of exactly 8 hex characters that starts with a-f (a branch named like `deadbeef`) is
+// indistinguishable from a version address, and it is refused too.
 const VERSION_ADDRESS_PATTERN = /^https:\/\/[0-9a-f]{8}-dcc-web\./;
 const LOOPBACK_URL_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?\/?$/;
 const NO_ENV = ["--env-file", "/dev/null"];
@@ -78,12 +80,15 @@ Options:
   --dry-run          Print the steps with secrets redacted; make no call and no change.
   --help             Show this text.
 
-Environment:
-  EMDASH_TOKEN       Admin token for production, used by the export (or use \`emdash login\`).
-                     EmDash tokens belong to one site, so the same token cannot serve both sites.
-  EMDASH_PREVIEW_TOKEN  The preview's own Admin token, used by the import into the preview. With
-                     --package (no export in that run), EMDASH_TOKEN is used for the import
-                     instead, so export first, then run with --package and the target's token.
+Environment (EmDash tokens belong to one site, so each variable has one job):
+  EMDASH_TOKEN       Production's Admin token. Sent to the production export and nowhere else, in
+                     every mode (or use \`emdash login\`).
+  EMDASH_PREVIEW_TOKEN  The preview's own Admin token. Sent only to the import steps of --to preview,
+                     with or without --package, and never replaced by EMDASH_TOKEN. A run that
+                     reaches a preview import without it stops before calling anything.
+  --to local         the import uses no token (loopback); neither variable is sent to it.
+                     After a preview --reset, create an Admin token on the preview, set it in
+                     EMDASH_PREVIEW_TOKEN, and run the printed --package command.
   EMDASH_HEADERS     Cloudflare Access headers, as scripts/migrate-content/cli.ts reads them.
 `;
 

@@ -1,8 +1,8 @@
 /**
  * `pnpm content:pull`: copies production content into local development or the shared preview.
  *
- * Don runs this, with his own EmDash token in EMDASH_TOKEN (or `emdash login`) and the Cloudflare
- * Access headers in EMDASH_HEADERS. Agents never run it against a deployed site (roadmap decision
+ * Don runs this, with production's Admin token in EMDASH_TOKEN (export only), the preview's in
+ * EMDASH_PREVIEW_TOKEN (preview import only) and the Cloudflare Access headers in EMDASH_HEADERS. Agents never run it against a deployed site (roadmap decision
  * 14). It is a thin wrapper over EmDash's `site export` and `site import` and, for `--reset --to
  * preview`, Wrangler's D1 commands; the pure parts (arguments, guards, step plan, drop list,
  * redaction) are in scripts/lib/content-pull.ts. Nothing here ever writes to production.
@@ -104,7 +104,8 @@ async function main(argv: string[]): Promise<number> {
   const target = options.to === "local" ? "the local site" : `the preview (${options.previewUrl})`;
 
   if (options.dryRun) {
-    process.stdout.write(`Dry run: ${steps.length} steps to copy production content into ${target}. Nothing is called.\n`);
+    const purpose = options.reset ? `empty ${target}` : `copy production content into ${target}`;
+    process.stdout.write(`Dry run: ${steps.length} steps to ${purpose}. Nothing is called.\n`);
     steps.forEach((step, i) => {
       const line = `${i + 1}. [${step.writes ? "writes" : "reads"}] ${commandLine(step)}\n     ${step.touches}\n`;
       process.stdout.write(redact(line, secrets));
@@ -115,6 +116,13 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(`EMDASH_TOKEN: ${process.env.EMDASH_TOKEN ? "set" : "not set"} (never printed)\n`);
     process.stdout.write(`EMDASH_PREVIEW_TOKEN: ${process.env.EMDASH_PREVIEW_TOKEN ? "set" : "not set"} (never printed)\n`);
     return 0;
+  }
+
+  if (options.to === "preview" && !options.reset && !process.env.EMDASH_PREVIEW_TOKEN) {
+    process.stderr.write(
+      "The import into the preview needs the preview's own Admin token in EMDASH_PREVIEW_TOKEN (EMDASH_TOKEN is production's and is never sent to the preview). Nothing was called.\n",
+    );
+    return 1;
   }
 
   mkdirSync(PACKAGE_DIR, { recursive: true });
@@ -136,11 +144,10 @@ async function main(argv: string[]): Promise<number> {
         delete env.EMDASH_TOKEN;
         delete env.EMDASH_HEADERS;
       } else if (step.id !== "export" && options.to === "preview") {
-        // EmDash tokens belong to one site: the import into the preview takes the preview's own token.
-        // With --package no export runs, so EMDASH_TOKEN can only be the target's and is used.
-        const token = env.EMDASH_PREVIEW_TOKEN ?? (options.package ? env.EMDASH_TOKEN : undefined);
-        if (token) env.EMDASH_TOKEN = token;
-        else delete env.EMDASH_TOKEN;
+        // EmDash tokens belong to one site. EMDASH_TOKEN is production's and goes only to the export;
+        // the preview steps get EMDASH_PREVIEW_TOKEN and nothing else (main() has already stopped if
+        // it is not set). The child reads its token from EMDASH_TOKEN, so the preview's is put there.
+        env.EMDASH_TOKEN = env.EMDASH_PREVIEW_TOKEN!;
       }
       delete env.EMDASH_PREVIEW_TOKEN;
       const args = [...step.args, ...extra];
@@ -237,7 +244,8 @@ async function main(argv: string[]): Promise<number> {
     say(
       `\nThe preview database is empty. Next:\n` +
         `  1. Open the preview admin (${urlArg}/_emdash/admin) so EmDash recreates its tables, and finish setup.\n` +
-        `  2. Sign in and create an Admin token (users do not travel); export it as EMDASH_TOKEN.\n` +
+        `  2. Sign in and create an Admin token on the preview (users do not travel); export it as EMDASH_PREVIEW_TOKEN.\n` +
+        `     EMDASH_TOKEN stays production's; the import never receives it.\n` +
         `  3. Run: pnpm content:pull --to preview --preview-url ${urlArg} --package ${pkg}\n`,
     );
     return 0;

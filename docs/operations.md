@@ -178,23 +178,27 @@ of the exact steps.
 being tested on the previews, so it must not happen on a timer or while a test is in progress.
 **Agents never run it,** against a deployed site or at all, and never run any restore.
 
-- **Tokens.** EmDash tokens belong to one site. A pull that exports from production needs
-  production's Admin token in `EMDASH_TOKEN`, whatever the target. The import into `--to local`
-  needs no token, because EmDash's CLI treats a loopback address as trusted development. The
-  import into the preview needs the preview's own Admin token, in `EMDASH_PREVIEW_TOKEN`; the
-  script sends it, and only it, to the preview, and sends `EMDASH_TOKEN` only to the production
-  export. When a run has `--package` (no export), `EMDASH_TOKEN` is used for the import instead,
-  so the flow after a reset is: export first, then `--package` with the target's token. If Access
-  blocks a call, put the headers in `EMDASH_HEADERS`. Tokens live only in Don's shell and are
-  never printed or logged.
+- **Tokens.** EmDash tokens belong to one site, so each variable has one job.
+  `EMDASH_TOKEN` is production's Admin token. The script sends it to the production export and
+  nowhere else, in every mode. `EMDASH_PREVIEW_TOKEN` is the preview site's Admin token. For
+  `--to preview` the analyze and import steps get that one only, with or without `--package`,
+  and never fall back to `EMDASH_TOKEN`. A preview run that reaches an import without
+  `EMDASH_PREVIEW_TOKEN` stops before calling anything and names the variable. The import into
+  `--to local` uses no token, because EmDash's CLI treats a loopback address as trusted
+  development, so neither variable is sent to it. No Wrangler call receives either token. If
+  Access blocks a call, put the headers in `EMDASH_HEADERS`. Tokens live only in Don's shell and
+  are redacted from everything the script prints or logs.
 - **The preview address must be a branch preview alias, never a version address.** The address is
   `https://<alias>-dcc-web.<subdomain>.workers.dev`. With preview URLs on, every production version
   also has an address of the form `<8 hex characters>-dcc-web.<subdomain>.workers.dev`, and it runs
   with production's bindings and secrets, so an import aimed there could reach production. The
   script refuses an address whose label before `-dcc-web` is exactly 8 hex characters. A branch
-  alias can be any lowercase slug (`scripts/deploy/preview.ts`), so no fixed prefix can be required;
-  the check cannot tell a branch named like 8 hex letters (`deadbeef`) from a version address, and
-  refuses it too. Take the address from the preview deploy of the branch.
+  alias (`previewAlias` in `src/lib/site-origin.ts`) is made of lowercase letters, digits and
+  dashes, always starts with a letter (`br-` is added when the branch name would start with
+  anything else) and is length-capped, so no fixed prefix can be required. Only an alias of
+  exactly 8 hex characters that starts with a to f (a branch named like `deadbeef`) cannot be told
+  from a version address, and the script refuses it too. Take the address from the preview deploy
+  of the branch.
 - A package only goes into an empty site. `--reset` empties the target first. For local it moves
   `.wrangler/state` aside into `.cache/content-pull/`. For the preview it records a Time Travel
   bookmark (the undo), then drops every table after Don types the database name; the preview
@@ -202,7 +206,10 @@ being tested on the previews, so it must not happen on a timer or while a test i
   `--reset` run ends at the reset; run the pull again afterwards (`--dry-run` lists exactly those
   steps).
 - After a preview reset the preview has no users. Open the preview admin, finish setup, sign in,
-  create a new Admin token, then run the pull again without `--reset`.
+  create a new Admin token on the preview and export it as `EMDASH_PREVIEW_TOKEN` (`EMDASH_TOKEN`
+  stays production's). Then run the command the reset printed: the same pull without `--reset`
+  and with `--package <the package the reset run exported>`. No new export runs, so the package
+  from before the reset is what goes in.
 - A content-model change being tried on the preview is lost by a reset. Re-apply it afterwards.
 - Take a backup first (see Backups).
 - An import that is refused midway leaves a write block until `site import abandon <operation-id>`;
