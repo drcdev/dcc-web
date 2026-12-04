@@ -272,3 +272,19 @@ file. This repository has not committed one. The first commit happens with the f
 (slice 8). Until then there is no tested routine for keeping it in step, and the step above is the
 one the docs name. Also unknown: whether `export-seed` from a dump reproduces `seed/seed.json`
 exactly; the first model change should compare the two.
+
+## After a publish
+
+Posts are drawn on request and cached at Cloudflare's edge for 5 minutes, with a further 1 minute
+during which a stale copy may be served while a fresh one is fetched (`src/config/cache.ts`). Every
+page that shows posts carries the `posts` tag, and a post page and its question source also carry the
+entry's own id. When a post is published, edited or unpublished, EmDash purges the `posts` tag and the
+entry's id, so the post page, the listings, the home page, About, the feed and the sitemap draw the
+change on the next request. Nothing is purged by hand.
+
+- A change that purges nothing still shows: a picture's alt text or caption edited in the media library
+  shows within 6 minutes (the 5-minute lifetime plus the 1-minute stale window).
+- A change in code or files (topic settings, career steps, reading paths, page files, templates)
+  arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
+- A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
+- Worker Previews are never cached, so on a preview address every change shows on the next request.

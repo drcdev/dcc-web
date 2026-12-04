@@ -272,6 +272,9 @@ export function prepareFixtureSite(siteRoot: string): void {
   // The page that draws the seed's built-in blocks with EmDash's renderers (a server-rendered page,
   // here only, like the header probe). Its source (tests/fixtures/server/) arrives with its own work
   // item, so it is copied only when it exists.
+  // The page that signs a preview link for a seeded draft (a server-rendered endpoint, here only: it would
+  // let anyone open a draft, so it must never reach the production or preview-deploy build; FR-015, T061).
+  cpSync(resolve(repoRoot, "tests/fixtures/server/preview-link.ts"), resolve(siteRoot, "src/pages/preview-link.ts"));
   const blocksPage = resolve(repoRoot, "tests/fixtures/server/built-in-blocks.astro");
   if (existsSync(blocksPage)) cpSync(blocksPage, resolve(siteRoot, "src/pages/built-in-blocks.astro"));
 

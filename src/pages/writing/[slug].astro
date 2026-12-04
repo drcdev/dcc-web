@@ -5,7 +5,13 @@ export const prerender = false;
 // slug and a code-route name answer the same not-found page (FR-014); a failed read answers the site's
 // error page and never a page drawn without the post (FR-024e). The answers are never cached (C8); a
 // published post is tagged `posts` and with its own id, which EmDash purges on a publish, edit or
-// unpublish (C2, C3). Draft previews are handled in Phase 9.
+// unpublish (C2, C3).
+// A request with `_preview` is a draft preview (FR-015). EmDash's request middleware verifies the signed
+// token against the secret it holds and scopes it to one entry; `getEmDashEntry()` reports `isPreview` only
+// for a valid token on that entry, so an expired, altered or other post's token reads as no preview and a
+// draft answers the shared 404 (V3). A preview is drawn with the post template, the draft notice, no
+// questions panel and `noindex`; EmDash opts it out of the route cache and `header-middleware.ts` marks
+// every `_preview` response `private, no-store, no-transform` (C5). Nothing here logs the address.
 import PostLayout from "../../layouts/PostLayout.astro";
 import { cacheForPosts } from "../../lib/cms/cache.ts";
 import { answerNotFound, answerReadFailure } from "../../lib/cms/failure.ts";
@@ -16,18 +22,22 @@ import { getNavigation } from "../../lib/pages";
 const slug = Astro.params.slug ?? "";
 let read: Awaited<ReturnType<typeof getPostBySlug>>;
 try {
-  read = await getPostBySlug(slug, { preview: false });
+  read = await getPostBySlug(slug, { preview: Astro.url.searchParams.has("_preview") });
 } catch (error) {
   return answerReadFailure(Astro, error);
 }
-const { post, cacheHint } = read;
+const { post, isPreview, cacheHint } = read;
 if (!post) return answerNotFound(Astro);
 
-cacheForPosts(Astro.cache, cacheHint);
+// A preview response is never tagged or stored (EmDash has already opted the route out of the cache).
+if (!isPreview) cacheForPosts(Astro.cache, cacheHint);
 const navigation = await getNavigation();
 // The hash of this version of the post, which the questions panel sends back so the Worker can tell a
 // changed post (specs/022).
-const { hash: questionHash } = buildQuestionSource({ id: post.slug, data: { title: post.title, summary: post.summary, content: post.content } });
+// A preview has none: nothing may call the questions service from a draft (V5).
+const questionHash = isPreview
+  ? undefined
+  : buildQuestionSource({ id: post.slug, data: { title: post.title, summary: post.summary, content: post.content } }).hash;
 ---
 
 <PostLayout post={post} navigation={navigation} related={post.relatedPosts} questionHash={questionHash} />

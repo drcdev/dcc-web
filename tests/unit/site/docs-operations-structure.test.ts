@@ -33,6 +33,16 @@ describe("docs/operations.md structure", () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
+  it("explains what a publish purges and when each kind of change shows (FR-002, FR-002b)", () => {
+    const text = section(doc(), "After a publish");
+    expect(text).toMatch(/`posts` tag/);
+    expect(text).toMatch(/entry/i);
+    expect(text).toMatch(/5 minutes/);
+    expect(text).toMatch(/1 minute/);
+    expect(text).toMatch(/6 minutes/);
+    expect(text).toMatch(/deploy/i);
+  });
+
   it("names only pnpm scripts that exist", () => {
     const names = [...doc().matchAll(/pnpm (?:run )?([a-z][\w:-]*)/g)].map((m) => m[1]);
     const known = scripts();

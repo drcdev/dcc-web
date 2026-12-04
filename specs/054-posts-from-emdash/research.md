@@ -329,6 +329,27 @@ admin API from the test: needs a signed-in session through Access.
 **What only Don can check.** A signed preview link on production, from the admin's button, before he
 publishes each migrated post (quickstart, "Don's steps").
 
+**Phase 9 findings (2026-12-03).**
+- The secret reaches EmDash through the Worker's `vars`: `resolveSecrets()` takes `EMDASH_PREVIEW_SECRET`
+  from the environment first (`emdash/src/config/secrets.ts:330-343`), and the request middleware verifies
+  the token with that value (`request-context.ts:76-84`, `verifyPreview`). Shown on the seeded server: a
+  link signed by the fixture page with the `vars` value draws the draft, an altered or expired one is the
+  shared 404 (`tests/e2e/posts-preview-seeded.spec.ts`, V2, V3). A secret generated into the database would
+  not match the fixture's value, so a passing V2 proves the `vars` entry is the one in use.
+- Editor responses (T064): `injectToolbar` marks a response that got the toolbar `Cache-Control: private,
+  no-store` and opts the route out of the shared cache (`request-context.ts:177-199`, `optOutOfRouteCache`
+  at `:67`); `keepDraftsUncached` does the same for any `_preview` request and for a response that served
+  drafts (`:111-122`; the `_preview` check is at `:261` and `:295`). A signed-in editor session needs
+  Access, so the editor case is checked on production (T122).
+- `Cache-Control: private, no-store` from EmDash lacks `no-transform`, and a junk token gets no
+  `Cache-Control` at all, so `src/lib/header-middleware.ts` (the outer middleware, which sees the final
+  response) sets `private, no-store, no-transform`, `Cloudflare-CDN-Cache-Control: no-store` and drops
+  `Cache-Tag` on every `_preview` request outside `/_emdash/`. No site code sets `Set-Cookie` or `Vary`
+  (grep of `src/` and `worker/src/`), and no site code logs a request address.
+- Token scope: `getEmDashEntry` returns `isPreview: true` only when the token's id matches the resolved
+  entry (`query.ts`, "Preview tokens are item-scoped"), so a valid token for one post shows no draft of
+  another.
+
 ## R8. The questions API's post text
 
 **Decision.** `/writing/<slug>/question-source.json` becomes a server route that reads the published

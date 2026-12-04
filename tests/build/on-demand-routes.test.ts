@@ -5,9 +5,12 @@
 // test (Development Workflow, test placement). One production build (a Workers Builds build of
 // `main`) is read three ways: the Worker chunks each route imports, the pictures the server code
 // names, and the files `dist` holds.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tmpdir } from "node:os";
+import { prepareFixtureSite } from "../../scripts/build-fixture-site.ts";
 import { filesUnder } from "../helpers/files.ts";
 import { buildFixtureSite, type FixtureSiteResult } from "./fixture-site.ts";
 
@@ -99,5 +102,25 @@ describe("home and About on request (R10)", () => {
   it("(c) dist holds no prerendered home or About page", () => {
     expect(existsSync(join(site.dist, "index.html"))).toBe(false);
     expect(existsSync(join(site.dist, "about/index.html"))).toBe(false);
+  });
+});
+
+// The signed-link page the seeded tests call exists in the fixture build only (FR-015, T061): a page that
+// signs a preview link for any draft must never ship to production or to a preview deploy.
+describe("the fixture-only preview-link route (FR-015)", () => {
+  it("is not in the production build: no route entry and no source page", () => {
+    const entry = readFileSync(join(server, "entry.mjs"), "utf-8") + filesUnder(join(server, "chunks")).filter((f) => f.endsWith(".mjs")).map((f) => readFileSync(f, "utf-8")).join("\n");
+    expect(entry).not.toMatch(/src\/pages\/preview-link/);
+    expect(existsSync(fileURLToPath(new URL("../../src/pages/preview-link.ts", import.meta.url)))).toBe(false);
+  });
+
+  it("is copied into the fixture build", () => {
+    const root = mkdtempSync(join(tmpdir(), "preview-link-"));
+    try {
+      prepareFixtureSite(root);
+      expect(existsSync(join(root, "src/pages/preview-link.ts"))).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

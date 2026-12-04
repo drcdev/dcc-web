@@ -2,6 +2,10 @@
 // EmDash's whole request pipeline, so it sees the final response and can:
 // - apply the public/_headers contract (Security Baseline) to a server-rendered public response,
 //   so an on-demand page carries the same headers a static page gets from Cloudflare's `_headers`;
+// - mark any request that carries `_preview` (a signed draft link, or a guess at one) private and never
+//   stored: EmDash opts such a request out of the route cache and marks a draft response `private,
+//   no-store`, and this adds `no-transform` (so Cloudflare injects nothing that could carry the link to
+//   another service) and covers the not-found and listing answers a bad token gets (FR-002a, FR-015, C5);
 // - remove `Server-Timing`, which EmDash adds with its query counts and which is not for visitors.
 // A prerendered response and everything under /_emdash/ (the admin, its API and the media route)
 // pass unchanged: static pages get their headers from `_headers`, and EmDash sends its own policy
@@ -19,5 +23,10 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
   if (context.url.pathname === "/_emdash" || context.url.pathname.startsWith("/_emdash/")) return response;
   const result = applyHeaderContract(response, context.url, rules);
   result.headers.delete("server-timing");
+  if (context.url.searchParams.has("_preview")) {
+    result.headers.set("cache-control", "private, no-store, no-transform");
+    result.headers.set("cloudflare-cdn-cache-control", "no-store");
+    result.headers.delete("cache-tag");
+  }
   return result;
 };
