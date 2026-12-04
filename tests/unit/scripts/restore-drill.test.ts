@@ -96,6 +96,10 @@ case "$args" in
         basename "$f" >> "$d/imported.txt"; echo "imported" ;;
       *"CREATE TABLE drill_marker"*) touch "$d/marker"; printf '[{"results":[],"success":true}]\\n' ;;
       *"name = 'drill_marker'"*) if [ -e "$d/marker" ]; then c=1; else c=0; fi; printf '[{"results":[{"n":%s}],"success":true}]\\n' "$c" ;;
+      *"storage_key"*)
+        rows="\${STUB_MEDIA_ROWS:-}"
+        [ -n "$rows" ] || rows='[{"storage_key":"01HZX.01HZY.png","size":11}]'
+        printf '[{"results":%s,"success":true}]\\n' "$rows" ;;
       *"type = 'table'"*) printf '[{"results":[{"name":"_emdash_collections"},{"name":"ec_posts"},{"name":"media"}],"success":true}]\\n' ;;
       *"count(*)"*)
         t="$(printf '%s' "$args" | sed -E 's/.*FROM "([A-Za-z0-9_]+)".*/\\1/')"
@@ -121,11 +125,17 @@ case "$args" in
     set -- $args; n="$4"
     if [ -n "\${STUB_BUCKET_NOT_EMPTY:-}" ] && [ "$n" = "dcc-web-media-drill" ]; then echo "The bucket you tried to delete (dcc-web-media-drill) is not empty." >&2; exit 1; fi
     grep -vx "$n" "$d/r2.txt" > "$d/r2.new" || true; mv "$d/r2.new" "$d/r2.txt"; echo "deleted $n" ;;
+  "r2 object get "*)
+    set -- $args; path="$4"; b="\${path%%/*}"
+    out=""; while [ $# -gt 0 ]; do [ "$1" = "--file" ] && out="$2"; shift; done
+    [ -n "$out" ] || { echo "stub: object get without --file" >&2; exit 98; }
+    if [ "\${STUB_OBJ_MISSING:-}" = "$b" ]; then echo "The specified key does not exist." >&2; exit 1; fi
+    if [ "\${STUB_OBJ_DIFF:-}" = "$b" ]; then printf 'hello-mediX' > "$out"; else printf 'hello-media' > "$out"; fi ;;
   "r2 bucket info "*)
     set -- $args; n="$4"
-    if [ "$n" = "dcc-web-media-backup" ] && [ -n "\${STUB_BACKUP_EMPTY:-}" ]; then
+    if [ -n "\${STUB_STALE_ZERO:-}" ] && [ "$n" != "dcc-web-media" ]; then
       printf '{"name":"%s","object_count":"0","bucket_size":"0 B"}\\n' "$n"
-    elif [ "$n" = "dcc-web-media-drill" ] && [ -n "\${STUB_MEDIA_MISMATCH:-}" ]; then
+    elif [ "$n" = "dcc-web-media-backup" ] && [ -n "\${STUB_BACKUP_EMPTY:-}" ]; then
       printf '{"name":"%s","object_count":"0","bucket_size":"0 B"}\\n' "$n"
     else
       printf '{"name":"%s","object_count":"1","bucket_size":"820 kB"}\\n' "$n"
@@ -189,7 +199,7 @@ const state = (name: string): string => (existsSync(join(stub, name)) ? readFile
 
 /** Every wrangler call that creates, deletes, restores or writes something. */
 const isWrite = (c: string): boolean =>
-  /^(d1 (create|delete)|d1 time-travel restore|r2 bucket (create|delete)|r2 object)/.test(c) ||
+  /^(d1 (create|delete)|d1 time-travel restore|r2 bucket (create|delete)|r2 object (put|delete))/.test(c) ||
   (c.startsWith("d1 execute") && (/--file/.test(c) || !/--command "?SELECT/i.test(c)));
 
 beforeEach(() => {
@@ -302,11 +312,14 @@ describe("restore-drill.sh write guard (--check-target)", () => {
   it("sends every writing wrangler call in the script through the guard", () => {
     const src = readFileSync(drillSource, "utf8");
     const lines = src.split("\n").filter((l) => !l.trim().startsWith("#"));
-    const writing = lines.filter((l) => /\b(d1 create|d1 delete|time-travel restore|bucket create|bucket delete|r2 object|--file)\b/.test(l) && /\bwr\b/.test(l));
+    const writing = lines.filter((l) => /\b(d1 create|d1 delete|time-travel restore|bucket create|bucket delete|r2 object (put|delete)|--file=)/.test(l) && /\bwr\b/.test(l));
     // all such lines sit inside the one guarded helper
     const start = lines.findIndex((l) => /^drill_write\(\)/.test(l));
     expect(start).toBeGreaterThan(-1);
     const end = lines.findIndex((l, i) => i > start && l === "}");
+    const verbs = [...lines.join("\n").matchAll(/r2 object (\w+)/g)].map((m) => m[1]);
+    expect(verbs.length).toBeGreaterThan(0);
+    expect(new Set(verbs)).toEqual(new Set(["get"]));
     for (const l of writing) {
       const at = lines.indexOf(l);
       expect(at > start && at < end, l).toBe(true);
@@ -404,7 +417,7 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
     expect(r.out).toMatch(/--cleanup/);
   });
 
-  it("stops at Super Slurper with the dashboard steps, then compares object count and size as strings", () => {
+  it("stops at Super Slurper with the dashboard steps, then prints the bucket figures as information only", () => {
     const r = fromRun();
     expect(r.out).toMatch(/Super Slurper/);
     expect(r.out).toMatch(/Data migration/);
@@ -412,7 +425,9 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
     expect(r.out).toContain(R2_DRILL);
     expect(r.out).toMatch(/Overwrite/);
     expect(r.out).toMatch(/1 objects?, 820 kB/);
-    expect(r.out).toMatch(/as coarse as Wrangler reports/i);
+    expect(r.out).toMatch(/information only/i);
+    expect(r.out).toMatch(/more than 20 minutes/i);
+    expect(r.out).toMatch(/not part of the check/i);
     const create = r.wr.findIndex((c) => c.startsWith(`r2 bucket create ${R2_DRILL}`));
     const info = r.wr.findIndex((c) => c.startsWith(`r2 bucket info ${R2_DRILL}`));
     expect(info).toBeGreaterThan(create);
@@ -443,9 +458,9 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
       writeFileSync(join(stub, "r2.txt"), "");
       writeFileSync(join(stub, "d1.txt"), "");
       const r = fromRun({ env });
-      const naming = r.wr.filter((c) => c.split(/\s+/).includes("dcc-web-media"));
+      const naming = r.wr.filter((c) => /(^| )dcc-web-media(\/| )/.test(c));
       expect(naming.length).toBeGreaterThan(0);
-      for (const c of naming) expect(c).toMatch(/^r2 bucket info dcc-web-media --json /);
+      for (const c of naming) expect(c).toMatch(/^(r2 bucket info dcc-web-media --json |r2 object get dcc-web-media\/\S+ --remote --file )/);
     }
   });
 
@@ -462,15 +477,16 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
     expect(r.out).toMatch(/delete those tokens/i);
   });
 
-  it("a media mismatch says the figures may lag, leaves the scratch resources, and --resume-media can be run again", () => {
-    const bad = fromRun({ env: { STUB_MEDIA_MISMATCH: "1" } });
+  it("a missing scratch object fails the run, leaves the scratch resources, and --resume-media can be run again", () => {
+    const bad = fromRun({ env: { STUB_OBJ_MISSING: R2_DRILL } });
     expect(bad.status).not.toBe(0);
-    expect(bad.out).toMatch(/lag/i);
-    expect(bad.out).toMatch(/wait a minute/i);
+    expect(bad.out).toMatch(/media mismatch/i);
+    expect(bad.out).toMatch(/01HZX\.01HZY\.png/);
     expect(bad.out).toMatch(/--resume-media/);
+    expect(bad.wr.filter((c) => /^(d1 delete|r2 bucket delete)/.test(c))).toEqual([]);
     expect(state("d1.txt")).toContain(D1_DRILL);
     expect(state("r2.txt")).toContain(R2_DRILL);
-    const stillBad = run({ args: ["--resume-media"], env: { STUB_MEDIA_MISMATCH: "1" } });
+    const stillBad = run({ args: ["--resume-media"], env: { STUB_OBJ_MISSING: R2_DRILL } });
     expect(stillBad.status).not.toBe(0);
     expect(stillBad.out).toMatch(/--resume-media/);
     expect(stillBad.wr.filter((c) => /^(d1 delete|r2 bucket delete)/.test(c))).toEqual([]);
@@ -490,12 +506,98 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
     expect(r.wr.filter((c) => /^(d1 delete|r2 bucket delete)/.test(c))).toEqual([]);
   });
 
-  it("a media count or size mismatch fails the run before any delete", () => {
-    const r = fromRun({ env: { STUB_MEDIA_MISMATCH: "1" } });
+  it("passes on identical objects even when the bucket figures are stale zeros (the real case)", () => {
+    const r = fromRun({ env: { STUB_STALE_ZERO: "1" } });
+    expect(r.out).toMatch(/dcc-web-media-drill: 0 objects, 0 B/);
+    expect(r.out).toMatch(/01HZX\.01HZY\.png\s+11 bytes\s+production [0-9a-f]{12}\s+backup [0-9a-f]{12}\s+scratch [0-9a-f]{12}\s+OK/);
+    expect(r.out).toMatch(/1 object, 11 bytes compared: identical in all three buckets/);
+    expect(r.out).toMatch(/no media row names/i);
+    expect(r.status).toBe(0);
+    expect(r.out).toMatch(/PASS/);
+    const log = readFileSync(join(repo, ".cache", "operations", readdirSync(join(repo, ".cache", "operations")).find((f) => f.startsWith("restore-drill-"))!), "utf8");
+    expect(log).toMatch(/01HZX\.01HZY\.png\s+11 bytes\s+production [0-9a-f]{12}/);
+    expect(log).toMatch(/1 object, 11 bytes compared/);
+  });
+
+  it("fetches each object from all three buckets with r2 object get --remote --file, into a temp directory outside the repository", () => {
+    const r = fromRun();
+    const gets = r.wr.filter((c) => c.startsWith("r2 object get "));
+    expect(gets.map((c) => c.split(" ")[3])).toEqual([`dcc-web-media/01HZX.01HZY.png`, `dcc-web-media-backup/01HZX.01HZY.png`, `${R2_DRILL}/01HZX.01HZY.png`]);
+    for (const c of gets) {
+      const file = c.match(/--file (\S+)/)![1]!;
+      expect(file.startsWith(repo)).toBe(false);
+      expect(file.startsWith(sandbox)).toBe(false);
+    }
+  });
+
+  it("fails when the scratch object's bytes differ", () => {
+    const r = fromRun({ env: { STUB_OBJ_DIFF: R2_DRILL } });
     expect(r.status).not.toBe(0);
-    expect(r.out).toMatch(/media/i);
-    expect(r.out).toMatch(/mismatch/i);
+    expect(r.out).toMatch(/media mismatch/i);
+    expect(r.out).toMatch(/differs/i);
     expect(r.wr.filter((c) => /^(d1 delete|r2 bucket delete)/.test(c))).toEqual([]);
+    expect(state("r2.txt")).toContain(R2_DRILL);
+  });
+
+  it("fails when the backup copy's bytes differ", () => {
+    const r = fromRun({ env: { STUB_OBJ_DIFF: "dcc-web-media-backup" } });
+    expect(r.status).not.toBe(0);
+    expect(r.out).toMatch(/media mismatch/i);
+  });
+
+  it("fails when production's size differs from the media table's size", () => {
+    const r = fromRun({ env: { STUB_MEDIA_ROWS: '[{"storage_key":"01HZX.01HZY.png","size":999}]' } });
+    expect(r.status).not.toBe(0);
+    expect(r.out).toMatch(/media table/i);
+    expect(r.out).toMatch(/999/);
+  });
+
+  it("a null size in the table is not compared, but the buckets still must agree", () => {
+    const r = fromRun({ env: { STUB_MEDIA_ROWS: '[{"storage_key":"01HZX.01HZY.png","size":null}]' } });
+    expect(r.status).toBe(0);
+  });
+
+  it.each([
+    ["empty", ""],
+    ["a leading dash", "-rf.png"],
+    ["a leading slash", "/etc/passwd"],
+    ["dot dot", "a/../b.png"],
+    ["a space", "a b.png"],
+    ["a tab", "a\tb.png"],
+    ["a newline", "a\nb.png"],
+    ["a control character", "a\u0001b.png"],
+  ])("refuses a media key with %s, before any fetch", (_label, key) => {
+    const rows = JSON.stringify([{ storage_key: key, size: 1 }]);
+    const r = fromRun({ env: { STUB_MEDIA_ROWS: rows } });
+    expect(r.status).not.toBe(0);
+    expect(r.out).toMatch(/unsafe media key/i);
+    expect(r.wr.filter((c) => c.startsWith("r2 object"))).toEqual([]);
+    expect(r.wr.filter((c) => /^(d1 delete|r2 bucket delete)/.test(c))).toEqual([]);
+  });
+
+  it("zero media rows passes with a line saying there was nothing to compare", () => {
+    const r = fromRun({ env: { STUB_MEDIA_ROWS: "[]" } });
+    expect(r.status).toBe(0);
+    expect(r.out).toMatch(/nothing to compare/i);
+    expect(r.wr.filter((c) => c.startsWith("r2 object"))).toEqual([]);
+  });
+
+  it("removes its temporary directory after a pass and after a failure", () => {
+    const tmpOf = (r: Run): string[] => [...new Set(r.wr.filter((c) => c.startsWith("r2 object get ")).map((c) => dirname(c.match(/--file (\S+)/)![1]!)))];
+    const ok = fromRun();
+    expect(ok.status).toBe(0);
+    const okDirs = tmpOf(ok);
+    expect(okDirs.length).toBeGreaterThan(0);
+    for (const d of okDirs) expect(existsSync(d), d).toBe(false);
+    rmSync(join(stub, "calls.log"));
+    const bad = run({ args: ["--cleanup"] });
+    expect(bad.status).toBe(0);
+    rmSync(join(stub, "calls.log"));
+    const fail = fromRun({ env: { STUB_OBJ_DIFF: R2_DRILL } });
+    expect(fail.status).not.toBe(0);
+    const failDirs = tmpOf(fail);
+    expect(failDirs.length).toBeGreaterThan(0);
+    for (const d of failDirs) expect(existsSync(d), d).toBe(false);
   });
 
   it("when the scratch bucket is not empty, says how to empty it in the dashboard and what is left", () => {
@@ -531,7 +633,8 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
     expect(r.status).toBe(0);
     expect(r.out).toMatch(/PASS/);
     expect(r.wr.some((c) => c.startsWith("d1 create"))).toBe(false);
-    expect(r.wr.some((c) => c.includes("--file"))).toBe(false);
+    expect(r.wr.some((c) => c.startsWith("d1 execute") && c.includes("--file"))).toBe(false);
+    expect(r.wr.filter((c) => c.startsWith("r2 object get "))).toHaveLength(3);
     expect(r.wr.some((c) => c.startsWith(`r2 bucket info ${R2_DRILL}`))).toBe(true);
     expect(state("d1.txt").trim()).toBe("");
     expect(state("r2.txt").trim()).toBe("");
@@ -561,7 +664,7 @@ describe("restore-drill.sh full stubbed run (--from)", () => {
     expect(r.calls.filter((c) => !c.startsWith("pnpm exec wrangler "))).toEqual([]);
     for (const c of r.wr) {
       expect(c).toMatch(/--env-file \/dev\/null$/);
-      expect(c).not.toMatch(/versions|secret|deploy|d1 import|r2 object/);
+      expect(c).not.toMatch(/versions|secret|deploy|d1 import|r2 object (put|delete|list)/);
     }
   });
 
@@ -585,7 +688,7 @@ describe("restore-drill.sh without --from", () => {
     const firstCreate = r.wr.findIndex((c) => c.startsWith(`d1 create ${D1_DRILL}`));
     expect(firstExport).toBeGreaterThan(-1);
     expect(firstCreate).toBeGreaterThan(firstExport);
-    const imports = r.wr.filter((c) => c.includes("--file"));
+    const imports = r.wr.filter((c) => c.startsWith("d1 execute") && c.includes("--file"));
     expect(imports).toHaveLength(4);
     expect(imports[0]).toContain(join(home, "Backups", "dcc-web"));
     // the only write outside the scratch names is the backup script's own one-time backup bucket

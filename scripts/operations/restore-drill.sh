@@ -23,8 +23,10 @@
 #   3. D1 Time Travel on the scratch database: bookmark, a marker table, restore to the bookmark,
 #      marker gone, counts still equal.
 #   4. Creates the scratch bucket dcc-web-media-drill, then stops: Super Slurper is dashboard-only,
-#      so the steps are printed and the script waits for Enter. Then compares object count and size
-#      of dcc-web-media and the scratch bucket (strings as `wrangler r2 bucket info` returns them).
+#      so the steps are printed and the script waits for Enter. Then, for every row of production's
+#      media table, fetches the object from dcc-web-media, dcc-web-media-backup and dcc-web-media-drill
+#      (`r2 object get --remote --file`, a read) and compares size and SHA-256. `r2 bucket info`
+#      figures are printed for information only: they lag a finished migration.
 #   5. Deletes both scratch resources. The scratch bucket must be emptied first in the dashboard.
 #
 # What it guarantees:
@@ -244,6 +246,9 @@ on_int() {
   report_left
   exit 130
 }
+tmp_dir=""
+cleanup_tmp() { [ -z "$tmp_dir" ] || rm -rf -- "$tmp_dir"; }
+trap cleanup_tmp EXIT
 trap fail_step ERR
 trap on_int INT
 
@@ -397,6 +402,7 @@ if [ "$mode" = "run" ]; then
   pb_size="$(printf '%s' "$pre_back" | jq -r '.bucket_size // "unknown"')"
   say ""
   say "Before the copy: $R2_PROD: $pp_count objects, $pp_size. $R2_BACKUP: $pb_count objects, $pb_size."
+  say "(Wrangler's bucket figures can lag a finished migration by 20 minutes or more; if you already completed migration 1, skip it.)"
   two_migrations=""
   if [ "$pb_count" = "0" ] || [ "$pb_count" = "unknown" ] || [ "$pp_count" != "$pb_count" ] || [ "$pp_size" != "$pb_size" ]; then two_migrations=1; fi
   say ""
@@ -447,26 +453,103 @@ if [ "$mode" = "run" ]; then
   fi
 fi
 
-step "r2 bucket info, production, backup and scratch buckets (read only)"
-media_count() { wr r2 bucket info "$1" --json | jq -r '.object_count // "unknown"'; }
-media_size() { wr r2 bucket info "$1" --json | jq -r '.bucket_size // "unknown"'; }
+step "r2 bucket info, production, backup and scratch buckets (information only)"
+say ""
+say "Bucket figures (information only, not part of the check)"
 for b in "$R2_PROD" "$R2_BACKUP" "$R2_DRILL"; do
-  c="$(media_count "$b")"
-  z="$(media_size "$b")"
-  say "  $b: $c objects, $z"
-  case "$b" in
-    "$R2_PROD") prod_count="$c"; prod_size="$z" ;;
-    "$R2_DRILL") drill_count="$c"; drill_size="$z" ;;
-  esac
+  info="$(wr r2 bucket info "$b" --json)"
+  say "  $b: $(printf '%s' "$info" | jq -r '.object_count // "unknown"') objects, $(printf '%s' "$info" | jq -r '.bucket_size // "unknown"')"
 done
-say "  (Wrangler reports the size as a rounded string, so the size comparison is as coarse as Wrangler reports it.)"
-if [ "$prod_count" != "$drill_count" ] || [ "$prod_size" != "$drill_size" ]; then
-  say ""
-  say "Wrangler's bucket figures can lag a finished migration. Check the migration shows complete, wait a minute, then run: bash $SELF --resume-media"
-  say "(the scratch resources stay in place and --resume-media can be run as often as needed). If the figures stay different, $R2_BACKUP may be stale: do migration 1 ($R2_PROD -> $R2_BACKUP) and then migration 2 again."
-  fail_run "media mismatch: $R2_PROD has $prod_count objects ($prod_size) and $R2_DRILL has $drill_count ($drill_size)."
+say "  These Wrangler figures lagged a finished migration by more than 20 minutes on 2026-12-04, so they are not part of the check and never fail the run."
+
+# The exact check: every object the production media table names, fetched from all three buckets.
+step "compare every media object byte for byte (production media table against all three buckets)"
+valid_key() { # <key>: refuse anything that is not a plain object key
+  local k="$1" re='[[:space:][:cntrl:]]'
+  case "$k" in "" | -* | /* | *..*) return 1 ;; esac
+  [[ "$k" =~ $re ]] && return 1
+  return 0
+}
+sha_of() { shasum -a 256 "$1" | cut -c1-64; }
+size_of() { wc -c < "$1" | tr -d ' '; }
+
+rows="$(wr d1 execute "$D1_PROD" --remote --json --command "SELECT storage_key, size FROM media ORDER BY storage_key" | jq -r '.[0].results[] | "\(.storage_key | @base64) \(.size // "")"')"
+keys=()
+sizes=()
+if [ -n "$rows" ]; then
+  while IFS=' ' read -r b64 tsize; do
+    k="$(printf '%s' "$b64" | base64 -d; printf x)"
+    k="${k%x}"
+    valid_key "$k" || fail_run "unsafe media key in the media table (empty, leading - or /, containing .., whitespace or a control character): refusing to use it in a command. Nothing was fetched."
+    keys+=("$k")
+    sizes+=("$tsize")
+  done <<< "$rows"
 fi
-say "  media copy matches: $drill_count objects, $drill_size"
+
+media_problems=""
+if [ "${#keys[@]}" -eq 0 ]; then
+  say "  the media table has no rows: nothing to compare"
+else
+  tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/restore-drill.XXXXXX")"
+  tmp_dir="$(cd "$tmp_dir" && pwd -P)"
+  case "$tmp_dir/" in "$root"/*) fail_run "the temporary directory $tmp_dir is inside the working tree; set TMPDIR outside the repository." ;; esac
+  total_bytes=0
+  i=0
+  for key in "${keys[@]}"; do
+    line="  $key"
+    prod_hash=""
+    prod_len=""
+    row_ok=1
+    row_note=""
+    for pair in "production:$R2_PROD" "backup:$R2_BACKUP" "scratch:$R2_DRILL"; do
+      label="${pair%%:*}"
+      bucket="${pair#*:}"
+      out="$tmp_dir/$i-$label"
+      if ! wr r2 object get "$bucket/$key" --remote --file "$out" > /dev/null 2>&1 || [ ! -f "$out" ]; then
+        line="$line  $label MISSING"
+        row_ok=""
+        row_note="$row_note $label object is missing from $bucket;"
+        continue
+      fi
+      len="$(size_of "$out")"
+      h="$(sha_of "$out")"
+      if [ "$label" = "production" ]; then
+        prod_hash="$h"
+        prod_len="$len"
+        line="$line  $len bytes"
+        if [ -n "${sizes[$i]}" ] && [ "${sizes[$i]}" != "$len" ]; then
+          row_ok=""
+          row_note="$row_note production object is $len bytes but the media table says ${sizes[$i]};"
+        fi
+      elif [ "$h" != "$prod_hash" ] || [ "$len" != "$prod_len" ]; then
+        row_ok=""
+        row_note="$row_note $label copy differs from production ($len bytes);"
+      fi
+      line="$line  $label ${h:0:12}"
+    done
+    if [ -n "$row_ok" ]; then
+      say "$line  OK"
+      total_bytes=$((total_bytes + prod_len))
+    else
+      say "$line  MISMATCH"
+      media_problems="$media_problems $key:$row_note"
+    fi
+    i=$((i + 1))
+  done
+  rm -rf -- "$tmp_dir"
+  tmp_dir=""
+  if [ -z "$media_problems" ]; then
+    noun="objects"; [ "${#keys[@]}" -ne 1 ] || noun="object"
+    say "  ${#keys[@]} $noun, $total_bytes bytes compared: identical in all three buckets (SHA-256)"
+  fi
+fi
+say "  Not covered: an object sitting in a bucket that no media row names."
+if [ -n "$media_problems" ]; then
+  say ""
+  say "If a migration was still running, wait until it shows complete, then run: bash $SELF --resume-media"
+  say "(the scratch resources stay in place and --resume-media can be run as often as needed). If it stays different, $R2_BACKUP may be stale: do migration 1 ($R2_PROD -> $R2_BACKUP) and then migration 2 again."
+  fail_run "media mismatch:$media_problems"
+fi
 
 # ---- Clean up the scratch resources -------------------------------------------------------------------
 
