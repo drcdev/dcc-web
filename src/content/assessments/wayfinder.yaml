@@ -3,13 +3,13 @@ intro: >-
   Fifteen short statements, three for each of the five shifts. Choose how often each one
   describes what you actually do, not what you would like to do. This is a way to reflect,
   not a validated test. Nothing you choose leaves your browser.
+post: /writing/the-systems-leadership-wayfinder-five-mindset-shifts-for-leading-complex-change/
 scale: [Rarely, Sometimes, Often, Usually, Almost always]
 shifts:
   - id: see-the-whole-system
     name: See the Whole System
     from: "Fixing individual problems in isolation"
     to: "Understanding interconnections and root causes"
-    anchor: mindset-shift-1-see-the-whole-system
     practicalApplication: >-
       Before proposing solutions, create a simple systems map showing stakeholder
       relationships, information flows, and decision points. Ask: "Who else is affected by
@@ -22,7 +22,6 @@ shifts:
     name: Embrace Uncertainty
     from: "Controlling outcomes through detailed planning"
     to: "Experimenting and adapting through iterative learning"
-    anchor: mindset-shift-2-embrace-uncertainty
     practicalApplication: >-
       For your next progress-resistant initiative, design "safe-to-fail" experiments that
       generate learning while minimizing risk. Replace 12-month plans with 90-day or even
@@ -35,7 +34,6 @@ shifts:
     name: Listen Deeply
     from: "Persuading others to accept your solution"
     to: "Creating space for diverse perspectives and genuine understanding"
-    anchor: mindset-shift-3-listen-deeply
     practicalApplication: >-
       Replace presentation meetings with listening sessions. Before your next major
       decision, ask stakeholders: "What's your experience of this challenge?" Listen for
@@ -48,7 +46,6 @@ shifts:
     name: Lead Without Authority
     from: "Using position power to drive compliance"
     to: "Building alignment and shared purpose across organizational boundaries"
-    anchor: mindset-shift-4-lead-without-authority
     practicalApplication: >-
       Replace directive language ("You need to...") with collaborative language ("How might
       we...?"). Instead of presentations explaining what others should do, facilitate
@@ -61,7 +58,6 @@ shifts:
     name: Balance Creative Tension
     from: "Eliminating problems and resistance"
     to: "Using the gap between current reality and future vision as fuel for change"
-    anchor: mindset-shift-5-balance-creative-tension
     practicalApplication: >-
       When facing resistance or persistent problems, ask: "What is this tension telling us
       about what needs to change?" Use resistance as diagnostic information rather than

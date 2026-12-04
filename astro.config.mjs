@@ -34,6 +34,11 @@ const setupConfigPath = fileURLToPath(new URL("./setup/config.json", import.meta
 const setupConfig = JSON.parse(readFileSync(setupConfigPath, "utf-8"));
 const site = resolveSiteOrigin(process.env, setupConfig);
 
+// Pages drawn on request: the home page, About and every page under /writing/. They are listed by
+// sitemap-writing.xml, not by the sitemap integration, which also sees routes that are not prerendered.
+const drawnOnRequest = (/** @type {string} */ pathname) =>
+  pathname === "/" || pathname === "/about/" || pathname.startsWith("/writing/");
+
 // Draft pages are built (notice and noindex) but left out of the sitemap, so the site does not
 // point search engines at pages it asks them to skip. The filter gets only a URL, so the draft
 // addresses are read here (docs.astro.build/en/guides/integrations-guide/sitemap/#filter).
@@ -237,7 +242,9 @@ export default defineConfig({
         const { pathname } = new URL(page);
         // The per-post question source files are data for the questions API, not pages (specs/022).
         // EmDash's admin and editing routes under /_emdash/ are never pages to index.
+        // The pages drawn on request are left out (slice 8, FR-026, R12); the assessment page is built and stays.
         return (
+          !drawnOnRequest(pathname) &&
           !pathname.startsWith("/404") &&
           !pathname.startsWith("/_emdash/") &&
           !pathname.endsWith("/question-source.json") &&

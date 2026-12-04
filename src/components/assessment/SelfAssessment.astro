@@ -1,12 +1,13 @@
 ---
-// <SelfAssessment assessment="...">: the self-assessment block in a post (specs/037
-// contracts/assessment-ui.md). The page carries the form (native radios in fieldsets), the
+// <SelfAssessment assessment="...">: the self-assessment block, drawn on its own page,
+// /interactive/wayfinder/ (specs/037 contracts/assessment-ui.md; slice 8 FR-019). The block draws its own
+// level-2 heading, named by the section. The page carries the form (native radios in fieldsets), the
 // no-JavaScript statement list and empty containers for the errors and the results, all inside a
 // native <details> whose summary is the "Take the self-assessment" button (FR-001a), collapsed by
 // default and opened without JavaScript too. A small bootstrap script below opens it for a results
 // link or a link to its content, and loads src/lib/assessment/client.ts when the reader gets near
-// the block or opens it (research R3). The heading is written in the post as `## <title>`, outside
-// the details; the block is named by it.
+// the block or opens it (research R3). The heading sits outside the details, so it stays in the
+// outline while the block is collapsed.
 // The optional `data` prop replaces the collection lookup and exists for component tests only.
 import type { Assessment } from "../../content/collections/assessment-rules.ts";
 import { assessmentContentId, headingId, resolveAssessment } from "../../lib/assessment/lookup.ts";
@@ -18,14 +19,15 @@ export interface Props {
 }
 
 const { assessment: id, data } = Astro.props;
-const file = Astro.locals.pageFile ?? "this post";
+const file = Astro.locals.pageFile ?? "this page";
 const assessment = await resolveAssessment(file, id, data);
 
 // Only what the browser needs: no statements (the form holds them) and, of course, no answers.
 const payload = JSON.stringify({
   title: assessment.title,
   scale: assessment.scale,
-  shifts: assessment.shifts.map(({ name, from, to, anchor, practicalApplication }) => ({ name, from, to, anchor, practicalApplication })),
+  post: assessment.post,
+  shifts: assessment.shifts.map(({ name, from, to, practicalApplication }) => ({ name, from, to, practicalApplication })),
 });
 
 const control =
@@ -39,8 +41,9 @@ const radio =
   data-version={statementSetVersion(assessment.shifts)}
   data-assessment-data={payload}
   aria-labelledby={headingId(assessment.title)}
-  class="not-prose my-8 text-dusk-700 dark:text-mist-300"
+  class="not-prose mt-8 text-dusk-700 dark:text-mist-300"
 >
+  <h2 id={headingId(assessment.title)} class="m-0 mb-4 text-2xl font-bold text-dusk-900 dark:text-white">{assessment.title}</h2>
   {/* Print shows the content even while collapsed: the statement list without a result (FR-011). */}
   <details data-assessment-details class="group print:details-content:block print:details-content:[content-visibility:visible]">
     <summary class={`${control} list-none gap-2 [&::-webkit-details-marker]:hidden print:hidden`}>

@@ -1,16 +1,20 @@
-// The browser module of the self-assessment (specs/037 contracts/assessment-ui.md). Loaded lazily
-// by the bootstrap script in SelfAssessment.astro. It reads the form, checks it, scores it and
+// The browser module of the self-assessment (specs/037 contracts/assessment-ui.md; slice 8 FR-019 and
+// FR-019a). Loaded lazily by the bootstrap script in SelfAssessment.astro. It reads the form, checks it, scores it and
 // draws the chart and the text summary. Nothing leaves the page: no request, no storage. It sets
 // no `style` attribute (the page policy forbids it); the chart's geometry is SVG attributes.
 import stylesheet from "./client.css?url";
-import { decodeResult, encodeResult, resultUrl, type AssessmentResult } from "./result-link.ts";
+import { encodeResult, postUrl, resultFromLocation, resultUrl, type AssessmentResult } from "./result-link.ts";
 import { band, changeText, formatScore, markerPosition, nextToPractise, selectLowBand, summaryLine, sumOf } from "./score.ts";
 
 interface Data {
   scale: string[];
   title: string;
-  shifts: { name: string; from: string; to: string; anchor: string; practicalApplication: string }[];
+  /** The address of the post the assessment goes with (the assessment file's `post`). */
+  post: string;
+  shifts: { name: string; from: string; to: string; practicalApplication: string }[];
 }
+
+const POST_LINK_TEXT = "Read the Wayfinder post";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -135,44 +139,40 @@ function focusAreas(data: Data, sums: number[]): { intro: string[]; shifts: numb
   return { intro: ["None of your scores is below the middle.", `Next to practise: ${data.shifts[next]!.name}`], shifts: [next] };
 }
 
-/** One mindset to develop: name and score, From → To, its Practical Application and a link to its section. */
-function focusItem(shift: Data["shifts"][number], sum: number, link: HTMLElement, className = ""): HTMLElement {
+/** One mindset to develop: name and score, From → To and its Practical Application. */
+function focusItem(shift: Data["shifts"][number], sum: number, className = ""): HTMLElement {
   const item = element("div", className);
   item.append(
     element("p", className && "m-0 font-semibold text-dusk-900 dark:text-white", `${shift.name}: ${formatScore(sum)} of 5`),
     element("p", className && "m-0 mt-1 text-sm [overflow-wrap:anywhere]", `${shift.from} → ${shift.to}`),
     element("p", className && "m-0 mt-1 [overflow-wrap:anywhere]", shift.practicalApplication),
-    link,
   );
   return item;
 }
 
-/** The section in the results: each mindset with a Read link that moves to its section in the post. */
+/** The section in the results: each mindset to develop (FR-010). The one link to the post follows them all. */
 function practiseItem(shift: Data["shifts"][number], sum: number): HTMLElement {
-  const link = element("a", "mt-1 inline-block font-semibold text-rust-800 underline underline-offset-2 dark:text-rust-300", `Read ${shift.name}`);
-  link.href = `#${shift.anchor}`;
-  link.dataset.lowLink = shift.anchor;
-  const item = focusItem(shift, sum, link, "mt-4");
+  const item = focusItem(shift, sum, "mt-4");
   item.dataset.lowShift = "";
   return item;
 }
 
-/** The printable sheet: title, date, the mindsets to develop with each section's full address, and the results link (FR-010). */
+/** The printable sheet: title, date, the mindsets to develop, the post's address and the results link (FR-010, FR-019a). */
 function focusSheet(data: Data, sums: number[], date: string, url: string): HTMLElement {
   const sheet = element("section");
   sheet.dataset.assessmentFocusSheet = "";
   const { intro, shifts } = focusAreas(data, sums);
-  const page = location.origin + location.pathname;
   sheet.append(element("h2", "", data.title), element("p", "", formatDate(date)), element("h3", "", "Mindsets to develop"), ...intro.map((text) => element("p", "", text)));
   for (const s of shifts) {
-    const shift = data.shifts[s]!;
-    const item = focusItem(shift, sums[s]!, element("p", "", `Read ${shift.name}: ${page}#${shift.anchor}`));
+    const item = focusItem(data.shifts[s]!, sums[s]!);
     item.dataset.focusItem = "";
     sheet.append(item);
   }
+  const post = element("p", "", `${POST_LINK_TEXT}: ${postUrl(location, data.post)}`);
+  post.dataset.focusPost = "";
   const link = element("p", "", `Results link: ${url}`);
   link.dataset.focusLink = "";
-  sheet.append(link);
+  sheet.append(post, link);
   return sheet;
 }
 
@@ -180,9 +180,7 @@ const countText = (count: number): string => (count === 1 ? "1 statement needs a
 
 /**
  * Links the block's own stylesheet (client.css) once. It is imported as a URL and linked here, not
- * imported as CSS: Astro bundles CSS imported anywhere in a post's component graph, client scripts
- * included, with every page that calls render() on that post (the listings do, for the reading
- * time), and the stylesheet must ship only with posts that render the block (FR-017, FR-018b).
+ * imported as CSS, so the page ships it only when the module runs (FR-017, FR-018b).
  */
 function addStylesheet(): void {
   if (document.querySelector("link[data-assessment-stylesheet]")) return;
@@ -203,9 +201,6 @@ export function init(root: HTMLElement): void {
   const show = root.querySelector<HTMLButtonElement>("[data-assessment-show]")!;
   const clear = root.querySelector<HTMLButtonElement>("[data-assessment-clear]")!;
   const earlierPanel = root.querySelector<HTMLElement>("[data-assessment-earlier]")!;
-  const details = root.querySelector("details")!;
-  const titleLink = document.querySelector<HTMLAnchorElement>("[data-assessment-link]");
-  const titleWording = { text: titleLink?.textContent ?? "", href: titleLink?.getAttribute("href") ?? "" };
   const version = root.dataset.version ?? "";
   const fieldsets = [...form.querySelectorAll<HTMLFieldSetElement>("fieldset[data-statement]")];
   let shown = false;
@@ -223,13 +218,6 @@ export function init(root: HTMLElement): void {
     fieldset.querySelector<HTMLElement>("[data-statement-error]")!.hidden = true;
   };
 
-  /** Scrolls a heading into view and focuses it, leaving the address unchanged (research R6). */
-  function goTo(heading: HTMLElement) {
-    heading.tabIndex = -1;
-    heading.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-    heading.focus({ preventScroll: true });
-  }
-
   /** The earlier result from the results link, shown on its own above the form (L1, L2). */
   function showEarlier(result: AssessmentResult) {
     const sums = result.sums;
@@ -243,10 +231,6 @@ export function init(root: HTMLElement): void {
     }
     earlierPanel.append(chart, summary);
     earlierPanel.hidden = false;
-    if (titleLink) {
-      titleLink.textContent = "Your earlier result is below";
-      titleLink.setAttribute("href", "#assessment-earlier");
-    }
   }
 
   function showErrors(missing: HTMLFieldSetElement[]) {
@@ -285,6 +269,12 @@ export function init(root: HTMLElement): void {
     const focus = focusAreas(data, sums);
     focus.intro.forEach((text, n) => practise.append(element("p", n ? "m-0 mt-2 font-semibold" : "m-0 mt-2", text)));
     for (const s of focus.shifts) practise.append(practiseItem(data.shifts[s]!, sums[s]!));
+    const read = element("a", "font-semibold text-rust-800 underline underline-offset-2 dark:text-rust-300", POST_LINK_TEXT);
+    read.href = data.post;
+    read.dataset.postLink = "";
+    const readLine = element("p", "m-0 mt-4");
+    readLine.append(read);
+    practise.append(readLine);
     const link = element("div", "mt-6");
     link.append(element("h3", "m-0 text-lg font-bold text-dusk-900 dark:text-white", "Your results link"));
     const text = element("p", "m-0 mt-2 [overflow-wrap:anywhere]", url);
@@ -339,17 +329,6 @@ export function init(root: HTMLElement): void {
     document.getElementById(link.dataset.errorLink!)?.querySelector<HTMLInputElement>("input")?.focus();
   });
 
-  // A section link scrolls the heading into view and focuses it, leaving the address unchanged.
-  // Smooth scrolling only when the reader has not asked for reduced motion.
-  results.addEventListener("click", (event) => {
-    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("[data-low-link]");
-    if (!link) return;
-    const heading = document.getElementById(link.dataset.lowLink!);
-    if (!heading) return;
-    event.preventDefault();
-    goTo(heading);
-  });
-
   // Copy the results link. When the Clipboard API refuses, the link stays on the page to select.
   results.addEventListener("click", (event) => {
     if (!(event.target as HTMLElement).closest("[data-assessment-copy]")) return;
@@ -358,17 +337,6 @@ export function init(root: HTMLElement): void {
     const failed = () => (status.textContent = "The link could not be copied. Select the link text and copy it.");
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, failed);
     else failed();
-  });
-
-  // The title-card link opens the block and goes to its heading (or to the earlier result's
-  // heading) without changing the address (FR-001a). Its href names the block's content, so that
-  // without JavaScript the browser opens the block itself.
-  titleLink?.addEventListener("click", (event) => {
-    const target = document.getElementById(titleLink.getAttribute("href")!.slice(1));
-    if (!target) return;
-    event.preventDefault();
-    details.open = true;
-    goTo(target.hasAttribute("data-assessment-content") ? document.getElementById(root.getAttribute("aria-labelledby")!)! : target);
   });
 
   // Clear: every trace of the answers, the results, the focus sheet and the address fragment goes (L6, U14).
@@ -382,10 +350,6 @@ export function init(root: HTMLElement): void {
     earlierPanel.hidden = true;
     document.body.querySelector(":scope > [data-assessment-focus-sheet]")?.remove();
     document.documentElement.removeAttribute("data-assessment-focus");
-    if (titleLink) {
-      titleLink.textContent = titleWording.text;
-      titleLink.setAttribute("href", titleWording.href);
-    }
     earlier = null;
     shown = false;
     history.replaceState(history.state, "", location.pathname + location.search);
@@ -394,7 +358,7 @@ export function init(root: HTMLElement): void {
   });
 
   // Arriving through a results link (L1, L2, L3). A fragment that is not a result is left alone.
-  const arrived = decodeResult(location.hash);
+  const arrived = resultFromLocation(location);
   if (arrived.kind === "malformed" || (arrived.kind === "result" && arrived.result.sums.length !== data.shifts.length)) {
     status.textContent = "This results link could not be read.";
   } else if (arrived.kind === "result") {

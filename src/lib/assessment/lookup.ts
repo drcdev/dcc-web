@@ -16,9 +16,8 @@ export async function resolveAssessment(file: string, id: string, data?: Assessm
 }
 
 /**
- * The id Astro gives the Markdown heading `## <title>` (github-slugger: lower-case, punctuation
- * dropped, spaces to hyphens). The block names itself by that heading and the title-card link
- * points at it, so the data file's title and the post's heading must read the same.
+ * The id of the block's own level-2 heading, made from the title (lower-case, punctuation dropped, spaces
+ * to hyphens). The section's aria-labelledby names it.
  */
 export function headingId(title: string): string {
   return title
@@ -28,9 +27,8 @@ export function headingId(title: string): string {
 }
 
 /**
- * The id of the block's content inside its collapsed `<details>` (FR-001a). The title-card link
- * points here, not at the heading: following a link to something inside a closed `<details>`
- * opens it, so the link reveals the block with JavaScript off too.
+ * The id of the block's content inside its collapsed `<details>` (FR-001a). Following a link to something
+ * inside a closed `<details>` opens it, with JavaScript off too.
  */
 export function assessmentContentId(title: string): string {
   return `${headingId(title)}-content`;

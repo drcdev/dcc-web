@@ -13,6 +13,9 @@ export interface AssessmentResult {
 
 export type DecodedResult = { kind: "none" } | { kind: "malformed" } | { kind: "result"; result: AssessmentResult };
 
+/** The assessment's own page: result links point here, and a result is read only here (FR-019, FR-020). */
+export const ASSESSMENT_PATH = "/interactive/wayfinder/";
+
 const PREFIX = "result=";
 const SHIFT_COUNT = 5;
 const FRAGMENT = /^result=([0-9a-f]{8})\.(\d{8})\.(\d{1,2})-(\d{1,2})-(\d{1,2})-(\d{1,2})-(\d{1,2})$/;
@@ -60,7 +63,24 @@ export function decodeResult(hash: string): DecodedResult {
   };
 }
 
-/** `origin + pathname + "#" + fragment`; any query string is dropped. */
-export function resultUrl(location: { origin: string; pathname: string; search?: string }, result: AssessmentResult): string {
-  return `${location.origin}${location.pathname}#${encodeResult(result)}`;
+/**
+ * `origin + ASSESSMENT_PATH + "#" + fragment`. The path is the assessment page's, not the current page's, so
+ * a link always opens the assessment; any query string is dropped.
+ */
+export function resultUrl(location: { origin: string }, result: AssessmentResult): string {
+  return `${location.origin}${ASSESSMENT_PATH}#${encodeResult(result)}`;
+}
+
+/**
+ * Reads the result a page's address holds. Only the assessment page has one: the same fragment on any other
+ * address, such as the Wayfinder post's, which result links pointed at before the page moved, is no result
+ * (FR-020).
+ */
+export function resultFromLocation(location: { pathname: string; hash: string }): DecodedResult {
+  return location.pathname === ASSESSMENT_PATH ? decodeResult(location.hash) : { kind: "none" };
+}
+
+/** The post's full address: the one link the results and the printable sheet carry (FR-019a). */
+export function postUrl(location: { origin: string }, post: string): string {
+  return `${location.origin}${post}`;
 }

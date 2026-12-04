@@ -311,6 +311,14 @@ export function postsWithAssessment(): PostWithAssessment[] {
   return found;
 }
 
+/**
+ * The assessment data file the self-assessment page draws (src/content/assessments/<id>.yaml), parsed, so a
+ * spec computes its expectations from the file and never names its statements (slice 8, FR-019).
+ */
+export function readAssessment(id: string): Assessment {
+  return parseYaml(readFileSync(join(root, "src/content/assessments", `${id}.yaml`), "utf-8")) as Assessment;
+}
+
 /** The home page's second intro call-to-action link address, from `src/content/pages/index.mdx`. */
 function pickHomeSecondaryCtaHref(): string {
   const home = pages.find((page) => page.slug === "index");

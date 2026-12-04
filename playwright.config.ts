@@ -14,6 +14,7 @@ const FIXTURE_SITE_SPECS = [
   /posts-seeded\.spec\.ts$/,
   /posts-preview-seeded\.spec\.ts$/,
   /home-about-seeded\.spec\.ts$/,
+  /self-assessment\.spec\.ts$/,
 ];
 
 // E2E always runs against the production build served by Cloudflare's own

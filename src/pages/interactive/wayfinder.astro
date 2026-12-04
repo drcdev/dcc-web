@@ -1,0 +1,29 @@
+---
+export const prerender = true;
+// The self-assessment's own page (slice 8, FR-019; contracts/post-rendering.md A1 to A7). It is built ahead
+// of time from the assessment file, which stays a file until slice 11. `/interactive/` is where the site's
+// interactive custom components are to be gathered; this slice puts only this one there. The page shows a
+// title, a short introduction written here and a link to the Wayfinder post (the address is the assessment
+// file's `post`), then the assessment. It has no menu entry: the post links to it, so nothing under
+// src/content/ navigation names it. It is listed in the built sitemap and open to search engines, with the
+// page's own address as its canonical link (Seo.astro).
+import PageLayout from "../../layouts/PageLayout.astro";
+import SelfAssessment from "../../components/assessment/SelfAssessment.astro";
+import { resolveAssessment } from "../../lib/assessment/lookup.ts";
+import { getNavigation } from "../../lib/pages";
+
+const file = "src/pages/interactive/wayfinder.astro";
+const assessment = await resolveAssessment(file, "wayfinder");
+Astro.locals.pageFile = file;
+const navigation = await getNavigation();
+---
+
+<PageLayout
+  title="Systems leadership self-assessment"
+  description="Fifteen statements about the five mindset shifts in the Systems Leadership Wayfinder post. Answer them to see where you sit on each shift."
+  navigation={navigation}
+>
+  <p>This self-assessment goes with the Systems Leadership Wayfinder post. It asks about the five mindset shifts the post describes.</p>
+  <p><a href={assessment.post}>Read the Wayfinder post</a></p>
+  <SelfAssessment assessment="wayfinder" data={assessment} />
+</PageLayout>

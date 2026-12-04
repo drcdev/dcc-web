@@ -59,14 +59,31 @@ describe("astro.config.mjs sitemap", () => {
   });
 
   it("excludes every page whose pathname starts with /404", async () => {
-    const { site, entries } = await buildSitemap({}, ["contact/", "about/", "404/", "404.html", "404/nested/"]);
-    expect(entries).toEqual([`${site}/about/`, `${site}/contact/`]);
+    const { site, entries } = await buildSitemap({}, ["contact/", "technology/", "404/", "404.html", "404/nested/"]);
+    expect(entries).toEqual([`${site}/contact/`, `${site}/technology/`]);
     for (const entry of entries) expect(new URL(entry!).pathname.startsWith("/404")).toBe(false);
   });
 
   it("excludes the per-post question source files (specs/022 T023)", async () => {
-    const { site, entries } = await buildSitemap({}, ["contact/", "writing/a-post/", "writing/a-post/question-source.json"]);
-    expect(entries).toEqual([`${site}/contact/`, `${site}/writing/a-post/`]);
+    const { site, entries } = await buildSitemap({}, ["contact/", "projects/a-story/", "projects/a-story/question-source.json"]);
+    expect(entries).toEqual([`${site}/contact/`, `${site}/projects/a-story/`]);
+  });
+
+  // The sitemap integration lists a route that is not prerendered too. The home page, About and every
+  // /writing/ page are drawn on request and listed by sitemap-writing.xml, so the built sitemap leaves
+  // them out and the two never overlap (slice 8, FR-026, R12). The assessment page is built, so it stays.
+  it("leaves out the pages drawn on request, and lists the assessment page", async () => {
+    const { site, entries } = await buildSitemap({}, [
+      "",
+      "about/",
+      "writing/",
+      "writing/all/2/",
+      "writing/topics/a-topic/",
+      "writing/a-post/",
+      "contact/",
+      "interactive/wayfinder/",
+    ]);
+    expect(entries).toEqual([`${site}/contact/`, `${site}/interactive/wayfinder/`]);
   });
 
   // EmDash injects its admin and visual-editing routes under /_emdash/, and the sitemap integration

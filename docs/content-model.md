@@ -58,7 +58,7 @@ slice 9. A page has no automatic address. Its `path` is its address.
 |---|---|---|---|
 | `title` | The page heading and the browser tab. | A page needs one. | Required. |
 | `description` | One sentence under the heading and in search results. | A page needs one. | Required. |
-| `path` | The page's whole address, for example `/about/` or `/privacy/tempo/`. The address EmDash makes from the title cannot hold a slash, so it is only the entry's name in the admin (for example `privacy-tempo`). | A page needs one. | Required. Unique. Lower-case words joined by hyphens, each ending in a slash. Refused when it starts with `writing`, `projects`, `api`, `files` or `404`, which code routes own. |
+| `path` | The page's whole address, for example `/about/` or `/privacy/tempo/`. The address EmDash makes from the title cannot hold a slash, so it is only the entry's name in the admin (for example `privacy-tempo`). | A page needs one. | Required. Unique. Lower-case words joined by hyphens, each ending in a slash. Refused when it starts with `writing`, `projects`, `interactive`, `api`, `files` or `404`, which code routes own. |
 | `template` | Which page layout draws it: `default`, `home`, `about` or `contact`. | `default`. | Required. One of the four. |
 | `share_image` | The picture shown when the page is shared. | The site's default share picture. | Optional. Rule lost: alt text required (9). |
 | `feature_image` | A large picture at the top of the page. | No picture. | Optional. Rule lost: alt text required (9). |
@@ -301,6 +301,7 @@ the setting.
 | `landing.nav` | Menu `header` |
 | `assessments.title` | Stays in code: the self-assessment definition |
 | `assessments.intro` | Stays in code: the self-assessment definition |
+| `assessments.post` | Stays in code: the self-assessment definition |
 | `assessments.scale` | Stays in code: the self-assessment definition |
 | `assessments.shifts` | Stays in code: the self-assessment definition |
 

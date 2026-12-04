@@ -10,7 +10,7 @@
  * directories under public, and `api`, which the Worker answers itself. A test holds this list equal
  * to those directories.
  */
-export const PAGE_RESERVED_SEGMENTS = ["writing", "projects", "api", "files", "404"] as const;
+export const PAGE_RESERVED_SEGMENTS = ["writing", "projects", "interactive", "api", "files", "404"] as const;
 
 /**
  * A page address: `/`, or one or more lower-case segments each ending in a slash, never starting

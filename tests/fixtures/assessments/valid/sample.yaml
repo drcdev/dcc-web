@@ -2,6 +2,7 @@
 {
   "title": "Sample assessment",
   "intro": "Three statements for each shift.",
+  "post": "/writing/sample-post/",
   "scale": [
     "Rarely",
     "Sometimes",
@@ -15,7 +16,6 @@
       "name": "Alpha",
       "from": "Alpha from wording",
       "to": "Alpha to wording",
-      "anchor": "shift-1-alpha",
       "practicalApplication": "Practise Alpha by doing the first thing. Ask: \"What next?\"",
       "statements": [
         "Alpha statement 1.",
@@ -28,7 +28,6 @@
       "name": "Bravo",
       "from": "Bravo from wording",
       "to": "Bravo to wording",
-      "anchor": "shift-2-bravo",
       "practicalApplication": "Practise Bravo by doing the first thing. Ask: \"What next?\"",
       "statements": [
         "Bravo statement 1.",
@@ -41,7 +40,6 @@
       "name": "Charlie",
       "from": "Charlie from wording",
       "to": "Charlie to wording",
-      "anchor": "shift-3-charlie",
       "practicalApplication": "Practise Charlie by doing the first thing. Ask: \"What next?\"",
       "statements": [
         "Charlie statement 1.",
@@ -54,7 +52,6 @@
       "name": "Delta",
       "from": "Delta from wording",
       "to": "Delta to wording",
-      "anchor": "shift-4-delta",
       "practicalApplication": "Practise Delta by doing the first thing. Ask: \"What next?\"",
       "statements": [
         "Delta statement 1.",
@@ -67,7 +64,6 @@
       "name": "Echo",
       "from": "Echo from wording",
       "to": "Echo to wording",
-      "anchor": "shift-5-echo",
       "practicalApplication": "Practise Echo by doing the first thing. Ask: \"What next?\"",
       "statements": [
         "Echo statement 1.",

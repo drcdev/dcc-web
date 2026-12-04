@@ -104,7 +104,7 @@
           "required": true,
           "unique": true,
           "validation": {
-            "pattern": "^\\/(?!(?:writing|projects|api|files|404)(?:\\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\\/)*$"
+            "pattern": "^\\/(?!(?:writing|projects|interactive|api|files|404)(?:\\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\\/)*$"
           }
         },
         {
