@@ -34,12 +34,19 @@ async function signedPath(request: APIRequestContext, slug: string, expiresIn?: 
   return path;
 }
 
-/** The same link with its signature changed. */
+/**
+ * The same link with its signature changed. The token is `<payload>.<signature>`, both base64url, and the
+ * swap is made on the signature's first character, whose six bits are all data. The last character of a
+ * 32-byte signature carries two unused bits, so swapping "A" for "B" there decodes to the same bytes and
+ * the token stays valid: about one token in sixteen ends in "A", which made this case fail now and then.
+ */
 function altered(path: string): string {
   const url = new URL(path, "http://localhost:4322");
   const token = url.searchParams.get("_preview")!;
-  const last = token.endsWith("A") ? "B" : "A";
-  url.searchParams.set("_preview", token.slice(0, -1) + last);
+  const start = token.lastIndexOf(".") + 1;
+  expect(start, "the token has a payload and a signature").toBeGreaterThan(0);
+  const first = token[start] === "A" ? "B" : "A";
+  url.searchParams.set("_preview", token.slice(0, start) + first + token.slice(start + 1));
   return `${url.pathname}${url.search}`;
 }
 
