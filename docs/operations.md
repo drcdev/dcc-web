@@ -38,10 +38,7 @@ What exists:
   are the source of truth. Docs: https://developers.cloudflare.com/r2/data-migration/super-slurper/
   and https://developers.cloudflare.com/r2/api/tokens/. The copy is in the same account as
   production, so it protects against a mistake, not against losing the account. A copy outside the
-  account is a follow-up. The copy is a dashboard job done by hand, so it is easy to skip; slice 8's
-  backups left it out because every picture that migration uploaded is in Git history. Until the
-  copy is automated (#242), a picture uploaded in the admin is only as safe as the last copy, so
-  keep the original file of anything uploaded there.
+  account is a follow-up.
 
 EmDash's own daily JSON backup (Settings, Backups) is not used. EmDash says it cannot restore
 that format, so it is not a recovery point.

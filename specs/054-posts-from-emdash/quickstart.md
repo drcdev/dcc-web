@@ -60,10 +60,9 @@ The binding version of this order, with what starts and ends each step, is spec 
 
 1. **Agent:** tests against the fixture seed (committed failing), then the new data path, on this
    branch.
-2. **Don, backup A:** `bash scripts/operations/backup-content.sh` (dump and Time Travel bookmark),
-   before any migration run (FR-024c). He comments the time and bookmark on the PR. The media copy
-   the script prints steps for is skipped in this slice (Don's decision, 2026-12-05; FR-024c says
-   why, and #242 automates it).
+2. **Don, backup A:** `bash scripts/operations/backup-content.sh` (dump, Time Travel bookmark, media
+   copy into `dcc-web-media-backup`), before any migration run (FR-024c). He comments the time and
+   bookmark on the PR.
 3. **Don, round 1 (one guarded script):** run the migration CLI with `--collection posts` (reading the
    post files from `main` in git: the script prints the commit it read, and both rounds use it) against the
    shared preview database with `EMDASH_PREVIEW_TOKEN`; read each draft on this branch's preview;
@@ -129,5 +128,5 @@ PR (roadmap "Rollback"): the revert restores the post files and the prerendered 
 EmDash entries stay, unread. Posts created or changed in the admin after the switch must be copied
 back to files by hand in that revert PR. After slice 9 merges, slice 8 cannot be reverted alone. A
 post damaged in the admin comes back from EmDash's trash or revisions, or from Time Travel (7 days on
-Workers Free) or the latest dump (`docs/operations.md`); Don runs every restore. The migrated posts'
-pictures come back from Git history by running the migration script again (FR-024c).
+Workers Free) or the latest dump, with media from `dcc-web-media-backup` (`docs/operations.md`); Don
+runs every restore.

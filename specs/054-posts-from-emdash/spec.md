@@ -676,16 +676,12 @@ address, and send a request that carries its own text.
   and no post entry changes in the admin, apart from the repairs in step 5. If a post must change inside the
   freeze (a reader reports a mistake), Don makes the same change in both places on the same day
   and that post's side-by-side read is done again.
-- **FR-024c**: Don MUST take a backup (`docs/operations.md`, "Backups") twice: **A** before
+- **FR-024c**: Don MUST take a full backup (`docs/operations.md`, "Backups") twice: **A** before
   the first migration run, and **B** after the four posts are published and before he approves the
-  merge. Each is a dump of the content database to his machine and a recorded Time Travel bookmark.
-  The pull request records when each was taken and the bookmark, and never any content or secret.
-  The post files themselves stay in Git history at the merge's parent commit.
-  **Neither backup includes a copy of the media bucket (Don's decision, 2026-12-05).** The copy is a
-  dashboard job done by hand, and it protects nothing in this slice: the migration only adds media,
-  and every picture it uploads is in Git history at the commit the migration script prints, so
-  running the script again uploads a lost picture again. A picture uploaded in the admin after the
-  switch exists only in the media bucket until the copy is automated (#242).
+  merge. Each is a dump of the content database to his machine, a recorded Time Travel bookmark,
+  and a fresh copy of the media bucket into `dcc-web-media-backup`. The pull request records when
+  each was taken and the bookmark, and never any content or secret. The post files themselves stay
+  in Git history at the merge's parent commit.
 - **FR-024d**: Going back MUST be possible as follows, and what cannot be undone is accepted:
   - **Before the merge.** Nothing public depends on EmDash. A bad migration is undone by deleting
     the drafts in the admin, or by a Time Travel restore to backup A for a wider mistake, and then
@@ -704,9 +700,8 @@ address, and send a request that carries its own text.
   - **A post damaged or deleted in the admin.** Don restores it from EmDash's trash or revisions,
     which bring back its categories and picture references (the trash never deletes media files).
     A wider loss is restored from Time Travel (any minute in the last 7 days on Workers Free) or
-    from the latest dump, as `docs/operations.md` describes; Don runs every restore. The four
-    migrated posts' pictures come back from Git history by running the migration script again;
-    `dcc-web-media-backup` holds only what its last copy held (FR-024c, #242). A restore purges nothing, so pages catch up within the
+    from the latest dump, with media from `dcc-web-media-backup`, as `docs/operations.md`
+    describes; Don runs every restore. A restore purges nothing, so pages catch up within the
     6-minute fallback (FR-002).
   - **Accepted as not reversible:** content changed in EmDash is not mirrored to Git (decision 5);
     a restore point older than the Time Travel window cannot be used; the question sets
@@ -921,8 +916,6 @@ address, and send a request that carries its own text.
 - `docs/writing.md`, the retirement of the `/content` skill for posts, and the updates to
   `CLAUDE.md` and the pipeline skills (slice 13).
 - Regenerating every visual baseline once (slice 12); this slice refreshes only the shots it moves.
-- Automating the copy of the media bucket into `dcc-web-media-backup` (#242). This slice's two
-  backups leave the copy out (FR-024c).
 - A way to restore syntax highlighting, a copy button or heading anchors, if Don wants them back
   ("custom functionality is revisited in a later update", decision 15).
 - A scheduled crawl of production to check real content and its performance budget, which CI no
