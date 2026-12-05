@@ -883,6 +883,11 @@ result is added here when it has run.
   therefore needs "publish on the shared preview database" before `verify` can pass, and the posts
   stay published there because every later pull request's preview reads that database. Slices 9 to 11
   (pages, projects, the rest) will meet the same thing for any page the crawl reaches.
+- **The backups left the media copy out.** Don's decision, 2026-12-05: slice 8's two backups are the
+  database dump and the Time Travel bookmark only. The media copy is a dashboard job done by hand,
+  and here it protected nothing, because the migration only adds media and every picture it uploads
+  is in Git history. A picture uploaded in the admin after the switch exists only in the media bucket
+  until the copy is automated (#242). Slices 9 to 11 can do the same for media that comes from Git.
 
 ### Slice 12: test suite consolidation
 
