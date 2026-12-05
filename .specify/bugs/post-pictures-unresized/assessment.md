@@ -2,8 +2,13 @@
 
 - **Slug**: post-pictures-unresized
 - **Created**: 2026-12-05
+- **Re-assessed**: 2026-12-05, after the test phase. The render-time part of the first fix reads sizes through
+  `Astro.locals.emdash.getMediaProvider`, which anonymous visitors never have, so the body-picture root cause
+  analysis, remediation and test design below are revised. The sharing-image part and the migration-tool part
+  stand unchanged. See "Re-assessment (2026-12-05)" first.
 - **Source**: https://github.com/drcdev/dcc-web/issues/244 (text passed in by the `/squash` orchestrator; host `github.com`, allowlisted, not re-fetched because the full issue text was supplied)
-- **Verdict**: valid (both symptoms reproduced on production, root causes confirmed in the installed code)
+- **Verdict**: valid (both symptoms reproduced on production, root causes confirmed in the installed code; the first
+  body-picture fix is ineffective for anonymous visitors, confirmed in EmDash 1.7.0's source)
 - **Severity**: medium
 
 ## Report (verbatim or summarized)
@@ -61,6 +66,121 @@ Reproduced on 2026-12-05 with 14 public GET/HEAD requests to https://www.doncole
    must-revalidate`: the exact header set of EmDash's "serve the original" fallback (below), not of the
    Cloudflare adapter's endpoints. `jpg` fails for every source, not only PNG.
 
+No new production requests were made in the re-assessment; the production pages are unchanged (the fix is not
+merged).
+
+## Re-assessment (2026-12-05)
+
+Checked against EmDash 1.7.0's installed source (`node_modules/emdash/src/`), not taken on trust from the
+orchestrator's note.
+
+**Why the first body-picture fix does nothing for visitors (confirmed).**
+
+- `src/astro/middleware.ts:949-1028`: when `isAnonymousPublicPage(...)` is true (no EmDash route, no edit cookie,
+  no preview token, no session, no playground; lines 805-817), `locals.emdash` is set to a deliberately partial
+  object: `handlePublicPluginApiRoute`, `getPublicPluginRouteMeta`, `collectPageMetadata`,
+  `collectPageFragments`, `getPublicMediaUrl`, `storage`. There is no `getMediaProvider`. The full handler object
+  with `getMediaProvider: runtime.getMediaProvider.bind(runtime)` (line 1267) is only built on the other branch
+  (signed-in, preview, EmDash routes).
+- So in `src/lib/cms/PostBody.astro` `provider` is `undefined` for every ordinary visitor (and for the edge cache,
+  which stores what an anonymous request rendered), `fillImageSizes(content, undefined)` returns the content
+  unchanged, and body pictures stay full size. Only a signed-in editor would see resized pictures.
+- The component test passed because it handed the Container API `locals: { emdash: { getMediaProvider } }`
+  (`tests/component/post/PostBody.test.ts:38-43`), a shape an anonymous request never has.
+- EmDash's module-level loader is no way round it: `getMediaProvider` from `emdash/runtime`
+  (`src/media/provider-loader.ts`) calls `entry.createProvider({})`, and the local provider's
+  `createMediaProvider` (`src/media/local-runtime.ts:47-52`) starts `if (!db) throw new Error("Local media provider
+  requires database connection")`. EmDash's own `Image.astro` (line 133) only calls that loader for non-local
+  providers for this reason.
+- Confirmed correct from the first assessment: the local provider's `get(id)` (`local-runtime.ts:95-120`) is
+  `new MediaRepository(db).findById(id)` and returns `width`/`height`; the migration writes the media id as
+  `asset._ref`.
+
+**Where the lead picture's size comes from (it is not filled on read).** `feature_image` has sizes because EmDash
+fills image *fields* when the entry is **saved** (`src/emdash-runtime.ts:7320-7375`, `normalizeImageValue` /
+`normalizeMediaValue` through `this.getMediaProvider`), and the stored JSON then carries them. Nothing on the read
+path fills sizes: the loader (`src/loader.ts`, `normalizeLocalMediaValue`, ~line 553) only derives `id`/`src` for
+local media values, and the only `media` join on read is for byline avatars. So there is no read-time EmDash code
+path to reuse, and **the post read the site already does cannot carry the sizes**: `getEmDashEntry` returns the
+Portable Text exactly as stored. An extra read is unavoidable for the render-time route.
+
+**A render-time source that works for anonymous requests, through public exports.**
+
+- `getDb` from `emdash/runtime` (`src/runtime.ts`, `src/loader.ts:1726`) returns the request-scoped Kysely
+  instance from EmDash's request context. On the anonymous branch the middleware builds that context with
+  `db: anonScoped.db` (`middleware.ts:1070-1110`; D1 read-replica aware), and EmDash itself documents that
+  public pages read site settings and menus through `getDb()` (comment at lines 953-959). The site already uses
+  it on public pages: `src/lib/cms/redirects.ts` and the fixture route `tests/fixtures/server/preview-link.ts`.
+- `MediaRepository` is exported from the main `emdash` entry (`src/index.ts:25`, `dist/index.d.mts`), next to
+  `ContentRepository` and friends. `findById(id): Promise<MediaItem | null>` (`src/database/repositories/media.ts:422`)
+  is one primary-key `SELECT` on `media`, and `MediaItem.width`/`height` are `number | null`. This is exactly what
+  the local provider's `get(id)` does internally, without the provider wrapper that anonymous requests lack.
+- So `new MediaRepository(await getDb()).findById(ref)` is a supported, exported pair that works on an anonymous
+  public page in production (Workers + D1). It does not name a table, unlike `redirects.ts`.
+- Not chosen: a single batched `selectFrom("media").where("id", "in", refs)` through `getDb()`. One query instead
+  of N, but it names EmDash's internal table and columns; `MediaRepository` has no batched by-id read
+  (`findIdsByStorageKeys` returns ids only). With N at most 2 today, the public repository wins. If a future post
+  ever had many unsized pictures this could be revisited, but every new picture now carries its size (the fixed
+  migration and EmDash's admin picker both store it), so N does not grow.
+
+**Extra D1 reads per uncached post render**: one single-row primary-key read per distinct body picture that has an
+`asset._ref` and lacks a size, run in parallel: 2 (Focus Pocus), 1 (Ghost themes), 2 (Wayfinder), 0 for every
+other post. They run only on an edge-cache miss (Principle V: cached views run no Worker code). Well inside Workers
+Free's 50 queries per request and 10 ms CPU (two small row decodes and object copies).
+
+**Coupling risk and how an upgrade break is caught.** The site depends on `getDb()` returning the live connection
+on anonymous pages and on `MediaRepository#findById` returning `width`/`height`. A renamed or removed export or a
+changed signature fails `pnpm run typecheck`. A behaviour change (for example `getDb` no longer usable on anonymous
+renders, or sizes moving elsewhere) is caught by the seeded end-to-end test below, which runs the real middleware
+and a real local D1 on an anonymous request. Failures at run time degrade to today's behaviour (the lookup is
+wrapped; Principle VI), never to an error page.
+
+**The one-off data repair, weighed honestly.** A repair would rewrite the three posts' stored body blocks with
+sizes: a new mode in `scripts/migrate-content/` (the normal mode skips entries that exist) that reads each post
+through EmDash's API, looks up each block's media record and updates the entry. For: no runtime code, no runtime
+coupling, zero extra reads. Against: it changes published entries, which an agent may not do (Principle III), so
+Don must run it himself with a token, against production and again against the shared preview database; each
+update creates a revision and may bump the posts' updated date and purge their pages; it is a hand-run step of the
+kind Don has asked not to be given, for a gain of at most two cached-miss reads. It also leaves any future
+unsized block (any path that writes a block without a size) unrepaired. **Recommendation: the render-time route**
+with `getDb` + `MediaRepository`. It is not chosen for being less work (it needs a new fixture harness, below); it
+is chosen because it fixes the live posts with no hand-run step and no edit to published content, at a cost that
+stays inside the Free plan and the edge cache.
+
+**Can the seeded 4322 server reproduce the bug? Yes, with one fixture-only helper.**
+
+- The seed alone cannot hold the bug state, and this is a hard limit of EmDash 1.7.0's seed format, not just the
+  current seed: (1) a `$media` reference inside an image block's `asset` is resolved by `resolveMedia`
+  (`src/seed/apply.ts:2431`), which measures the file and returns `width`/`height`, and `resolveValue`
+  (`apply.ts:2350-2365`) merges `sanitizeGalleryImages` over the block, which copies them onto it
+  (`src/content/converters/gallery.ts:33-46,81-82`), so a seeded `$media` block is always sized; (2) the seed has
+  no top-level media section, and every media row it can create (`$media`, a byline `avatar`) gets a ULID made at
+  apply time (`MediaRepository.create`, `media.ts:151`), so no other block can name it; (3) `$ref:` maps only
+  content-entry seed ids (`apply.ts:1016-1130`). Also, `$media.file` on a Worker has no file system and `$media.url`
+  refuses `localhost`, which is why the seed uses `/fixture-media/...` statics today.
+- What the seed *can* hold: a plain image block with a fixed `asset._ref` (for example `"fixture-unsized-picture"`)
+  and `asset.url` pointing at an existing `/fixture-media/...` PNG, with no `width`/`height`. Portable Text blocks
+  without `$media` are stored verbatim.
+- The missing piece is one `media` row with that fixed id and a known size. A content write through EmDash's API
+  is not available on 4322 (no session; the dev bypass is `astro dev` only, `routes/api/auth/dev-bypass.ts:41`). The
+  repository already has the pattern for this: fixture-only server routes copied into the fixture site only
+  (`tests/fixtures/server/preview-link.ts`, `getDb()` from `emdash/runtime`, guarded out of production by
+  `tests/build/on-demand-routes.test.ts`). A fixture-only `POST` route inserts the row idempotently (insert, or do
+  nothing on an existing id), and `tests/e2e/fixture-seed.setup.ts` calls it after `seedComplete` and on its 409
+  "already seeded" path.
+- Then an anonymous Playwright `request.get` of that post on 4322 runs the real EmDash middleware, the real
+  `PostBody`, EmDash's own `Image.astro` and a real local D1. With a 2400 × 1200 record the body `<img>` must carry
+  `width="1280"` and `height="640"` (the size fill, then `capWideImages`' 1280 cap). It has no `width` today, and it
+  has none with the first fix either (no `getMediaProvider` on that request), so this test reproduces the bug and
+  would have caught the first fix.
+- What 4322 cannot show: the `/_image` `srcset`. `localhost` is not an allowed image host, so EmDash's
+  `canOptimizeImage` (`src/media/responsive.ts:173`) returns false and `Image.astro` draws a plain `<img>` with
+  `width`/`height` (`Image.astro:250-262`) (`docs/testing.md`, "What each server holds"). That the sized block then
+  gets a WebP `srcset` in production is EmDash's own code path, already proven by the lead picture, and stays a
+  `[PREVIEW-CHECK]`.
+- The coupling in the helper route (an insert into EmDash's `media` table with a fixed id; `MediaRepository.create`
+  cannot take an id) is test-only and fails loudly in the setup project if EmDash changes the table.
+
 ## Suspected Code Paths
 
 Sharing image:
@@ -79,156 +199,141 @@ Sharing image:
   `{ ok: false, message: "Unsupported 'f' (format): jpg" }` for `jpg`, so the endpoint silently streams the
   original with `originalMediaHeaders` (`max-age=0, must-revalidate`, `Content-Disposition: inline`, ETag with no
   fingerprint): matches production byte for byte.
-- `src/layouts/PostLayout.astro:53` — `getImage({ src: mediaSource(...), width: 1200, height, format: "jpg" })`.
-  Astro accepts `jpg`, so `getImage` happily writes `f=jpg` into the URL. The only `format: "jpg"` in `src/`;
-  the two `format: "png"` calls (`src/components/page/PageEntry.astro:39`, `src/pages/projects/[slug].astro:61`)
-  use build-time local images through the stock path and `png` is on EmDash's list anyway.
-- `tests/component/post/PostLayout.test.ts:295` — `expect(url.searchParams.get("f")).toBe("jpg")` locks the bug in.
+- `src/layouts/PostLayout.astro:53` — `getImage({ ..., format: "jpg" })` before the fix. Fixed in f25d059a.
 
 Body pictures:
 
-- `scripts/migrate-content/write.ts:194-204` — body image blocks are written as
-  `{ ...block, asset: { url: item.url, _ref: item.id } }`, with no `width`/`height`.
-- `scripts/migrate-content/write.ts:31-35, 142-152` — `mediaUpload` is typed `{ id, url }`. The server
-  (`node_modules/emdash/src/astro/routes/api/media.ts:257-312`) runs `enrichImageMetadata`, stores
-  `width`/`height` on the media record and returns them in `item` (also on the `deduplicated` path); the
-  script's type throws them away.
-- `node_modules/emdash/src/emdash-runtime.ts:~7340-7440` — on content create/update EmDash runs
-  `normalizeMediaValue` (`src/media/normalize.ts`) on **image fields** (fills `width`, `height`, `storageKey`,
-  LQIP from `provider.get(id)`), which is why `feature_image` has sizes although the migration also wrote it
-  without them. Image blocks inside a **Portable Text** field are not normalized (only
-  `linkPortableTextFileUrls` runs), so they stay as written.
-- `node_modules/emdash/src/components/Image.astro:84-195` — `resolveImageMedia(node)` takes `width`/`height`
-  from the block, else `asset.width`/`asset.height`; the optimizer (`getImage` → `/_image` srcset) is only used
-  `if (renderWidth && renderHeight)`. Otherwise it renders the raw media URL.
-- `src/lib/cms/PostBody.astro:22` — `<PortableText value={numberTables(capWideImages(content))} ...>`; EmDash's
-  own `Image.astro` draws image blocks. This is the render-time hook point.
-- `src/lib/cms/body-images.ts` (`capWideImages`) — already reads `node.width ?? node.asset.width`; it does
-  nothing for these blocks because neither is set.
-- `node_modules/emdash/src/astro/types.ts:696` — `locals.emdash.getMediaProvider(providerId)` is EmDash's public
-  per-request accessor; the `local` provider's `get(id)` (`src/media/local-runtime.ts`) is one primary-key
-  `SELECT` on `media` (`MediaRepository.findById`) and returns `width`/`height`.
+- `scripts/migrate-content/write.ts` — body image blocks were written as `{ ...block, asset: { url, _ref } }` with
+  no `width`/`height`, and the upload type dropped the sizes EmDash returns. Fixed in f25d059a.
+- `node_modules/emdash/src/emdash-runtime.ts:7320-7375` — sizes are filled on **save**, for image *fields* only;
+  Portable Text image blocks only get `linkPortableTextFileUrls`.
+- `node_modules/emdash/src/loader.ts` — no size fill on read.
+- `node_modules/emdash/src/components/Image.astro:84-195` — optimizer path only `if (renderWidth && renderHeight)`.
+- `node_modules/emdash/src/astro/middleware.ts:949-1028` vs `1196-1292` — anonymous `locals.emdash` has no
+  `getMediaProvider`; only the full branch does.
+- `src/lib/cms/PostBody.astro:19-21` (as fixed in f25d059a) — reads `Astro.locals.emdash?.getMediaProvider?.("local")`:
+  the wrong source; **this is what must change**.
+- `src/lib/cms/body-images.ts` — `fillImageSizes(content, lookup)` (pure, lookup injected) and `capWideImages`:
+  correct and reusable as they are.
+- `node_modules/emdash/src/runtime.ts` (`getDb`), `src/index.ts:25` (`MediaRepository`),
+  `src/database/repositories/media.ts:422` (`findById`) — the public route for the lookup.
 
 ## Root Cause Hypothesis
 
-**Sharing image (high confidence).** EmDash installs its own `/_image` endpoint for the Cloudflare adapter
-(`@emdash-cms/cloudflare/image-endpoint`). For EmDash media it validates `f` against `webp | avif | jpeg | png`
-and, on any validation failure, serves the original file with no error. Astro's `getImage` accepts and emits
-`f=jpg`, and `PostLayout.astro` asks for `jpg`, so every post's sharing image is the original. The adapter's own
-endpoint, which does accept `jpg`, only handles non-EmDash sources, so reading the adapter source alone hides the
-cause. `jpeg` works not by luck but because it is on EmDash's allowed list. This is also an EmDash gap (it should
-accept Astro's `jpg` alias or fail loudly); worth an upstream report, but the site fix does not depend on it.
+**Sharing image (high confidence, unchanged).** EmDash installs its own `/_image` endpoint for the Cloudflare
+adapter. For EmDash media it validates `f` against `webp | avif | jpeg | png` and, on any validation failure, serves
+the original file with no error. Astro's `getImage` accepts and emits `f=jpg`, and `PostLayout.astro` asked for
+`jpg`. Worth an upstream report; the site fix does not depend on it.
 
-**Body pictures (high confidence).** The migration wrote Portable Text image blocks without `width`/`height`.
-EmDash fills sizes on save only for image *fields*, not for image blocks inside Portable Text, and its `Image.astro`
-renders the raw media URL when it does not know both sizes. The media records themselves do hold the sizes
-(EmDash's upload route enriches them, and the lead pictures, uploaded by the same script and normalized from the
-same records, render with correct sizes).
+**Body pictures (high confidence, unchanged).** The migration wrote Portable Text image blocks without
+`width`/`height`. EmDash fills sizes on save only for image fields, never on read, and its `Image.astro` renders the
+raw media URL when it does not know both sizes. The media records do hold the sizes.
+
+**Why the first fix fails (high confidence, new).** It took the sizes from `locals.emdash.getMediaProvider`, which
+EmDash 1.7.0 attaches only to signed-in, preview and EmDash-route requests. Anonymous public page requests (every
+visitor, and every response the edge cache stores) get a partial `locals.emdash` without it, so the fill never runs
+for them. The component test mocked the accessor, so it could not see this.
 
 ## Proposed Remediation
 
 **Preferred**:
 
-1. *Sharing image.* Change `format: "jpg"` to `format: "jpeg"` in `src/layouts/PostLayout.astro`, with a comment
-   naming the reason (EmDash's endpoint accepts only `webp | avif | jpeg | png` and serves the original for any
-   other value). First-party: Astro's `getImage` plus EmDash's endpoint; no custom code.
-2. *Body pictures on the live posts, at render time.* Before `capWideImages` in `src/lib/cms/PostBody.astro`, fill
-   `width` and `height` on each top-level `image` block that has an `asset._ref` and lacks either size, from
-   EmDash's own media record: `Astro.locals.emdash?.getMediaProvider("local")?.get(ref)`. Put the logic in a pure,
-   testable helper in `src/lib/cms/body-images.ts` (for example `fillImageSizes(content, lookup)`), which:
-   collects the distinct refs that need a size, looks them up in parallel (`Promise.all`), copies only `width`
-   and `height` (never `blurhash`/`dominantColor`: `Image.astro` would turn those into an inline `style`
-   placeholder, which the strict CSP forbids), and returns the block unchanged when there is no provider, no
-   record, no size or the lookup throws (Principle VI: never fail on content it cannot use). Blocks that
-   already carry sizes, and blocks with no `_ref` (the seed's `/fixture-media/...` pictures), cause no lookup.
-   EmDash's `Image.astro` then takes its own optimizer path (`/_image` WebP srcset, `sizes` from `capWideImages`'
-   1280 px cap), exactly like the lead picture. This repairs the three live posts with no data edit and no
-   hand-run step, and it keeps working for any later picture an editor adds without sizes.
-3. *Migration tool.* In `scripts/migrate-content/write.ts`, widen the `mediaUpload` return type to
-   `{ id; url; width?; height? }` (what EmDash's route already returns), keep it in the `uploads` map, and write
-   `width`/`height` on each body image block next to `asset` (and on image-field values too, for symmetry;
-   EmDash would fill those itself on save). EmDash measures the picture on upload, so the script needs no
-   `sharp` call. If an older server ever returns no sizes, the block is written without them and the
-   render-time step still covers it.
+1. *Sharing image* — **stands as committed** in f25d059a (`format: "jpeg"` in `src/layouts/PostLayout.astro`,
+   PostLayout P6 test against EmDash's `parseTransformParams`).
+2. *Migration tool* — **stands as committed** (`scripts/migrate-content/write.ts` keeps the upload's
+   `width`/`height` and writes them on body blocks; its unit test).
+3. *Body pictures at render time* — **change the lookup source only.**
+   - New `src/lib/cms/media-sizes.ts` (EmDash may only be imported from `src/lib/cms/`): an exported
+     `readMediaSize(id)` that does `new MediaRepository(await getDb()).findById(id)` (`MediaRepository` from
+     `emdash`, `getDb` from `emdash/runtime`) and returns `{ width, height }` with `null` mapped to `undefined`.
+     Keep it out of `body-images.ts` so that file stays pure and its unit tests load no EmDash runtime. A comment
+     names why the provider is not used (absent on anonymous requests; the module-level loader throws for the
+     local provider without a database).
+   - `src/lib/cms/PostBody.astro`: replace the `Astro.locals.emdash?.getMediaProvider?.("local")` lines with
+     `await fillImageSizes(content, readMediaSize)`. Everything else in the component stays.
+   - `fillImageSizes` and `capWideImages` stay as committed: distinct refs, parallel lookups, only
+     `width`/`height` copied (CSP), any missing record/size or thrown lookup leaves the block as it was. In
+     Container API component tests `getDb()` throws outside a request context; the helper's `try` turns that into
+     "unchanged", so no mock is needed there.
 
-**Request cost of step 2.** One extra D1 query per distinct body picture without stored sizes, run in parallel,
-each a single-row primary-key `SELECT` on `media`: 2 for Focus Pocus, 1 for Ghost themes, 2 for Wayfinder, 0 for
-every other post (and 0 for posts written by the fixed migration or picked in the admin, which store sizes). It
-runs only when a post page is rendered, which happens on an edge-cache miss (5-minute lifetime, purged on
-publish); cached views run no Worker code (Principle V). CPU is a few object copies and the `getImage` URL
-building EmDash already does for the lead picture: well inside 10 ms. Subrequests/queries stay far below 50.
-
-**Why custom code (Principle IV).** First-party options considered:
-- EmDash's save-time `normalizeMediaValue`: does not touch Portable Text image blocks, and would only help after
-  a re-save, which the owner does not want and which the migration's "already exists" skip prevents.
-- Re-picking each picture in the EmDash admin: a hand-run repair step, ruled out.
-- EmDash's exported `normalizeMediaValue(value, getProvider)` at render time: first-party, but it also copies
-  LQIP fields (CSP risk above) and needs a block ↔ media-value conversion; it is a reasonable alternative if the
-  fix phase prefers it and strips LQIP afterwards.
-- A single batched query (`WHERE id IN (...)`) through `locals.emdash.db`: EmDash exposes no public batched
-  media lookup, so this would couple the site to EmDash's internal `media` table. Rejected for at most two
-  parallel primary-key reads.
-So the custom part is only the small glue that copies two numbers from EmDash's own public provider onto the
-block before EmDash's own renderer draws it; the renderer, the optimizer and the endpoint stay first-party.
+**Why custom code (Principle IV).** First-party options considered, in order:
+- EmDash's save-time `normalizeMediaValue`: covers image fields only, and only on a save; a re-save of published
+  posts is a hand-run edit of published content (see the repair, above).
+- EmDash's own read path: fills nothing; the loader returns Portable Text as stored.
+- `locals.emdash.getMediaProvider` (the first fix): EmDash's own accessor, but absent on anonymous requests.
+- `getMediaProvider` from `emdash/runtime`: EmDash's own loader, but the local provider throws without a database.
+- Re-picking each picture in the admin: a hand-run repair, ruled out.
+- What remains first-party: EmDash's exported `getDb` and `MediaRepository#findById` (the same call the local
+  provider makes), EmDash's `Image.astro`, Astro's `getImage` and the `/_image` endpoint. The site's custom part is
+  only the glue that copies two numbers onto the block before EmDash's renderer draws it. No Astro feature choice
+  changes, so no Astro docs lookup is needed for this fix.
 
 **Alternatives**:
-- Do the size fill in `src/lib/cms/posts.ts` (`getPostBySlug`) instead of `PostBody.astro`: keeps the component
-  synchronous, but posts.ts has no `Astro.locals`, so the provider would have to be passed in; also fills sizes
-  for preview renders the same way. Equivalent cost; choose whichever the fix phase finds cleaner.
-- Fix only the migration and leave the live posts: does not meet the issue.
+- One-off data repair (Don-run script that rewrites the three posts' blocks): rejected above (hand-run edit of
+  published content on two databases, revisions and date bumps, no cover for future unsized blocks).
+- One batched `media` query through `getDb()`: fewer reads, but names EmDash's internal table; not needed at N ≤ 2.
 
-**Files likely to change**:
-- `src/layouts/PostLayout.astro`
-- `src/lib/cms/PostBody.astro`
-- `src/lib/cms/body-images.ts`
-- `scripts/migrate-content/write.ts`
-- `tests/component/post/PostLayout.test.ts`
-- `tests/component/post/PostBody.test.ts`
-- `tests/unit/cms/body-images.test.ts`
-- `tests/unit/migrate-content/write.test.ts`
+**Files likely to change** (next fix phase):
+- `src/lib/cms/media-sizes.ts` (new) and `src/lib/cms/PostBody.astro`
+- `tests/component/post/PostBody.test.ts` — **remove** the mocked-`getMediaProvider` case (line 38 on); keep the
+  two existing width cases
+- `seed/fixtures.json` — one body image block in one fixture post (see below)
+- `tests/fixtures/server/<name>.ts` (new fixture-only route) and `scripts/build-fixture-site.ts` (copy it)
+- `tests/e2e/fixture-seed.setup.ts` — call the route after seeding and on the 409 path
+- `tests/build/on-demand-routes.test.ts` — the new route stays out of production builds, like `preview-link`
+- a new test in an existing seeded e2e spec (for example `tests/e2e/posts-seeded.spec.ts`)
+- `docs/testing.md` — the "Seed images" note (the seed now holds one block naming a media record that the setup
+  step creates)
 
-**Tests to add or update** (one primary layer each, the cheapest that observes the symptom):
-- *Sharing image — component* (`tests/component/post/PostLayout.test.ts`, P6): replace the `toBe("jpg")` mirror
-  with an invariant: the `og:image` URL's query passes EmDash's own `parseTransformParams` (or
-  `isTransformFormat`) from `emdash/media/image-endpoint` and its format is a JPEG. Fails today (`jpg` is
-  rejected). No e2e needed: the seeded posts' feature images are `provider: "external"` with no stored size, so
-  the seeded server never builds this URL. Production behaviour is a `[PREVIEW-CHECK]`.
-- *Body pictures — unit* (`tests/unit/cms/body-images.test.ts`): the fill helper with an inline lookup: a block
-  with `_ref` and no size gets the record's `width`/`height`; a block with sizes, one without `_ref`, a missing
-  record and a throwing lookup are left unchanged; each distinct ref is looked up once; LQIP fields are not copied.
-- *Body pictures — component* (`tests/component/post/PostBody.test.ts`): render a block with `_ref` and no size,
-  passing `locals: { emdash: { getMediaProvider } }` to the container; the `<img>` gets the record's size (and the
-  1280 cap). Fails today (no `width` attribute). The Container API has no image-service path, so the `/_image`
-  srcset itself is a `[PREVIEW-CHECK]` (as T130 already is). This second layer is justified because only the
-  component shows the helper is actually wired into `PostBody` and that EmDash's `Image.astro` takes the sizes.
-- *Migration — unit* (`tests/unit/migrate-content/write.test.ts:112-135`): the mocked `mediaUpload` returns
-  `width`/`height`; assert the body block carries them.
-- *Seed*: no change. The seeded pictures are static `/fixture-media/...` files, not EmDash media records, and
-  EmDash's seed `$media` path stores sizes itself, so the seed cannot faithfully hold "a media record referenced
-  by a block without sizes". The regression is covered by the unit and component tests plus the preview check.
+Unchanged from f25d059a: `src/layouts/PostLayout.astro`, `tests/component/post/PostLayout.test.ts`,
+`src/lib/cms/body-images.ts`, `tests/unit/cms/body-images.test.ts`, `scripts/migrate-content/write.ts`,
+`tests/unit/migrate-content/write.test.ts`.
+
+**Tests to add or update** (one primary layer each):
+- *Body pictures, anonymous request — seeded e2e on 4322 (primary, the reproducing test).* Seed: in one fixture
+  post that no visual shot, budget or accessibility page names (for example `fixture-post-11`; not `every-part`,
+  `built-in-blocks`, `text-only`, `fixture-post-02/05/13`), add an image block with `alt`,
+  `asset: { _ref: "<fixed id>", url: "/fixture-media/<existing png>" }` and no `width`/`height`. Setup: the
+  fixture-only route inserts a `media` row with that id, a 2400 × 1200 size and the PNG's storage key or file name.
+  Test: an anonymous `request.get` of the post (no cookies) and the body `<img>` has `width="1280"` and
+  `height="640"`. Red today and red against f25d059a's `PostBody`; green once the lookup uses `getDb`. Layer reason:
+  only the real middleware shows what an anonymous request's `locals` and database access are, which is the very
+  thing the first fix got wrong; a browser is not needed, a request is enough.
+- *`fillImageSizes` — unit (second layer, stays as committed).* Reason: the failure modes (thrown lookup, missing
+  record, one lookup per distinct ref, no LQIP copied, no mutation) cannot be produced cheaply on the seeded server.
+- *Sharing image — component* (PostLayout P6, as committed). Production `image/jpeg` is a `[PREVIEW-CHECK]`.
+- *Migration — unit* (as committed).
+- No component test for the lookup: any version of it would have to mock `emdash/runtime` or `locals`, which is the
+  mistake being corrected.
+- `[PREVIEW-CHECK]` (Don, on the preview once the three posts are published on the shared preview database): a
+  body picture on a migrated post is a `/_image` WebP `srcset` with `width`/`height`, viewed signed out (a private
+  window), since a signed-in view takes the other middleware branch.
 
 ## Risks & Considerations
 
-- **Visual baselines: no change expected.** The only snapshotted body picture (`built-in-blocks-post` and the
-  built-in-blocks page) has no `asset._ref`, so the fill step skips it; fixture feature images have no stored
-  size, so the sharing-image path is not exercised on the fixture site. No baseline refresh should be needed; a
-  diff would mean the helper touched a block it should skip.
-- **CSP**: copy only `width`/`height`. Copying `blurhash`/`dominantColor` would make `Image.astro` emit an inline
-  `style` attribute. Astro's `layout="constrained"` on the optimizer path is already used by the lead picture on
-  production, so no new CSP surface.
-- **Database reads**: up to two extra single-row D1 reads per uncached post render today; zero once pictures
-  carry sizes. Lookup failures must degrade to today's behaviour, never to an error page.
-- **Edge cache**: already-cached post pages keep the old markup until their 5-minute lifetime or a purge;
-  the old `f=jpg` sharing URLs are `max-age=0` and not route-cached, so nothing stale lingers.
-- **Link previews**: platforms that already scraped the 2.2 MB image keep their copy until they re-scrape.
-- **Upstream**: EmDash silently serves the original for an unsupported `f`. Worth reporting upstream (accept
-  `jpg`, or answer 400) so another `getImage({ format: "jpg" })` does not regress silently; out of scope here.
-- **Preview checks** (`[PREVIEW-CHECK]`, for Don on the preview after the content is published on the shared
-  preview database): a body picture on a post shows a `/_image` WebP `srcset`; the post's `og:image` returns
-  `image/jpeg` well under 200 KB.
+- **Visual baselines: no change.** The seed change is confined to a post that no visual shot draws
+  (`tests/e2e/visual.spec.ts` shoots `every-part`, the listings, `drift`, `/built-in-blocks/` and
+  `/writing/built-in-blocks/`). A body picture does not appear on listing cards. The snapshotted built-in-blocks
+  image has no `asset._ref`, so the fill skips it and issues no query. A diff would mean the change reached a
+  block it should skip.
+- **Seed side effects.** Seeded specs and component tests that count the seed's pictures (`docs/testing.md`,
+  "Changing the seed") must be checked; run `tests/unit/content-model/fixture-seed.test.ts` (validateSeed plus the
+  field check) after the edit. The block's `alt` keeps axe green if the post is ever scanned.
+- **Setup idempotence.** The route must succeed on a reused, already-seeded server (insert or do nothing), and must
+  never be built into production or the preview deploy.
+- **CSP**: copy only `width`/`height` (unchanged).
+- **Database reads**: up to two single-row D1 reads per uncached render of the three migrated posts, 0 elsewhere.
+- **Signed-in checks mislead.** Any check made while signed in to EmDash takes the full middleware branch; the
+  preview check must be done signed out.
+- **Edge cache, link previews, upstream** — as before: cached pages refresh within their lifetime or on purge;
+  platforms keep old scraped images until re-scrape; EmDash's silent fallback on an unsupported `f` and the missing
+  provider on anonymous requests are both worth upstream reports, not filed here.
 
 ## Open Questions
 
-None. Judgment calls made in automated mode: the render-time fill lives in `PostBody.astro` (alternative noted);
-per-picture provider lookups instead of a raw batched query (Principle IV); no seed change; the upstream EmDash
-report is suggested, not filed.
+None. Judgment calls made in automated mode during the re-assessment: the render-time route with `getDb` +
+`MediaRepository#findById` over a one-off data repair (no hand-run edit of published content) and over a batched
+raw query (no table coupling in production code); the lookup goes in a new `src/lib/cms/media-sizes.ts` so
+`body-images.ts` stays pure; the reproducing test is a seeded e2e on 4322 made possible by a fixture-only route that
+inserts one media row with a fixed id, because EmDash's seed format cannot express an unsized block naming a media
+record; the fixture post is the fix phase's choice among posts no snapshot, budget or a11y check names.
