@@ -352,3 +352,23 @@ moment, and a later edit in only one place would be lost or overwritten.
 
 The script creates drafts only and is safe to run again: it skips a post whose address already exists,
 reuses a picture the media library already holds and reuses a category that exists.
+
+**Getting the script through Cloudflare Access.** Every preview address, and `/_emdash` on production,
+sits behind Access, so each round needs request headers that open its own site as well as that site's
+Admin token. The preview and production are two Access applications, and a sign-in for one does not
+open the other. The script therefore reads `EMDASH_PREVIEW_HEADERS` for the preview round and
+`EMDASH_HEADERS` for the production round, gives each round only its own, and hides their values in
+what it prints. The route that worked on the preview (2026-12-05) is Don's own sign-in through
+`cloudflared` (`brew install cloudflared`; Cloudflare's guide:
+https://developers.cloudflare.com/cloudflare-one/tutorials/cli/):
+
+```
+cloudflared access login <site address>
+export EMDASH_PREVIEW_HEADERS="cf-access-token: $(cloudflared access token -app=<site address>)"
+```
+
+For production, sign in to the admin address (the Access application covers `/_emdash`, not the public
+pages) and export the result as `EMDASH_HEADERS`. A round sent without the headers its site needs fails
+at the sign-in page and creates nothing. Run the script in a real terminal: it pauses for typed
+answers. EmDash accepts a valid Admin token before it looks at the Access sign-in, so the token decides
+what the script may do and the headers only get the request to the site.

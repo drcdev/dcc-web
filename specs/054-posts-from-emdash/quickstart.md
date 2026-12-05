@@ -73,7 +73,9 @@ The binding version of this order, with what starts and ends each step, is spec 
    the assessment page link to these posts. The shared preview database serves every later pull
    request's preview once this merges, so the four posts stay published there. Then run the migration
    against production with `EMDASH_TOKEN`. Both runs create drafts only and print a report,
-   whose summary line goes in the PR. The agent writes the script; Don runs it with `!`. **Post
+   whose summary line goes in the PR. The agent writes the script; Don runs it in a real terminal (it
+   pauses for typed answers), with each site's Cloudflare Access headers in `EMDASH_PREVIEW_HEADERS`
+   and `EMDASH_HEADERS` (`docs/operations.md`, "Getting the script through Cloudflare Access"). **Post
    edits are frozen from the production run until step 8 passes (FR-024b).**
 4. **Don, in the admin:** hand repairs from the report (the Wayfinder's five Practical Application
    paragraphs and its link to `/interactive/wayfinder/`, the two figures as captioned images, the one

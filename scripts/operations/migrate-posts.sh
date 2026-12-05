@@ -2,9 +2,10 @@
 # Moves the four real posts from the post files on `main` into EmDash as drafts: first the preview
 # site, then (after Don has read each draft) production.
 #
-# Don runs this himself, from the repository root:
-#   ! EMDASH_PREVIEW_URL=https://<alias>-dcc-web.<subdomain>.workers.dev bash scripts/operations/migrate-posts.sh
-#   ! bash scripts/operations/migrate-posts.sh <commit>      (a later re-run; see below)
+# Don runs this himself, from the repository root, in a real terminal (it pauses for typed answers,
+# which the `!` prefix cannot give):
+#   EMDASH_PREVIEW_URL=https://<alias>-dcc-web.<subdomain>.workers.dev bash scripts/operations/migrate-posts.sh
+#   bash scripts/operations/migrate-posts.sh <commit>      (a later re-run; see below)
 # Agents never run it against a deployed site and hold no token. It is tested only against a stub CLI
 # (tests/unit/scripts/migrate-posts-round.test.ts). Procedure: docs/operations.md.
 #
@@ -31,6 +32,18 @@
 #     EMDASH_TOKEN, so round 1 maps EMDASH_PREVIEW_TOKEN onto it for that process alone. Tokens come
 #     from Don's shell only: no .env file is read or printed, so a repository .env token can never
 #     stand in for the one he intends.
+#   - Cloudflare Access: every preview address, and /_emdash on production, sits behind Access, so
+#     each round needs headers that open its own site. They are two Access applications and a
+#     sign-in for one does not open the other, so each round gets its own variable and never the
+#     other's: EMDASH_PREVIEW_HEADERS for round 1, EMDASH_HEADERS for round 2 (the CLI reads
+#     EMDASH_HEADERS, so round 1 maps the preview's onto it for that process alone). The form is one
+#     "Name: Value" per line. With Don's own sign-in (the route that worked on the preview,
+#     2026-12-05; https://developers.cloudflare.com/cloudflare-one/tutorials/cli/):
+#       cloudflared access login <site address>
+#       export EMDASH_PREVIEW_HEADERS="cf-access-token: $(cloudflared access token -app=<site address>)"
+#     and the same with EMDASH_HEADERS and production's admin address for round 2. Header values are
+#     redacted from anything printed, like the tokens. A round sent without the headers its site
+#     needs fails at the sign-in page and creates nothing.
 #   - The preview address must be a branch preview alias, never a version address (<8 hex>-dcc-web),
 #     which runs with production's bindings (docs/operations.md, "Copying content between environments").
 # The CLI is safe to run again: a post whose slug already exists is skipped.
@@ -103,17 +116,42 @@ pause() {
   [ "$answer" = "yes" ] || refuse "you did not type yes."
 }
 
+# Says whether a headers variable holds anything, never what it holds.
+headers_state() {
+  if [ -n "$1" ]; then printf 'set'; else printf 'not set (the round fails at the sign-in page if the site is behind Access)'; fi
+}
+
 errors_in_report() {
   node -e 'const fs=require("node:fs");const f=".cache/migrate-content/report.json";const r=fs.existsSync(f)?(JSON.parse(fs.readFileSync(f,"utf8")).report||[]):[];console.log(r.filter((x)=>x.kind==="image-missing").length)'
 }
 
-# round <label> <url> <token>
+# redact_headers <text> <headers>: prints the text with every header value replaced.
+redact_headers() {
+  local text="$1" headers="$2" line value
+  while IFS= read -r line; do
+    case "$line" in *:*) ;; *) continue ;; esac
+    value="${line#*:}"
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    [ -z "$value" ] || text="${text//$value/[redacted]}"
+  done <<< "$headers"
+  printf '%s' "$text"
+}
+
+# round <label> <url> <token> <access headers, may be empty>
 round() {
-  local label="$1" url="$2" token="$3" out rc=0 summary errors
+  local label="$1" url="$2" token="$3" headers="$4" out rc=0 summary errors
   rm -f "$root/.cache/migrate-content/report.json"
-  # The token is exported inside this subshell only; it is never an argument of any command.
-  out="$( ( unset EMDASH_PREVIEW_TOKEN; export EMDASH_URL="$url" EMDASH_TOKEN="$token"; exec node scripts/migrate-content/cli.ts --collection posts --content-root "$content_root" ) 2>&1 )" || rc=$?
+  # The token and the headers are exported inside this subshell only; neither is ever an argument of
+  # a command. The other site's token and headers are removed from it first.
+  out="$( (
+    unset EMDASH_PREVIEW_TOKEN EMDASH_PREVIEW_HEADERS EMDASH_HEADERS
+    export EMDASH_URL="$url" EMDASH_TOKEN="$token"
+    [ -z "$headers" ] || export EMDASH_HEADERS="$headers"
+    exec node scripts/migrate-content/cli.ts --collection posts --content-root "$content_root"
+  ) 2>&1 )" || rc=$?
   out="${out//$token/[redacted]}"
+  out="$(redact_headers "$out" "$headers")"
   printf '%s\n' "$out" | sed 's/^/  /'
   [ "$rc" -eq 0 ] || refuse "the $label round failed (exit $rc). Nothing was published. Fix the cause shown above and run this script again: posts already created are skipped."
   summary="$(printf '%s\n' "$out" | grep '^Created ' | tail -n 1 || true)"
@@ -126,14 +164,16 @@ round() {
 say ""
 say "Round 1 will create the posts as DRAFTS on the preview site $preview_url, using EMDASH_PREVIEW_TOKEN."
 say "Nothing is published. A post that already exists there is left alone."
+say "Cloudflare Access headers for the preview (EMDASH_PREVIEW_HEADERS): $(headers_state "${EMDASH_PREVIEW_HEADERS:-}")."
 pause "Run round 1 (preview)?"
-round "Preview" "$preview_url" "$EMDASH_PREVIEW_TOKEN"
+round "Preview" "$preview_url" "$EMDASH_PREVIEW_TOKEN" "${EMDASH_PREVIEW_HEADERS:-}"
 
 say ""
 say "Now read each draft on this branch's preview: $preview_url/_emdash/admin (Content, Posts)."
 say "Check the title, the pictures, the tables, the categories and the dropped components named in the report."
+say "Cloudflare Access headers for production (EMDASH_HEADERS): $(headers_state "${EMDASH_HEADERS:-}")."
 pause "Production comes next, using EMDASH_TOKEN, and creates the same drafts on $PROD_URL. Have you read each draft and want to run round 2?"
-round "Production" "$PROD_URL" "$EMDASH_TOKEN"
+round "Production" "$PROD_URL" "$EMDASH_TOKEN" "${EMDASH_HEADERS:-}"
 
 say ""
 say "Done. The drafts exist on the preview and on production; none is published."

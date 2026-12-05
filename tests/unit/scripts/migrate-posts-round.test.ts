@@ -30,10 +30,17 @@ const PREVIEW_TOKEN = "PREVIEW-TOKEN-MUST-NOT-APPEAR";
 const PROD_TOKEN = "PROD-TOKEN-MUST-NOT-APPEAR";
 const ENV_FILE_TOKEN = "ENV-FILE-TOKEN-MUST-NOT-APPEAR";
 const PREVIEW_URL = "https://br-posts-dcc-web.example.workers.dev";
+// Cloudflare Access headers (fake). The preview and production are two Access applications, so a
+// sign-in for one does not open the other: each round must get its own and never the other's.
+const PREVIEW_ACCESS = "PREVIEW-ACCESS-VALUE-MUST-NOT-APPEAR";
+const PROD_ACCESS = "PROD-ACCESS-VALUE-MUST-NOT-APPEAR";
+const PROD_ACCESS_SECOND = "PROD-SECOND-VALUE-MUST-NOT-APPEAR";
 
 // The stub CLI records one JSON line per call in $STUB_DIR/cli.log. It says which token it got by
 // comparing, never by printing. STUB_CLI_FAIL makes it exit 1; STUB_IMAGE_MISSING adds an error line
-// to the report file the real CLI writes.
+// to the report file the real CLI writes. It records the Access headers it was given (EMDASH_HEADERS,
+// which is what the real CLI reads), and STUB_ECHO_HEADERS makes it print them, as an error message
+// that quotes a request might.
 const CLI_STUB = `
 import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 const args = process.argv.slice(2);
@@ -41,7 +48,8 @@ const root = args[args.indexOf("--content-root") + 1];
 const token = process.env.EMDASH_TOKEN;
 const which = token === process.env.EXPECT_PREVIEW ? "preview" : token === process.env.EXPECT_PROD ? "prod" : token ? "other" : "none";
 const posts = readdirSync(root + "/posts").sort();
-appendFileSync(process.env.STUB_DIR + "/cli.log", JSON.stringify({ args, url: process.env.EMDASH_URL, which, posts, previewTokenVisible: process.env.EMDASH_PREVIEW_TOKEN !== undefined }) + "\\n");
+appendFileSync(process.env.STUB_DIR + "/cli.log", JSON.stringify({ args, url: process.env.EMDASH_URL, which, posts, previewTokenVisible: process.env.EMDASH_PREVIEW_TOKEN !== undefined, headers: process.env.EMDASH_HEADERS ?? null, previewHeadersVisible: process.env.EMDASH_PREVIEW_HEADERS !== undefined }) + "\\n");
+if (process.env.STUB_ECHO_HEADERS) console.log("request failed with headers " + (process.env.EMDASH_HEADERS ?? ""));
 if (process.env.STUB_CLI_FAIL) { console.error("stub cli failure"); process.exit(1); }
 mkdirSync(".cache/migrate-content", { recursive: true });
 const report = process.env.STUB_IMAGE_MISSING ? [{ kind: "image-missing", message: "a.png could not be uploaded" }] : [{ kind: "skipped", message: "x" }];
@@ -56,7 +64,7 @@ echo "DIRECT $(basename "$0") $*" >> "$STUB_DIR/calls.log"
 exit 93
 `;
 
-type Run = { status: number | null; out: string; cli: Array<{ args: string[]; url: string; which: string; posts: string[]; previewTokenVisible: boolean }>; calls: string[] };
+type Run = { status: number | null; out: string; cli: Array<{ args: string[]; url: string; which: string; posts: string[]; previewTokenVisible: boolean; headers: string | null; previewHeadersVisible: boolean }>; calls: string[] };
 
 let sandbox: string;
 let repo: string;
@@ -237,6 +245,43 @@ describe("migrate-posts.sh pauses and rounds", () => {
     expect(r.calls).toEqual([]);
     const failed = run({ env: { STUB_CLI_FAIL: "1" } });
     for (const secret of [PREVIEW_TOKEN, PROD_TOKEN, ENV_FILE_TOKEN]) expect(failed.out).not.toContain(secret);
+  });
+
+  it("gives each round its own Access headers and never the other site's", () => {
+    const r = run({
+      env: { EMDASH_PREVIEW_HEADERS: `cf-access-token: ${PREVIEW_ACCESS}`, EMDASH_HEADERS: `cf-access-token: ${PROD_ACCESS}` },
+    });
+    expect(r.status).toBe(0);
+    expect(r.cli.map((c) => c.headers)).toEqual([`cf-access-token: ${PREVIEW_ACCESS}`, `cf-access-token: ${PROD_ACCESS}`]);
+    expect(r.cli.every((c) => !c.previewHeadersVisible)).toBe(true);
+  });
+
+  it("sends a round no Access headers when only the other site's are set", () => {
+    const onlyProd = run({ env: { EMDASH_HEADERS: `cf-access-token: ${PROD_ACCESS}` } });
+    expect(onlyProd.cli.map((c) => c.headers)).toEqual([null, `cf-access-token: ${PROD_ACCESS}`]);
+    // The stub's log holds both runs, so the second run's two calls are the last two lines.
+    const onlyPreview = run({ env: { EMDASH_PREVIEW_HEADERS: `cf-access-token: ${PREVIEW_ACCESS}` } });
+    expect(onlyPreview.cli.slice(-2).map((c) => c.headers)).toEqual([`cf-access-token: ${PREVIEW_ACCESS}`, null]);
+  });
+
+  it("says before each round whether Access headers will be sent, without their values", () => {
+    const r = run({ env: { EMDASH_PREVIEW_HEADERS: `cf-access-token: ${PREVIEW_ACCESS}` } });
+    expect(r.out).toMatch(/EMDASH_PREVIEW_HEADERS[^\n]*\bset\b/);
+    expect(r.out).toMatch(/EMDASH_HEADERS[^\n]*not set/);
+    expect(r.out).not.toContain(PREVIEW_ACCESS);
+  });
+
+  it("never prints an Access header value, even when the CLI's own output quotes one", () => {
+    const r = run({
+      env: {
+        STUB_ECHO_HEADERS: "1",
+        EMDASH_PREVIEW_HEADERS: `cf-access-token: ${PREVIEW_ACCESS}`,
+        EMDASH_HEADERS: `CF-Access-Client-Id: ${PROD_ACCESS}\nCF-Access-Client-Secret: ${PROD_ACCESS_SECOND}`,
+      },
+    });
+    expect(r.status).toBe(0);
+    for (const secret of [PREVIEW_ACCESS, PROD_ACCESS, PROD_ACCESS_SECOND]) expect(r.out).not.toContain(secret);
+    expect(r.out).toContain("[redacted]");
   });
 
   it("does not let a repository .env token stand in for the intended one", () => {
