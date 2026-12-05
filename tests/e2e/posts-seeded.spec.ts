@@ -381,4 +381,21 @@ test.describe("bodies", () => {
     await page.goto(path("text-only"));
     await expect(page.locator("[data-post-hero]")).toHaveCount(0);
   });
+
+  // Issue #244. The migration stored some body pictures without a width or height, so EmDash drew the original
+  // file. The size comes from the picture's media record, read on the page's own request. A request with no
+  // cookies is the one every visitor makes, and EmDash gives it a smaller `locals.emdash` than a signed-in
+  // one, so only a test through the real middleware shows whether the lookup works for visitors. The
+  // fixture-only /media-record/ route (set up in fixture-seed.setup.ts) holds the record, 2400 x 1200; the
+  // post's block names it and has no size. The column caps the width at 1280 (P4). `localhost` is not an
+  // allowed image host, so the `/_image` srcset cannot show here (a preview check does).
+  test("B #244 an anonymous request draws a body picture stored without a size at its media record's size", async ({ request }) => {
+    const response = await request.get(path("fixture-post-11"), { headers: { cookie: "" } });
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    const tag = /<img\b[^>]*alt="A plain coloured rectangle, stored without a width or height"[^>]*>/.exec(html)?.[0];
+    expect(tag, "the body picture is on the page").toBeDefined();
+    expect(tag).toMatch(/\swidth="1280"/);
+    expect(tag).toMatch(/\sheight="640"/);
+  });
 });

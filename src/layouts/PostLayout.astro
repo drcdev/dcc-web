@@ -42,7 +42,8 @@ export interface Props {
 const { post, navigation, image, related = [], questionHash } = Astro.props;
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 const isDraft = post.draft || post.isPreview;
-// The sharing image: a 1200 px wide JPEG of the feature picture through the image endpoint, unless the
+// The sharing image: a 1200 px wide JPEG ("jpeg", not "jpg": EmDash's image endpoint accepts only webp, avif,
+// jpeg and png, and answers any other format with the untouched original) of the feature picture through the image endpoint, unless the
 // route passed one; a post with no picture (or none with a stored size) leaves Seo.astro's site default.
 let share = image;
 const feature = post.featureImage;
@@ -50,7 +51,7 @@ const width = pixels(feature?.value.width);
 const height = pixels(feature?.value.height);
 if (!share && feature && width && height) {
   share = (
-    await getImage({ src: mediaSource(feature.value, Astro.url.origin), width: 1200, height: Math.round((1200 * height) / width), format: "jpg" })
+    await getImage({ src: mediaSource(feature.value, Astro.url.origin), width: 1200, height: Math.round((1200 * height) / width), format: "jpeg" })
   ).src;
 }
 const seo: Partial<ComponentProps<typeof BaseLayout>> = {

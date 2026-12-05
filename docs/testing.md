@@ -56,7 +56,10 @@ The routes that read posts are drawn on request by the Worker: home, About, the 
   the real site, 4322 for the fixture site); the roadmap ends the 4321 server in slice 11.
 - **Seed images.** The seed holds no `$media` entries. Its pictures are 22 PNGs under
   `tests/fixtures/seed/media/`, which the builder copies into the site's `public/fixture-media/`,
-  and the seed's image fields point at `/fixture-media/...`.
+  and the seed's image fields point at `/fixture-media/...`. One body block in `fixture-post-11` names a
+  media record, `fixture-unsized-picture`, and has no size (issue #244). The seed format cannot make that
+  record, so the setup project calls the fixture-only `POST /media-record/` route
+  (`tests/fixtures/server/media-record.ts`) after seeding, which inserts it at 2400 x 1200.
 - **Changing the seed.** `seed/fixtures.json` is maintained by hand. Its generator
   (`scripts/migrate-content/fixture-seed.ts`) was deleted in slice 8 with the post files it read, so
   nothing writes the seed and nothing pins it to any file. To change it, edit the JSON, then run
