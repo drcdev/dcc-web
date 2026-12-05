@@ -844,12 +844,13 @@ Playwright server stays.
 
 ### Slice 8 status
 
-**Built on branch `054-posts-from-emdash`, in review, not merged (2026-12-04).** Posts are served from
+**Merged and live (2026-12-05, PR #241, merge `5f75589c`).** Posts are served from
 EmDash on request and cached at the edge; the post files, their schema and validators, the Shiki
-colours and the post body components are deleted; the self-assessment has its own page. Don's steps
-(the migration against preview and production, the hand repairs, publishing, the two backups, the
-production check) and the address comparison after the deploy are still to do. The comparison's
-result is added here when it has run.
+colours and the post body components are deleted; the self-assessment has its own page. Don ran the
+migration against the preview and production, repaired and published the four posts, and approved.
+The address comparison after the deploy passed (below). Open: the picture resizing in #244, the
+constitution wording in #243, and the `interactive` address rule on the two live content databases,
+which waits for slice 9.
 
 **What slice 8 found**
 
@@ -876,7 +877,19 @@ result is added here when it has run.
   server holds no post in its local database, the seeded server has no `/api/*` and refuses resized
   image addresses (localhost is not an allowed image host), and Astro reuses
   `node_modules/.astro/data-store.json` unless `content.config.ts` itself changes (`docs/testing.md`).
-- **Address comparison.** Result recorded after the deploy (T121).
+- **Address comparison.** Passed after the deploy on 2026-12-05: all 54 addresses in the reference set
+  (29 answering 200, 24 forwarding with a 301, and the retired sample post's 404) answer as they did
+  before the switch, so the edit freeze on posts ended that day. Also seen with public requests: the
+  feed lists 4 posts, the writing sitemap 14 addresses, a second request to a post is a cache hit, and
+  reading times are 2, 9, 10 and 15 minutes against 2, 9, 11 and 15 before.
+- **Body pictures and the sharing image are not resized (#244).** Found on production after the
+  deploy. The migration wrote body pictures into the posts without their width and height, and
+  EmDash's image block resizes only when it knows both, so three posts send 0.6 to 1.1 MB of
+  full-size body pictures. The sharing image asks the image service for `jpg`, which it does not
+  recognise (`jpeg` works), so it gets the 2.2 MB original back. The lead picture and the cards are
+  resized correctly. No local test can see a resized picture, and the one preview check that would
+  have caught this was not walked. Slices 9 to 11 must not migrate pictures until the migration tool
+  records their width and height.
 - **The preview crawl needs the posts published on the preview.** The crawl gates the merge and
   follows the links from the project stories and the assessment page to the posts, and the shared
   preview database holds no published post until Don publishes them there. The content-slice order
