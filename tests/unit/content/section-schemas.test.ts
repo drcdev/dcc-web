@@ -14,13 +14,12 @@ const withContent = (props: object, content: Partial<{ text: boolean; images: nu
 const ok = (name: keyof typeof sectionSchemas, value: unknown) => sectionSchemas[name].safeParse(value).success;
 
 describe("section registry", () => {
-  it("lists the eleven sections", () => {
+  it("lists the ten sections", () => {
     expect([...sectionNames].sort()).toEqual(
       [
         "CallToAction",
         "CareerTimeline",
         "ContactForm",
-        "Figure",
         "FullImage",
         "Lead",
         "Now",
@@ -72,7 +71,7 @@ describe("CallToAction", () => {
   });
 });
 
-describe.each(["Figure", "WideImage", "FullImage"] as const)("%s", (name) => {
+describe.each(["WideImage", "FullImage"] as const)("%s", (name) => {
   it("needs exactly one image; the caption is optional", () => {
     expect(ok(name, withContent({}, { images: 1 }))).toBe(true);
     expect(ok(name, withContent({ caption: "A caption" }, { images: 1 }))).toBe(true);

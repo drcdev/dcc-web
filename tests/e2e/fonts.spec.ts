@@ -59,7 +59,7 @@ const CASES: { label: string; query: string; face: string }[] = [
   { label: "strong text", query: "main p strong", face: "Inter-Bold" },
   { label: "emphasis", query: '//main//p/em[contains(., "emphasis")]', face: "Inter-Italic" },
   { label: "bold italic", query: "main p em strong, main p strong em", face: "Inter-BoldItalic" },
-  { label: "a block quote", query: "main blockquote p", face: "Inter-Italic" },
+  { label: "a block quote", query: "main blockquote", face: "Inter-Italic" },
   { label: "the views note", query: "[data-views-note]", face: "Inter-Italic" },
   { label: "a font-medium header link", query: "header a.font-medium", face: "Inter-Regular" },
   { label: "a font-semibold heading", query: "header a.font-semibold", face: "Inter-Bold" },
@@ -104,8 +104,8 @@ test.describe("the drawn face", () => {
     });
   }
 
-  test("a code block and its highlighted token are drawn in JetBrainsMono-Regular (M13)", async ({ page }) => {
-    for (const query of ["main pre code span span"]) {
+  test("a code block is drawn in JetBrainsMono-Regular (M13)", async ({ page }) => {
+    for (const query of ["main pre code"]) {
       const faces = await drawnFaces(page, query);
       expect(faces.length, query).toBeGreaterThan(0);
       for (const drawn of faces) {
@@ -130,9 +130,6 @@ test.describe("the drawn face", () => {
   for (const { label, query, face } of [
     { label: "code in emphasis", query: "main p em code", face: "JetBrainsMono-BoldItalic" },
     { label: "code in strong", query: "main p strong code", face: "JetBrainsMono-Bold" },
-    { label: "kbd", query: "main kbd", face: "JetBrainsMono-Regular" },
-    { label: "samp", query: "main p > samp", face: "JetBrainsMono-Regular" },
-    { label: "samp in emphasis", query: "main p em samp", face: "JetBrainsMono-Italic" },
   ]) {
     test(`${label} is drawn in ${face} (M13)`, async ({ page }) => {
       const faces = await drawnFaces(page, query);
@@ -144,13 +141,8 @@ test.describe("the drawn face", () => {
     });
   }
 
-  test("the code card caption and the Copy button stay in Inter (FR-004)", async ({ page }) => {
-    for (const query of [".code-card__caption", ".code-card__button"]) {
-      const faces = await drawnFaces(page, query);
-      expect(faces.length, query).toBeGreaterThan(0);
-      for (const drawn of faces) expect(drawn.name.startsWith("Inter-"), `${query}: ${drawn.name}`).toBe(true);
-    }
-  });
+  // The old code card's caption and Copy button (FR-004) are gone with the post components (slice 8, FR-027).
+  // EmDash's code block shows its file name in the mono face by design (built-in-blocks.spec.ts, B3).
 
   test("code characters of different shapes have equal advance (M14)", async ({ page }) => {
     expect(await equalAdvance(page)).toBe(true);
@@ -276,6 +268,29 @@ test("every font request is the site's own hashed file, once, and each page asks
   }
 });
 
+// A post cannot hold kbd or samp (Portable Text has no such mark), so they are given to a built page through
+// `page.route`, which still draws them in the site's mono faces (M13).
+for (const { label, markup, query, face } of [
+  { label: "kbd", markup: "<p><kbd>Ctrl</kbd></p>", query: "main kbd", face: "JetBrainsMono-Regular" },
+  { label: "samp", markup: "<p><samp>ok</samp></p>", query: "main p > samp", face: "JetBrainsMono-Regular" },
+  { label: "samp in emphasis", markup: "<p><em><samp>done</samp></em></p>", query: "main p em samp", face: "JetBrainsMono-Italic" },
+]) {
+  test(`${label} is drawn in ${face} (M13)`, async ({ page }) => {
+    await page.route("**/about/", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace("</main>", `${markup}</main>`) });
+    });
+    await page.goto("/about/");
+    await fontsReady(page);
+    const faces = await drawnFaces(page, query);
+    expect(faces.length).toBeGreaterThan(0);
+    for (const drawn of faces) {
+      expect(drawn.custom).toBe(true);
+      expect(drawn.name).toBe(face);
+    }
+  });
+}
+
 test("a page whose code is only a block at regular weight requests only the Regular mono file", async ({
   page,
 }) => {
@@ -300,7 +315,7 @@ test("without JavaScript the text and the code are still drawn in the shipped fa
     const faces = await drawnFaces(page, CLOSING);
     expect(faces.length).toBeGreaterThan(0);
     expect(faces.every((f) => f.custom && f.name === "Inter-Regular")).toBe(true);
-    const code = await drawnFaces(page, "main pre code span span");
+    const code = await drawnFaces(page, "main pre code");
     expect(code.length).toBeGreaterThan(0);
     expect(code.every((f) => f.custom && f.name === "JetBrainsMono-Regular")).toBe(true);
   } finally {
@@ -322,7 +337,7 @@ test("when the font files fail, the text shows in another face and italics stay 
 
   // Code: visible, drawn by a monospace fallback (equal advances), italic code stays slanted (M17, FR-006).
   await expect(page.locator("main pre code").first()).toBeVisible();
-  const code = await drawnFaces(page, "main pre code span span");
+  const code = await drawnFaces(page, "main pre code");
   expect(code.length).toBeGreaterThan(0);
   for (const drawn of code) expect(drawn.name.startsWith("JetBrainsMono-"), drawn.name).toBe(false);
   expect(await page.locator("main p em code").first().evaluate((el) => getComputedStyle(el).fontStyle)).toBe("italic");

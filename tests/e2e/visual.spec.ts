@@ -9,6 +9,9 @@
 //     banner, five project index rows (minimal, every-setting, draft, in
 //     progress and retired), the retired story header, the contact form and the built-in blocks
 //     article (EmDash's code, table and image renderers).
+// Slice 8 (T086) put every post subject on the seeded server (post page, listing cards, series banner, built-in
+// blocks post, home, About) and added the built-in-blocks post and the self-assessment page; their baselines are
+// refreshed in Phase 15, so those two fail on a missing baseline until then.
 // Every fixture subject is an element shot, to keep the shell out of it: a
 // full-page shot would pin the header and footer a second time. The fixture site
 // holds fixture content only, so a content edit
@@ -193,7 +196,7 @@ for (const size of WIDTHS) {
 
 // The fixture-site template subjects (V3). Layer: visual, because pixel identity
 // of a template on frozen content is what only a snapshot shows. What these
-// pages do is asserted elsewhere (blog-fixtures, projects-fixtures, contact,
+// pages do is asserted elsewhere (blog-cards-seeded, projects-fixtures, contact,
 // projects and theme-tokens specs); this block adds only the pixels. Each shot
 // is the element, not the page, so the shell stays out of it. Reduced motion puts the story in its
 // resting state (chapters final, no reading-progress bar).
@@ -213,7 +216,8 @@ const FIXTURE_SUBJECTS = [
     path: "/writing/every-part/",
     locator: (page: Page) => page.locator("#main > article"),
     wait: async (page: Page) => {
-      await expect(page.locator(".code-card__button").first()).toBeVisible();
+      // The post's code block and table are EmDash's renderers (slice 8, FR-011).
+      await expect(page.locator("article .emdash-code").first()).toBeVisible();
     },
   },
   {
@@ -238,7 +242,7 @@ const FIXTURE_SUBJECTS = [
     path: "/writing/topics/fixture-cards/",
     locator: (page: Page) => page.locator("ul[data-topic-grid]"),
     wait: async (page: Page) => {
-      await expect(page.locator("ul[data-topic-grid] [data-post-card]")).toHaveCount(3);
+      await expect(page.locator("ul[data-topic-grid] [data-post-card]")).toHaveCount(4);
     },
   },
   {
@@ -322,6 +326,28 @@ const FIXTURE_SUBJECTS = [
       await expect(page.locator("article .emdash-code")).toHaveCount(1);
       await expect(page.locator("article .table-wrapper")).toHaveCount(1);
       await expect(page.locator("article figure img")).toBeVisible();
+    },
+  },
+  {
+    // The built-in blocks as a post page draws them, from the seeded post (slice 8, FR-011, FR-028).
+    prefix: "built-in-blocks-post",
+    title: "seeded built-in-blocks post",
+    path: "/writing/built-in-blocks/",
+    locator: (page: Page) => page.locator("#main > article"),
+    wait: async (page: Page) => {
+      await expect(page.locator("article .emdash-code")).toHaveCount(1);
+      await expect(page.locator("article .table-wrapper")).toHaveCount(1);
+      await expect(page.locator("article figure img")).toBeVisible();
+    },
+  },
+  {
+    // The self-assessment page, built from the assessment file (slice 8, FR-019).
+    prefix: "self-assessment-page",
+    title: "self-assessment page",
+    path: "/interactive/wayfinder/",
+    locator: (page: Page) => page.locator("#main"),
+    wait: async (page: Page) => {
+      await expect(page.locator("[data-assessment]")).toHaveAttribute("data-assessment-ready", "true");
     },
   },
 ] as const satisfies ReadonlyArray<{

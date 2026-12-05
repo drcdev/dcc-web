@@ -6,13 +6,12 @@
 // The feature image loads eagerly at automatic priority (the Convergence series tile above it
 // holds the page's one high-priority image); a post without one is a text-only card bordered in
 // its main topic's colour, with no fallback graphic. Images go through `astro:assets`
-// (docs.astro.build/en/guides/images/#astro-components-for-images).
-import { Image } from "astro:assets";
-import type { ImageMetadata } from "astro";
+// (PostPicture.astro; docs.astro.build/en/guides/images/#astro-components-for-images).
 import { findTopic } from "../../config/topics.ts";
 import { mainTopic as pickMainTopic, orderTopics } from "../../lib/content/topic-ids.ts";
 import { formatDate, isoDate } from "../../lib/format-date.ts";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
+import PostPicture from "./PostPicture.astro";
 import TopicPill from "./TopicPill.astro";
 import { cardEdge, draftLabel, featuredMark, topicStyle } from "./topic-styles.ts";
 
@@ -53,8 +52,8 @@ const OUTLINE =
   {
     post.featureImage && (
       <div class="overflow-hidden md:min-h-64">
-        <Image
-        src={post.featureImage.src as ImageMetadata}
+        <PostPicture
+        value={post.featureImage.value}
         alt={post.featureImage.alt}
         widths={[480, 640, 800, 960]}
         sizes="(min-width: 1024px) 512px, (min-width: 768px) 50vw, 100vw"

@@ -1,15 +1,9 @@
-// headingId must equal the id Astro's Markdown renderer gives `## <title>` (github-slugger), so the
-// block's aria-labelledby and the title-card link always name a rendered heading (specs/037 U20).
+// The ids the assessment block draws itself with (slice 8: the block now writes its own heading, so the
+// id no longer has to equal a Markdown heading's id). They must be valid, stable and distinct, because the
+// section's aria-labelledby and the in-page link to its content name them.
 import { readFileSync } from "node:fs";
-import { createSatteriMarkdownProcessor } from "@astrojs/markdown-satteri";
 import { describe, expect, it } from "vitest";
-import { headingId } from "../../../src/lib/assessment/lookup.ts";
-
-async function renderedId(title: string): Promise<string | undefined> {
-  const processor = await createSatteriMarkdownProcessor({});
-  const result = await processor.render(`## ${title}\n`);
-  return result.metadata.headings[0]?.slug;
-}
+import { assessmentContentId, headingId } from "../../../src/lib/assessment/lookup.ts";
 
 const realTitle = /^title:\s*(.+)$/m
   .exec(readFileSync(new URL("../../../src/content/assessments/wayfinder.yaml", import.meta.url), "utf-8"))?.[1]
@@ -19,14 +13,18 @@ const realTitle = /^title:\s*(.+)$/m
 describe("headingId", () => {
   it("reads the real data file's title", () => expect(realTitle).toBeTruthy());
 
-  it.each([
-    realTitle ?? "",
-    "What is next?",
-    "Step #1: begin",
-    "Don's  map",
-    "It’s “quoted” here",
-    "Many    spaces   inside",
-  ])("equals the rendered heading id for %j", async (title) => {
-    expect(headingId(title)).toBe(await renderedId(title));
+  it.each([realTitle ?? "", "What is next?", "Step #1: begin", "Don's  map", "It\u2019s \u201cquoted\u201d here", "Many    spaces   inside"])(
+    "makes an id with no space, upper case or punctuation for %j",
+    (title) => {
+      const id = headingId(title);
+      expect(id).toMatch(/^[\p{L}\p{N}\p{M}_-]+$/u);
+      expect(id).toBe(id.toLowerCase());
+      expect(headingId(title)).toBe(id);
+    },
+  );
+
+  it("gives the content its own id, different from the heading's", () => {
+    expect(assessmentContentId("Where do you sit?")).toBe("where-do-you-sit-content");
+    expect(assessmentContentId("Where do you sit?")).not.toBe(headingId("Where do you sit?"));
   });
 });

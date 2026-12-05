@@ -1,7 +1,7 @@
 // The launch reading paths (specs/040-home-now-start-here, FR-014, FR-022), read through the content
 // helper so no slug is named. Invariants only: it guards later edits to src/content/reading-paths/.
 import { describe, expect, it } from "vitest";
-import { posts, projects, readingPaths } from "../../helpers/content.ts";
+import { projects, readingPaths } from "../../helpers/content.ts";
 
 describe("the real reading paths", () => {
   it("has at most four paths with unique positions", () => {
@@ -10,8 +10,9 @@ describe("the real reading paths", () => {
     expect(new Set(positions).size).toBe(positions.length);
   });
 
-  it("names only posts and projects that exist, with no duplicate in a path", () => {
-    const postSlugs = new Set(posts.map((p) => p.slug));
+  // Posts live in EmDash: a post a path names that is missing or unpublished is left out when the home page is
+  // drawn (slice 8, FR-003), so only the project items are checked against files here.
+  it("names only projects that exist, with no duplicate in a path", () => {
     const projectSlugs = new Set(projects.map((p) => p.slug));
     for (const path of readingPaths) {
       const keys = (path.data.items ?? []).map((item) => ("post" in item ? `post:${item.post}` : `project:${item.project}`));
@@ -19,8 +20,7 @@ describe("the real reading paths", () => {
       expect(keys.length, path.file).toBeLessThanOrEqual(5);
       expect(new Set(keys).size, path.file).toBe(keys.length);
       for (const item of path.data.items ?? []) {
-        if (item.post !== undefined) expect(postSlugs.has(item.post), `${path.file}: ${item.post}`).toBe(true);
-        else expect(projectSlugs.has(item.project ?? ""), `${path.file}: ${item.project}`).toBe(true);
+        if (item.post === undefined) expect(projectSlugs.has(item.project ?? ""), `${path.file}: ${item.project}`).toBe(true);
       }
     }
   });

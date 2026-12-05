@@ -30,9 +30,9 @@ owns it.
 | `--gh-font-body` / `--gh-font-heading` | Self-hosted Inter 4.1 through Astro's Fonts API, system stack as fallback (feature 018) | Foundation |
 | `--font-mono` | Self-hosted JetBrains Mono 2.304 through Astro's Fonts API, system monospace stack as fallback (feature 019) | Foundation |
 | `@custom-variant dark`, `.prose-accent`, heading colours (H1/H2 rust, H3 sage, H4 lavender), `.table-wrapper`, focus rings | Global styles, as-is | Foundation |
-| Prism token colours + `kg-code-card` | Shiki with one semantic theme whose colours become `hl-*` classes (no inline styles, so the CSP is unchanged), coloured in `src/styles/global.css` for light and dark, plus the `CodeBlock` component (done; spec 008 R7, R8) | Blog |
+| Prism token colours + `kg-code-card` | EmDash's built-in code block, restyled in `src/styles/built-in-blocks.css`: a dark block in both themes with its file name above it and no syntax colours. The Shiki colour theme, its `hl-*` classes and the `CodeBlock` component were deleted in slice 8 (decision 15; a copy button and highlighting are follow-up work) | Blog |
 | `kg-width-wide` / `kg-width-full` + `content-feature-image.hbs` | `WideImage` and `FullImage` sections, `FeatureImage` page component, and `.kg-width-*` rules in `src/styles/global.css` (done) | Pages |
-| `table-wrapper.js` | `ScrollTable` component replacing the Markdown `table`, scrolling inside a focusable region; no client script (done; spec 008 R9) | Blog |
+| `table-wrapper.js` | `BlockTable` in `src/components/portable-text/`, which draws EmDash's table block inside a focusable, scrolling region named "Table n"; no client script. It replaced the `ScrollTable` component, deleted in slice 8 | Blog |
 | `theme-toggle.js` + `ui-theme-toggle.hbs` | Inline head script + toggle component | Foundation |
 | `navigation-toggle.js` | Native HTML if accessible, else tiny script; progressive enhancement per spec (tiny script chosen, research R6) | Foundation |
 | `default.hbs`, `layout-header.hbs`, `layout-footer.hbs`, `navigation.hbs` | Base layout, header, footer, navigation | Foundation |
@@ -52,11 +52,10 @@ siblings to these paths instead of new conventions.
 
 | Path | Holds | Later features add |
 |---|---|---|
-| `src/content.config.ts` | Every collection definition (`pages`, `posts` and `projects`) | Nothing; add a collection here |
+| `src/content.config.ts` | Every file-based collection definition (`pages` and `projects`; posts are in EmDash, so there is no `posts` collection) | Nothing; add a collection here |
 | `src/content/collections/` | One `<name>-rules.ts` per collection: its schema, build-time checks and limits | A new collection adds its own rules file |
 | `src/lib/content/schema-fields.ts` | Reusable Zod pieces: `imageWithAlt`, `seoFields`, `navField` | Nothing; reuse |
 | `src/content/pages/` (+ `images/<entry>/`) | Page files and their images, one folder per entry | Nothing; add a file |
-| `src/content/posts/` (+ `images/<entry>/`) | One MDX file per blog post, with its images, one folder per entry (`docs/posts.md`) | Nothing; add a file |
 | `src/content/projects/` (+ `images/<entry>/`) | One MDX file per project, with its images and clips, one folder per entry (`docs/projects.md`) | Nothing; add a file |
 | `src/components/project/` (`ProjectPart`, `OptionsTable`, `PartPicture`, `BuildLinks`, `ProjectInvitation`) | The four-part story: `src/lib/markdown/project-parts.ts` wraps each `##` part and the Options table, and the route hands `ProjectPart` and `OptionsTable` to `<Content components>` | Parts are fixed (`src/lib/content/parts.ts`); the body is plain Markdown |
 | `src/pages/projects/` | The Projects index and the one story route `[slug].astro` | Nothing |
@@ -67,7 +66,7 @@ siblings to these paths instead of new conventions.
 | `src/layouts/PageLayout.astro` | Standard page layout inside `BaseLayout` | `PostLayout`, `ProjectLayout` |
 | `src/lib/content/` | Checks shared by several collections (`addresses.ts`, `body.ts`, `navigation.ts`, `images.ts`, `errors.ts`, `file-format.ts`, `dates.ts`), which raise `PageContentError`, plus view and display helpers | Reused for posts and projects |
 | `src/pages/[...slug].astro` | The one route that renders every page file | `src/pages/writing/` and `src/pages/projects/` routes; the address check reserves their addresses |
-| `docs/pages.md`, `docs/posts.md`, `docs/projects.md` | Don's authoring guides (pages, posts and projects, all done) | Nothing; add a guide beside them |
+| `docs/pages.md`, `docs/projects.md` | Don's authoring guides (pages and projects). Posts are written in the EmDash admin, so their guide is `docs/content-model.md` "Posts" and `docs/operations.md` "Writing and publishing a post" | Nothing; add a guide beside them |
 
 Test support for this structure:
 
@@ -77,8 +76,8 @@ Test support for this structure:
 - `tests/fixtures/pages/` holds the fixture pages: `sections.mdx`, `workshops.mdx`, and
   `broken/` with the files that must fail the build. `pnpm run build:fixtures` builds the site with
   the sections fixture for the `sections` Playwright project. That Playwright fixture site
-  (`scripts/build-fixture-site.ts`) holds fixture posts and fixture projects only, plus the real
-  pages for the shell.
+  (`scripts/build-fixture-site.ts`) holds fixture projects only, plus the real
+  pages for the shell. Its posts come from the seed (`seed/fixtures.json`), not from files.
 
 ### Flux deviations
 

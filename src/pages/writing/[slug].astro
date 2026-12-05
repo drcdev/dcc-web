@@ -1,100 +1,43 @@
 ---
-export const prerender = true;
-// One post page per visible post: `/writing/{slug}/` (spec 008 FR-001 to FR-003;
-// research R4, R8, R9, R14). getStaticPaths() makes one path per post from
-// getPosts(), the only reader of the collection, so drafts are left out of a
-// production build (docs.astro.build/en/guides/content-collections/#generating-routes-from-content).
-// The post body is rendered with render(); `pre` and `table` are replaced by the
-// code block and the scrolling table, `img` by PostImage (a srcset and sizes for every Markdown
-// image, specs/037 T075), and the section components (Figure,
-// WideImage, FullImage) are passed so MDX needs no imports
-// (docs.astro.build/en/guides/integrations-guide/mdx/#passing-components-to-mdx-content).
-import { render } from "astro:content";
-import { getImage } from "astro:assets";
-import type { ImageMetadata } from "astro";
+export const prerender = false;
+// One post page: `/writing/{slug}/`, drawn on request from the post EmDash holds (slice 8, contracts/
+// public-routes.md R1; FR-001 to FR-006, FR-014). `getPostBySlug()` is the only reader. A draft, an unknown
+// slug and a code-route name answer the same not-found page (FR-014); a failed read answers the site's
+// error page and never a page drawn without the post (FR-024e). The answers are never cached (C8); a
+// published post is tagged `posts` and with its own id, which EmDash purges on a publish, edit or
+// unpublish (C2, C3).
+// A request with `_preview` is a draft preview (FR-015). EmDash's request middleware verifies the signed
+// token against the secret it holds and scopes it to one entry; `getEmDashEntry()` reports `isPreview` only
+// for a valid token on that entry, so an expired, altered or other post's token reads as no preview and a
+// draft answers the shared 404 (V3). A preview is drawn with the post template, the draft notice, no
+// questions panel and `noindex`; EmDash opts it out of the route cache and `header-middleware.ts` marks
+// every `_preview` response `private, no-store, no-transform` (C5). Nothing here logs the address.
 import PostLayout from "../../layouts/PostLayout.astro";
-import CodeBlock from "../../components/post/CodeBlock.astro";
-import ScrollTable from "../../components/post/ScrollTable.astro";
-import PostImage from "../../components/post/PostImage.astro";
-import AssessmentLink from "../../components/assessment/AssessmentLink.astro";
-import { postComponents } from "../../components/assessment/index";
-import { sectionComponents } from "../../components/sections/index";
-import {
-  assessmentsNamedIn,
-  checkBlockHeading,
-  checkBlockTargets,
-  checkFromToLines,
-  checkNoMovedText,
-  findAssessment,
-} from "../../content/collections/assessment-rules";
-import { assessmentContentId, headingId, loadAssessments } from "../../lib/assessment/lookup";
-import { expandForQuestions } from "../../lib/assessment/question-text";
-import { selectRelated } from "../../lib/content/post-order";
+import { cacheForPosts } from "../../lib/cms/cache.ts";
+import { answerNotFound, answerReadFailure } from "../../lib/cms/failure.ts";
+import { getPostBySlug } from "../../lib/cms/posts.ts";
+import { buildQuestionSource } from "../../lib/questions/source.ts";
 import { getNavigation } from "../../lib/pages";
-import { prepareQuestionSource } from "../../lib/questions/source";
-import { getPostSummaries, getPosts, postFileOf } from "../../lib/posts";
 
-export async function getStaticPaths() {
-  const [entries, summaries] = await Promise.all([getPosts(), getPostSummaries()]);
-  return entries.map((entry) => {
-    const post = summaries.find((summary) => summary.slug === entry.id)!;
-    return { params: { slug: entry.id }, props: { entry, post, related: selectRelated(post, summaries) } };
-  });
+const slug = Astro.params.slug ?? "";
+let read: Awaited<ReturnType<typeof getPostBySlug>>;
+try {
+  read = await getPostBySlug(slug, { preview: Astro.url.searchParams.has("_preview") });
+} catch (error) {
+  return answerReadFailure(Astro, error);
 }
+const { post, isPreview, cacheHint } = read;
+if (!post) return answerNotFound(Astro);
 
-const { entry, post, related } = Astro.props;
-// Section components name this file in their errors (src/components/sections/validate.ts).
-Astro.locals.pageFile = postFileOf(entry);
-const { Content, headings } = await render(entry);
+// A preview response is never tagged or stored (EmDash has already opted the route out of the cache).
+if (!isPreview) cacheForPosts(Astro.cache, cacheHint);
 const navigation = await getNavigation();
-
-// A post that uses the assessment components: its moved text must not also stay in the prose
-// (A10), and a post that renders the block must repeat the data file's From and To lines (A9).
-// The question source then reads the data file's text where the components stand (FR-021).
-const file = postFileOf(entry);
-const body = entry.body ?? "";
-const named = assessmentsNamedIn(body);
-const assessments = named.used.length > 0 ? await loadAssessments() : {};
-for (const id of named.used) {
-  const assessment = findAssessment(file, id, assessments);
-  checkNoMovedText({ file, body, assessment });
-  if (named.withBlock.includes(id)) checkFromToLines({ file, body, headings, assessment });
-}
-// The block is named by the `## <title>` heading written above it. The title-card link points at
-// the block's content inside its collapsed details, so following it opens the block (FR-001a).
-let assessmentHeading: string | undefined;
-let assessmentTarget: string | undefined;
-for (const id of named.withBlock.slice(0, 1)) {
-  const title = findAssessment(file, id, assessments).title;
-  assessmentHeading = headingId(title);
-  assessmentTarget = assessmentContentId(title);
-  checkBlockTargets({
-    file,
-    assessment: findAssessment(file, id, assessments),
-    id,
-    headings,
-    blockCount: body.match(new RegExp(`<SelfAssessment\\b[^>]*\\bassessment="${id}"`, "g"))?.length ?? 0,
-  });
-  checkBlockHeading({ file, title, slug: assessmentHeading, headings });
-}
-
-// The hash of this version of the post, which the questions panel sends back so the Worker can
-// tell a changed post (specs/022).
-const { hash: questionHash } = prepareQuestionSource({
-  slug: entry.id,
-  title: entry.data.title,
-  summary: entry.data.summary,
-  body: named.used.length > 0 ? expandForQuestions(body, assessments, file) : body,
-});
-
-// The feature image, resized to the Open Graph size, is the sharing image;
-// Seo.astro falls back to the site default when the post has none.
-const share = post.featureImage
-  ? await getImage({ src: post.featureImage.src as ImageMetadata, width: 1200, format: "png" })
-  : undefined;
+// The hash of this version of the post, which the questions panel sends back so the Worker can tell a
+// changed post (specs/022).
+// A preview has none: nothing may call the questions service from a draft (V5).
+const questionHash = isPreview
+  ? undefined
+  : buildQuestionSource({ id: post.slug, data: { title: post.title, summary: post.summary, content: post.content } }).hash;
 ---
 
-<PostLayout post={post} navigation={navigation} image={share?.src} related={related} questionHash={questionHash}>
-  <Fragment slot="title-extra">{assessmentTarget && <AssessmentLink target={assessmentTarget} />}</Fragment>
-  <Content components={{ ...sectionComponents, ...postComponents, pre: CodeBlock, table: ScrollTable, img: PostImage }} />
-</PostLayout>
+<PostLayout post={post} navigation={navigation} related={post.relatedPosts} questionHash={questionHash} />

@@ -26,8 +26,8 @@ const find = (collection: string, slug: string): MappedEntry => {
 beforeAll(() => {
 	// A content root laid out like src/content/, from the fixtures (never the real content).
 	root = mkdtempSync(join(tmpdir(), "entries-"));
-	cpSync(join(fixtures, "posts/valid"), join(root, "posts"), { recursive: true });
-	cpSync(join(fixtures, "posts/images"), join(root, "posts/images"), { recursive: true });
+	cpSync(join(fixtures, "migrate-content/posts/valid"), join(root, "posts"), { recursive: true });
+	cpSync(join(fixtures, "migrate-content/posts/images"), join(root, "posts/images"), { recursive: true });
 	cpSync(join(fixtures, "projects"), join(root, "projects"), { recursive: true, ...skipBroken });
 	cpSync(join(fixtures, "pages"), join(root, "pages"), { recursive: true, ...skipBroken });
 	cpSync(join(fixtures, "career/valid"), join(root, "career"), { recursive: true });
@@ -115,8 +115,10 @@ describe("mapEntries", () => {
 		expect(Array.isArray(post.data.content)).toBe(true);
 	});
 
-	it("reports a draft post as a note instead of keeping the flag", () => {
-		expect(find("posts", "draft").report).toEqual([expect.objectContaining({ kind: "draft" })]);
+	it("skips a post file marked draft (the retired sample post) and keeps the others", () => {
+		const slugs = entries.filter((e) => e.collection === "posts").map((e) => e.slug);
+		expect(slugs).not.toContain("draft");
+		expect(slugs).toContain("published");
 		expect(find("posts", "published").report).toEqual([]);
 	});
 
@@ -221,7 +223,8 @@ describe("mapEntries", () => {
 				relation: "career_posts",
 				targets: [
 					{ collection: "posts", slug: "every-part" },
-					{ collection: "posts", slug: "text-only" },
+					{ collection: "posts", slug: "fixture-old-address" },
+					{ collection: "posts", slug: "fixture-draft" },
 				],
 			},
 		]);
@@ -234,7 +237,8 @@ describe("mapEntries", () => {
 			position: 1,
 			items: [
 				{ kind: "post", entry: "fixture-post-02" },
-				{ kind: "post", entry: "text-only" },
+				{ kind: "post", entry: "fixture-old-address" },
+				{ kind: "post", entry: "fixture-missing-post" },
 				{ kind: "post", entry: "every-part" },
 			],
 		});

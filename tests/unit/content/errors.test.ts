@@ -4,7 +4,6 @@ import { PageContentError, contentError } from "../../../src/lib/content/errors.
 describe("contentError", () => {
   it.each([
     ["page", "Page"],
-    ["post", "Post"],
     ["project", "Project"],
     ["now", "Now"],
     ["reading path", "Reading path"],
@@ -16,7 +15,6 @@ describe("contentError", () => {
 
   it.each([
     ["page", "Page"],
-    ["post", "Post"],
     ["project", "Project"],
     ["now", "Now"],
     ["reading path", "Reading path"],

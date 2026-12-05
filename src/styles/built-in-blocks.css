@@ -1,0 +1,60 @@
+/* Site styling for EmDash's built-in Portable Text blocks (slice 8, FR-011; contracts/post-rendering.md
+   B1 to B4). The blocks bring their own small scoped rules (a Fira Code face, grey caption, light-theme
+   colours); the rules below replace them without `!important`. The blocks' rules are scoped by Astro, which puts two attribute selectors on each, so the
+   code rules start with `html:root:root:root` (three pseudo-classes) to outweigh them whatever the order the
+   stylesheets load in. They are plain CSS with no `style` attribute and nothing inline, so the content security
+   policy is unchanged. The table is the site's own BlockTable and keeps the `.table-wrapper` rules in
+   global.css; headings, lists, quotes and links in a post body are styled by the prose classes on the post
+   column. Imported once, from global.css. */
+
+/* ---- Code block: file name, no highlighting, no copy button (accepted losses) ---------------------- */
+html:root:root:root .emdash-code {
+  /* The block is as wide as its column and never wider, so a long line wraps instead of scrolling. */
+  max-width: 100%;
+}
+
+html:root:root:root .emdash-code .emdash-code-filename {
+  font-family: var(--font-mono);
+  background: var(--color-dusk-800);
+  color: var(--color-mist-200);
+}
+
+html:root:root:root .emdash-code pre {
+  background: var(--color-dusk-900);
+  /* B3: wrap long lines, so the page has no sideways scroll at 320 CSS px. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+}
+
+html:root:root:root .emdash-code pre code {
+  font-family: var(--font-mono);
+  color: var(--color-mist-100);
+  white-space: inherit;
+  overflow-wrap: inherit;
+}
+
+/* A filename sits on the block's top edge, so the two read as one box with a visible border (3:1). */
+html:root:root:root .emdash-code .emdash-code-filename,
+html:root:root:root .emdash-code pre {
+  border: 1px solid var(--color-dusk-600);
+}
+
+html:root:root:root .emdash-code .emdash-code-filename + pre {
+  border-top: 0;
+}
+
+/* ---- Captioned picture: a figure whose figcaption reads in both themes (B1, B2) ---------------------- */
+/* EmDash's caption is #666, which is 2.97:1 on the dark page. It reads --emdash-caption-color first; the
+   dark value is the one found in slice 6 (4.5:1 or better on the dark page and its raised surfaces). */
+html .emdash-image {
+  --emdash-caption-color: var(--color-dusk-700);
+}
+
+html.dark .emdash-image {
+  --emdash-caption-color: #b9b6c9;
+}
+
+html .emdash-image img {
+  border-radius: 0.5rem;
+}

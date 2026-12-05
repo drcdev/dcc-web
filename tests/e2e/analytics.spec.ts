@@ -37,17 +37,32 @@ function trackErrors(page: Page) {
   return errors;
 }
 
-test("the built policy allows both Web Analytics hosts", async ({ page }) => {
-  await page.goto("/");
-  const content = (await page.locator('meta[http-equiv="content-security-policy"]').getAttribute("content")) ?? "";
+/** The script-src and connect-src sources of a policy. */
+function sources(policy: string) {
   const directive = (name: string) =>
-    content
+    policy
       .split(";")
       .map((d) => d.trim().split(/\s+/))
       .find(([n]) => n === name)
       ?.slice(1) ?? [];
-  expect(directive("script-src")).toContain(BEACON_ORIGIN);
-  expect(directive("connect-src")).toContain("https://cloudflareinsights.com");
+  return { script: directive("script-src"), connect: directive("connect-src") };
+}
+
+// A built page carries its policy in a meta tag; a page drawn on request (the home page, About, every post)
+// carries it in a response header (slice 8). Both must allow the beacon.
+test("the built policy allows both Web Analytics hosts", async ({ page }) => {
+  await page.goto("/contact/");
+  const content = (await page.locator('meta[http-equiv="content-security-policy"]').getAttribute("content")) ?? "";
+  const { script, connect } = sources(content);
+  expect(script).toContain(BEACON_ORIGIN);
+  expect(connect).toContain("https://cloudflareinsights.com");
+});
+
+test("the policy of a page drawn on request allows both Web Analytics hosts", async ({ request }) => {
+  const response = await request.get("/");
+  const { script, connect } = sources(response.headers()["content-security-policy"] ?? "");
+  expect(script).toContain(BEACON_ORIGIN);
+  expect(connect).toContain("https://cloudflareinsights.com");
 });
 
 test("a page with a simulated beacon loads it with no CSP violation (FR-024b)", async ({ page }) => {

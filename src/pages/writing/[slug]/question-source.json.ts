@@ -1,31 +1,25 @@
-// The question source of one post: `/writing/{slug}/question-source.json` (specs/022 research R2,
-// data-model section 1). The questions API reads it through the Worker's ASSETS binding, so it
-// generates only for a post the build published. getStaticPaths() uses getPosts(), as the post
-// page does, so drafts exist only in builds that publish them
-// (docs.astro.build/en/guides/endpoints/#static-file-endpoints).
-export const prerender = true;
+// The question source of one published post: `/writing/{slug}/question-source.json` (slice 8, FR-017,
+// contracts/public-routes.md R7; contracts/post-rendering.md Q1 to Q4). Drawn on request from the post
+// EmDash holds. The questions API reads it through the Worker's `ASSETS` stand-in
+// (src/lib/worker-entry.ts) and sends only `{ slug, hash, fresh }`. A draft and an unknown slug answer the
+// same 404; a `_preview` parameter is ignored, so a draft's source is never given out (Q1).
+export const prerender = false;
 import type { APIRoute } from "astro";
-import { assessmentsNamedIn } from "../../../content/collections/assessment-rules";
-import { loadAssessments } from "../../../lib/assessment/lookup";
-import { expandForQuestions } from "../../../lib/assessment/question-text";
-import { prepareQuestionSource } from "../../../lib/questions/source";
-import { getPosts, postFileOf } from "../../../lib/posts";
+import { cacheForPosts } from "../../../lib/cms/cache.ts";
+import { answerEndpointFailure, answerEndpointNotFound } from "../../../lib/cms/failure.ts";
+import { getPostBySlug } from "../../../lib/cms/posts.ts";
+import { buildQuestionSource } from "../../../lib/questions/source.ts";
 
-export async function getStaticPaths() {
-  const entries = await getPosts();
-  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
-}
-
-export const GET: APIRoute = async ({ props }) => {
-  const { entry } = props as { entry: Awaited<ReturnType<typeof getPosts>>[number] };
-  // The assessment components stand for text in the data file; the questions read that text (FR-021).
-  const body = entry.body ?? "";
-  const usesAssessment = assessmentsNamedIn(body).used.length > 0;
-  const source = prepareQuestionSource({
-    slug: entry.id,
-    title: entry.data.title,
-    summary: entry.data.summary,
-    body: usesAssessment ? expandForQuestions(body, await loadAssessments(), postFileOf(entry)) : body,
-  });
+export const GET: APIRoute = async ({ params, cache }) => {
+  let read: Awaited<ReturnType<typeof getPostBySlug>>;
+  try {
+    read = await getPostBySlug(params.slug ?? "", { preview: false });
+  } catch (error) {
+    return answerEndpointFailure(error);
+  }
+  const { post, cacheHint } = read;
+  if (!post) return answerEndpointNotFound();
+  cacheForPosts(cache, cacheHint);
+  const source = buildQuestionSource({ id: post.slug, data: { title: post.title, summary: post.summary, content: post.content } });
   return new Response(JSON.stringify(source), { headers: { "Content-Type": "application/json; charset=utf-8" } });
 };

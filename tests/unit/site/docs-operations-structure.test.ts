@@ -33,6 +33,39 @@ describe("docs/operations.md structure", () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
+  it("explains what a publish purges and when each kind of change shows (FR-002, FR-002b)", () => {
+    const text = section(doc(), "After a publish");
+    expect(text).toMatch(/`posts` tag/);
+    expect(text).toMatch(/entry/i);
+    expect(text).toMatch(/5 minutes/);
+    expect(text).toMatch(/1 minute/);
+    expect(text).toMatch(/6 minutes/);
+    expect(text).toMatch(/deploy/i);
+  });
+
+  it("tells Don how to write, preview and publish a post, and what the move lost (slice 8, FR-030)", () => {
+    const text = section(doc(), "Writing and publishing a post");
+    expect(text).toMatch(/preview link/i);
+    expect(text).toMatch(/1 hour/);
+    expect(text).toMatch(/publish/i);
+    expect(text).toMatch(/Categories/);
+    for (const lost of [/syntax highlighting/i, /copy button/i, /heading anchors|heading ids/i]) {
+      expect(text).toMatch(lost);
+    }
+    for (const reserved of ["all", "drift", "convergence", "topics", "rss.xml"]) {
+      expect(text).toContain(`\`${reserved}\``);
+    }
+    expect(text).toMatch(/freeze/i);
+  });
+
+  it("states where the migration reads the post files from, and why (slice 8, FR-023)", () => {
+    const text = section(doc(), "Writing and publishing a post");
+    expect(text).toMatch(/`main`/);
+    expect(text).toMatch(/migrate-posts\.sh/);
+    expect(text).toMatch(/commit/i);
+    expect(text).toMatch(/first parent/i);
+  });
+
   it("names only pnpm scripts that exist", () => {
     const names = [...doc().matchAll(/pnpm (?:run )?([a-z][\w:-]*)/g)].map((m) => m[1]);
     const known = scripts();

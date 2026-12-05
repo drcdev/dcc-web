@@ -10,6 +10,7 @@ import { buildMenus } from "./content/navigation.ts";
 
 export type PageEntry = CollectionEntry<"pages">;
 
+
 /** The address of a page entry: `/` for `index`, else `/<id>/`. */
 export function addressOf(entry: Pick<PageEntry, "id">): string {
   return entry.id === "index" ? "/" : `/${entry.id}/`;

@@ -1,13 +1,11 @@
 // Fixture-site harness for build-level tests (specs/003-standalone-pages/
 // research.md R14). Copies this repository's site source into a temporary
 // directory under .cache/, adds chosen fixture page files from
-// tests/fixtures/pages/ to its src/content/pages/ (and, with the `posts` option,
-// post files from tests/fixtures/posts/ to its src/content/posts/, and with the `projects`
+// tests/fixtures/pages/ to its src/content/pages/ (and, with the `projects`
 // option, project files from tests/fixtures/projects/ to its src/content/projects/), and runs Astro's programmatic
 // build() or sync() (docs.astro.build/en/reference/programmatic-reference/).
-// The repository's real (non-`sample-*`) posts are left out of the copy unless a test sets
-// `realPosts`, so a fixture build holds only the sample post and the fixtures it adds (and does
-// not spend time resizing the real posts' photos). Fixture pictures live in
+// Posts are not files, so a fixture build holds none. The real post files (the migration's source)
+// are left out of the copy. Fixture pictures live in
 // tests/fixtures/<collection>/images/<entry>/; only the ones a copied file references are copied
 // (scripts/fixture-images.ts), so no build meets an unused image.
 // The programmatic API is experimental; only tests use it.
@@ -23,17 +21,13 @@ import { filesUnder } from "../helpers/files.ts";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
 const fixturesRoot = resolve(repoRoot, "tests/fixtures/pages");
-const postFixturesRoot = resolve(repoRoot, "tests/fixtures/posts");
 const projectFixturesRoot = resolve(repoRoot, "tests/fixtures/projects");
 const assessmentFixturesRoot = resolve(repoRoot, "tests/fixtures/assessments");
 const readingPathFixturesRoot = resolve(repoRoot, "tests/fixtures/reading-paths");
 const nowFixturesRoot = resolve(repoRoot, "tests/fixtures/now");
 const careerFixturesRoot = resolve(repoRoot, "tests/fixtures/career");
 
-/**
- * A fixture file: `from` is relative to tests/fixtures/pages/ (for the `posts` option, to
- * tests/fixtures/posts/), `to` (default: the base name) to src/content/pages/ (or src/content/posts/).
- */
+/** A fixture file: `from` is relative to tests/fixtures/pages/, `to` (default: the base name) to src/content/pages/. */
 export interface FixtureFile {
   from: string;
   to?: string;
@@ -51,12 +45,6 @@ export interface FixtureSiteOptions {
    */
   overrides?: Record<string, string | ((current: string) => string)>;
   /**
-   * Post fixture files, relative to tests/fixtures/posts/ (for example `valid/minimal.mdx` or
-   * `broken/P01-no-title.mdx`), copied into the site's src/content/posts/ together with the
-   * pictures they reference in tests/fixtures/posts/images/.
-   */
-  posts?: readonly (string | FixtureFile)[];
-  /**
    * Environment variables for the build, such as `WORKERS_CI`. The runner's own `WORKERS_CI` and
    * `WORKERS_CI_BRANCH` are never passed on, so a build depends only on what the test sets.
    */
@@ -66,11 +54,6 @@ export interface FixtureSiteOptions {
   /** Fixture project files from tests/fixtures/projects/, copied to src/content/projects/ with the images they reference. */
   projects?: readonly (string | FixtureFile)[];
   /**
-   * Keep the repository's real posts (every src/content/posts/*.mdx not named `sample-*`) in the
-   * copied site. Default false: they are removed, so the only posts are the sample and fixtures.
-   */
-  realPosts?: boolean;
-  /**
    * Leave out the repository's real projects (every src/content/projects/*.md and *.mdx not starting
    * with `_`) from the copied site, so a build holds only the fixtures in `projects`. Their image folders go too
    * (the `_template` folder stays with its file). Default false.
@@ -79,14 +62,13 @@ export interface FixtureSiteOptions {
   /**
    * Reading-path fixture files, relative to tests/fixtures/reading-paths/ (for example
    * `harness/minimal-path.yaml`), copied into src/content/reading-paths/. The repository's real
-   * reading-path files are left out of the copy unless real posts are kept (`realPosts`) and real
-   * projects are not removed, because they point at real posts and projects.
+   * reading-path files are left out of the copy, because they point at real posts and projects.
    */
   readingPaths?: readonly (string | FixtureFile)[];
   /**
    * Career step fixture files, relative to tests/fixtures/career/ (for example `valid/01-first-role.yaml`
    * or `broken/missing-scope.yaml`), copied into src/content/career/. The repository's real step files
-   * are left out of the copy unless real posts are kept (`realPosts`), because they name real posts.
+   * are left out of the copy, because they name real posts.
    */
   career?: readonly (string | FixtureFile)[];
   /** A Now fixture file, relative to tests/fixtures/now/, installed as src/content/now/now.mdx in place of the default; `false` leaves the site with no Now file. */
@@ -198,23 +180,10 @@ export async function buildFixtureSite(
   // The contact form imports its shared limits from the Worker package.
   mkdirSync(resolve(root, "worker/src/contact"), { recursive: true });
   cpSync(resolve(repoRoot, "worker/src/contact/rules.ts"), resolve(root, "worker/src/contact/rules.ts"));
-  // The question source preparer imports the input cap from the questions config.
+  // The question source builder imports the input cap from the questions config.
   mkdirSync(resolve(root, "worker/src/questions"), { recursive: true });
   cpSync(resolve(repoRoot, "worker/src/questions/config.ts"), resolve(root, "worker/src/questions/config.ts"));
   // No node_modules link: packages resolve by walking up to the repository's own (fixtureCaches).
-
-  if (!options.realPosts) {
-    // Leave out the real posts and their image folders.
-    const copiedPosts = resolve(root, "src/content/posts");
-    if (existsSync(copiedPosts)) {
-      for (const name of readdirSync(copiedPosts)) {
-        if (/\.mdx?$/.test(name) && !name.startsWith("sample-")) {
-          rmSync(resolve(copiedPosts, name));
-          rmSync(resolve(copiedPosts, "images", basename(name, extname(name))), { recursive: true, force: true });
-        }
-      }
-    }
-  }
 
   if (options.withoutRealProjects) {
     const copiedProjects = resolve(root, "src/content/projects");
@@ -228,9 +197,9 @@ export async function buildFixtureSite(
     }
   }
 
-  // The real reading paths name real posts and projects, so they follow them out of the copy.
+  // The real reading paths name real posts and projects, which a fixture site does not hold, so they go.
   const copiedPaths = resolve(root, "src/content/reading-paths");
-  if ((!options.realPosts || options.withoutRealProjects) && existsSync(copiedPaths)) {
+  if (existsSync(copiedPaths)) {
     for (const name of readdirSync(copiedPaths)) {
       if (/\.ya?ml$/.test(name)) rmSync(resolve(copiedPaths, name));
     }
@@ -239,9 +208,9 @@ export async function buildFixtureSite(
     mkdirSync(copiedPaths, { recursive: true });
     copyFixtures(options.readingPaths, readingPathFixturesRoot, copiedPaths);
   }
-  // The real career steps name real posts, so they follow them out of the copy too.
+  // The real career steps name real posts, so they go too.
   const copiedCareer = resolve(root, "src/content/career");
-  if (!options.realPosts && existsSync(copiedCareer)) {
+  if (existsSync(copiedCareer)) {
     for (const name of readdirSync(copiedCareer)) {
       if (/\.ya?ml$/.test(name)) rmSync(resolve(copiedCareer, name));
     }
@@ -265,15 +234,6 @@ export async function buildFixtureSite(
     if (id) rmSync(resolve(pagesDir, "images", id), { recursive: true, force: true });
   }
   copyFixtures(files, fixturesRoot, pagesDir, { from: resolve(fixturesRoot, "images"), to: resolve(pagesDir, "images") });
-
-  if (options.posts) {
-    const postsDir = resolve(root, "src/content/posts");
-    mkdirSync(postsDir, { recursive: true });
-    copyFixtures(options.posts, postFixturesRoot, postsDir, {
-      from: resolve(postFixturesRoot, "images"),
-      to: resolve(postsDir, "images"),
-    });
-  }
 
   if (options.assessments) {
     const assessmentsDir = resolve(root, "src/content/assessments");

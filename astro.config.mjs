@@ -9,19 +9,19 @@ import sitemap from "@astrojs/sitemap";
 import mdx from "@astrojs/mdx";
 import { satteri } from "@astrojs/markdown-satteri";
 import cloudflare from "@astrojs/cloudflare";
+import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import react from "@astrojs/react";
 import emdash from "emdash/astro";
 
+import { cacheRouteRules } from "./src/config/cache.ts";
 import { emdashOptions } from "./src/lib/emdash-options.ts";
 import { imageFolderCheck } from "./src/lib/content/images.ts";
 import { pruneDraftAssets } from "./src/lib/prune-unreferenced-assets.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK, SYSTEM_FONT_STACK } from "./src/lib/fonts/charset.ts";
 import { unlistedPageAddresses } from "./src/lib/content/draft-pages.ts";
 import { resolveSiteOrigin } from "./src/lib/site-origin.ts";
-import { readingTimePlugin } from "./src/lib/markdown/reading-time.ts";
+import { readingTimePlugin } from "./src/lib/markdown/markdown-reading-time.ts";
 import { projectPartsPlugin } from "./src/lib/markdown/project-parts.ts";
-import { shikiClassTransformer } from "./src/lib/markdown/shiki-classes.ts";
-import { shikiTheme } from "./src/lib/markdown/shiki-theme.ts";
 
 // Astro evaluates this file before loading .env files, so the build's own
 // address is resolved from process.env (set by Cloudflare Workers Builds) and
@@ -32,10 +32,19 @@ const setupConfigPath = fileURLToPath(new URL("./setup/config.json", import.meta
 const setupConfig = JSON.parse(readFileSync(setupConfigPath, "utf-8"));
 const site = resolveSiteOrigin(process.env, setupConfig);
 
+// Pages drawn on request: the home page, About and every page under /writing/. They are listed by
+// sitemap-writing.xml, not by the sitemap integration, which also sees routes that are not prerendered.
+const drawnOnRequest = (/** @type {string} */ pathname) =>
+  pathname === "/" || pathname === "/about/" || pathname.startsWith("/writing/");
+
 // Draft pages are built (notice and noindex) but left out of the sitemap, so the site does not
 // point search engines at pages it asks them to skip. The filter gets only a URL, so the draft
 // addresses are read here (docs.astro.build/en/guides/integrations-guide/sitemap/#filter).
 const draftPages = unlistedPageAddresses(fileURLToPath(new URL("./src/content/pages/", import.meta.url)));
+
+// The writing sitemap is drawn on request, so the sitemap integration cannot list it; its index names
+// it instead (docs.astro.build/en/guides/integrations-guide/sitemap/#customsitemaps; specs/054 R6, FR-026).
+const writingSitemaps = [new URL("/sitemap-writing.xml", site).href];
 
 // The pre-paint theme script is rendered with is:inline (src/layouts/BaseLayout.astro),
 // which Astro's CSP does not hash automatically, so its hash is computed here from
@@ -45,6 +54,11 @@ const draftPages = unlistedPageAddresses(fileURLToPath(new URL("./src/content/pa
 const themeInitSource = readFileSync(new URL("./src/scripts/theme-init.js", import.meta.url), "utf-8");
 /** @type {`sha256-${string}`} */
 const themeInitHash = `sha256-${createHash("sha256").update(themeInitSource).digest("base64")}`;
+// The assessment page's pre-paint script (src/components/assessment/SelfAssessment.astro) is rendered the
+// same way and hashed the same way.
+const assessmentLinkInitSource = readFileSync(new URL("./src/scripts/assessment-link-init.js", import.meta.url), "utf-8");
+/** @type {`sha256-${string}`} */
+const assessmentLinkInitHash = `sha256-${createHash("sha256").update(assessmentLinkInitSource).digest("base64")}`;
 
 // What the eight faces (four Inter, four JetBrains Mono) share: swap while loading, and the
 // subset's unicode-range.
@@ -65,21 +79,28 @@ export default defineConfig({
   // specs/053-emdash-install/spec.md FR-016, contracts/configuration.md A8).
   build: { inlineStylesheets: "never" },
 
-  // Server output with the Cloudflare adapter, and every page prerendered (each file under
-  // src/pages exports `prerender = true`; tests/unit/site/prerender.test.ts holds that), so the
-  // built pages are the static ones as before (Principle V).
+  // Server output with the Cloudflare adapter. The routes that read posts are drawn on request (each
+  // exports `prerender = false`); every other page is prerendered (`prerender = true`), so it is built
+  // as a static page (Principle V). tests/unit/site/prerender.test.ts holds both lists.
   output: "server",
   // Sessions are on, as the adapter's default: EmDash's admin sessions live in the SESSION KV namespace
   // the adapter binds (docs.astro.build/en/guides/sessions/; docs.astro.build/en/guides/integrations-guide/cloudflare/#sessions).
   adapter: cloudflare({
     // The site's render-time code uses node:fs and the Sätteri processor, which fail in workerd.
     prerenderEnvironment: "node",
-    // Every image is built at build time, so no IMAGES binding is needed until a server-rendered
-    // page serves an image.
-    imageService: "compile",
+    // Images in pages drawn at build time are compiled by Sharp, as before. Images in pages drawn on
+    // request (a post's pictures) are resized by the Images binding, which wrangler.jsonc declares as
+    // IMAGES (docs.astro.build/en/guides/integrations-guide/cloudflare/#imageservice; specs/054 FR-009).
+    imageService: { build: "compile", runtime: "cloudflare-binding" },
     // No local or CI build or preview opens a remote session for the `ai` binding, matching the Worker tests.
     remoteBindings: false,
   }),
+
+  // Pages that show posts are drawn on request and kept in Cloudflare's cache for five minutes; EmDash
+  // purges them on every publish (docs.astro.build/en/guides/caching/#adapter-cache-providers;
+  // src/config/cache.ts; specs/054-posts-from-emdash research R2).
+  cache: { provider: cacheCloudflare() },
+  routeRules: cacheRouteRules(),
 
   // EmDash serves uploaded media from /_emdash/api/media/file/. The image service may resize files
   // from that route on the site's own host and on a preview's address, over https, and from nowhere
@@ -112,19 +133,16 @@ export default defineConfig({
     ],
   },
 
-  // Sätteri is Astro's default Markdown processor; it is named here only to add
-  // the reading-time plugin, which stores `minutesRead` for posts
-  // (docs.astro.build/en/recipes/reading-time/; specs/008-blog/research.md R6), and the
-  // project parts plugin (specs/014-project-four-part-story/research.md R2).
-  //
-  // Code is highlighted with Astro's Shiki, using a semantic theme and a
-  // transformer that turns every token colour into a class, so no inline style
-  // reaches the page and the content security policy below needs no
-  // 'unsafe-inline' for styles (docs.astro.build/en/guides/syntax-highlighting/;
-  // specs/008-blog/research.md R7). The colours are in src/styles/global.css.
+  // Sätteri is Astro's default Markdown processor; it is named here only to add the reading-time plugin,
+  // which stores `minutesRead` for project stories (docs.astro.build/en/recipes/reading-time/;
+  // specs/008-blog/research.md R6), and the project parts plugin (specs/014-project-four-part-story/research.md R2).
+  // Posts are drawn from EmDash's built-in renderers, so no Markdown on the site holds a post. Syntax
+  // highlighting is off: a code fence in a page or project shows as plain code with no inline style, and the
+  // content security policy below needs no 'unsafe-inline' for styles
+  // (docs.astro.build/en/reference/configuration-reference/#markdownsyntaxhighlight; specs/054 FR-027).
   markdown: {
     processor: satteri({ mdastPlugins: [readingTimePlugin, projectPartsPlugin] }),
-    shikiConfig: { theme: shikiTheme, transformers: [shikiClassTransformer] },
+    syntaxHighlight: false,
   },
 
   // Self-hosted Inter through Astro's Fonts API: four committed subset files, hashed into
@@ -177,7 +195,7 @@ export default defineConfig({
     csp: {
       scriptDirective: {
         resources: ["'self'", "https://static.cloudflareinsights.com"],
-        hashes: [themeInitHash],
+        hashes: [themeInitHash, assessmentLinkInitHash],
       },
       styleDirective: {
         resources: ["'self'"],
@@ -201,7 +219,7 @@ export default defineConfig({
   // specs/007-contact-form/research.md R6).
   //
   // The two Workers Builds variables that tell production from a preview build,
-  // read by src/lib/posts.ts to decide whether draft posts are built
+  // read by src/lib/build-mode.ts to decide whether draft projects are built
   // (specs/008-blog/research.md R3).
   env: {
     schema: {
@@ -219,11 +237,14 @@ export default defineConfig({
   // pruneDraftAssets drops what only a draft project used from the production build.
   integrations: [
     sitemap({
+      customSitemaps: writingSitemaps,
       filter: (page) => {
         const { pathname } = new URL(page);
         // The per-post question source files are data for the questions API, not pages (specs/022).
         // EmDash's admin and editing routes under /_emdash/ are never pages to index.
+        // The pages drawn on request are left out (slice 8, FR-026, R12); the assessment page is built and stays.
         return (
+          !drawnOnRequest(pathname) &&
           !pathname.startsWith("/404") &&
           !pathname.startsWith("/_emdash/") &&
           !pathname.endsWith("/question-source.json") &&

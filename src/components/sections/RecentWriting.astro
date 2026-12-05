@@ -1,19 +1,19 @@
 ---
 // The home page's "Recent writing" section (spec 008 US7; FR-038, FR-044): the three newest
 // visible posts as PostCards, 3 across from `md`, with a link to /writing/. Renders nothing
-// when there are no visible posts. The posts come from getPostSummaries(), the only reader of
-// the collection, so drafts are left out of a production build. A `posts` prop replaces the
+// when there are no visible posts. The posts come from the page's one read of the published
+// posts (src/lib/cms/request-posts.ts), which leaves out what a visitor may not see. A `posts` prop replaces the
 // lookup, which is how the component tests feed it.
 import PostCard from "../post/PostCard.astro";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
 import { selectRecent } from "../../lib/content/post-order.ts";
-import { getPostSummaries } from "../../lib/posts";
+import { postsForRequest } from "../../lib/cms/request-posts.ts";
 
 export interface Props {
   posts?: readonly PostSummary[];
 }
 
-const recent = selectRecent(Astro.props.posts ?? (await getPostSummaries()));
+const recent = selectRecent(Astro.props.posts ?? (await postsForRequest(Astro.request)).posts);
 ---
 
 {

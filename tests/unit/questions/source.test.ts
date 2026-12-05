@@ -1,77 +1,88 @@
-// prepareQuestionSource() (specs/022 research R3 and R4, data-model section 1).
+// buildQuestionSource(): the text and hash the questions API reads for one published post, from the
+// post's Portable Text body (FR-017, FR-018; specs/022 data-model section 1, Q1 to Q3). Layer: unit.
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { prepareQuestionSource } from "../../../src/lib/questions/source.ts";
+import { buildQuestionSource } from "../../../src/lib/questions/source.ts";
 import { MAX_INPUT_CHARS } from "../../../worker/src/questions/config.ts";
 
-const base = { slug: "a-post", title: "A title", summary: "A summary.", body: "First paragraph.\n\nSecond paragraph.\n" };
+const para = (text: string, style = "normal") => ({
+  _type: "block",
+  _key: `k${text.length}`,
+  style,
+  children: [{ _type: "span", _key: "s", text, marks: [] }],
+});
+const entry = (content: unknown[], over: Record<string, unknown> = {}) => ({
+  id: "a-post",
+  data: { title: "A title", summary: "A summary.", content, ...over },
+});
+const base = entry([para("First paragraph."), para("Second paragraph.")]);
+const textOf = (content: unknown[]) => buildQuestionSource(entry(content)).text;
 
-describe("prepareQuestionSource: hash", () => {
-  it("is the SHA-256 of JSON.stringify([title, summary, raw body]) in lowercase hex", () => {
+describe("buildQuestionSource: hash", () => {
+  it("is the SHA-256 of JSON.stringify([title, summary, JSON.stringify(content)]) in lowercase hex", () => {
     const expected = createHash("sha256")
-      .update(JSON.stringify([base.title, base.summary, base.body]))
+      .update(JSON.stringify(["A title", "A summary.", JSON.stringify(base.data.content)]))
       .digest("hex");
-    const { hash } = prepareQuestionSource(base);
+    const { hash } = buildQuestionSource(base);
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
     expect(hash).toBe(expected);
   });
 
   it("changes when the title, the summary or the body changes", () => {
-    const original = prepareQuestionSource(base).hash;
-    expect(prepareQuestionSource({ ...base, title: "Other" }).hash).not.toBe(original);
-    expect(prepareQuestionSource({ ...base, summary: "Other." }).hash).not.toBe(original);
-    expect(prepareQuestionSource({ ...base, body: `${base.body}More.` }).hash).not.toBe(original);
+    const original = buildQuestionSource(base).hash;
+    expect(buildQuestionSource(entry(base.data.content, { title: "Other" })).hash).not.toBe(original);
+    expect(buildQuestionSource(entry(base.data.content, { summary: "Other." })).hash).not.toBe(original);
+    expect(buildQuestionSource(entry([...(base.data.content as unknown[]), para("More.")])).hash).not.toBe(original);
   });
 
-  it("does not change when only unrelated front matter would change (it is not an input)", () => {
-    const extra = { ...base, date: "2026-01-01", topics: ["x"] } as typeof base;
-    expect(prepareQuestionSource(extra).hash).toBe(prepareQuestionSource(base).hash);
+  it("ignores fields that are not inputs, and a preview flag", () => {
+    const extra = entry(base.data.content, { date: "2026-01-01", status: "draft", _preview: true });
+    expect(buildQuestionSource({ ...extra, _preview: true } as typeof extra).hash).toBe(buildQuestionSource(base).hash);
   });
 
-  it("keeps the slug, title and summary", () => {
-    expect(prepareQuestionSource(base)).toMatchObject({ slug: "a-post", title: "A title", summary: "A summary." });
+  it("hashes the whole body, not the cut text", () => {
+    const content = Array.from({ length: 40 }, (_, i) => para(`P${i} ${"word ".repeat(200)}`));
+    expect(buildQuestionSource(entry(content)).hash).toBe(
+      createHash("sha256").update(JSON.stringify(["A title", "A summary.", JSON.stringify(content)])).digest("hex"),
+    );
   });
 });
 
-describe("prepareQuestionSource: text", () => {
-  const text = (body: string) => prepareQuestionSource({ ...base, body }).text;
-
-  it("keeps plain paragraphs and collapses whitespace inside them", () => {
-    expect(text("One   two\nthree.\n\n\n\nNext   one.")).toBe("One two three.\n\nNext one.");
+describe("buildQuestionSource: text", () => {
+  it("keeps the slug, title and summary", () => {
+    expect(buildQuestionSource(base)).toMatchObject({ slug: "a-post", title: "A title", summary: "A summary." });
   });
 
-  it("drops MDX import and export lines", () => {
-    expect(text('import Figure from "../x.astro";\nexport const a = 1;\n\nBody.')).toBe("Body.");
+  it("gives paragraphs and headings as text, separated by a blank line", () => {
+    expect(textOf([para("Heading", "h2"), para("Body   text\nhere.")])).toBe("Heading\n\nBody text here.");
   });
 
-  it("drops JSX and HTML tags but keeps the words between them", () => {
-    expect(text("Some <em>emphasis</em> and <Figure src={x} alt=\"y\" /> here.")).toBe("Some emphasis and here.");
+  it("joins the spans of one block", () => {
+    const block = { _type: "block", style: "normal", children: [{ _type: "span", text: "One " }, { _type: "span", text: "two." }] };
+    expect(textOf([block])).toBe("One two.");
   });
 
-  it("drops image syntax", () => {
-    expect(text("Before ![alt text](./pic.png) after.")).toBe("Before after.");
+  it("gives a code block as [code example]", () => {
+    expect(textOf([para("Intro."), { _type: "code", code: "const a = 1;" }, para("Outro.")])).toBe("Intro.\n\n[code example]\n\nOutro.");
   });
 
-  it("replaces fenced code with [code example]", () => {
-    expect(text("Intro.\n\n```ts\nconst a = 1;\n```\n\nOutro.")).toBe("Intro.\n\n[code example]\n\nOutro.");
+  it("drops images, and blocks it does not know", () => {
+    expect(textOf([para("Before."), { _type: "image", alt: "pic", caption: "cap" }, { _type: "mystery" }, para("After.")])).toBe(
+      "Before.\n\nAfter.",
+    );
   });
 
-  it("keeps link text without the address", () => {
-    expect(text("See [the docs](https://example.com/docs) now.")).toBe("See the docs now.");
+  it("never throws on an empty, missing or odd body", () => {
+    expect(textOf([])).toBe("");
+    expect(buildQuestionSource({ id: "x", data: { title: "T", summary: "S" } }).text).toBe("");
+    expect(textOf([null, 4, { _type: "block" }, { _type: "block", children: [null] }])).toBe("");
   });
 
   it("cuts at the last paragraph boundary before the cap", () => {
     const paragraph = "word ".repeat(200).trim();
-    const body = Array.from({ length: 40 }, () => paragraph).join("\n\n");
-    const result = text(body);
+    const result = textOf(Array.from({ length: 40 }, () => para(paragraph)));
     expect(result.length).toBeLessThanOrEqual(MAX_INPUT_CHARS);
     expect(result.length).toBeGreaterThan(MAX_INPUT_CHARS - paragraph.length - 2);
     expect(result.endsWith(paragraph)).toBe(true);
-  });
-
-  it("hashes the raw body, not the cut text", () => {
-    const body = Array.from({ length: 40 }, (_, i) => `Paragraph ${i} ${"word ".repeat(200)}`).join("\n\n");
-    const { hash } = prepareQuestionSource({ ...base, body });
-    expect(hash).toBe(createHash("sha256").update(JSON.stringify([base.title, base.summary, body])).digest("hex"));
   });
 });

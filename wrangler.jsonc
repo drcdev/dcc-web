@@ -10,8 +10,27 @@
     "directory": "./dist/client",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/_emdash/*"]
+    // The Worker runs first for the API, the admin, the image endpoint and every page drawn on request
+    // (contracts/public-routes.md W1). The assessment page stays a static asset, and the four negative
+    // patterns leave the old topic addresses to the redirect lines in public/_redirects.
+    "run_worker_first": [
+      "/api/*",
+      "/_emdash/*",
+      "/_image",
+      "/",
+      "/about",
+      "/about/",
+      "/writing",
+      "/writing/*",
+      "/sitemap-writing.xml",
+      "!/writing/topics/drift",
+      "!/writing/topics/drift/*",
+      "!/writing/topics/convergence",
+      "!/writing/topics/convergence/*"
+    ]
   },
+  // Resizes pictures for pages drawn on request (W3); the adapter's image service uses it.
+  "images": { "binding": "IMAGES" },
   "ai": { "binding": "AI" },
   "workers_dev": false,
   "preview_urls": true,
@@ -56,6 +75,7 @@
   "previews": {
     "vars": { "ALLOW_TURNSTILE_TESTING": "true", "SITE_ENVIRONMENT": "preview" },
     "ai": { "binding": "AI" },
+    "images": { "binding": "IMAGES" },
     "send_email": [
       {
         "name": "CONTACT_EMAIL",

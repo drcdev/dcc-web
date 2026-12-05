@@ -6,8 +6,7 @@
 // loops the same rows.
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { TEMPLATES } from "./templates.ts";
-import { seriesPost } from "../helpers/content.ts";
+import { FIXTURE_SITE, TEMPLATES } from "./templates.ts";
 import { setTheme } from "./color-theme.ts";
 
 const THEMES = ["dark", "light"] as const;
@@ -78,7 +77,7 @@ for (const template of blogTemplates) {
         }) => {
           await page.goto(template.path);
           await copyButtonsReady(page);
-          const stops: { index: number; top: number; inHeader: boolean; outline: string; width: number }[] = [];
+          const stops: { index: number; top: number; inHeader: boolean; outline: string; width: number; label: string; sticky: boolean }[] = [];
           const count = await page.evaluate(
             () =>
               document.querySelectorAll(
@@ -101,6 +100,10 @@ for (const template of blogTemplates) {
                 inHeader: !!el.closest("header, a[href='#main']") || el.matches("a[href='#main'], .sr-only"),
                 outline: style.outlineStyle,
                 width: parseFloat(style.outlineWidth),
+                // The questions panel is a sticky sidebar from 1280 px, so its top moves with the scroll position;
+                // its place in the page is checked in questions.spec.ts (P03, P21).
+                sticky: !!el.closest("[data-questions]"),
+                label: `${el.tagName.toLowerCase()} ${(el.getAttribute("href") ?? el.textContent ?? "").trim().slice(0, 40)}`,
               };
             });
             if (!stop) break;
@@ -110,14 +113,16 @@ for (const template of blogTemplates) {
           expect(stops.length).toBeGreaterThan(3);
           let previous = -1;
           let previousTop = 0;
+          let previousLabel = "";
           for (const stop of stops) {
             expect(stop.index, "DOM order").toBeGreaterThan(previous);
             previous = stop.index;
             expect(stop.outline, "focus indicator style").not.toBe("none");
             expect(stop.width, "focus indicator width").toBeGreaterThanOrEqual(2);
-            if (!stop.inHeader) {
-              expect(stop.top + 6, "visual order").toBeGreaterThanOrEqual(previousTop);
+            if (!stop.inHeader && !stop.sticky) {
+              expect(stop.top + 6, `visual order at ${stop.label}, after ${previousLabel}`).toBeGreaterThanOrEqual(previousTop);
               previousTop = stop.top;
+              previousLabel = stop.label;
             }
           }
         });
@@ -264,6 +269,17 @@ for (const template of blogTemplates) {
             return {
               missingAlt: images
                 .filter((img) => !img.hasAttribute("data-series-image"))
+                // The seeded post `fixture-no-alt` has a feature picture with no alt text, which its cards draw as
+                // decorative (slice 8, FR-013). Only that card's picture is let through, and only when it carries
+                // the alt ATTRIBUTE with an empty value: a picture with no attribute at all still fails.
+                .filter(
+                  (img) =>
+                    !(
+                      img.hasAttribute("alt") &&
+                      img.getAttribute("alt") === "" &&
+                      img.closest("[data-post-card], [data-lead-story]")?.querySelector('a[href="/writing/fixture-no-alt/"]')
+                    ),
+                )
                 .filter((img) => !(img.getAttribute("alt") ?? "").trim())
                 .map((img) => img.getAttribute("src")),
               announcedDecorative: images
@@ -327,7 +343,7 @@ for (const template of blogTemplates) {
       const modules = scripts.filter((s) => s.type === "module");
       // The site's existing modules (menu, theme switch) are counted on a page with no blog parts;
       // a post page may add the copy, share and questions-panel modules, nothing else.
-      await page.goto("/about/");
+      await page.goto(`${FIXTURE_SITE}/about/`);
       const existing = await page.locator("script[type=module]").count();
       await page.goto(template.path);
       expect(modules.length).toBeLessThanOrEqual(existing + (template.name.startsWith("writing-post") ? 3 : 0));
@@ -340,7 +356,9 @@ for (const template of blogTemplates) {
 
 // Series markers and reflow (spec 013 US3; FR-010, FR-016d). axe over these pages runs in
 // a11y.spec.ts; these checks cover the pages with markers present in both themes, and reflow.
-const MARKER_PAGES = ["/writing/", "/writing/all/", seriesPost.address] as const;
+// On the seeded server (slice 8, FR-028): `every-part` is a post in the Drift series.
+const SERIES_POST = `${FIXTURE_SITE}/writing/every-part/`;
+const MARKER_PAGES = [`${FIXTURE_SITE}/writing/`, `${FIXTURE_SITE}/writing/all/`, SERIES_POST] as const;
 for (const theme of THEMES) {
   for (const path of MARKER_PAGES) {
     test(`${path} shows a series marker with readable text in the ${theme} theme`, async ({ page }) => {
@@ -357,7 +375,7 @@ for (const theme of THEMES) {
   }
 }
 
-const REFLOW_PAGES = ["/writing/", "/writing/drift/", seriesPost.address, "/"] as const;
+const REFLOW_PAGES = [`${FIXTURE_SITE}/writing/`, `${FIXTURE_SITE}/writing/drift/`, SERIES_POST, `${FIXTURE_SITE}/`] as const;
 for (const path of REFLOW_PAGES) {
   test(`${path} reflows with no horizontal scroll at 320px`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
@@ -374,7 +392,7 @@ for (const path of REFLOW_PAGES) {
 }
 
 test("the writing landing lead keeps heading levels in order and has no axe violations", async ({ page }) => {
-  await page.goto("/writing/");
+  await page.goto(`${FIXTURE_SITE}/writing/`);
   const levels = await page
     .locator("main h1, main h2, main h3")
     .evaluateAll((els) => els.map((el) => Number(el.tagName.slice(1))));

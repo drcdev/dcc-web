@@ -17,7 +17,7 @@ function walk(dir: string): string[] {
 
 function contentSlugs(): string[] {
   const slugs: string[] = [];
-  for (const collection of ["pages", "posts", "projects"]) {
+  for (const collection of ["pages", "projects"]) {
     const base = join(root, "src/content", collection);
     for (const file of walk(base)) {
       if (!file.endsWith(".mdx")) continue;

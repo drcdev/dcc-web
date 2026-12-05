@@ -39,7 +39,6 @@ describe("statementSetVersion", () => {
       shift.from += " changed";
       shift.to += " changed";
       shift.practicalApplication += " More.";
-      shift.anchor += "-x";
     }
     expect(version(edited)).toBe(version());
   });

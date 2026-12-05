@@ -6,7 +6,7 @@ export class PageContentError extends Error {
   override name = "PageContentError";
 }
 
-export type ContentKind = "page" | "post" | "project";
+export type ContentKind = "page" | "project";
 
 /**
  * Every kind of file a build error can name. The file-backed kinds (`ContentKind`) have addresses
@@ -16,7 +16,7 @@ export type ErrorKind = ContentKind | "now" | "reading path" | "career step" | "
 
 /**
  * A problem in one file (`Page file <path>: <problem>`) or between two files
- * (`Page files <a> and <b>: <problem>`). `kind` is page, post, project, now or reading path.
+ * (`Page files <a> and <b>: <problem>`). `kind` is page, project, now, reading path, career step or assessment.
  */
 export function contentError(
   kind: ErrorKind,

@@ -7,7 +7,9 @@ import { pickedStory, projects } from "../helpers/content";
 // The template checks run on one story the helper picks from the content; the rule loops run on
 // every project. The e2e server is a local build, so drafts are present.
 const STORY = pickedStory.address;
-const POST = "/writing/sample-everything/";
+// A post, for the heading-size comparison: the seeded server's post with headings, since the 4321 server holds
+// no posts (slice 8, FR-028).
+const POST = "http://localhost:4322/writing/every-part/";
 const PARTS = [
   ["problem", "Problem"],
   ["options", "Options"],

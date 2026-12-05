@@ -1,13 +1,14 @@
 ---
-export const prerender = true;
-// The blog landing page, `/writing/` (spec 008 US2; contracts/blog-pages.md
+export const prerender = false;
+// The blog landing page, `/writing/`, drawn on request from the published posts EmDash holds (slice 8, R2;
+// spec 008 US2; contracts/blog-pages.md
 // "Landing"; Direction A of docs/design/blog.md; FR-006 to FR-010, FR-047, FR-048).
 // In order: eyebrow, `h1` and feed link; the series lead (spec 013 US1); the lead story (the newest visible post);
 // the topic pill row; Featured (up to three, never the lead story); Latest (up to
 // six not already shown) with a link to all posts. Sections with nothing to show
 // are left out. With no visible posts a plain message replaces them and the pill
-// row stays. `selectLanding()` decides what shows; getPostSummaries() is the only
-// reader of the posts collection, so drafts are left out of a production build.
+// row stays. `selectLanding()` decides what shows; getPublishedPosts() is the only reader, so a draft is
+// never listed. A failed read answers the error page, never an empty landing page (FR-024e).
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CardGrid from "../../components/post/CardGrid.astro";
 import FeaturedGrid from "../../components/post/FeaturedGrid.astro";
@@ -17,10 +18,19 @@ import TopicPillRow from "../../components/post/TopicPillRow.astro";
 import { blog } from "../../config/blog.ts";
 import { selectLanding } from "../../lib/content/post-order.ts";
 import { getNavigation } from "../../lib/pages";
-import { getPostSummaries } from "../../lib/posts";
+import { cacheForPosts } from "../../lib/cms/cache.ts";
+import { answerReadFailure } from "../../lib/cms/failure.ts";
+import { getPublishedPosts } from "../../lib/cms/posts.ts";
 
+let read: Awaited<ReturnType<typeof getPublishedPosts>>;
+try {
+  read = await getPublishedPosts();
+} catch (error) {
+  return answerReadFailure(Astro, error);
+}
+cacheForPosts(Astro.cache, read.cacheHint);
 const navigation = await getNavigation();
-const { lead, featured, latest } = selectLanding(await getPostSummaries());
+const { lead, featured, latest } = selectLanding(read.posts);
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 ---
 

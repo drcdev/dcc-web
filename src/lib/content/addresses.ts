@@ -1,23 +1,18 @@
-// Addresses and slugs from file paths for pages, posts and projects, and the checks that no two
-// files or routes claim one (contracts/build-errors.md page rows 13, 14, 17, post rows P13 to P17,
-// project rows 26 and 27; FR-003, FR-008). One table holds what differs per collection. The
-// per-collection entry points keep the names their callers use.
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-import { seriesIds } from "../../config/topics.ts";
+// Addresses and slugs from file paths for pages and projects, and the checks that no two
+// files or routes claim one (contracts/build-errors.md page rows 13, 14, 17, project rows 26 and 27;
+// FR-003, FR-008). One table holds what differs per collection. The
+// per-collection entry points keep the names their callers use. Nothing here reads the file
+// system, so pages drawn on request by the Worker can import the href helpers; the twin check,
+// which does, is in twins.ts (slice 8, research R10).
 import { contentError, type ContentKind } from "./errors.ts";
-import { assertFileFormat } from "./file-format.ts";
 
-const DIRS: Record<ContentKind, string> = {
+export const DIRS: Record<ContentKind, string> = {
   page: "src/content/pages",
-  post: "src/content/posts",
   project: "src/content/projects",
 };
 const ROUTES_DIR = "src/pages";
 const NAME = /^[a-z0-9-]+$/;
 const NAME_RULE = "lower-case letters, digits and hyphens";
-/** Addresses under /writing/ that belong to listing pages, so no post may use them. */
-const RESERVED_POSTS = new Set<string>(["all", "topics", ...seriesIds]);
 
 /** The address of a page file, given its path below src/content/pages/ (for example `legal/index.mdx`). */
 export function addressFromPath(path: string): string {
@@ -35,7 +30,10 @@ export function idFromPath(path: string): string {
   return address === "/" ? "index" : address.slice(1, -1);
 }
 
-/** The slug of a post file, given its path below src/content/posts/: the file name without `.mdx`. */
+/**
+ * The slug of a post file, given its path below src/content/posts/: the file name without `.mdx`. Only the
+ * migration script (scripts/migrate-content, deleted in slice 12) reads post files now.
+ */
 export function slugFromPostPath(path: string): string {
   return (path.split("/").at(-1) ?? path).replace(/\.mdx?$/, "");
 }
@@ -61,25 +59,6 @@ export function slugFromPath(path: string): string {
     throw contentError("project", file, `file names may use only ${NAME_RULE} (up to 64 characters). Rename the file.`);
   }
   return slug;
-}
-
-/**
- * Throws when another file in the collection folder would make the same id as `entry` (for
- * example posts `x.md` and `x.mdx`, or pages `x.mdx` and `x/index.mdx`). The files are named in
- * sorted order, so the message is the same whichever one is loaded first. Run from `generateId`,
- * which sees every file before Astro's own duplicate check does.
- * @param base absolute path of the collection folder
- * @param entry path of the file below it
- */
-export function assertNoTwin(kind: "page" | "post", base: string, entry: string): void {
-  const id = kind === "page" ? idFromPath(entry) : slugFromPostPath(entry);
-  // Pages and projects reject `.md` before this runs; posts reject it later, at build.
-  const names = kind === "page" ? [`${id}.mdx`, `${id}/index.mdx`] : [`${id}.md`, `${id}.mdx`];
-  const twin = names.find((name) => name !== entry && existsSync(resolve(base, name)));
-  if (!twin) return;
-  const what = kind === "page" ? `address ${addressFromPath(entry)}` : `address ${postHref(id)}`;
-  const [a, b] = [entry, twin].sort();
-  throw contentError(kind, [`${DIRS[kind]}/${a}`, `${DIRS[kind]}/${b}`], `both make the ${what}. Keep one of them.`);
 }
 
 interface RouteClaim {
@@ -122,25 +101,6 @@ export function assertPageAddressesFree({ pageFiles, routeFiles }: AddressInputs
       if (claim.addresses.includes(address) || underPrefix) {
         throw contentError("page", [file, claim.file], `the address ${address} is already used by ${claim.file}. Rename the page file.`);
       }
-    }
-  }
-}
-
-/**
- * Throws when a post file breaks a path rule. `files` are paths below src/content/posts/; anything
- * under `images/` is a picture folder and is ignored, as are files that are not Markdown or MDX.
- */
-export function assertPostFiles(files: readonly string[]): void {
-  for (const path of [...files].sort()) {
-    if (path.startsWith("images/") || !/\.mdx?$/.test(path)) continue;
-    const file = `${DIRS.post}/${path}`;
-    const slug = slugFromPostPath(path);
-    if (path.includes("/")) throw contentError("post", file, "posts cannot be in a sub-folder. Move the file to src/content/posts/.");
-    assertFileFormat("post", file);
-    if (!NAME.test(slug)) throw contentError("post", file, `the file name may use only ${NAME_RULE}. Rename the file.`);
-    if (RESERVED_POSTS.has(slug)) {
-      const page = (seriesIds as readonly string[]).includes(slug) ? "the series page" : "a listing page";
-      throw contentError("post", file, `the address ${postHref(slug)} is reserved for ${page}. Rename the file.`);
     }
   }
 }

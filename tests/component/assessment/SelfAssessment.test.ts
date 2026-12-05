@@ -8,7 +8,7 @@ import { byName, tags } from "../html.ts";
 import { render } from "../sections/helpers.ts";
 
 const data = sampleAssessment();
-const FILE = "src/content/posts/example.mdx";
+const FILE = "src/pages/interactive/wayfinder.astro";
 
 // The dev-mode container adds data-astro-source attributes; the built page has none.
 const html = (await render(SelfAssessment, { assessment: "sample", data }, undefined, { pageFile: FILE })).replace(
@@ -27,12 +27,32 @@ const textOfHtml = (fragment: string) => fragment.replace(/<[^>]+>/g, " ").repla
 const fieldsets = [...html.matchAll(/<fieldset\b[\s\S]*?<\/fieldset>/g)].map((m) => m[0]);
 
 describe("SelfAssessment markup", () => {
-  it("is one section named by the heading above it, carrying the statement set version", () => {
+  it("is one section named by its own level-2 heading, carrying the statement set version (FR-019)", () => {
     const sections = byName(html, "section").filter((t) => "data-assessment" in t.attrs);
     expect(sections).toHaveLength(1);
     expect(sections[0]!.attrs["data-assessment"]).toBe("sample");
     expect(sections[0]!.attrs["data-version"]).toBe(statementSetVersion(data.shifts));
-    expect(sections[0]!.attrs["aria-labelledby"]).toMatch(/\S/);
+    expect(sections[0]!.attrs["aria-labelledby"]).toBe(headingId(data.title));
+    const own = html.slice(html.indexOf("<section"), html.indexOf("<details"));
+    const heading = /<h2\b([^>]*)>([\s\S]*?)<\/h2>/.exec(own);
+    expect(heading, "the block draws a level-2 heading before the details element").not.toBeNull();
+    expect(/\bid="([^"]+)"/.exec(heading![1]!)?.[1]).toBe(headingId(data.title));
+    expect(textOfHtml(heading![2]!)).toBe(data.title);
+    expect(byName(html, "h1")).toHaveLength(0);
+  });
+
+  it("names no id that is missing: every aria reference and in-page link points at an id the block holds (FR-019a)", () => {
+    const ids = new Set(tags(html).flatMap((t) => (t.attrs.id ? [t.attrs.id] : [])));
+    for (const tag of tags(html)) {
+      for (const name of ["aria-labelledby", "aria-describedby", "aria-controls"]) {
+        for (const id of (tag.attrs[name] ?? "").split(/\s+/).filter(Boolean)) {
+          // Error messages are shown on demand but are in the markup; only the block's own ids are named.
+          expect(ids.has(id), `${name}="${id}" on <${tag.name}>`).toBe(true);
+        }
+      }
+      if (tag.name === "a") expect(tag.attrs.href ?? "", "no link in the block points at a post heading").not.toMatch(/^#mindset/);
+    }
+    expect(html).not.toMatch(/data-assessment-link|data-low-link/);
   });
 
   it("puts everything in one details element, collapsed, opened by a summary reading Take the self-assessment (FR-001a)", () => {
@@ -104,12 +124,13 @@ describe("SelfAssessment markup", () => {
   it("carries one JSON data attribute with the text the browser needs and no answers", () => {
     const section = byName(html, "section").find((t) => "data-assessment" in t.attrs)!;
     const attribute = section.attrs["data-assessment-data"]!;
-    const parsed = JSON.parse(attribute) as { shifts: { name: string; from: string; to: string; anchor: string }[]; scale: string[] };
-    expect(parsed.shifts.map((shift) => [shift.name, shift.from, shift.to, shift.anchor])).toEqual(
-      data.shifts.map((shift) => [shift.name, shift.from, shift.to, shift.anchor]),
-    );
+    const parsed = JSON.parse(attribute) as { post: string; shifts: Record<string, string>[]; scale: string[] };
+    expect(parsed.shifts.map((shift) => [shift.name, shift.from, shift.to])).toEqual(data.shifts.map((shift) => [shift.name, shift.from, shift.to]));
+    // The post's address is the one link the result and the printable sheet carry (FR-019a); no section anchors.
+    expect(parsed.post).toBe(data.post);
+    for (const shift of parsed.shifts) expect(Object.keys(shift).sort()).toEqual(["from", "name", "practicalApplication", "to"]);
     expect(parsed.scale).toEqual(data.scale);
-    expect(Object.keys(parsed).sort()).toEqual(["scale", "shifts", "title"]);
+    expect(Object.keys(parsed).sort()).toEqual(["post", "scale", "shifts", "title"]);
     expect(tags(html).filter((t) => t.name === "input" && "checked" in t.attrs)).toHaveLength(0);
   });
 });

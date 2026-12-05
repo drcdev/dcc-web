@@ -4,13 +4,20 @@ import { defineConfig, devices } from "@playwright/test";
 const FIXTURE_SITE_SPECS = [
   /sections\.spec\.ts$/,
   /blog-pagination\.spec\.ts$/,
-  /blog-fixtures\.spec\.ts$/,
+  /blog-cards-seeded\.spec\.ts$/,
   /projects-fixtures\.spec\.ts$/,
   /questions\.spec\.ts$/,
   /home\.spec\.ts$/,
   /career-timeline\.spec\.ts$/,
   /header-contract\.spec\.ts$/,
   /built-in-blocks\.spec\.ts$/,
+  /posts-seeded\.spec\.ts$/,
+  /posts-preview-seeded\.spec\.ts$/,
+  /home-about-seeded\.spec\.ts$/,
+  /self-assessment\.spec\.ts$/,
+  /blog-forced-colors\.spec\.ts$/,
+  /blog-seeded\.spec\.ts$/,
+  /seo-seeded\.spec\.ts$/,
 ];
 
 // E2E always runs against the production build served by Cloudflare's own

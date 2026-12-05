@@ -39,15 +39,6 @@ describe("assertImagesExist", () => {
     }
   });
 
-  it("names the post file, with the post wording, when a post's feature image is missing (P9)", () => {
-    const run = () =>
-      assertImagesExist("post", root, "a-post.mdx", { featureImage: { src: "./images/nope.png", alt: "a" } });
-    expect(run).toThrow(/^Post file src\/content\/posts\/a-post\.mdx: .*\.\/images\/nope\.png.*post file/);
-    expect(() =>
-      assertImagesExist("post", root, "a-post.mdx", { featureImage: { src: "./images/here.png", alt: "a" } }),
-    ).not.toThrow();
-  });
-
   it("resolves paths relative to the page file's folder", () => {
     expect(() =>
       assertImagesExist("page", root, "legal/a.mdx", { image: { src: "../images/here.png", alt: "a" } }),
@@ -93,13 +84,6 @@ describe("checkImageFolders (#201)", () => {
     ).not.toThrow();
     expect(() =>
       checkImageFolders(
-        "post",
-        [{ file: "example-post.mdx", text: uses("./images/example-post/a.png") }],
-        ["images/example-post/a.png"],
-      ),
-    ).not.toThrow();
-    expect(() =>
-      checkImageFolders(
         "project",
         [{ file: "_template.mdx", text: uses("./images/_template/a.png") }],
         ["images/_template/a.png"],
@@ -109,8 +93,8 @@ describe("checkImageFolders (#201)", () => {
 
   it("names the folder when no entry is named after it", () => {
     expect(() =>
-      checkImageFolders("post", [{ file: "example-post.mdx", text: "" }], ["images/no-such-post/a.png"]),
-    ).toThrow(/Post file src\/content\/posts\/images\/no-such-post\/: no post is named no-such-post/);
+      checkImageFolders("project", [{ file: "example.mdx", text: "" }], ["images/no-such-project/a.png"]),
+    ).toThrow(/Project file src\/content\/projects\/images\/no-such-project\/: no project is named no-such-project/);
   });
 
   it("names the file when an image sits directly in images/", () => {
@@ -128,9 +112,9 @@ describe("checkImageFolders (#201)", () => {
   it("counts a body image and a front matter src as uses", () => {
     expect(() =>
       checkImageFolders(
-        "post",
-        [{ file: "example-post.mdx", text: `${uses("./images/example-post/a.png")}![a](./images/example-post/b.png)` }],
-        ["images/example-post/a.png", "images/example-post/b.png"],
+        "project",
+        [{ file: "example.mdx", text: `${uses("./images/example/a.png")}![a](./images/example/b.png)` }],
+        ["images/example/a.png", "images/example/b.png"],
       ),
     ).not.toThrow();
   });
@@ -160,7 +144,7 @@ describe("checkImageFolders (#201)", () => {
   it("reads a content root and throws for an orphan placed there", () => {
     const base = mkdtempSync(join(tmpdir(), "image-folders-"));
     try {
-      for (const dir of ["pages", "posts", "projects"]) mkdirSync(join(base, dir, "images", "example"), { recursive: true });
+      for (const dir of ["pages", "projects"]) mkdirSync(join(base, dir, "images", "example"), { recursive: true });
       writeFileSync(join(base, "pages", "example.mdx"), "./images/example/a.png");
       writeFileSync(join(base, "pages", "images", "example", "a.png"), "x");
       writeFileSync(join(base, "pages", "images", ".gitkeep"), "");
@@ -168,9 +152,9 @@ describe("checkImageFolders (#201)", () => {
       expect(read.pages.entries.map((e) => e.file)).toEqual(["example.mdx"]);
       expect(read.pages.images).toEqual(["images/example/a.png"]);
       expect(() => checkImageFolders("page", read.pages.entries, read.pages.images)).not.toThrow();
-      writeFileSync(join(base, "posts", "images", "example", "orphan.png"), "x");
-      const posts = readImageFolders(base).posts;
-      expect(() => checkImageFolders("post", posts.entries, posts.images)).toThrow(/images\/example\//);
+      writeFileSync(join(base, "projects", "images", "example", "orphan.png"), "x");
+      const projects = readImageFolders(base).projects;
+      expect(() => checkImageFolders("project", projects.entries, projects.images)).toThrow(/images\/example\//);
     } finally {
       rmSync(base, { recursive: true, force: true });
     }

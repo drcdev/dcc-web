@@ -1,18 +1,20 @@
+// Updated for slice 8 (T046; FR-001, FR-009): posts arrive in the EmDash shape (feature picture as an image
+// value), so a card with a picture reads it through the media URL. Failing until Phase 7 (T043, T049).
 // FeaturedGrid: the bento grid of 1 to 3 featured posts on the landing page
 // (contracts/blog-pages.md "Landing" item 4; FR-007).
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import FeaturedGrid from "../../../src/components/post/FeaturedGrid.astro";
 import { byName } from "../html.ts";
-import { summary, withImage } from "./fixtures.ts";
+import { cmsSummary, cmsWithImage } from "./fixtures.ts";
 
 let container: AstroContainer;
 beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (posts: ReturnType<typeof summary>[]) => container.renderToString(FeaturedGrid, { props: { posts } });
-const featured = (slug: string) => summary(slug, { featured: true });
+const render = (posts: object[]) => container.renderToString(FeaturedGrid, { props: { posts } });
+const featured = (slug: string) => cmsSummary(slug, { featured: true });
 
 describe("FeaturedGrid", () => {
   it.each([1, 2, 3])(
@@ -20,7 +22,7 @@ describe("FeaturedGrid", () => {
     async (n) => {
       const posts = ["a", "b", "c"]
         .slice(0, n)
-        .map((slug) => (slug === "b" ? withImage(slug, { featured: true }) : featured(slug)));
+        .map((slug) => (slug === "b" ? cmsWithImage(slug, { featured: true }) : featured(slug)));
       const html = await render(posts);
       const lists = byName(html, "ul").filter((u) => "data-featured-grid" in u.attrs);
       expect(lists).toHaveLength(1);

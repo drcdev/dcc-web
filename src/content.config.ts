@@ -3,8 +3,6 @@
 // `assertFileFormat` can fail it with a rename message, #200). The
 // entry id comes from the file path through `addressFromPath()`, so a file name
 // becomes its address (specs/003-standalone-pages/research.md R5).
-// `posts`: every file at the top of src/content/posts/ is one blog post; the file
-// name is its slug (specs/008-blog/research.md R1).
 // `projects`: one MDX file per project directly in src/content/projects/; the
 // file name is its slug (specs/009-portfolio/data-model.md).
 import { defineCollection } from "astro:content";
@@ -12,7 +10,8 @@ import { glob } from "astro/loaders";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertNoTwin, idFromPath, slugFromPath, slugFromPostPath } from "./lib/content/addresses.ts";
+import { idFromPath, slugFromPath } from "./lib/content/addresses.ts";
+import { assertNoTwin } from "./lib/content/twins.ts";
 import { assertFileFormat } from "./lib/content/file-format.ts";
 import { assertImagesExist } from "./lib/content/images.ts";
 import { careerSchema } from "./content/collections/career-rules.ts";
@@ -21,7 +20,6 @@ import { assertHomeVisible, pageSchema } from "./content/collections/page-rules.
 import { assertLandingBody, bodyAfterFrontMatter, landingSchema } from "./content/collections/landing-rules.ts";
 import { assertNowDate, nowSchema } from "./content/collections/now-rules.ts";
 import { readingPathSchema } from "./content/collections/reading-path-rules.ts";
-import { assertPostDates, postSchema } from "./content/collections/post-rules.ts";
 import { projectSchema } from "./content/collections/project-rules.ts";
 
 const pages = defineCollection({
@@ -59,24 +57,6 @@ const landing = defineCollection({
     },
   }),
   schema: landingSchema,
-});
-
-const posts = defineCollection({
-  loader: glob({
-    // Top level only; `images/` beside the files holds pictures. A `.md` file is matched
-    // too, so the post route can fail it with "rename it to .mdx" (R1, R15).
-    pattern: "*.{md,mdx}",
-    base: "./src/content/posts",
-    // Runs for every file before its content is bundled. The date check reads the raw
-    // front matter, because the YAML parser rolls an impossible date over (R1).
-    generateId: ({ entry, base, data }) => {
-      assertNoTwin("post", fileURLToPath(base), entry);
-      assertPostDates(`src/content/posts/${entry}`, readFileSync(resolve(fileURLToPath(base), entry), "utf-8"));
-      assertImagesExist("post", fileURLToPath(base), entry, data);
-      return slugFromPostPath(entry);
-    },
-  }),
-  schema: ({ image }) => postSchema({ image }),
 });
 
 // `projects`: one MDX file per project directly in src/content/projects/. The
@@ -155,4 +135,4 @@ const career = defineCollection({
   schema: careerSchema(),
 });
 
-export const collections = { pages, landing, posts, projects, assessments, now, readingPaths, career };
+export const collections = { pages, landing, projects, assessments, now, readingPaths, career };

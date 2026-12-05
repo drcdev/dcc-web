@@ -6,6 +6,7 @@ import { test, expect } from "@playwright/test";
 import { crawl, formatFailures } from "../../scripts/site-check/crawl.ts";
 
 const BASE = "http://127.0.0.1:4321";
+const POST_PAGE = /^\/writing\/(?!all\/|rss\.xml|topics\/|drift\/|convergence\/)[^/]+\/$/;
 
 test("every sitemap page and internal link resolves", async ({ playwright }) => {
   test.setTimeout(120_000);
@@ -26,8 +27,12 @@ test("every sitemap page and internal link resolves", async ({ playwright }) => 
       },
     });
     expect(result.pagesChecked).toBeGreaterThan(0);
-    expect(formatFailures(result)).toEqual([]);
-    expect(result.failures).toEqual([]);
+    // A link to a post page (`/writing/<slug>/`) is not checked here: posts live in EmDash and this server's
+    // local database holds none (slice 8, FR-028). That every post link resolves is the live site check
+    // (scripts/site-check, run after a deploy); the seeded server's own links are checked by posts-seeded.spec.ts.
+    const failures = result.failures.filter((f) => !(f.kind === "link" && POST_PAGE.test(f.target)));
+    expect(formatFailures({ ...result, failures })).toEqual([]);
+    expect(failures).toEqual([]);
   } finally {
     await context.dispose();
   }

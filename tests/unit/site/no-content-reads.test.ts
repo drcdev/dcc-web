@@ -15,6 +15,9 @@ const ALLOWED = new Set([
   "src/lib/emdash-options.ts",
   "src/lib/prerender/cloudflare-workers-stub.mjs",
 ]);
+// Slice 8: the one place a route reaches the CMS is src/lib/cms/ (the on-demand routes read through
+// it, and the guard still bans the CMS in every route, component and layout).
+const ALLOWED_DIRS = ["src/lib/cms/"];
 
 const BANNED: [string, RegExp][] = [
   ["an import of emdash or an @emdash-cms package", /from\s+["'](emdash|@emdash-cms\/)|import\(\s*["'](emdash|@emdash-cms\/)|require\(\s*["'](emdash|@emdash-cms\/)/],
@@ -52,9 +55,16 @@ describe("no public route reads the content database (N1)", () => {
 
   it.each(SCANNED)("%s imports no CMS code and names no CMS binding", (dir) => {
     for (const file of files(dir)) {
-      if (ALLOWED.has(relative(".", file))) continue;
+      if (ALLOWED.has(relative(".", file)) || ALLOWED_DIRS.some((dir) => file.startsWith(dir))) continue;
       expect(violations(readFileSync(join(root, file), "utf-8")), file).toEqual([]);
     }
+  });
+
+  it("keeps the CMS out of every route, component and layout, and lets only src/lib/cms/ import it", () => {
+    for (const dir of ["src/pages", "src/components", "src/layouts"]) {
+      for (const file of files(dir)) expect(violations(readFileSync(join(root, file), "utf-8")), file).toEqual([]);
+    }
+    for (const dir of ALLOWED_DIRS) expect(() => statSync(join(root, dir)), dir).not.toThrow();
   });
 
   it("keeps the allowed files to the ones that exist (no stale exception)", () => {

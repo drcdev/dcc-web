@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { pruneUnreferencedAssets } from "../../../src/lib/prune-unreferenced-assets.ts";
+import { onDemandPictureStems, pruneUnreferencedAssets } from "../../../src/lib/prune-unreferenced-assets.ts";
 
 let root: string;
 let client: string;
@@ -60,9 +60,35 @@ describe("pruneUnreferencedAssets", () => {
     expect(kept("orphan.ffff.js")).toBe(false);
   });
 
+  it("keeps the pictures a page drawn on request needs, found by name, and still removes the others", () => {
+    write(join(client, "_astro/about-feature.1111aaaa.webp"));
+    write(join(client, "_astro/about-feature.1111aaaa_Z1x2y3.webp"));
+    write(join(client, "_astro/about-feature-other.2222bbbb.webp"));
+    const removed = pruneUnreferencedAssets(client, server, ["about-feature"]);
+    expect(kept("about-feature.1111aaaa.webp")).toBe(true);
+    expect(kept("about-feature.1111aaaa_Z1x2y3.webp")).toBe(true);
+    expect(kept("about-feature-other.2222bbbb.webp")).toBe(false);
+    expect(kept("draft-only.eeee.png")).toBe(false);
+    expect(removed).toContain(join(client, "_astro/draft-only.eeee.png"));
+  });
+
   it("works without a server folder, as a build with no server code has none", () => {
     pruneUnreferencedAssets(client, join(root, "missing"));
     expect(kept("pages.aaaa.css")).toBe(true);
     expect(kept("admin.cccc.css")).toBe(false);
+  });
+});
+
+describe("onDemandPictureStems", () => {
+  it("lists the pictures the on-demand page files name and the pictures in src/assets, never a content collection's others", () => {
+    const src = join(root, "src");
+    write(join(src, "content/pages/about.mdx"), "---\nfeatureImage:\n  src: ./images/about/about-feature.webp\n---\n![alt](./images/about/award.png)\n");
+    write(join(src, "content/pages/index.mdx"), "Hello\n");
+    write(join(src, "content/pages/other.mdx"), "![alt](./images/other/not-on-demand.png)\n");
+    write(join(src, "content/projects/images/p/draft.png"));
+    write(join(src, "assets/portrait.jpg"));
+    write(join(src, "assets/series/drift.png"));
+    write(join(src, "assets/fonts/Inter.woff2"));
+    expect(onDemandPictureStems(src, ["index", "about"]).sort()).toEqual(["about-feature", "award", "drift", "portrait"]);
   });
 });

@@ -1,0 +1,28 @@
+---
+export const prerender = false;
+// The site's error page for the on-request routes (slice 8, FR-024e, FR-008a; contracts/post-rendering.md
+// L5). A route whose read of the content database failed rewrites to it (src/lib/cms/failure.ts), and
+// that answers status 500 with `no-store`, so it is never cached. It says nothing about the cause. It has
+// no canonical address of its own (nothing to point search engines at), asks not to be indexed, and
+// links home. It is drawn on request like the pages that use it, and is never a build output that a
+// Worker could serve as a cached asset.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ContentCard from "../components/page/ContentCard.astro";
+import { getNavigation } from "../lib/pages";
+
+const navigation = await getNavigation();
+---
+
+<BaseLayout
+  title="Something went wrong"
+  description="This page could not be shown just now. Try again in a moment."
+  canonical={false}
+  noindex
+  navigation={navigation}
+>
+  <ContentCard>
+    <h1>Something went wrong</h1>
+    <p>This page could not be shown just now. Please try again in a moment.</p>
+    <p><a href="/">Go to the home page</a></p>
+  </ContentCard>
+</BaseLayout>

@@ -6,13 +6,13 @@
 // (spec 049). Topic pills sit above it. Hover feedback is motion-safe and, in Tailwind 4, hover-only.
 // A post with no feature image is a text-only card with a border in
 // its main topic's colour, and no empty image box. Images go through
-// `astro:assets`, which gives width, height and lazy loading
+// `<PostPicture>` (EmDash image value through Astro's image endpoint), which gives width, height and lazy loading
 // (docs.astro.build/en/guides/images/#astro-components-for-images).
-import { Image } from "astro:assets";
 import { findTopic } from "../../config/topics.ts";
 import { mainTopic as pickMainTopic, orderTopics } from "../../lib/content/topic-ids.ts";
 import { formatDate, isoDate } from "../../lib/format-date.ts";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
+import PostPicture from "./PostPicture.astro";
 import TopicPill from "./TopicPill.astro";
 import { cardEdge, draftLabel, featuredMark, topicStyle } from "./topic-styles.ts";
 
@@ -57,8 +57,8 @@ const OUTLINE =
     {
       post.featureImage && (
         <div class="overflow-hidden">
-          <Image
-          src={post.featureImage.src}
+          <PostPicture
+          value={post.featureImage.value}
           alt={post.featureImage.alt}
           widths={[320, 400, 640]}
           sizes="(min-width: 1024px) 320px, (min-width: 640px) 45vw, calc(100vw - 2rem)"

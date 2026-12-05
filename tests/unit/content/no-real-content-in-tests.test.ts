@@ -1,19 +1,19 @@
-// Guard: tests read real posts and projects through tests/helpers/content.ts and never name them,
+// Guard: tests read real projects and pages through tests/helpers/content.ts and never name them,
 // so publishing or rewriting a story never needs a test edit. Unit layer: it reads files and
 // builds nothing. The needles come from the content, so the guard needs no upkeep.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { pages, projects, realPosts } from "../../helpers/content.ts";
+import { pages, projects } from "../../helpers/content.ts";
 import { filesUnder } from "../../helpers/files.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const thisFile = fileURLToPath(import.meta.url);
 
-/** Every real post and project address, entry file name and quoted title. Sample posts are test-owned and left out. */
+/** Every real project address, entry file name and quoted title. */
 export function realContentNeedles(): string[] {
-  const entries = [...realPosts, ...projects];
+  const entries = [...projects];
   const needles = entries.flatMap((entry) => [entry.address, `${entry.slug}.mdx`]);
   for (const entry of entries) {
     for (const quote of ['"', "'", "`"]) needles.push(`${quote}${entry.title}${quote}`);
@@ -55,10 +55,9 @@ describe("no real content named in tests", () => {
 
   it("flags a snippet that names a real address, entry file or title", () => {
     const project = projects[0];
-    const post = realPosts[0];
     expect(findNeedles(`goto("${project.address}")`, needles)).toContain(project.address);
-    expect(findNeedles(`open("${post.slug}.mdx")`, needles)).toContain(`${post.slug}.mdx`);
-    expect(findNeedles(`getByText("${post.title}")`, needles)).toContain(`"${post.title}"`);
+    expect(findNeedles(`open("${project.slug}.mdx")`, needles)).toContain(`${project.slug}.mdx`);
+    expect(findNeedles(`getByText("${project.title}")`, needles)).toContain(`"${project.title}"`);
     expect(findNeedles("goto('/example-address/')", needles)).toEqual([]);
   });
 
@@ -80,7 +79,7 @@ describe("no real content named in tests", () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  it.each(files.map((file) => relative(root, file)))("%s names no real post or project", (file) => {
+  it.each(files.map((file) => relative(root, file)))("%s names no real project", (file) => {
     const found = findNeedles(readFileSync(join(root, file), "utf8"), needles);
     expect(
       found,

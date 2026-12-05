@@ -1,31 +1,41 @@
 ---
-export const prerender = true;
-// All posts, `/writing/all/` and `/writing/all/{n}/` (spec 008 US4; contracts/blog-pages.md
-// "All posts"; FR-012, FR-014, FR-030, FR-047, FR-048). `paginate()` builds one page per
-// `pageSize` posts, page 1 at the bare address and no `/1/` or pages past the last
-// (docs.astro.build/en/guides/routing/#pagination). With no visible posts it builds one
-// empty page that keeps the heading, the topic pill row and a plain message.
-import type { GetStaticPaths } from "astro";
+export const prerender = false;
+// All posts, `/writing/all/` and `/writing/all/{n}/`, drawn on request from the published posts EmDash holds
+// (slice 8, R3; spec 008 US4; contracts/blog-pages.md "All posts"; FR-012, FR-014, FR-030, FR-047, FR-048).
+// `paginate()` of Astro only runs in getStaticPaths(), so the page is cut by src/lib/cms/pagination.ts: page 1
+// at the bare address, no `/1/`, and a page past the last or a non-number answers the not-found page. With no
+// posts it is one empty page that keeps the heading, the topic pill row and a plain message. A post whose
+// slug is `all` is never listed and never served here: this route wins and the reader drops it.
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import CardGrid from "../../../components/post/CardGrid.astro";
 import Pagination from "../../../components/post/Pagination.astro";
 import TopicPillRow from "../../../components/post/TopicPillRow.astro";
 import { blog } from "../../../config/blog.ts";
+import { cacheForPosts } from "../../../lib/cms/cache.ts";
+import { answerNotFound, answerReadFailure } from "../../../lib/cms/failure.ts";
+import { pageNumber, paginate } from "../../../lib/cms/pagination.ts";
+import { getPublishedPosts } from "../../../lib/cms/posts.ts";
 import { getNavigation } from "../../../lib/pages";
-import { getPostSummaries } from "../../../lib/posts";
 
-export const getStaticPaths = (async ({ paginate }) => {
-  return paginate(await getPostSummaries(), { pageSize: blog.pageSize });
-}) satisfies GetStaticPaths;
+const number = pageNumber(Astro.params.page);
+if (number === undefined) return answerNotFound(Astro);
+let read: Awaited<ReturnType<typeof getPublishedPosts>>;
+try {
+  read = await getPublishedPosts();
+} catch (error) {
+  return answerReadFailure(Astro, error);
+}
+const page = paginate(read.posts, number);
+if (!page) return answerNotFound(Astro);
 
-const { page } = Astro.props;
+cacheForPosts(Astro.cache, read.cacheHint);
 const navigation = await getNavigation();
-const suffix = page.currentPage > 1 ? `, page ${page.currentPage}` : "";
+const suffix = page.page > 1 ? `, page ${page.page}` : "";
 const heading = `All posts${suffix}`;
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 ---
 
-<BaseLayout title={heading} description={`${blog.feedDescription}${suffix ? ` (page ${page.currentPage})` : ""}`} navigation={navigation}>
+<BaseLayout title={heading} description={`${blog.feedDescription}${suffix ? ` (page ${page.page})` : ""}`} navigation={navigation}>
   <link slot="head" rel="alternate" type="application/rss+xml" title={blog.feedTitle} href={feedHref} />
   <div class="mx-auto max-w-screen-lg">
     <header class="mb-8">
@@ -40,13 +50,13 @@ const feedHref = new URL("/writing/rss.xml", Astro.site).href;
     </div>
 
     {
-      page.data.length > 0 ? (
-        <CardGrid posts={page.data} data-all-posts-grid="" />
+      page.items.length > 0 ? (
+        <CardGrid posts={page.items} data-all-posts-grid="" />
       ) : (
         <p class="text-lg text-dusk-700 dark:text-mist-300">There are no posts yet.</p>
       )
     }
 
-    <Pagination currentPage={page.currentPage} lastPage={page.lastPage} base="/writing/all/" />
+    <Pagination currentPage={page.page} lastPage={page.totalPages} base="/writing/all/" />
   </div>
 </BaseLayout>

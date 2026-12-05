@@ -2,7 +2,7 @@
 // FR-036, SC-008). Pure mapping is tested directly; escaping and the guid are checked
 // on the XML that `@astrojs/rss` renders from the mapped options.
 import rss from "@astrojs/rss";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { feedOptions } from "../../../src/lib/feed.ts";
 
 const site = "https://example.test";
@@ -92,5 +92,79 @@ describe("the rendered feed", () => {
     expect(xml).not.toContain("<item>");
     expect(tag(xml, "title")).toBe("Drift &amp; Convergence");
     expect(xml).toContain("</channel></rss>");
+  });
+});
+
+// The feed route reads published posts from EmDash (slice 8, T047, T050; FR-007; contracts/public-routes.md R6,
+// L5). Written first and failing: `src/pages/writing/rss.xml.ts` still reads the post files. The reader is
+// replaced by a fake. Layer: unit, the route's handler is a function of the posts it reads; the served feed is
+// covered against the seeded server in tests/e2e/posts-seeded.spec.ts.
+describe("the feed route reads EmDash posts", () => {
+  const published = (slug: string, title: string) => ({
+    slug,
+    href: `/writing/${slug}/`,
+    title,
+    summary: `Summary of ${title}.`,
+    date: new Date("2026-06-01T00:00:00Z"),
+    topics: [],
+    topicRefs: [],
+    featured: false,
+    draft: false,
+    minutesRead: 1,
+  });
+
+  async function loadRoute(read: () => Promise<unknown>) {
+    vi.resetModules();
+    vi.doMock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts: read }));
+    const { GET: route } = await import("../../../src/pages/writing/rss.xml.ts");
+    // The route reads only `site` from its context.
+    return { GET: (context: { site: URL }) => route(context as Parameters<typeof route>[0]) as Promise<Response> };
+  }
+
+  afterEach(() => {
+    vi.doUnmock("../../../src/lib/cms/posts.ts");
+    vi.resetModules();
+  });
+
+  it("lists the published posts it is given, newest first, with title, address, date and summary", async () => {
+    const { GET } = await loadRoute(async () => ({
+      posts: [published("beta", "Beta post"), published("alpha", "Alpha post")],
+      cacheHint: { tags: ["posts"] },
+    }));
+    const xml = await (await GET({ site: new URL(site) })).text();
+    expect(xml).toContain("<title>Beta post</title>");
+    expect(xml).toContain("<link>https://example.test/writing/beta/</link>");
+    expect(xml).toContain("<description>Summary of Beta post.</description>");
+    expect(xml).toContain("<pubDate>Mon, 01 Jun 2026 00:00:00 GMT</pubDate>");
+    expect(xml.indexOf("Beta post")).toBeLessThan(xml.indexOf("Alpha post"));
+    expect(xml.match(/<item>/g)).toHaveLength(2);
+  });
+
+  it("never lists a draft, even if the reader returns one", async () => {
+    const { GET } = await loadRoute(async () => ({
+      posts: [published("beta", "Beta post"), { ...published("secret", "Secret draft"), draft: true }],
+      cacheHint: {},
+    }));
+    const xml = await (await GET({ site: new URL(site) })).text();
+    expect(xml).toContain("Beta post");
+    expect(xml).not.toContain("Secret draft");
+  });
+
+  it("does not answer a feed with no posts when the read fails (L5)", async () => {
+    const { GET } = await loadRoute(async () => {
+      throw new Error("D1 is unavailable");
+    });
+    const outcome = await Promise.resolve()
+      .then(() => GET({ site: new URL(site) }))
+      .then(
+        (response: Response) => ({ response }),
+        (error: unknown) => ({ error }),
+      );
+    if ("response" in outcome) {
+      expect(outcome.response.status).toBeGreaterThanOrEqual(500);
+      expect(outcome.response.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
+    } else {
+      expect(String(outcome.error)).toMatch(/D1 is unavailable/);
+    }
   });
 });

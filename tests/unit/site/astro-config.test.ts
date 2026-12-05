@@ -115,6 +115,14 @@ describe("astro.config.mjs site resolution", () => {
     const names = (config.markdown?.processor?.options?.mdastPlugins ?? []).map((plugin) => plugin?.name);
     expect(names).toContain("reading-time");
   });
+
+  it("FR-027: sets no Shiki configuration and turns Markdown syntax highlighting off", async () => {
+    const config = (await importFreshConfig()) as unknown as {
+      markdown?: { syntaxHighlight?: unknown; shikiConfig?: unknown };
+    };
+    expect(config.markdown?.shikiConfig).toBeUndefined();
+    expect(config.markdown?.syntaxHighlight).toBe(false);
+  });
 });
 
 // Self-hosted Inter through Astro's Fonts API (FR-001, FR-002, FR-005, FR-006).
@@ -262,6 +270,7 @@ describe("EmDash in astro.config.mjs", () => {
       type: "cloudflare-access",
       config: { teamDomain: setup.accessTeamDomain, audienceEnvVar: "CF_ACCESS_AUDIENCE", defaultRole: 10 },
     });
+    // `imagePlaceholders` must stay false: a blurhash placeholder puts a `style` attribute on a body picture, which the strict CSP and FR-010b forbid.
     for (const off of ["mcp", "coEditing", "registry", "toolbar", "fonts", "imagePlaceholders"]) {
       expect(options[off], off).toBe(false);
     }
@@ -305,4 +314,59 @@ describe("EmDash in astro.config.mjs", () => {
     for (const name of ["ssr", "client", "node"]) expect(stub!.applyToEnvironment!({ name }), name).toBe(false);
     expect(stub!.resolveId!.handler("cloudflare:workers")).toMatch(/src\/lib\/prerender\/cloudflare-workers-stub\.mjs$/);
   }, 60_000);
+});
+
+// Slice 8 (specs/054-posts-from-emdash, contracts/public-routes.md C1, FR-002, FR-009, FR-026): on-demand
+// pages are served from the edge cache, and the image endpoint resizes on request.
+describe("astro.config.mjs on-demand platform settings", () => {
+  it("C1: uses the Cloudflare cache provider", async () => {
+    const config = (await importFreshConfig()) as unknown as { cache?: { provider?: { name?: string; entrypoint?: string } } };
+    expect(config.cache?.provider?.name).toBe("cloudflare");
+    expect(config.cache?.provider?.entrypoint).toBe("@astrojs/cloudflare/cache/provider");
+  });
+
+  it("C1: takes its route rules from src/config/cache.ts, one lifetime of 300 s with 60 s stale-while-revalidate", async () => {
+    const { CACHE_LIFETIME, CACHE_ROUTES, cacheRouteRules } = await import("../../../src/config/cache.ts");
+    const config = (await importFreshConfig()) as unknown as { routeRules?: Record<string, { maxAge?: number; swr?: number }> };
+    expect(CACHE_LIFETIME).toEqual({ maxAge: 300, swr: 60 });
+    expect(config.routeRules).toEqual(cacheRouteRules());
+    expect(Object.keys(config.routeRules ?? {}).sort()).toEqual([...CACHE_ROUTES].sort());
+    for (const rule of Object.values(config.routeRules ?? {})) expect(rule).toEqual({ maxAge: 300, swr: 60 });
+  });
+
+  it("C1: names each on-demand route R1 to R10, and no catch-all and nothing under /_emdash/", async () => {
+    const { CACHE_ROUTES } = await import("../../../src/config/cache.ts");
+    expect([...CACHE_ROUTES].sort()).toEqual(
+      [
+        "/",
+        "/about",
+        "/sitemap-writing.xml",
+        "/writing",
+        "/writing/[slug]",
+        "/writing/[slug]/question-source.json",
+        "/writing/all/[...page]",
+        "/writing/convergence/[...page]",
+        "/writing/drift/[...page]",
+        "/writing/rss.xml",
+        "/writing/topics/[topic]/[...page]",
+      ].sort(),
+    );
+    for (const route of CACHE_ROUTES) {
+      expect(route.startsWith("/_emdash"), route).toBe(false);
+      expect(route.startsWith("/[...")).toBe(false);
+    }
+  });
+
+  it("FR-009: serves images on request through the IMAGES binding and keeps build-time compile", () => {
+    const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
+    expect(source).toMatch(/imageService:\s*\{\s*build:\s*"compile",\s*runtime:\s*"cloudflare-binding"\s*\}/);
+  });
+
+  it("FR-026: names the writing sitemap in the sitemap index", async () => {
+    const config = (await importFreshConfig()) as unknown as { integrations: Array<{ name?: string; hooks?: Record<string, unknown> }> };
+    const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
+    expect(config.integrations.some((integration) => integration?.name === "@astrojs/sitemap")).toBe(true);
+    expect(source).toMatch(/writingSitemaps\s*=\s*\[new URL\("\/sitemap-writing\.xml", site\)\.href\]/);
+    expect(source).toMatch(/customSitemaps:\s*writingSitemaps/);
+  });
 });

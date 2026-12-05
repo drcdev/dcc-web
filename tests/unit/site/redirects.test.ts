@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { pages, realPosts } from "../../helpers/content";
+import { pages } from "../../helpers/content";
 import { GHOST_PROBE } from "../../../scripts/setup-check/checks/live-hosts.ts";
 
 const redirectsPath = fileURLToPath(new URL("../../../public/_redirects", import.meta.url));
@@ -81,14 +81,15 @@ describe("public/_redirects", () => {
     }
   });
 
-  it("sends each old Ghost post address to its post under /writing/ and the post is a published real post", () => {
+  // Posts live in EmDash, so whether a target post is published is not a file fact. The address
+  // comparison against production (specs/054 FR-025, the `compare` mode of scripts/site-check) proves that
+  // each old address still reaches its post after the switch.
+  it("sends each old Ghost post address to its post under /writing/, with the same slug", () => {
     const postRules = rules().filter((r) => /^\/(drift|convergence|news)\/\d{4}\/[^/]+\/?$/.test(r.from));
     expect(postRules.length).toBeGreaterThan(0);
-    const published = new Set(realPosts.filter((p) => !p.draft).map((p) => p.address));
     for (const rule of postRules) {
       expect(rule.status).toBe(301);
       expect(rule.to, rule.from).toMatch(/^\/writing\/[a-z0-9-]+\/$/);
-      expect(published.has(rule.to), `${rule.from} -> ${rule.to}`).toBe(true);
       const slug = rule.from.replace(/\/$/, "").split("/").pop();
       expect(rule.to).toBe(`/writing/${slug}/`);
     }
@@ -99,7 +100,6 @@ describe("public/_redirects", () => {
     expect(ghost.length).toBeGreaterThan(0);
     const built = new Set<string>([
       ...pages.map((p) => p.address),
-      ...realPosts.filter((p) => !p.draft).map((p) => p.address),
       "/writing/",
       "/writing/drift/",
       "/writing/convergence/",
@@ -109,7 +109,7 @@ describe("public/_redirects", () => {
       expect(resolve(withoutSlash(rule.from)), rule.from).toEqual({ status: 301, location: rule.to });
       expect(rule.to, rule.from).toMatch(/\/$/);
       expect(rule.from).not.toContain("*");
-      expect(built.has(rule.to), `${rule.from} -> ${rule.to}`).toBe(true);
+      expect(built.has(rule.to) || /^\/writing\/[a-z0-9-]+\/$/.test(rule.to), `${rule.from} -> ${rule.to}`).toBe(true);
     }
   });
 

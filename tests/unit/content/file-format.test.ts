@@ -6,7 +6,6 @@ import { assertFileFormat } from "../../../src/lib/content/file-format.ts";
 
 const MDX: [ErrorKind, string, string][] = [
   ["page", "src/content/pages/about", "a page"],
-  ["post", "src/content/posts/hello", "a post"],
   ["project", "src/content/projects/tempo", "a project"],
   ["now", "src/content/now/now", "the Now file"],
 ];
@@ -37,11 +36,5 @@ describe("assertFileFormat", () => {
     expect(run).toThrow(PageContentError);
     expect(run).toThrow(`${stem}.yml`);
     expect(run).toThrow(`${noun} must be a .yaml file, so rename it to .yaml.`);
-  });
-
-  it("keeps the post message exactly", () => {
-    expect(() => assertFileFormat("post", "src/content/posts/x.md")).toThrow(
-      "Post file src/content/posts/x.md: a post must be an .mdx file, so rename it to .mdx.",
-    );
   });
 });

@@ -1,3 +1,6 @@
+// Updated for slice 8 (T040; FR-009, P4, P5): the feature picture is the EmDash image value
+// (`{ value, alt, caption }`, src/lib/cms/posts.ts), so the cards read it through EmDash's media URL and the
+// image endpoint, not an imported `ImageMetadata`. Failing until Phase 7 (T043).
 // PostCard against contracts/blog-pages.md "Post card" (FR-011, FR-044, FR-047):
 // <li><article data-post-card>, the title as the only link to the post, an
 // image or a text-only variant, marks, date, reading time and topic pills.
@@ -7,15 +10,14 @@ import PostCard from "../../../src/components/post/PostCard.astro";
 import { cardEdge, topicStyles } from "../../../src/components/post/topic-styles.ts";
 import { topics } from "../../../src/config/topics.ts";
 import { byName, classList, textOf } from "../html.ts";
-import sample from "../../fixtures/assets/sample.png";
-import { summary, withImage } from "./fixtures.ts";
+import { cmsWithImage, imageValue, summary } from "./fixtures.ts";
 
 let container: AstroContainer;
 beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (post: ReturnType<typeof summary>, props: Record<string, unknown> = {}) =>
+const render = (post: object, props: Record<string, unknown> = {}) =>
   container.renderToString(PostCard, { props: { post, ...props } });
 
 describe("PostCard structure", () => {
@@ -37,7 +39,7 @@ describe("PostCard structure", () => {
   });
 
   it("has exactly one link to the post: the card is not wrapped in a link", async () => {
-    for (const post of [summary("one"), withImage("two")]) {
+    for (const post of [summary("one"), cmsWithImage("two")]) {
       const html = await render(post);
       const toPost = byName(html, "a").filter((a) => a.attrs.href === post.href);
       expect(toPost).toHaveLength(1);
@@ -71,7 +73,7 @@ describe("PostCard structure", () => {
 
 describe("PostCard image and text-only variants (FR-011)", () => {
   it("shows the feature image with its alt text, size and lazy loading, outside any link", async () => {
-    const html = await render(withImage("pic"));
+    const html = await render(cmsWithImage("pic"));
     const [img] = byName(html, "img");
     expect(img!.attrs.alt).toBe("Picture for pic");
     expect(img!.attrs.width).toBeTruthy();
@@ -83,6 +85,12 @@ describe("PostCard image and text-only variants (FR-011)", () => {
     const article = byName(html, "article")[0]!;
     expect("data-text-only" in article.attrs).toBe(false);
     expect(html.indexOf("<img")).toBeLessThan(html.indexOf("<a "));
+  });
+
+  it("draws the stored width and height on the picture, so nothing shifts (P4, FR-009)", async () => {
+    const [img] = byName(await render(cmsWithImage("pic")), "img");
+    expect(Number(img!.attrs.width)).toBeGreaterThan(0);
+    expect(Number(img!.attrs.height)).toBeGreaterThan(0);
   });
 
   it("has no image element and is marked text-only, bordered in the main topic's colour", async () => {
@@ -98,7 +106,7 @@ describe("PostCard image and text-only variants (FR-011)", () => {
   });
 
   it("puts no topic border on a card that has an image", async () => {
-    const html = await render(withImage("pic", { topics: ["compliant-data"] }));
+    const html = await render(cmsWithImage("pic", { topics: ["compliant-data"] }));
     const article = byName(html, "article")[0]!;
     for (const cls of topicStyles.rust!.border.split(/\s+/)) expect(classList(article)).not.toContain(cls);
   });
@@ -106,7 +114,7 @@ describe("PostCard image and text-only variants (FR-011)", () => {
 
 describe("PostCard dark-mode edge (spec 025 FR-010, FR-013, FR-016)", () => {
   it("gives an image card the shared cardEdge and no dusk-700 edge", async () => {
-    const article = byName(await render(withImage("pic")), "article")[0]!;
+    const article = byName(await render(cmsWithImage("pic")), "article")[0]!;
     for (const cls of cardEdge.split(/\s+/)) expect(classList(article)).toContain(cls);
     expect(classList(article)).toContain("dark:border-dusk-500");
     expect(classList(article)).not.toContain("dark:border-dusk-700");
@@ -123,18 +131,18 @@ describe("PostCard dark-mode edge (spec 025 FR-010, FR-013, FR-016)", () => {
 
 describe("PostCard full-card link and hover feedback (spec 049)", () => {
   it("marks the title link as the one post link, with the image outside any link", async () => {
-    for (const post of [summary("one"), withImage("two")]) {
+    for (const post of [summary("one"), cmsWithImage("two")]) {
       const html = await render(post);
       const toPost = byName(html, "a").filter((a) => a.attrs.href === post.href);
       expect(toPost).toHaveLength(1);
       expect("data-post-link" in toPost[0]!.attrs).toBe(true);
       expect(byName(html, "a").filter((a) => "data-post-link" in a.attrs)).toHaveLength(1);
     }
-    expect(await render(withImage("pic"))).not.toMatch(/<a [^>]*>(?:(?!<\/a>)[\s\S])*<img/);
+    expect(await render(cmsWithImage("pic"))).not.toMatch(/<a [^>]*>(?:(?!<\/a>)[\s\S])*<img/);
   });
 
   it("moves only under motion-safe and never lifts on focus", async () => {
-    const html = await render(withImage("pic"));
+    const html = await render(cmsWithImage("pic"));
     const article = byName(html, "article")[0]!;
     const [img] = byName(html, "img");
     for (const cls of [...classList(article), ...classList(img!)]) {
@@ -211,24 +219,24 @@ describe("PostCard image candidates (issue #73)", () => {
   };
 
   it("offers 320w, 400w and 640w for a wide source (C1)", async () => {
-    const html = await render(withImage("pic"));
+    const html = await render(cmsWithImage("pic"));
     expect(candidates(html).map((c) => c.descriptor)).toEqual(["320w", "400w", "640w"]);
   });
 
   it("never enlarges a narrower source (C1)", async () => {
-    const narrow = withImage("pic");
-    narrow.featureImage = { ...narrow.featureImage!, src: { ...sample, width: 480, height: 270 } };
+    const narrow = cmsWithImage("pic");
+    narrow.featureImage = { ...narrow.featureImage!, value: imageValue("pic", { width: 480, height: 270 }) };
     const html = await render(narrow);
     expect(candidates(html).map((c) => c.descriptor)).toEqual(["320w", "400w", "480w"]);
   });
 
   it("sizes the image for the phone column minus the page gutters (C2)", async () => {
-    const [img] = byName(await render(withImage("pic")), "img");
+    const [img] = byName(await render(cmsWithImage("pic")), "img");
     expect(img!.attrs.sizes).toBe(SIZES);
   });
 
   it("requests WebP at quality 65 for src and every candidate (C3)", async () => {
-    const html = await render(withImage("pic"));
+    const html = await render(cmsWithImage("pic"));
     const [img] = byName(html, "img");
     for (const url of [img!.attrs.src!, ...candidates(html).map((c) => c.url)]) {
       expect(url).toContain("q=65");

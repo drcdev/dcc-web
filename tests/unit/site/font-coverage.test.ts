@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { codePointsOf } from "../../../src/lib/fonts/charset.ts";
-import { FIXTURE_PAGES, FIXTURE_POSTS, generateFixturePosts } from "../../../scripts/build-fixture-site.ts";
+import { FIXTURE_PAGES } from "../../../scripts/build-fixture-site.ts";
 import { filesUnder } from "../../helpers/files.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -72,15 +72,11 @@ function sources(): Array<{ label: string; text: string }> {
     .filter((path) => TEXT_FILE.test(path));
   const fixtures = [
     ...FIXTURE_PAGES.map((name) => join(root, "tests/fixtures/pages", name)),
-    ...FIXTURE_POSTS.map((name) => join(root, "tests/fixtures/posts/valid", name)),
     ...readdirSync(join(root, "tests/fixtures/projects"))
       .filter((name) => name.endsWith(".mdx"))
       .map((name) => join(root, "tests/fixtures/projects", name)),
   ];
-  return [
-    ...[...shell, ...fixtures].map((path) => ({ label: relative(root, path), text: readFileSync(path, "utf-8") })),
-    ...generateFixturePosts().map((post) => ({ label: `generated ${post.slug}`, text: post.source })),
-  ];
+  return [...shell, ...fixtures].map((path) => ({ label: relative(root, path), text: readFileSync(path, "utf-8") }));
 }
 
 describe("font coverage guard", () => {

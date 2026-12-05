@@ -1,4 +1,5 @@
-// Unit tests for the assessment collection schema (contracts/assessment-data.md rows A1 to A3).
+// Unit tests for the assessment collection schema (contracts/assessment-data.md rows A1 to A3; slice 8
+// FR-019a: a required `post` address, no shift anchors).
 import { describe, expect, it } from "vitest";
 import { assessmentSchema } from "../../../../src/content/collections/assessment-rules.ts";
 import { sampleAssessment } from "../../../helpers/assessment.ts";
@@ -14,7 +15,7 @@ describe("assessment schema", () => {
     expect(parse(sampleAssessment()).success).toBe(true);
   });
 
-  it.each(["title", "intro"])("A1: rejects a missing %s", (field) => {
+  it.each(["title", "intro", "post"])("A1: rejects a missing %s", (field) => {
     const data: Record<string, unknown> = { ...sampleAssessment() };
     delete data[field];
     expect(parse(data).success).toBe(false);
@@ -58,13 +59,30 @@ describe("assessment schema", () => {
     expect(found.some((m) => m.startsWith("scale:") && m.includes("different"))).toBe(true);
   });
 
-  it("A2: rejects a repeated shift id or anchor, naming the value", () => {
+  it("A2: rejects a repeated shift id, naming the value", () => {
     const id = sampleAssessment();
     id.shifts[3]!.id = id.shifts[0]!.id;
     expect(messages(id).join("\n")).toContain(id.shifts[0]!.id);
-    const anchor = sampleAssessment();
-    anchor.shifts[4]!.anchor = anchor.shifts[1]!.anchor;
-    expect(messages(anchor).join("\n")).toContain(anchor.shifts[1]!.anchor);
+  });
+
+  it.each(["/writing/a-post/", "/writing/a-longer-post-address-with-many-words-1/"])(
+    "accepts the post address %s",
+    (post) => {
+      expect(parse({ ...sampleAssessment(), post }).success).toBe(true);
+    },
+  );
+
+  it.each(["", "a-post", "/writing/a-post", "/writing/A-Post/", "/blog/a-post/", "/writing/a-post/?x=1", "/writing/a/b/", "https://www.doncoleman.ca/writing/a-post/"])(
+    "FR-019a: rejects the post address %j (it must be /writing/<slug>/)",
+    (post) => {
+      expect(messages({ ...sampleAssessment(), post }).join("\n")).toContain("post:");
+    },
+  );
+
+  it("FR-019a: a shift anchor is no longer a field, because the post's headings have no jump targets", () => {
+    const data = sampleAssessment();
+    (data.shifts[0] as Record<string, unknown>).anchor = "mindset-shift-1";
+    expect(parse(data).success).toBe(false);
   });
 
   it("A3: rejects a scale that does not start with Rarely and end with Almost always", () => {

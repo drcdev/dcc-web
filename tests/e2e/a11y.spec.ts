@@ -14,6 +14,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { TEMPLATES } from "./templates.ts";
 import { pickedStory } from "../helpers/content";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
+import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
@@ -389,6 +390,84 @@ test.describe("built-in-blocks fixture page", () => {
         await expectThemeClass(page, theme);
         await expectNoAxeViolations(page);
       });
+    }
+  }
+});
+
+// A seeded post page, drawn by the post template with EmDash's renderers (slice 8, T126; FR-011, B2, B4):
+// `/writing/built-in-blocks/` holds the code block, the table and the captioned picture. Written first and
+// failing: the post route does not read EmDash until T044, and the dark-theme caption fails contrast on
+// `/built-in-blocks/` above until the block CSS (T042) replaces the page-local rule T125 removed. Zero CSP
+// violations are part of the check (B4). "moved post templates on the seeded server" below extends the CSP
+// check to every other moved template.
+test.describe("seeded post page", () => {
+  for (const size of WIDTHS) {
+    for (const theme of THEMES) {
+      test(`has zero axe violations and no CSP violations at ${size.name} width in the ${theme} theme`, async ({
+        page,
+      }) => {
+        await recordCspViolations(page);
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await setTheme(page, theme);
+        const response = await page.goto(`${FIXTURE}/writing/built-in-blocks/`);
+        expect(response!.status()).toBe(200);
+        await expect(page.locator("[data-post-body]")).toHaveCount(1);
+        await expectThemeClass(page, theme);
+        await expectNoAxeViolations(page);
+        expect(await cspViolations(page)).toEqual([]);
+      });
+    }
+  }
+});
+
+// The moved post templates on the seeded server (slice 8, T084; FR-008, FR-028, SC-005): every address that
+// shows a post or reads the content database, at phone and desktop width in both themes, with zero CSP
+// violations. The TEMPLATES loop above holds the axe, structure and keyboard checks for the post page, the
+// listings, the series and topic pages, home and About; this matrix adds the CSP check for each of them and
+// the two pages the loop cannot reach: the signed draft preview (its notice and contrast) and the error
+// page. The draft preview needs a signed address, which only the fixture-only page `/preview-link/` can make
+// (a seeded draft's id is made at seed time). The error page is drawn here by its own address: the seeded
+// server cannot make its database fail, so the failure path (status 500, no-store) is covered by
+// tests/component/ServerError.test.ts, and this case covers the page's contrast and CSP.
+test.describe("moved post templates on the seeded server", () => {
+  const draftPreview = async (page: Page): Promise<string> => {
+    const response = await page.request.get(`${FIXTURE}/preview-link/?slug=fixture-draft`);
+    expect(response.status(), "the fixture-only preview-link page answers").toBe(200);
+    return `${FIXTURE}${((await response.json()) as { path: string }).path}`;
+  };
+  const targets: { name: string; address: string | ((page: Page) => Promise<string>); axe: boolean }[] = [
+    { name: "post page", address: "/writing/every-part/", axe: false },
+    { name: "post page without a feature image", address: "/writing/text-only/", axe: false },
+    { name: "writing landing", address: "/writing/", axe: false },
+    { name: "all posts", address: "/writing/all/", axe: false },
+    { name: "topic page", address: "/writing/topics/technology-teams/", axe: false },
+    { name: "series page", address: "/writing/drift/", axe: false },
+    { name: "built-in blocks post", address: "/writing/built-in-blocks/", axe: false },
+    { name: "home", address: "/", axe: false },
+    { name: "About", address: "/about/", axe: false },
+    { name: "not-found", address: "/no-such-address/", axe: false },
+    { name: "draft preview", address: draftPreview, axe: true },
+    { name: "error page", address: "/500/", axe: true },
+    { name: "self-assessment page", address: "/interactive/wayfinder/", axe: true },
+  ];
+  for (const target of targets) {
+    for (const size of WIDTHS) {
+      for (const theme of THEMES) {
+        test(`${target.name}: no CSP violations${target.axe ? " and zero axe violations" : ""} at ${size.name} width in the ${theme} theme`, async ({
+          page,
+        }) => {
+          await recordCspViolations(page);
+          await page.setViewportSize({ width: size.width, height: size.height });
+          await setTheme(page, theme);
+          const address = typeof target.address === "string" ? `${FIXTURE}${target.address}` : await target.address(page);
+          await page.goto(address);
+          await expectThemeClass(page, theme);
+          await expect(page.locator("main h1")).toHaveCount(1);
+          if (target.name === "draft preview") await expect(page.getByText("This post is a draft and is not on the live site.")).toBeVisible();
+          if (target.axe) await expectNoAxeViolations(page);
+          expect(await cspViolations(page)).toEqual([]);
+        });
+      }
     }
   }
 });

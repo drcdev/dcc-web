@@ -1,15 +1,13 @@
-// The fixture site (port 4322) holds fixture content only (issue #69): its posts and projects
-// are the generated and fixture ones, never the real ones, so the specs that run on it own every
-// item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
+// The fixture site (port 4322) holds fixture content only (issue #69): its projects are the fixture
+// ones, never the real ones, and its posts are the seed's (seed/fixtures.json), so the specs that run
+// on it own every item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   FIXTURE_PAGES,
-  FIXTURE_POSTS,
   fixtureCaches,
-  generateFixturePosts,
   lowerFilterThreshold,
   prepareFixtureSite,
 } from "../../../scripts/build-fixture-site.ts";
@@ -28,9 +26,8 @@ describe("the fixture site's content", () => {
   });
   afterAll(() => rmSync(siteRoot, { recursive: true, force: true }));
 
-  it("holds the generated and fixture posts only", () => {
-    const expected = [...generateFixturePosts().map((post) => `${post.slug}.mdx`), ...FIXTURE_POSTS].sort();
-    expect(mdxNames(resolve(siteRoot, "src/content/posts"))).toEqual(expected);
+  it("holds no post file: posts come from the seed", () => {
+    expect(existsSync(resolve(siteRoot, "src/content/posts"))).toBe(false);
   });
 
   it("holds the fixture projects only", () => {
@@ -96,7 +93,7 @@ describe("the fixture site's root", () => {
 });
 
 describe("the specs that run only on the fixture site", () => {
-  const specs = ["blog-fixtures", "blog-pagination", "projects-fixtures"].map((name) => `tests/e2e/${name}.spec.ts`);
+  const specs = ["blog-cards-seeded", "blog-seeded", "posts-seeded", "posts-preview-seeded", "home-about-seeded", "seo-seeded", "blog-pagination", "projects-fixtures"].map((name) => `tests/e2e/${name}.spec.ts`);
 
   it.each(specs)("%s reads no real content", (spec) => {
     const source = readFileSync(resolve(repoRoot, spec), "utf8");
@@ -127,13 +124,20 @@ describe("the fixture site's seed", () => {
     expect(read(resolve(root, ".emdash/seed.json"))).toBe(committed());
   });
 
-  it("declares the two local stores and the Node built-ins EmDash needs, and no asset rules, so the adapter's defaults stay", () => {
+  it("declares the two local stores, the Images binding and the Node built-ins EmDash needs, and no asset rules, so the adapter's defaults stay", () => {
     const config = JSON.parse(read(resolve(root, "wrangler.jsonc")) || "{}") as Record<string, unknown>;
     expect(((config.d1_databases ?? []) as Array<{ binding: string }>).map((d) => d.binding)).toEqual(["CONTENT_DB"]);
     expect(((config.r2_buckets ?? []) as Array<{ binding: string }>).map((r) => r.binding)).toEqual(["MEDIA"]);
-    expect(Object.keys(config).filter((key) => !["compatibility_flags", "d1_databases", "r2_buckets"].includes(key))).toEqual([]);
+    expect(Object.keys(config).filter((key) => !["compatibility_flags", "d1_databases", "images", "r2_buckets", "vars"].includes(key))).toEqual([]);
     expect(config.compatibility_flags).toEqual(["nodejs_compat"]);
+    // W5: the seeded server's /_image resizes through the Images binding.
+    expect(config.images).toEqual({ binding: "IMAGES" });
     expect(config).not.toHaveProperty("assets");
+  });
+
+  it("sets a fixed preview-signing secret as a plain variable, for the signed-preview tests (T029)", () => {
+    const config = JSON.parse(read(resolve(root, "wrangler.jsonc")) || "{}") as { vars?: Record<string, unknown> };
+    expect(config.vars?.EMDASH_PREVIEW_SECRET).toEqual(expect.stringMatching(/^[\w-]{16,}$/));
   });
 
   it("holds a file in public/fixture-media/ for every image the seed names", () => {

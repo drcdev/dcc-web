@@ -42,7 +42,7 @@ const isCloudflarePlugin = (plugin: unknown): boolean =>
 const flatten = (plugins: unknown[]): unknown[] => plugins.flatMap((p) => (Array.isArray(p) ? flatten(p) : [p]));
 
 // The Cloudflare adapter adds Vite plugins that resolve packages for workerd (a browser build of
-// Sätteri, a Wasm import of Shiki), which the Node test runner cannot load. The tests need the
+// Sätteri, a Wasm import), which the Node test runner cannot load. The tests need the
 // site's Markdown and content config, not the adapter, so they run without those plugins. The
 // adapter itself is checked in tests/unit/site/config-files.test.ts and by the real build.
 export default async (env: Parameters<typeof siteConfig>[0]) => {

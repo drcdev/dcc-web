@@ -1,7 +1,7 @@
 ---
 // Draws a Portable Text `table` node (EmDash's built-in table block) as a labelled, focusable region
 // that scrolls sideways, with the table's own semantics inside. It reuses the `.table-wrapper`
-// rules the site already has for ScrollTable, writes no `style` attribute (Content Security Policy)
+// rules the site already has for scrolling tables, writes no `style` attribute (Content Security Policy)
 // and imports nothing from EmDash: the node arrives as a prop. In slice 6 only the fixture probe page
 // uses it; slice 8 puts it on the real routes (#219, docs/emdash-roadmap.md).
 interface Span {
@@ -21,12 +21,12 @@ interface Row {
   cells?: Cell[];
 }
 export interface Props {
-  node: { rows?: Row[]; hasHeaderRow?: boolean };
-  /** The region's accessible name. */
+  node: { rows?: Row[]; hasHeaderRow?: boolean; /** Set by numberTables() in the post template. */ label?: string };
+  /** The region's accessible name; the node's own `label` when none is passed. */
   label?: string;
 }
 
-const { node, label = "Table" } = Astro.props;
+const { node, label = node.label ?? "Table" } = Astro.props;
 const span = (n?: number) => (n && n > 1 ? n : undefined);
 // Each row with the element each of its cells is drawn as: the first row is the header when the
 // node says so; a cell flagged as a header in any other row is a row header.

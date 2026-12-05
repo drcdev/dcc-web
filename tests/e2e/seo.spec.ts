@@ -5,7 +5,6 @@
 // absolute addresses are checked against the origin robots.txt reports and
 // fetched from the local server by path.
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
-import { seriesIds, topicHref } from "../../src/config/topics";
 import { projects, sitemapPaths } from "../helpers/content";
 
 const NOT_FOUND_PATH = "/nope/";
@@ -17,17 +16,18 @@ async function robotsOrigin(request: APIRequestContext): Promise<string> {
   return new URL(sitemap!).origin;
 }
 
+/**
+ * The addresses in the built sitemap (`/sitemap-0.xml`). The pages that show posts (the home page, About and
+ * everything under /writing/) are drawn on request and listed by `sitemap-writing.xml`, which needs posts, so
+ * it is checked on the seeded server (tests/e2e/seo-seeded.spec.ts and posts-seeded.spec.ts), not here
+ * (slice 8, T087, FR-028).
+ */
 async function sitemapEntries(request: APIRequestContext): Promise<string[]> {
   const index = await (await request.get("/sitemap-index.xml")).text();
-  const sitemaps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
-  expect(sitemaps.length).toBeGreaterThan(0);
-  const entries: string[] = [];
-  for (const sitemap of sitemaps) {
-    const response = await request.get(new URL(sitemap).pathname);
-    expect(response.status()).toBe(200);
-    entries.push(...[...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!));
-  }
-  return entries;
+  expect(index).toContain("/sitemap-0.xml");
+  const response = await request.get("/sitemap-0.xml");
+  expect(response.status()).toBe(200);
+  return [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
 }
 
 const attr = (page: Page, selector: string, name = "content") =>
@@ -63,11 +63,12 @@ async function expectSharedMetadata(page: Page, origin: string, type: "website" 
   if (type === "website") expect(png.readUInt32BE(20)).toBe(630);
 }
 
-// The e2e server serves a local build, which is not a production build, so drafts are built and
-// listed (specs/008-blog research R3). The sitemap is computed from the content.
+// The e2e server serves a local build, which is not a production build, so every page, draft or not, is built
+// (the helper's rules: visible, non-draft pages not drawn on request, the projects index, every story and the
+// self-assessment page).
 const SITEMAP = sitemapPaths({ production: false });
 
-test("the sitemap lists exactly the built public pages, never /404 or the cookie policy", async ({ request }) => {
+test("the built sitemap lists exactly the built public pages that are not drawn on request, never /404 or the cookie policy", async ({ request }) => {
   const origin = await robotsOrigin(request);
   const entries = await sitemapEntries(request);
   expect([...entries].sort()).toEqual(SITEMAP.map((path) => `${origin}${path}`).sort());
@@ -96,17 +97,6 @@ test("robots.txt allows all crawling and points at the sitemap on the page origi
   expect(new URL(canonical!).origin).toBe(await robotsOrigin(request));
 });
 
-// The two canonical series listing pages (FR-008) are in the sitemap but are not posts.
-const SERIES_PAGES = seriesIds.map((id) => topicHref(id));
-
-/** Post pages are articles; the landing, all posts, topic and series pages are ordinary pages (FR-030, FR-008). */
-const isPostPath = (path: string) =>
-  path.startsWith("/writing/") &&
-  path !== "/writing/" &&
-  !path.startsWith("/writing/all/") &&
-  !path.startsWith("/writing/topics/") &&
-  !SERIES_PAGES.includes(path);
-
 test("every public page has complete, consistent metadata", async ({ page, request }) => {
   const origin = await robotsOrigin(request);
   const entries = await sitemapEntries(request);
@@ -125,7 +115,7 @@ test("every public page has complete, consistent metadata", async ({ page, reque
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", entry);
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", entry);
-    await expectSharedMetadata(page, origin, isPostPath(path) ? "article" : "website");
+    await expectSharedMetadata(page, origin);
   }
   expect(titles.size).toBe(entries.length);
 });
@@ -135,7 +125,7 @@ test("the not-found page has metadata and noindex but no canonical and no og:url
   const response = await page.goto(NOT_FOUND_PATH);
   expect(response?.status()).toBe(404);
   expect((await page.title()).trim()).toBeTruthy();
-  await page.goto("/");
+  await page.goto("/work-with-me/");
   const homeTitle = await page.title();
   await page.goto(NOT_FOUND_PATH);
   expect(await page.title()).not.toBe(homeTitle);
@@ -165,11 +155,3 @@ for (const entry of projects) {
     else expect(image).toContain("og-default");
   });
 }
-
-test("the feed's title is Drift & Convergence and its description names both series (FR-013)", async ({ request }) => {
-  const xml = await (await request.get("/writing/rss.xml")).text();
-  expect(xml).toContain("<title>Drift &amp; Convergence</title>");
-  const description = /<channel>[\s\S]*?<description>([^<]*)<\/description>/.exec(xml)?.[1] ?? "";
-  expect(description).toContain("Convergence");
-  expect(description).toContain("Drift");
-});

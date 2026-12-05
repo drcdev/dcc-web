@@ -72,12 +72,6 @@ export const topics = [
 
 export type TopicId = (typeof topics)[number]["id"];
 
-/** Every topic id in list order, as the non-empty tuple `z.enum()` needs. */
-export const topicIds = topics.map((topic) => topic.id) as unknown as readonly [TopicId, ...TopicId[]];
-
-/** The six controlled ids (alias of `topicIds`, named for the free-form topic rules). */
-export const controlledIds = topicIds;
-
 /** The ids of the topics that are series, in list order. */
 export const seriesIds = topics.filter((topic) => "series" in topic).map((topic) => topic.id) as readonly TopicId[];
 

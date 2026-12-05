@@ -1,9 +1,9 @@
 // The fixture seed (seed/fixtures.json) is the committed twin of the fixture files under tests/fixtures/:
 // a whole seed (the model plus fixture content) that the fixture site's build bundles and EmDash's
 // setup call applies to a fresh local database (.specify/chores/fixture-seed-migration-tools/plan.md, W5).
-// EmDash's validateSeed does not check content against the fields, so this file does. The generator
-// (scripts/migrate-content/fixture-seed.ts) writes the seed once; nothing here pins it to the files,
-// because each content slice deletes the file fixtures it replaces. Layer: unit.
+// EmDash's validateSeed does not check content against the fields, so this file does. The seed is
+// maintained by hand (docs/testing.md, "Changing the seed"): its generator is deleted and nothing pins it to
+// any file, because each content slice deleted the file fixtures it replaced. Layer: unit.
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -61,7 +61,7 @@ describe("seed/fixtures.json", () => {
   });
 
   it("holds the content model of seed/seed.json unchanged, so the model has one source", () => {
-    const withoutTerms = (seed: Seed) => ({ ...seed, content: undefined, taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
+    const withoutTerms = (seed: Seed) => ({ ...seed, content: undefined, redirects: undefined, taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
     expect(fixtures.collections.length).toBeGreaterThan(0);
     expect(withoutTerms(fixtures)).toEqual(withoutTerms(model));
   });
@@ -74,7 +74,8 @@ describe("seed/fixtures.json", () => {
   it("holds the fixture posts, projects, pages, career steps, reading paths and Now entry", () => {
     const slugs = (name: string) => (content[name] ?? []).map((entry) => entry.slug);
     expect(slugs("posts")).toEqual(expect.arrayContaining(["text-only", "long-title", "every-part", "built-in-blocks"]));
-    expect(content.posts).toHaveLength(17);
+    expect(slugs("posts")).toEqual(expect.arrayContaining(["fixture-draft", "fixture-both-series", "fixture-no-alt", "all"]));
+    expect(content.posts).toHaveLength(21);
     expect(slugs("posts").filter((slug) => slug?.startsWith("fixture-post-"))).toHaveLength(13);
     expect(content.projects).toHaveLength(5);
     expect(slugs("pages").sort()).toEqual(["contact-form", "sections"]);
@@ -192,11 +193,58 @@ describe("seed/fixtures.json", () => {
     }
   });
 
-  it("publishes every entry except the one the file marked as a draft", () => {
+  it("publishes every entry except the one the file marked as a draft and the fixture draft post", () => {
     const statuses = Object.values(content).flat().map((entry) => entry.status);
     expect(statuses.length).toBeGreaterThan(0);
-    expect(statuses.filter((status) => status === "draft").length).toBeLessThanOrEqual(1);
+    expect(statuses.filter((status) => status === "draft").length).toBeLessThanOrEqual(2);
     for (const status of statuses) expect(["published", "draft"]).toContain(status);
+  });
+
+  // data-model.md 5a: what the post tests need that the seed lacked (FR-003b, FR-012, FR-013, FR-031).
+  describe("post and redirect additions (data-model.md 5a)", () => {
+    const post = (slug: string) => (content.posts ?? []).find((entry) => entry.slug === slug);
+    const redirects = (fixtures.redirects ?? []) as Array<{ source: string; destination: string; type?: number }>;
+
+    it("holds a draft post with one category", () => {
+      expect(post("fixture-draft")?.status).toBe("draft");
+      expect(post("fixture-draft")?.taxonomies?.category).toHaveLength(1);
+      expect((content.posts ?? []).filter((entry) => entry.status === "draft").map((entry) => entry.slug)).toEqual(["fixture-draft"]);
+    });
+
+    it("holds a post with both series categories, and defines both terms", () => {
+      expect(post("fixture-both-series")?.taxonomies?.category).toEqual(expect.arrayContaining(["drift", "convergence"]));
+      const terms = fixtures.taxonomies.find((t) => t.name === "category")?.terms?.map((t) => t.slug);
+      expect(terms).toEqual(expect.arrayContaining(["drift", "convergence"]));
+    });
+
+    it("holds a published post whose feature picture has no alt text", () => {
+      const image = post("fixture-no-alt")?.data.feature_image as { src?: string; alt?: string } | undefined;
+      expect(post("fixture-no-alt")?.status).toBe("published");
+      expect(image?.src).toMatch(/^\/fixture-media\//);
+      expect(image?.alt ?? "").toBe("");
+    });
+
+    it("holds a published post with the reserved slug all", () => {
+      expect(post("all")?.status).toBe("published");
+    });
+
+    // EmDash's database refuses a redirect that closes a loop (trigger `emdash_redirect_loop_insert`), so the
+    // seed cannot hold one; the longer-than-3-hops chain below is what the resolver leaves out (FR-003b).
+    it("holds the rename redirect and a four-hop chain that the resolver leaves out", () => {
+      const by = Object.fromEntries(redirects.map((r) => [r.source, r.destination]));
+      expect(by["/writing/fixture-old-address/"]).toBe("/writing/text-only/");
+      expect(by["/writing/fixture-loop-a/"]).toBe("/writing/fixture-loop-b/");
+      expect(by["/writing/fixture-loop-b/"]).toBe("/writing/fixture-loop-c/");
+      expect(by["/writing/fixture-loop-c/"]).toBe("/writing/fixture-loop-d/");
+      expect(by["/writing/fixture-loop-d/"]).toBe("/writing/text-only/");
+      expect(redirects.every((r) => (r.type ?? 301) === 301)).toBe(true);
+    });
+
+    it("holds a code line wider than 320 px (about 40 characters) in the built-in-blocks post", () => {
+      const blocks = (post("built-in-blocks")?.data.content ?? []) as Array<{ _type: string; code?: string }>;
+      const longest = Math.max(0, ...blocks.filter((b) => b._type === "code").flatMap((b) => (b.code ?? "").split("\n").map((l) => l.length)));
+      expect(longest).toBeGreaterThan(40);
+    });
   });
 
   it("points every image at a file the fixture site serves itself, never at $media", () => {

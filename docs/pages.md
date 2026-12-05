@@ -130,16 +130,10 @@ Have a question about a project?
 </CallToAction>
 ```
 
-`Figure`, `WideImage` and `FullImage` hold one image each: in the text column, a little wider,
-and the full page width. `caption` is optional. The image needs alt text.
+`WideImage` and `FullImage` hold one image each: a little wider than the text column, and the
+full page width. `caption` is optional. The image needs alt text.
 
 ```mdx
-<Figure caption="Speaking at a 2025 conference">
-
-![Don Coleman on stage, gesturing toward a slide](./images/work-with-me/stage.jpg)
-
-</Figure>
-
 <WideImage>
 
 ![A whiteboard of a service map](./images/work-with-me/service-map.jpg)

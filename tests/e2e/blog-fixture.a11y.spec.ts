@@ -1,16 +1,13 @@
-// Accessibility of the blog templates the default build cannot show (specs/008-blog/tasks.md T093;
-// FR-039, FR-014). Runs in the `a11y` project (the file name matches its testMatch) with the same
+// Accessibility of the blog templates the default seeded views do not show (specs/008-blog/tasks.md T093;
+// FR-039, FR-014; slice 8 FR-028). Runs in the `a11y` project (the file name matches its testMatch) with the same
 // axe WCAG 2.2 AA conditions as a11y.spec.ts and the structure checks of blog.a11y.spec.ts:
-//   (a) the fixture site on port 4322: all posts page 2 and the page-2 topic (16 posts, every
-//       generated post on `agentic-ai`);
-//   (b) the empty landing, all posts and topic pages, from a production-mode build made here
-//       (WORKERS_CI=1, WORKERS_CI_BRANCH=main, so the sample drafts are left out) and served from its
-//       dist/ through `page.route`, with no extra web server.
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { extname, join, normalize } from "node:path";
+//   (a) the seeded fixture site on port 4322: all posts page 2 and the page-2 topic (16 posts, every
+//       generated post on `agentic-ai`), and a free-form topic page;
+//   (b) the empty landing, all posts, series and topic pages, on the 4321 server, whose local content
+//       database holds no posts. That emptiness is what these targets need (the empty states); the
+//       first slice that puts posts in that database must move them (docs/testing.md, "Servers").
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type BrowserContext, type Page } from "@playwright/test";
-import { buildFixtureSite, type FixtureSiteResult } from "../build/fixture-site.ts";
+import { test, expect, type Page } from "@playwright/test";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
 import { stubQuestionsApi, type StubResponse } from "./questions-stub.ts";
 
@@ -22,7 +19,6 @@ const SIZES = [
 ] as const;
 const MENU_BUTTON = 'button[aria-controls="primary-nav-list"]';
 const SUFFIX = " · Don Coleman";
-const EMPTY_ORIGIN = "http://empty-site.test";
 const stripScripts = (html: string) => html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
 
 interface Target {
@@ -31,12 +27,9 @@ interface Target {
   url: string;
   /** The exact document title. */
   title: string;
-  /** Serve from this build's dist/ instead of the network. */
-  dist?: () => string;
 }
 
-let empty: FixtureSiteResult | undefined;
-const emptyDist = () => empty!.dist;
+const EMPTY = "http://127.0.0.1:4321";
 
 const TARGETS: Target[] = [
   {
@@ -54,51 +47,18 @@ const TARGETS: Target[] = [
     url: "http://localhost:4322/writing/topics/cloud-cost/",
     title: `Cloud cost${SUFFIX}`,
   },
-  { name: "empty series page", url: `${EMPTY_ORIGIN}/writing/drift/`, title: `Drift${SUFFIX}`, dist: emptyDist },
-  { name: "empty landing", url: `${EMPTY_ORIGIN}/writing/`, title: `Writing${SUFFIX}`, dist: emptyDist },
-  { name: "empty all posts", url: `${EMPTY_ORIGIN}/writing/all/`, title: `All posts${SUFFIX}`, dist: emptyDist },
+  { name: "empty series page", url: `${EMPTY}/writing/drift/`, title: `Drift${SUFFIX}` },
+  { name: "empty landing", url: `${EMPTY}/writing/`, title: `Writing${SUFFIX}` },
+  { name: "empty all posts", url: `${EMPTY}/writing/all/`, title: `All posts${SUFFIX}` },
   {
     name: "empty topic page",
-    url: `${EMPTY_ORIGIN}/writing/topics/agentic-ai/`,
+    url: `${EMPTY}/writing/topics/agentic-ai/`,
     title: `Agentic AI in legacy environments${SUFFIX}`,
-    dist: emptyDist,
   },
 ];
 
-const TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css",
-  ".js": "text/javascript",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".webp": "image/webp",
-  ".woff2": "font/woff2",
-  ".xml": "application/xml",
-  ".txt": "text/plain",
-};
-
-/** Serves the empty-site build from its dist/ under a made-up origin, so no web server is needed. */
-async function serveDist(context: BrowserContext, dist: string, transform?: (html: string) => string) {
-  await context.route(`${EMPTY_ORIGIN}/**`, async (route) => {
-    const { pathname } = new URL(route.request().url());
-    let file = normalize(join(dist, decodeURIComponent(pathname)));
-    if (!file.startsWith(dist)) return route.fulfill({ status: 403 });
-    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
-    if (!existsSync(file)) return route.fulfill({ status: 404, body: "Not found" });
-    const type = TYPES[extname(file)] ?? "application/octet-stream";
-    const body = readFileSync(file);
-    await route.fulfill({
-      status: 200,
-      contentType: type,
-      body: transform && type.startsWith("text/html") ? transform(body.toString("utf-8")) : body,
-    });
-  });
-}
-
 async function open(page: Page, target: Target, options: { stripped?: boolean } = {}) {
-  if (target.dist) {
-    await serveDist(page.context(), target.dist(), options.stripped ? stripScripts : undefined);
-  } else if (options.stripped) {
+  if (options.stripped) {
     await page.route(`${target.url}`, async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, body: stripScripts(await response.text()) });
@@ -111,18 +71,6 @@ const expectNoAxeViolations = async (page: Page) => {
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   expect(results.violations).toEqual([]);
 };
-
-// One worker runs the whole file, so the production-mode build in `beforeAll` happens once.
-test.describe.configure({ mode: "serial" });
-
-test.beforeAll(async () => {
-  // Only the empty-site targets need the build; the others use the running fixture site.
-  test.setTimeout(600_000);
-  empty = await buildFixtureSite([], { env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" } });
-  expect(empty.message).toBe("");
-});
-
-test.afterAll(() => empty?.cleanup());
 
 for (const target of TARGETS) {
   test.describe(target.name, () => {

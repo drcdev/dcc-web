@@ -60,8 +60,14 @@ describe("buildTimeline", () => {
     expect(buildTimeline([])).toEqual({ steps: [], categories: [] });
   });
   it("resolves related posts to title and address in step order (newest first)", () => {
-    const posts = new Map([["live", { title: "A live post", draft: false }]]);
-    const files = [step("old", "2010-01", "2012-01", { posts: ["live"] }), step("now", "2020-01", "present")];
+    const posts = new Map([["live", { title: "A live post", href: "/writing/live/" }]]);
+    const files = [step("old", "2010-01", "2012-01", { posts: ["live", "missing"] }), step("now", "2020-01", "present")];
     expect(buildTimeline(files, posts).steps[1]!.posts).toEqual([{ title: "A live post", href: "/writing/live/" }]);
+  });
+
+  it("FR-003a: a post named by an old slug shows the address and title it resolved to", () => {
+    const posts = new Map([["old-name", { title: "The current title", href: "/writing/new-name/" }]]);
+    const files = [step("old", "2010-01", "2012-01", { posts: ["old-name"] }), step("now", "2020-01", "present")];
+    expect(buildTimeline(files, posts).steps[1]!.posts).toEqual([{ title: "The current title", href: "/writing/new-name/" }]);
   });
 });

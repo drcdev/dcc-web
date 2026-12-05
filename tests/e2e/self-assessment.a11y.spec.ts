@@ -1,24 +1,27 @@
-// Accessibility of the self-assessment block in the states that exist only after interaction
-// (specs/037 contracts/assessment-ui.md U17; FR-018, SC-006). The template a11y runs cover the page
-// as loaded; this adds the empty, errors and results states in both themes, plus the checks axe
-// does not make: target size (2.5.8), focus visibility (2.4.7, 2.4.11), non-text contrast (1.4.11)
-// and forced colours. The post and its statements come from the content helper.
+// Accessibility of the self-assessment page, /interactive/wayfinder/, in the states that exist only after
+// interaction (specs/037 contracts/assessment-ui.md U17; FR-018, SC-006; slice 8 FR-019). The template a11y
+// runs cover the page as loaded; this adds the empty, errors and results states in both themes, plus the
+// checks axe does not make: target size (2.5.8), focus visibility (2.4.7, 2.4.11), non-text contrast
+// (1.4.11) and forced colours. It runs on the fixture site (4322), which builds the page from the
+// repository's assessment file; the statements come from that file through the content helper.
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { postsWithAssessment } from "../helpers/content.ts";
+import { readAssessment } from "../helpers/content.ts";
 import { setTheme } from "./color-theme.ts";
 import { encodeResult } from "../../src/lib/assessment/result-link.ts";
 import { statementSetVersion } from "../../src/lib/assessment/version.ts";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 const THEMES = ["dark", "light"] as const;
-const { post, assessment } = postsWithAssessment()[0]!;
+const ADDRESS = "/interactive/wayfinder/";
+const PAGE = `http://localhost:4322${ADDRESS}`;
+const assessment = readAssessment("wayfinder");
 const root = (page: Page) => page.locator("[data-assessment]");
 const summary = (page: Page) => page.locator("[data-assessment] details[data-assessment-details] > summary");
 
-/** Loads the post with the block in view, still collapsed (FR-001a). */
+/** Loads the page with the block in view, still collapsed (FR-001a). */
 async function reach(page: Page) {
-  await page.goto(post.address);
+  await page.goto(PAGE);
   await root(page).scrollIntoViewIfNeeded();
   await expect(root(page)).toHaveAttribute("data-assessment-ready", "true");
 }
@@ -52,7 +55,7 @@ const states = {
 
 // Results-link states (US4): a comparison, two separate results and an unreadable link.
 const VERSION = statementSetVersion(assessment.shifts);
-const linkTo = (version: string, sums = [6, 9, 12, 7, 15]) => `${post.address}#${encodeResult({ version, date: "2026-09-01", sums })}`;
+const linkTo = (version: string, sums = [6, 9, 12, 7, 15]) => `${PAGE}#${encodeResult({ version, date: "2026-09-01", sums })}`;
 const linked = {
   comparison: {
     url: linkTo(VERSION),
@@ -72,7 +75,7 @@ const linked = {
     },
   },
   "unreadable link": {
-    url: `${post.address}#result=${VERSION}.20260901.6-9-12-7-16`,
+    url: `${PAGE}#result=${VERSION}.20260901.6-9-12-7-16`,
     enter: async (page: Page) => {
       await expect(page.locator("[data-assessment-status]")).toHaveText("This results link could not be read.");
     },

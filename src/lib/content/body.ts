@@ -2,7 +2,6 @@
 // cannot make (data-model.md invariants 2, 4, 5 and 8; contracts/build-errors.md
 // rows 8, 9, 10 and 16). Each failure names the file. Code fences and inline
 // code are ignored, so a page can show example tags and headings.
-import { postComponentNames } from "../../components/assessment/index.ts";
 import { sectionNames } from "../../components/sections/index.ts";
 import { contentError } from "./errors.ts";
 
@@ -25,32 +24,27 @@ function withoutCode(body: string): string {
   return kept.join("\n");
 }
 
-/**
- * @param kind which kind of file the body belongs to, for the error prefix and wording
- *   ("Page file ..." by default, "Post file ..." for a post).
- */
-export function validatePageBody(file: string, body: string, kind: "page" | "post" = "page"): void {
+export function validatePageBody(file: string, body: string): void {
   if (body.trim() === "") {
-    throw contentError(kind, file, `the ${kind} has no content. Add text below the settings.`);
+    throw contentError("page", file, `the page has no content. Add text below the settings.`);
   }
 
   const text = withoutCode(body);
 
   if (/^ {0,3}#(?:\s|$)/m.test(text) || /<h1[\s>/]/i.test(text)) {
     throw contentError(
-      kind,
+      "page",
       file,
       "the body has a level-1 heading. The page title is the only main heading, so use ## for headings in the body.",
     );
   }
 
-  // A post may also use the assessment components (row A8); a page may not.
-  const allowed: readonly string[] = kind === "post" ? [...sectionNames, ...postComponentNames] : sectionNames;
+  const allowed: readonly string[] = sectionNames;
   const known = new Set<string>(allowed);
   for (const [, tag] of text.matchAll(/<([A-Z][A-Za-z0-9]*)/g)) {
     if (!known.has(tag as string)) {
       throw contentError(
-        kind,
+        "page",
         file,
         `<${tag}> is not a section. The sections are: ${allowed.join(", ")}.`,
       );
@@ -58,6 +52,6 @@ export function validatePageBody(file: string, body: string, kind: "page" | "pos
   }
 
   if (/!\[\s*\]\(/.test(text)) {
-    throw contentError(kind, file, "an image in the body has no alt text. Describe the image inside the square brackets.");
+    throw contentError("page", file, "an image in the body has no alt text. Describe the image inside the square brackets.");
   }
 }

@@ -8,13 +8,13 @@ export function sampleAssessment(): Assessment {
   return {
     title: "Sample assessment",
     intro: "Three statements for each shift.",
+    post: "/writing/sample-post/",
     scale: ["Rarely", "Sometimes", "Often", "Usually", "Almost always"],
-    shifts: shiftNames.map((name, i) => ({
+    shifts: shiftNames.map((name) => ({
       id: name.toLowerCase(),
       name,
       from: `${name} from wording`,
       to: `${name} to wording`,
-      anchor: `shift-${i + 1}-${name.toLowerCase()}`,
       practicalApplication: `Practise ${name} by doing the first thing. Ask: "What next?"`,
       statements: [0, 1, 2].map((n) => `${name} statement ${n + 1}.`),
     })),

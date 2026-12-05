@@ -1,6 +1,6 @@
 // Unit tests for the results link grammar (contracts/results-link.md).
 import { describe, expect, it } from "vitest";
-import { decodeResult, encodeResult, resultUrl } from "../../../src/lib/assessment/result-link.ts";
+import { ASSESSMENT_PATH, decodeResult, encodeResult, postUrl, resultFromLocation, resultUrl } from "../../../src/lib/assessment/result-link.ts";
 
 const result = { version: "3fa9c2d0", date: "2026-10-11", sums: [7, 12, 15, 9, 3] };
 
@@ -63,9 +63,42 @@ describe("decodeResult", () => {
 });
 
 describe("resultUrl", () => {
-  it("joins origin, path and fragment and drops a query string", () => {
-    expect(resultUrl({ origin: "https://example.test", pathname: "/writing/a-post/", search: "?utm=1" }, result)).toBe(
-      "https://example.test/writing/a-post/#result=3fa9c2d0.20261011.7-12-15-9-3",
+  it("always points at the assessment page, whatever page the reader is on, and drops any query string (FR-019, FR-020, A2)", () => {
+    expect(ASSESSMENT_PATH).toBe("/interactive/wayfinder/");
+    // The browser's `location` carries a path and a query string too; only its origin is used.
+    const onPage = { origin: "https://example.test", pathname: "/interactive/wayfinder/", search: "?utm=1" };
+    const onPost = { origin: "https://example.test", pathname: "/writing/a-post/" };
+    expect(resultUrl(onPage, result)).toBe(
+      "https://example.test/interactive/wayfinder/#result=3fa9c2d0.20261011.7-12-15-9-3",
     );
+    expect(resultUrl(onPost, result)).toBe(
+      "https://example.test/interactive/wayfinder/#result=3fa9c2d0.20261011.7-12-15-9-3",
+    );
+  });
+});
+
+describe("resultFromLocation (A7: a link made before the move shows no result)", () => {
+  const fragment = "#result=3fa9c2d0.20261011.7-12-15-9-3";
+
+  it("reads the result on the assessment page", () => {
+    expect(resultFromLocation({ pathname: "/interactive/wayfinder/", hash: fragment }).kind).toBe("result");
+  });
+
+  it.each(["/writing/a-post/", "/writing/a-post", "/", "/interactive/", "/interactive/wayfinder/extra/"])(
+    "shows no result for the same fragment on %s, such as the post address an old link used",
+    (pathname) => {
+      expect(resultFromLocation({ pathname, hash: fragment })).toEqual({ kind: "none" });
+    },
+  );
+
+  it("still tells an unreadable result on the assessment page from no result", () => {
+    expect(resultFromLocation({ pathname: "/interactive/wayfinder/", hash: "#result=junk" })).toEqual({ kind: "malformed" });
+    expect(resultFromLocation({ pathname: "/interactive/wayfinder/", hash: "" })).toEqual({ kind: "none" });
+  });
+});
+
+describe("postUrl", () => {
+  it("is the post's full address on the page's origin, with no fragment (FR-019a)", () => {
+    expect(postUrl({ origin: "https://example.test" }, "/writing/a-post/")).toBe("https://example.test/writing/a-post/");
   });
 });

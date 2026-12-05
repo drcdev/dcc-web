@@ -262,3 +262,16 @@ test.describe("Recent writing", () => {
     expect(recentTop).toBeGreaterThanOrEqual(startBottom);
   });
 });
+
+// Moved from pages.spec.ts, which ran on the 4321 server, whose database holds no posts (slice 8, FR-028).
+// The case "Recent writing comes after the body content" there repeated "sits after the intro and before
+// Start here" above and was removed.
+test("home Recent writing names the series and links to both (US5)", async ({ page }) => {
+  await page.goto("/");
+  const recent = page.locator("[data-recent-writing]");
+  await expect(recent.getByRole("link", { name: "Convergence", exact: true })).toHaveAttribute(
+    "href",
+    "/writing/convergence/",
+  );
+  await expect(recent.getByRole("link", { name: "Drift", exact: true })).toHaveAttribute("href", "/writing/drift/");
+});

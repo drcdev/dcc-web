@@ -1,13 +1,25 @@
 ---
-// <SelfAssessment assessment="...">: the self-assessment block in a post (specs/037
-// contracts/assessment-ui.md). The page carries the form (native radios in fieldsets), the
+// <SelfAssessment assessment="...">: the self-assessment block, drawn on its own page,
+// /interactive/wayfinder/ (specs/037 contracts/assessment-ui.md; slice 8 FR-019). The block draws its own
+// level-2 heading, named by the section. The page carries the form (native radios in fieldsets), the
 // no-JavaScript statement list and empty containers for the errors and the results, all inside a
 // native <details> whose summary is the "Take the self-assessment" button (FR-001a), collapsed by
 // default and opened without JavaScript too. A small bootstrap script below opens it for a results
 // link or a link to its content, and loads src/lib/assessment/client.ts when the reader gets near
-// the block or opens it (research R3). The heading is written in the post as `## <title>`, outside
-// the details; the block is named by it.
+// the block or opens it (research R3). The heading sits outside the details, so it stays in the
+// outline while the block is collapsed.
+// The block sits in the first screen of its page, so opening it and drawing an earlier result would push the
+// footer, and the form, down in view: a layout shift counted before the reader's first input (specs/037 FR-018a,
+// slice 8 FR-019). The fragment never reaches the server, so the pre-paint script just before the block
+// (src/scripts/assessment-link-init.js, rendered is:inline and hashed in astro.config.mjs like the theme script)
+// marks the page `assessment-link` for a result link before the block is parsed. While marked, the block is at
+// least a window tall, so the footer starts below the window, and its content is invisible, so nothing in it
+// counts as moving while it opens and the result is drawn. The loader removes the mark in the same task as the
+// module draws, before the next paint: the content then appears in its final place, and it is far taller than a
+// window (the earlier result and fifteen statements), so dropping the reserved height moves nothing in view.
+// Without JavaScript, or without a result link, the mark never appears and the page is unchanged.
 // The optional `data` prop replaces the collection lookup and exists for component tests only.
+import linkInit from "../../scripts/assessment-link-init.js?raw";
 import type { Assessment } from "../../content/collections/assessment-rules.ts";
 import { assessmentContentId, headingId, resolveAssessment } from "../../lib/assessment/lookup.ts";
 import { statementSetVersion } from "../../lib/assessment/version.ts";
@@ -18,14 +30,15 @@ export interface Props {
 }
 
 const { assessment: id, data } = Astro.props;
-const file = Astro.locals.pageFile ?? "this post";
+const file = Astro.locals.pageFile ?? "this page";
 const assessment = await resolveAssessment(file, id, data);
 
 // Only what the browser needs: no statements (the form holds them) and, of course, no answers.
 const payload = JSON.stringify({
   title: assessment.title,
   scale: assessment.scale,
-  shifts: assessment.shifts.map(({ name, from, to, anchor, practicalApplication }) => ({ name, from, to, anchor, practicalApplication })),
+  post: assessment.post,
+  shifts: assessment.shifts.map(({ name, from, to, practicalApplication }) => ({ name, from, to, practicalApplication })),
 });
 
 const control =
@@ -34,13 +47,15 @@ const radio =
   "m-0 size-6 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-dusk-600 bg-white checked:border-rust-700 checked:bg-rust-700 checked:shadow-[inset_0_0_0_3px_white] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rust-700 dark:border-dusk-300 dark:bg-dusk-900 dark:checked:border-rust-300 dark:checked:bg-rust-300 dark:checked:shadow-[inset_0_0_0_3px_var(--color-dusk-900)] dark:focus-visible:outline-rust-300 forced-colors:border-[ButtonText] forced-colors:checked:bg-[Highlight]";
 ---
 
+<script is:inline set:html={linkInit} />
 <section
   data-assessment={id}
   data-version={statementSetVersion(assessment.shifts)}
   data-assessment-data={payload}
   aria-labelledby={headingId(assessment.title)}
-  class="not-prose my-8 text-dusk-700 dark:text-mist-300"
+  class="not-prose mt-8 text-dusk-700 dark:text-mist-300 [.assessment-link_&]:min-h-screen"
 >
+  <h2 id={headingId(assessment.title)} class="m-0 mb-4 text-2xl font-bold text-dusk-900 dark:text-white">{assessment.title}</h2>
   {/* Print shows the content even while collapsed: the statement list without a result (FR-011). */}
   <details data-assessment-details class="group print:details-content:block print:details-content:[content-visibility:visible]">
     <summary class={`${control} list-none gap-2 [&::-webkit-details-marker]:hidden print:hidden`}>
@@ -57,7 +72,7 @@ const radio =
     <div
       id={assessmentContentId(assessment.title)}
       data-assessment-content
-      class="mt-4 scroll-mt-24 rounded-xl border border-dusk-200 bg-white p-4 dark:border-dusk-700 dark:bg-dusk-800 sm:p-6 forced-colors:border-[CanvasText] print:mt-0"
+      class="mt-4 scroll-mt-24 rounded-xl border border-dusk-200 bg-white p-4 dark:border-dusk-700 dark:bg-dusk-800 sm:p-6 forced-colors:border-[CanvasText] print:mt-0 [.assessment-link_&]:invisible"
     >
       <div data-assessment-nojs class="[.js_&]:hidden print:block!">
         <p class="m-0">The self-assessment needs JavaScript. The statements are listed below for reflection.</p>
@@ -139,10 +154,19 @@ const radio =
     if (root) {
       const details = root.querySelector("details")!;
       let started = false;
+      // Removes the result link's reserved height and invisibility (see the frontmatter). It runs in the same
+      // task as init, so no paint shows the block between the two, and also when the module fails to load.
+      const release = () => document.documentElement.classList.remove("assessment-link");
       const load = () => {
         if (started) return;
         started = true;
-        void import("../../lib/assessment/client.ts").then((module) => module.init(root));
+        void import("../../lib/assessment/client.ts").then(
+          (module) => {
+            release();
+            module.init(root);
+          },
+          release,
+        );
       };
       const reveal = () => {
         const id = location.hash.slice(1);

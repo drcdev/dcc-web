@@ -34,6 +34,23 @@ describe("headersFor", () => {
     }
   });
 
+  // H1, FR-008: the feed and the writing sitemap move from static files to on-demand responses and keep
+  // the contract the static files had, which is the /* rule alone.
+  it.each(["/writing/rss.xml", "/sitemap-writing.xml", "/writing/a-post/", "/writing/all/2/", "/writing/topics/ai/"])(
+    "gives the on-demand address %s exactly the /* rule (H1)",
+    (path) => {
+      expect([...headersFor(new URL(path, ORIGIN), rules)]).toEqual([...star()]);
+    },
+  );
+
+  // H2: the page's own policy is a meta tag of hashes; the contract's header policy never allows inline code.
+  it("never allows inline script or style in the contract's policy (H2)", () => {
+    const csp = star().get("content-security-policy") ?? "";
+    expect(csp).not.toBe("");
+    expect(csp).not.toContain("'unsafe-inline'");
+    expect(csp).not.toContain("'unsafe-eval'");
+  });
+
   it("adds the immutable Cache-Control under /_astro/", () => {
     const h = headersFor(new URL("/_astro/x.js", ORIGIN), rules);
     expect(h.get("cache-control")).toBe(get("/_astro/*", "cache-control"));

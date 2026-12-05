@@ -1,0 +1,165 @@
+// The home and About routes are drawn on request (slice 8, research R10). Their content stays in
+// page files until slice 9, so the Worker must draw them without modules that use `node:fs` or the
+// Sätteri Markdown processor, neither of which runs in workerd. Only the real `astro build` shows
+// what the bundler pulled in and what the production-only prune step removed, so this is a build
+// test (Development Workflow, test placement). One production build (a Workers Builds build of
+// `main`) is read three ways: the Worker chunks each route imports, the pictures the server code
+// names, and the files `dist` holds.
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { basename, dirname, extname, join, resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tmpdir } from "node:os";
+import { prepareFixtureSite } from "../../scripts/build-fixture-site.ts";
+import { ON_DEMAND_PAGES } from "../../src/lib/on-demand-pages.ts";
+import { filesUnder } from "../helpers/files.ts";
+import { buildFixtureSite, type FixtureSiteResult } from "./fixture-site.ts";
+
+let site: FixtureSiteResult;
+let server: string;
+
+beforeAll(async () => {
+  site = await buildFixtureSite([], { mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" } });
+  server = resolve(site.root, "dist/server");
+}, 280_000);
+afterAll(() => site?.cleanup());
+
+/** The specifiers a built module imports: static `import`/`export ... from` and `import("...")` with a literal. */
+function importsOf(file: string): string[] {
+  const text = readFileSync(file, "utf-8");
+  const staticOnes = [...text.matchAll(/(?:^|[;}\n])\s*(?:import|export)\s*(?:[^'";]*?\s*from\s*)?["']([^"']+)["']/g)].map((m) => m[1]!);
+  const dynamicOnes = [...text.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1]!);
+  return [...staticOnes, ...dynamicOnes];
+}
+
+/** Every built module a route's entry reaches through its imports, as absolute paths, and the bare specifiers met on the way. */
+function reach(entry: string): { files: Set<string>; bare: Set<string> } {
+  const files = new Set<string>();
+  const bare = new Set<string>();
+  const queue = [entry];
+  while (queue.length > 0) {
+    const file = queue.pop()!;
+    if (files.has(file)) continue;
+    files.add(file);
+    // The server entry holds the route table, which names every page of the site. A request never
+    // loads another route's chunk because of it, so it is the edge of what one route reaches.
+    if (/\["src\/pages\//.test(readFileSync(file, "utf-8"))) continue;
+    for (const spec of importsOf(file)) {
+      if (spec.startsWith(".")) {
+        const next = resolve(dirname(file), spec);
+        if (existsSync(next)) queue.push(next);
+      } else bare.add(spec);
+    }
+  }
+  return { files, bare };
+}
+
+/**
+ * The built entry module of a route. The server entry lists every route as
+ * `["src/pages/index.astro", _page12]` with `var _page12 = () => import("./index_abc.mjs")`.
+ */
+function routeEntry(name: "index" | "about"): string {
+  const chunks = join(server, "chunks");
+  for (const file of filesUnder(chunks).filter((path) => path.endsWith(".mjs"))) {
+    const text = readFileSync(file, "utf-8");
+    const slot = new RegExp(`\\["src/pages/${name}\\.astro",\\s*(_page\\d+)\\]`).exec(text)?.[1];
+    if (!slot) continue;
+    const target = new RegExp(`var ${slot} = \\(\\) => import\\("([^"]+)"\\)`).exec(text)?.[1];
+    if (target) return resolve(dirname(file), target);
+  }
+  throw new Error(`no built entry for src/pages/${name}.astro under dist/server`);
+}
+
+describe("home and About on request (R10)", () => {
+  it("builds", () => {
+    expect(site.ok, site.message).toBe(true);
+  });
+
+  it.each(["index", "about"] as const)("(a) the Worker chunks for %s import no node:fs and no Sätteri module", (name) => {
+    const { files, bare } = reach(routeEntry(name));
+    expect(files.size).toBeGreaterThan(1);
+    const offenders = [...bare].filter((spec) => /^(node:)?fs(\/|$)/.test(spec) || /satteri/i.test(spec));
+    expect(offenders, `bare imports reached from ${name}`).toEqual([]);
+  });
+
+  it("(b) the pictures the two routes draw survive the production-only prune step", () => {
+    // What the pages need from the assets: every picture their files name, and src/assets, which the
+    // components draw. The server code names more than these (every collection entry's pictures, a
+    // draft's too), and the prune step must go on removing those.
+    const wanted = new Set<string>();
+    for (const page of ["index", "about"]) {
+      const text = readFileSync(join(site.root, `src/content/pages/${page}.mdx`), "utf-8");
+      for (const m of text.matchAll(/\.\/images\/[^\s)"'\]]+\.(?:png|jpe?g|webp|avif|gif|svg)/gi)) wanted.add(basename(m[0], extname(m[0])));
+    }
+    for (const path of filesUnder(join(site.root, "src/assets"))) {
+      if (/\.(png|jpe?g|webp|avif|gif)$/i.test(path)) wanted.add(basename(path, extname(path)));
+    }
+    // About names three SideImage pictures, its feature image and the award pictures.
+    expect(wanted.size).toBeGreaterThanOrEqual(5);
+    const built = readdirSync(join(site.dist, "_astro"));
+    expect([...wanted].filter((stem) => !built.some((name) => name.startsWith(`${stem}.`)))).toEqual([]);
+  });
+
+  it("(d) the production-only prune step removes no file a page drawn on request can load", () => {
+    // Every page the Worker draws loads its stylesheets, scripts, fonts and pictures by names only
+    // the server code holds, and no preview or test server runs the prune step, so only this build
+    // shows what it removed. Astro writes every file the server code names, so a named file missing
+    // from dist is one the prune step removed. Two kinds may go, and only these: an SVG imported as
+    // a component (drawn inline as <svg>, its file never requested) and a picture a content entry
+    // names that is not one of the on-request page files (a project's, a draft's; the project pages
+    // are prerendered and name their resized copies). A stylesheet, script, font or any other
+    // picture that goes would break a page on production alone.
+    // Names in string literals only (the bundler writes double quotes; a doc comment's example in single quotes is no reference).
+    const texts = filesUnder(server).filter((path) => /\.(mjs|js|json)$/.test(path)).map((path) => readFileSync(path, "utf-8"));
+    const named = new Set(texts.flatMap((text) => [...text.matchAll(/"\/_astro\/([\w./-]+\.\w+)/g)].map((m) => m[1]!)));
+    expect(named.size).toBeGreaterThan(20);
+    const onDemandPictures = new RegExp(`(^|/)src/content/pages/images/(${[...ON_DEMAND_PAGES].join("|")})/`);
+    // The declaration the bundler writes for an imported asset, in whichever chunk holds it (the source path
+    // is relative to the folder the build ran in, which for this fixture site is under .cache/):
+    // `// <source>?astroContentImageFlag` (content pictures only), then `var x = createImageAsset({ "src": "/_astro/<name>"`, or createSvgComponent.
+    const declaration = (name: string): { kind?: string; source?: string } => {
+      for (const text of texts) {
+        for (let at = text.indexOf(`"/_astro/${name}"`); at !== -1; at = text.indexOf(`"/_astro/${name}"`, at + 1)) {
+          const before = text.slice(Math.max(0, at - 400), at);
+          const kind = /\b(createSvgComponent|createImageAsset)\(\{[^}]*$/.exec(before)?.[1];
+          if (kind) return { kind, source: [...before.matchAll(/\/\/ (\S+?)\?astroContentImageFlag/g)].at(-1)?.[1] };
+        }
+      }
+      return {};
+    };
+    const unexpected: string[] = [];
+    for (const name of named) {
+      if (existsSync(join(site.dist, "_astro", name))) continue;
+      const { kind, source } = declaration(name);
+      const contentPicture = kind === "createImageAsset" && source !== undefined && /(^|\/)src\/content\//.test(source) && !onDemandPictures.test(source);
+      if (kind === "createSvgComponent" || contentPicture) continue;
+      unexpected.push(source ? `${name} (${source})` : name);
+    }
+    expect(unexpected, "files the server code names that the production build removed").toEqual([]);
+  });
+
+  it("(c) dist holds no prerendered home or About page", () => {
+    expect(existsSync(join(site.dist, "index.html"))).toBe(false);
+    expect(existsSync(join(site.dist, "about/index.html"))).toBe(false);
+  });
+});
+
+// The signed-link page the seeded tests call exists in the fixture build only (FR-015, T061): a page that
+// signs a preview link for any draft must never ship to production or to a preview deploy.
+describe("the fixture-only preview-link route (FR-015)", () => {
+  it("is not in the production build: no route entry and no source page", () => {
+    const entry = readFileSync(join(server, "entry.mjs"), "utf-8") + filesUnder(join(server, "chunks")).filter((f) => f.endsWith(".mjs")).map((f) => readFileSync(f, "utf-8")).join("\n");
+    expect(entry).not.toMatch(/src\/pages\/preview-link/);
+    expect(existsSync(fileURLToPath(new URL("../../src/pages/preview-link.ts", import.meta.url)))).toBe(false);
+  });
+
+  it("is copied into the fixture build", () => {
+    const root = mkdtempSync(join(tmpdir(), "preview-link-"));
+    try {
+      prepareFixtureSite(root);
+      expect(existsSync(join(root, "src/pages/preview-link.ts"))).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

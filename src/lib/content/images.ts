@@ -1,7 +1,6 @@
-// Checks that images named in a page's, post's or project's settings exist, before
+// Checks that images named in a page's or project's settings exist, before
 // Astro bundles them. Astro's own error for a missing file names only the image, so
-// this check adds the file (contracts/build-errors.md page row 6, post row P9 and
-// project row S09; FR-007).
+// this check adds the file (contracts/build-errors.md page row 6 and project row S09; FR-007).
 //
 // It also holds the image folder check (#201): every image sits in `images/<entry>/`, named after the
 // entry that uses it, so retiring an entry means deleting its file and its folder. The check runs as an
@@ -18,11 +17,10 @@ type Src = { src?: unknown } | null | undefined;
 
 const DIRS: Record<ContentKind, string> = {
   page: "src/content/pages",
-  post: "src/content/posts",
   project: "src/content/projects",
 };
 
-function pageOrPostSources(data: unknown): unknown[] {
+function pageSources(data: unknown): unknown[] {
   const d = (data ?? {}) as { image?: Src; featureImage?: Src; intro?: { photo?: Src } };
   return [d.image?.src, d.featureImage?.src, d.intro?.photo?.src];
 }
@@ -32,14 +30,13 @@ function projectSources(data: unknown): unknown[] {
   return [d.visual?.src, d.image?.src, ...Object.values(d.visuals ?? {}).map((visual) => visual?.src)];
 }
 
-function imageProblem(src: string, kind: "page" | "post"): string {
-  return `the image ${src} does not exist. Add the file, or fix the path (it is relative to the ${kind} file).`;
+function imageProblem(src: string): string {
+  return `the image ${src} does not exist. Add the file, or fix the path (it is relative to the page file).`;
 }
 
 // Where each kind keeps its image paths, and how its message words the problem.
 const KINDS: Record<ContentKind, { sources: (data: unknown) => unknown[]; problem: (src: string) => string }> = {
-  page: { sources: pageOrPostSources, problem: (src) => imageProblem(src, "page") },
-  post: { sources: pageOrPostSources, problem: (src) => imageProblem(src, "post") },
+  page: { sources: pageSources, problem: imageProblem },
   project: {
     sources: projectSources,
     problem: (src) => `the file ${src} does not exist. Add the file, or fix the path (it is relative to the project file).`,
@@ -123,7 +120,7 @@ export function readImageFolders(contentRoot: string) {
       images: files.filter((file) => file.startsWith("images/") && !posix.basename(file).startsWith(".")),
     };
   };
-  return { pages: read("pages"), posts: read("posts"), projects: read("projects") };
+  return { pages: read("pages"), projects: read("projects") };
 }
 
 /** Runs the image folder check at the start of every production build. */
@@ -138,7 +135,6 @@ export function imageFolderCheck(): AstroIntegration {
       "astro:build:start": () => {
         const found = readImageFolders(resolve(root, "src/content"));
         checkImageFolders("page", found.pages.entries, found.pages.images);
-        checkImageFolders("post", found.posts.entries, found.posts.images);
         checkImageFolders("project", found.projects.entries, found.projects.images);
       },
     },

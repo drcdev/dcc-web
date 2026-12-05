@@ -2,9 +2,9 @@
 // Author colours are replaced by the system palette, so what must survive is structure: the
 // marker keeps its 2px outline and its "Series:" text, an ordinary pill keeps its 1px border.
 import { expect, test, type Page } from "@playwright/test";
-import { seriesPost } from "../helpers/content.ts";
-
-const POST = seriesPost.address;
+// Runs on the seeded fixture server (port 4322, project `sections`; slice 8, FR-028): `every-part` is a
+// featured post in the Drift series with the questions panel.
+const POST = "/writing/every-part/";
 
 test.use({ forcedColors: "active", reducedMotion: "no-preference", viewport: { width: 1280, height: 800 } });
 

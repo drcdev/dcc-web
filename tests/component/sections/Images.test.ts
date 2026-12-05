@@ -1,15 +1,13 @@
-// Figure, WideImage and FullImage (contracts/sections.md). The MDX test at the
+// WideImage and FullImage (contracts/sections.md). The MDX test at the
 // end is the plan's risk R8 check: a Markdown image written inside a section is
 // optimised by Astro with no import.
 import { describe, expect, it } from "vitest";
-import Figure from "../../../src/components/sections/Figure.astro";
 import FullImage from "../../../src/components/sections/FullImage.astro";
 import WideImage from "../../../src/components/sections/WideImage.astro";
 import { byName, classList } from "../html.ts";
 import { optimisedImage, render } from "./helpers.ts";
 
 const cases = [
-  ["Figure", Figure, undefined],
   ["WideImage", WideImage, "kg-width-wide"],
   ["FullImage", FullImage, "kg-width-full"],
 ] as const;
@@ -23,11 +21,7 @@ describe.each(cases)("%s", (name, component, widthClass) => {
     expect(byName(html, "img")[0]!.attrs.alt).toBe("Alt text");
     expect(byName(html, "img")[0]!.attrs.src).toContain("/_astro/");
     expect(html).toMatch(/<figcaption[^>]*>\s*A caption\s*<\/figcaption>/);
-    if (widthClass) expect(classList(figure!)).toContain(widthClass);
-    else {
-      expect(classList(figure!)).not.toContain("kg-width-wide");
-      expect(classList(figure!)).not.toContain("kg-width-full");
-    }
+    expect(classList(figure!)).toContain(widthClass);
   });
 
   it("omits figcaption without a caption and does not put the image in a paragraph", async () => {

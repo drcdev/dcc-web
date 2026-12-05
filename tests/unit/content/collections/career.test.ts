@@ -35,27 +35,11 @@ describe("C2 current role", () => {
   });
 });
 
-describe("C3 and C4 related posts", () => {
-  const posts = new Map([
-    ["live", { title: "A live post", draft: false }],
-    ["wip", { title: "A draft post", draft: true }],
-  ]);
+describe("related posts (FR-029)", () => {
   const last = step("now", "2020-01", "present");
 
-  it("T10: rejects a post that has no file, naming the file, field and post", () => {
-    const files = [step("old", "2010-01", "2012-01", { posts: ["gone"] }), last];
-    expect(() => checkCareer(files, posts)).toThrow(
-      /Career step file src\/content\/career\/old\.yaml: .*posts.*post "gone" does not exist in src\/content\/posts\//,
-    );
-  });
-  it("T11: rejects a draft post, naming the file, field and post", () => {
-    const files = [step("old", "2010-01", "2012-01", { posts: ["wip"] }), last];
-    expect(() => checkCareer(files, posts)).toThrow(
-      /Career step file src\/content\/career\/old\.yaml: .*posts.*post "wip" is a draft; publish it or remove it from posts/,
-    );
-  });
-  it("accepts live posts", () => {
-    const files = [step("old", "2010-01", "2012-01", { posts: ["live"] }), last];
-    expect(() => checkCareer(files, posts)).not.toThrow();
+  it("names no post rule: a post that is missing or unpublished is no build error, the page resolves it when drawn", () => {
+    const files = [step("old", "2010-01", "2012-01", { posts: ["gone", "wip"] }), last];
+    expect(() => checkCareer(files)).not.toThrow();
   });
 });

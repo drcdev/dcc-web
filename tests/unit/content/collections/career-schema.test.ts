@@ -77,6 +77,13 @@ describe("career step schema", () => {
     expect(problems({ ...valid, awards: [{ name: "A", year: 2012.5 }] })).toContain("awards.0.year");
   });
 
+  it("FR-029: a post is a plain slug, not checked against any post", () => {
+    for (const bad of ["Not A Slug", "under_score", "-lead", "trail-", "double--dash", "a/b", ""]) {
+      expect(problems({ ...valid, posts: [bad] }), bad).toContain("posts");
+    }
+    expect(schema.safeParse({ ...valid, posts: ["fixture-old-address", "a1-b2"] }).success).toBe(true);
+  });
+
   it("T07: the same post twice fails, naming it", () => {
     expect(problems({ ...valid, posts: ["one", "two", "one"] })).toContain("posts: one is listed twice");
   });

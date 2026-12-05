@@ -5,7 +5,7 @@ import { getContainerRenderer } from "@astrojs/mdx/container-renderer";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { loadRenderers } from "astro:container";
 import { describe, expect, it } from "vitest";
-import Page from "./figure-in-mdx.mdx";
+import Page from "./image-in-mdx.mdx";
 import { byName } from "../html.ts";
 
 describe("images inside section children (R8)", () => {

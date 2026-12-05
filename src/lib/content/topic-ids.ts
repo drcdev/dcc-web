@@ -1,6 +1,6 @@
 // Pure display helpers for post topic ids (data-model.md "Free-form topic" and "Post"; FR-011).
-// A post's topics may be controlled (src/config/topics.ts) or free-form. The rule that checks a
-// topic id (the near-miss check) is in src/content/collections/post-rules.ts.
+// A post's topics may be controlled (src/config/topics.ts) or free-form. Posts are in EmDash, which keeps
+// them as category terms, so no file rule checks a topic id.
 import { findTopic, seriesIds } from "../../config/topics.ts";
 
 /** The display label of a free-form id: hyphens become spaces, first letter capitalised. */

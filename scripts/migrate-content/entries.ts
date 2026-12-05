@@ -156,9 +156,13 @@ function readYaml(file: string): Raw {
 
 function mapPosts(root: string): MappedEntry[] {
 	const dir = join(root, "posts");
-	return filesBelow(dir, false, /\.mdx?$/).map((path) => {
+	const posts = filesBelow(dir, false, /\.mdx?$/).flatMap((path) => {
 		const file = join(dir, path);
-		const { front, body } = readMarkdown(file);
+		const read = readMarkdown(file);
+		// A post file marked draft is the retired sample post: it is not migrated (spec 054, FR-022).
+		return read.front.draft === true ? [] : [{ path, file, ...read }];
+	});
+	return posts.map(({ path, file, front, body }) => {
 		const entry = blank("posts", slugFromPostPath(path));
 		for (const key of ["title", "summary", "date", "updated", "featured"]) put(entry.data, key, front[key]);
 		addImage(entry, "feature_image", file, front.featureImage);
