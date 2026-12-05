@@ -846,10 +846,11 @@ Playwright server stays.
 
 **Merged and live (2026-12-05, PR #241, merge `5f75589c`).** Posts are served from
 EmDash on request and cached at the edge; the post files, their schema and validators, the Shiki
-colours and the post body components are deleted; the self-assessment has its own page. Don's steps
-(the migration against preview and production, the hand repairs, publishing, the two backups, the
-production check) and the address comparison after the deploy are still to do. The comparison's
-result is added here when it has run.
+colours and the post body components are deleted; the self-assessment has its own page. Don ran the
+migration against the preview and production, repaired and published the four posts, and approved.
+The address comparison after the deploy passed (below). Open: the picture resizing in #244, the
+constitution wording in #243, and the `interactive` address rule on the two live content databases,
+which waits for slice 9.
 
 **What slice 8 found**
 
