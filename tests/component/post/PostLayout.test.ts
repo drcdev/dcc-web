@@ -6,6 +6,7 @@
 // metadata. DOM order is hero first even though the card overlaps it visually.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
+import { parseTransformParams } from "emdash/media/image-endpoint";
 import PostLayout from "../../../src/layouts/PostLayout.astro";
 import { blog } from "../../../src/config/blog.ts";
 import { byName, classList, meta, tags } from "../html.ts";
@@ -293,7 +294,11 @@ describe("PostLayout head", () => {
     expect(image).toMatch(/^https:\/\/example\.test\/_image\?/);
     const url = new URL(image);
     expect(url.searchParams.get("w")).toBe("1200");
-    expect(url.searchParams.get("f")).toBe("jpg");
+    // EmDash's image endpoint serves the original for a format it does not list ("jpg" is not one), so the
+    // address must pass its own parser and name a JPEG.
+    const parsed = parseTransformParams(url.searchParams);
+    expect(parsed.ok).toBe(true);
+    expect(url.searchParams.get("f")).toBe("jpeg");
     expect(meta(html, "property", "og:image:alt")[0]!.attrs.content).toBe("Picture for pic");
   });
 

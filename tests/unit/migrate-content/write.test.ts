@@ -34,7 +34,7 @@ function fakeClient() {
 		async mediaUpload(_file, filename, options) {
 			calls.push("mediaUpload");
 			uploads.push({ filename, ...options });
-			return { id: `media${++n}`, url: `/_emdash/api/media/file/${filename}` };
+			return { id: `media${++n}`, url: `/_emdash/api/media/file/${filename}`, width: 640, height: 480 };
 		},
 		async terms(taxonomy) {
 			calls.push("terms");
@@ -133,6 +133,18 @@ describe("writeEntries", () => {
 		expect(fake.uploads).toHaveLength(1);
 		const first = ((fake.created[0].input.data as { content: typeof body }).content)[0];
 		expect(first.asset).toMatchObject({ url: "/_emdash/api/media/file/a.png", _ref: expect.stringMatching(/^media/) });
+	});
+
+	it("writes the width and height the upload returned onto a body picture", async () => {
+		const fake = fakeClient();
+		const path = join(dir, "a.png");
+		const body = [{ _type: "image", asset: { url: path }, alt: "x" }];
+		await writeEntries(
+			[entry("posts", "one", { data: { content: body }, images: [{ field: "content", src: path, alt: "x" }] })],
+			fake.client,
+		);
+		const first = ((fake.created[0].input.data as { content: typeof body }).content)[0];
+		expect(first).toMatchObject({ width: 640, height: 480 });
 	});
 
 	it("reports an SVG for hand upload and does not upload it", async () => {

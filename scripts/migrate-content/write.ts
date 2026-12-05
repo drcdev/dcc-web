@@ -32,7 +32,7 @@ export interface WriterClient {
 		file: Uint8Array | Blob,
 		filename: string,
 		options?: { alt?: string; caption?: string; contentType?: string },
-	): Promise<{ id: string; url: string }>;
+	): Promise<{ id: string; url: string; width?: number; height?: number }>;
 	terms(taxonomy: string, options?: { limit?: number; cursor?: string }): Promise<{
 		items: Array<{ id: string; slug: string; label: string }>;
 		nextCursor?: string;
@@ -45,6 +45,9 @@ export interface WriterClient {
 		input: { slug: string; label: string },
 	): Promise<TermInfo | { term: TermInfo }>;
 }
+
+/** What the media upload returns: the id, the address and the size EmDash measured. */
+type Uploaded = { id: string; url: string; width?: number; height?: number };
 
 export interface WriteOptions {
 	/** Reads a local picture; defaults to the file system. */
@@ -138,8 +141,8 @@ export async function writeEntries(
 	}
 
 	// One upload per file in a run.
-	const uploads = new Map<string, { id: string; url: string }>();
-	async function upload(path: string, alt?: string, caption?: string): Promise<{ id: string; url: string }> {
+	const uploads = new Map<string, Uploaded>();
+	async function upload(path: string, alt?: string, caption?: string): Promise<Uploaded> {
 		const cached = uploads.get(path);
 		if (cached) return cached;
 		const item = await client.mediaUpload(await read(path), basename(path), {
@@ -172,7 +175,7 @@ export async function writeEntries(
 				dropped.add(image.src);
 				continue;
 			}
-			let item: { id: string; url: string };
+			let item: Uploaded;
 			try {
 				item = await upload(image.src, image.alt, image.caption);
 			} catch (error) {
@@ -200,7 +203,9 @@ export async function writeEntries(
 				if (dropped.has(path)) return [];
 				const item = uploads.get(path);
 				if (!item) return [block];
-				return [{ ...block, asset: { url: item.url, _ref: item.id } }];
+				// The upload measured the picture; EmDash does not do this for a picture inside a body field.
+				const size = item.width && item.height ? { width: item.width, height: item.height } : {};
+				return [{ ...block, ...size, asset: { url: item.url, _ref: item.id } }];
 			});
 		}
 
