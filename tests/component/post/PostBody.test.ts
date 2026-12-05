@@ -34,17 +34,4 @@ describe("PostBody pictures", () => {
     const [img] = byName(html, "img");
     expect(img!.attrs.width).toBe("800");
   });
-
-  it("gives a picture stored without a size the width and height of its media record", async () => {
-    const bare = { _type: "image", _key: "bare", alt: "A picture", asset: { _ref: "m1", url: "https://example.test/m1.webp" } };
-    const getMediaProvider = () => ({ get: async () => ({ width: 3000, height: 1500, blurhash: "x" }) });
-    const html = await container.renderToString(PostBody, {
-      props: { content: [bare] },
-      locals: { emdash: { getMediaProvider } } as never,
-    });
-    const [img] = byName(html, "img");
-    expect(img!.attrs.width).toBe("1280");
-    expect(img!.attrs.height).toBe("640");
-    expect(img!.attrs.style).toBeUndefined();
-  });
 });

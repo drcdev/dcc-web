@@ -9,6 +9,7 @@ import { PortableText } from "emdash/ui";
 import type { ComponentProps } from "astro/types";
 import BlockTable from "../../components/portable-text/BlockTable.astro";
 import { capWideImages, fillImageSizes } from "./body-images.ts";
+import { readMediaSize } from "./media-sizes.ts";
 import { numberTables } from "./tables.ts";
 
 export interface Props {
@@ -18,8 +19,7 @@ export interface Props {
 
 const { content } = Astro.props;
 // A picture the migration stored without a size gets it from its media record first (issue #244).
-const provider = Astro.locals.emdash?.getMediaProvider?.("local");
-const sized = await fillImageSizes(content, provider ? (id) => provider.get?.(id) ?? Promise.resolve(undefined) : undefined);
+const sized = await fillImageSizes(content, readMediaSize);
 ---
 
 <PortableText value={numberTables(capWideImages(sized)) as ComponentProps<typeof PortableText>["value"]} components={{ type: { table: BlockTable } }} />

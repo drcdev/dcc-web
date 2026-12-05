@@ -2335,6 +2335,15 @@
               ]
             },
             {
+              "_type": "image",
+              "_key": "k54",
+              "alt": "A plain coloured rectangle, stored without a width or height",
+              "asset": {
+                "_ref": "fixture-unsized-picture",
+                "url": "/fixture-media/posts/fixture-post-11/fixture-post-11.png"
+              }
+            },
+            {
               "_type": "block",
               "_key": "k53",
               "style": "normal",

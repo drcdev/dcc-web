@@ -151,6 +151,9 @@ describe("the fixture-only preview-link route (FR-015)", () => {
     const entry = readFileSync(join(server, "entry.mjs"), "utf-8") + filesUnder(join(server, "chunks")).filter((f) => f.endsWith(".mjs")).map((f) => readFileSync(f, "utf-8")).join("\n");
     expect(entry).not.toMatch(/src\/pages\/preview-link/);
     expect(existsSync(fileURLToPath(new URL("../../src/pages/preview-link.ts", import.meta.url)))).toBe(false);
+    // The page that inserts the media record for the seeded unsized picture (issue #244) is fixture-only too.
+    expect(entry).not.toMatch(/src\/pages\/media-record/);
+    expect(existsSync(fileURLToPath(new URL("../../src/pages/media-record.ts", import.meta.url)))).toBe(false);
   });
 
   it("is copied into the fixture build", () => {
@@ -158,6 +161,7 @@ describe("the fixture-only preview-link route (FR-015)", () => {
     try {
       prepareFixtureSite(root);
       expect(existsSync(join(root, "src/pages/preview-link.ts"))).toBe(true);
+      expect(existsSync(join(root, "src/pages/media-record.ts"))).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

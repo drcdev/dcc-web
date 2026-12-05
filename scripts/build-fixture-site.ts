@@ -161,6 +161,8 @@ export function prepareFixtureSite(siteRoot: string): void {
   // The page that signs a preview link for a seeded draft (a server-rendered endpoint, here only: it would
   // let anyone open a draft, so it must never reach the production or preview-deploy build; FR-015, T061).
   cpSync(resolve(repoRoot, "tests/fixtures/server/preview-link.ts"), resolve(siteRoot, "src/pages/preview-link.ts"));
+  // The page that inserts the one media record the seeded unsized picture names (fixture only, like the one above; issue #244).
+  cpSync(resolve(repoRoot, "tests/fixtures/server/media-record.ts"), resolve(siteRoot, "src/pages/media-record.ts"));
   const blocksPage = resolve(repoRoot, "tests/fixtures/server/built-in-blocks.astro");
   if (existsSync(blocksPage)) cpSync(blocksPage, resolve(siteRoot, "src/pages/built-in-blocks.astro"));
 
