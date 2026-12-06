@@ -6,14 +6,19 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-// The page reads its menus from the content collections, which a component test does not sync.
-// A fixed pair of menus is enough: this test is about the shell the page renders.
-vi.mock("../../src/lib/pages", () => ({
-  getNavigation: async () => ({
-    header: [{ label: "Home", href: "/", kind: "primary" }],
-    footer: [{ label: "Privacy policy", href: "/privacy-policy/", kind: "footer" }],
-  }),
+// Slice 9 (T031, contracts/public-routes.md G6, spec FR-006a): the page reads the two menus through
+// `getSiteNavigation` and nothing else: no post, project or page reader. The spies hold that.
+const { getSiteNavigation, getPublishedPosts, getPublishedProjects, getPageByPath, getPagePreview } = vi.hoisted(() => ({
+  getSiteNavigation: vi.fn(),
+  getPublishedPosts: vi.fn(),
+  getPublishedProjects: vi.fn(),
+  getPageByPath: vi.fn(),
+  getPagePreview: vi.fn(),
 }));
+vi.mock("../../src/lib/cms/navigation.ts", () => ({ getSiteNavigation }));
+vi.mock("../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
+vi.mock("../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
+vi.mock("../../src/lib/cms/pages.ts", async (importOriginal) => ({ ...(await importOriginal<object>()), getPageByPath, getPagePreview }));
 
 import NotFound from "../../src/pages/404.astro";
 import PageLayout from "../../src/layouts/PageLayout.astro";
@@ -24,9 +29,31 @@ const ORIGIN = "https://example.test";
 let html = "";
 
 beforeAll(async () => {
+  getSiteNavigation.mockResolvedValue({
+    navigation: {
+      header: [{ label: "Home", href: "/", external: false }],
+      footer: [{ label: "Privacy policy", href: "/privacy-policy/", external: false }],
+    },
+    cacheHint: { tags: ["emdash:menu:header", "emdash:menu:footer", "pages"] },
+  });
   const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
-  html = await container.renderToString(NotFound, {
-    request: new Request(`${ORIGIN}/nope/`),
+  // A page still on the old menu reader throws here; report it as no markup so each case fails on what it expects.
+  html = await container.renderToString(NotFound, { request: new Request(`${ORIGIN}/nope/`) }).catch(() => "");
+});
+
+describe("404 page reads (FR-006a)", () => {
+  it("reads the menus once and no post, project or page", () => {
+    expect(getSiteNavigation).toHaveBeenCalledTimes(1);
+    expect(getPublishedPosts).not.toHaveBeenCalled();
+    expect(getPublishedProjects).not.toHaveBeenCalled();
+    expect(getPageByPath).not.toHaveBeenCalled();
+    expect(getPagePreview).not.toHaveBeenCalled();
+  });
+
+  it("draws the current menus from EmDash", () => {
+    const links = byName(html, "a").map((a) => a.attrs.href);
+    expect(links).toContain("/privacy-policy/");
+    expect(byName(html, "nav").filter((n) => n.attrs["aria-label"] === "Main")).toHaveLength(1);
   });
 });
 

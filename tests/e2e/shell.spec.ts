@@ -3,8 +3,11 @@
 // "Focus"), and the footer part (FR-008, FR-010a, SC-005; contracts/shell-dom.md
 // "Footer").
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, TEMPLATES } from "./templates.ts";
-import { homeCtaHref } from "../helpers/content";
+import { FIXTURE_HOME_BUTTON, FIXTURE_HOME_SECOND_BUTTON, FIXTURE_SITE, MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, TEMPLATES } from "./templates.ts";
+
+// Slice 9 (T029): the shell is checked on the seeded fixture pages (4322), whose header and footer come from
+// EmDash's menus and whose home page is the seeded `pages` entry. `/` below is the fixture home page.
+test.use({ baseURL: FIXTURE_SITE });
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
@@ -316,11 +319,11 @@ test.describe("footer on every template", () => {
     }
     expect(seen.at(-1)).toBe("https://www.linkedin.com/in/drcdev");
     // Each stop is visited once on the way down (the header and footer each link "/" twice or once).
-    // The home card's call to action repeats a header link (its address comes from the home page file),
+    // The home card's call to action repeats a header link (its address comes from the seeded home page),
     // so that stop may repeat too.
     // The Recent writing section (spec 008) repeats the Writing link and shares topic links between cards.
     const distinct = seen.filter(
-      (s) => s !== "/" && s !== "outside:/" && s !== `outside:${homeCtaHref}` && !s.startsWith("outside:/writing/"),
+      (s) => s !== "/" && s !== "outside:/" && s !== `outside:${FIXTURE_HOME_BUTTON}` && s !== `outside:${FIXTURE_HOME_SECOND_BUTTON}` && !s.startsWith("outside:/writing/"),
     );
     expect(new Set(distinct).size).toBe(distinct.length);
   });

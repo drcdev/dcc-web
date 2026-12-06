@@ -4,13 +4,15 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import SiteFooter from "../../src/components/SiteFooter.astro";
+import type { MenuLink } from "../../src/lib/cms/navigation.ts";
 import { byName, focusable, tags, textOf, type Tag } from "./html.ts";
 
-const NAVIGATION = [
-  { label: "Privacy policy", href: "/privacy-policy/", kind: "footer" },
-  { label: "Terms of use", href: "/terms-of-use/", kind: "footer" },
-  { label: "Technology", href: "/technology/", kind: "footer" },
-] as const;
+// Slice 9 (T030): the footer takes `MenuLink[]` from EmDash's menu, not the old items with a `kind`.
+const NAVIGATION: MenuLink[] = [
+  { label: "Privacy policy", href: "/privacy-policy/", external: false },
+  { label: "Terms of use", href: "/terms-of-use/", external: false },
+  { label: "Technology", href: "/technology/", external: false },
+];
 
 let html = "";
 let emptyHtml = "";
@@ -53,6 +55,31 @@ describe("SiteFooter landmark", () => {
     const first = byName(html, "a")[0]!;
     expect(first.attrs.href).toBe("/");
     expect(innerText(first)).toBe("Don Coleman");
+  });
+});
+
+describe("SiteFooter menu settings and an empty menu (GM4, GM6)", () => {
+  it("ignores a menu item's target, title and class", async () => {
+    const container = await AstroContainer.create();
+    const odd = [{ label: "Odd", href: "/odd/", external: false, target: "_blank", titleAttr: "A title", cssClasses: "special" }];
+    const out = await container.renderToString(SiteFooter, { props: { navigation: odd }, request: new Request("https://example.test/") });
+    const a = byName(out, "a").find((t) => t.attrs.href === "/odd/")!;
+    expect(a).toBeDefined();
+    expect(a.attrs.target).toBeUndefined();
+    expect(a.attrs.title).toBeUndefined();
+    expect(a.raw).not.toContain("special");
+  });
+
+  it("with an empty menu draws no menu list but keeps the site name link and the social links", () => {
+    const links = byName(emptyHtml, "a").map((a) => a.attrs.href);
+    expect(links).toContain("/");
+    expect(links.filter((href) => href?.startsWith("https://"))).toHaveLength(2);
+    expect(links).not.toContain("/privacy-policy/");
+  });
+
+  it("is one contentinfo landmark with no nav landmark of its own", () => {
+    expect(byName(html, "footer")).toHaveLength(1);
+    expect(byName(html, "nav")).toHaveLength(0);
   });
 });
 

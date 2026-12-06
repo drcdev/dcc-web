@@ -28,10 +28,9 @@
 //   unknown section tag), so the prose blockquote, the one set-apart block of text a post
 //   renders, stands in for "callouts".
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { FIXTURE_SITE } from "./templates";
+import { FIXTURE_HOME_BUTTON, FIXTURE_SITE } from "./templates";
 import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { findTopic, pillRowTopics, seriesIds } from "../../src/config/topics.ts";
-import { homeCtaHref } from "../helpers/content";
 
 /** A token name (`dusk-200` is `--color-dusk-200`) or the literal `transparent`. */
 type Token = string;
@@ -124,7 +123,7 @@ const PAGES: Page_[] = [
     probes: [
       {
         name: "home intro CTA button",
-        selector: `main section a[href="${homeCtaHref}"]`,
+        selector: `main section a[href="${FIXTURE_HOME_BUTTON}"]`,
         first: true,
         props: { "background-color": ["rust-600", "rust-300"], color: ["white", "dusk-900"] },
       },

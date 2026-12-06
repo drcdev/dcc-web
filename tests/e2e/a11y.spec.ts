@@ -435,7 +435,7 @@ test.describe("moved post templates on the seeded server", () => {
     return `${FIXTURE}${((await response.json()) as { path: string }).path}`;
   };
   const draftPreview = previewOf("posts", "fixture-draft");
-  const targets: { name: string; address: string | ((page: Page) => Promise<string>); axe: boolean; notice?: string; status?: number }[] = [
+  const targets: { name: string; address: string | ((page: Page) => Promise<string>); axe: boolean; notice?: string; status?: number; h1?: number }[] = [
     { name: "post page", address: "/writing/every-part/", axe: false },
     { name: "post page without a feature image", address: "/writing/text-only/", axe: false },
     { name: "writing landing", address: "/writing/", axe: false },
@@ -443,9 +443,25 @@ test.describe("moved post templates on the seeded server", () => {
     { name: "topic page", address: "/writing/topics/technology-teams/", axe: false },
     { name: "series page", address: "/writing/drift/", axe: false },
     { name: "built-in blocks post", address: "/writing/built-in-blocks/", axe: false },
-    { name: "home", address: "/", axe: false },
-    { name: "About", address: "/about/", axe: false },
-    { name: "not-found", address: "/no-such-address/", axe: false },
+    // Slice 9 (T032, SC-004): the pages drawn from EmDash's `pages` collection are judged by axe as well, at both
+    // widths and both themes, with the WCAG 2.0, 2.1 and 2.2 A and AA tags (target size included) and no CSP
+    // violation: a default page, the nested page, the home page with and without body text, About with and without
+    // its closing text, both contact pages, a page whose picture has no alt text, a page whose body starts with a
+    // level-1 heading (a second `h1`, drawn as written, rule 32), a draft preview and the not-found page. The built-in
+    // blocks page and the assessment page have their own rows in this file.
+    { name: "home", address: "/", axe: true },
+    { name: "home with body text", status: 200, address: "/fixture-home-text/", axe: true },
+    { name: "About", address: "/about/", axe: true },
+    { name: "About with an empty second part", status: 200, address: "/fixture-about-short/", axe: true },
+    { name: "default page", status: 200, address: "/work-with-me/", axe: true },
+    { name: "nested page", status: 200, address: "/privacy/fixture-app/", axe: true },
+    { name: "contact page", status: 200, address: "/contact/", axe: true },
+    { name: "second contact page", status: 200, address: "/contact-form/", axe: true },
+    { name: "contact page without a note", status: 200, address: "/fixture-contact-plain/", axe: true },
+    { name: "page with a picture without alt text", status: 200, address: "/fixture-no-alt-page/", axe: true },
+    { name: "page whose body starts with a level-1 heading", status: 200, address: "/fixture-h1-body/", axe: true, h1: 2 },
+    { name: "page draft preview", status: 200, address: previewOf("pages", "fixture-draft-page"), axe: true, notice: "This page is a placeholder and will change." },
+    { name: "not-found", status: 404, address: "/no-such-address/", axe: true },
     { name: "draft preview", address: draftPreview, axe: true, notice: "This post is a draft and is not on the live site." },
     // Slice 10 (T021; SC-005): every seeded published story (the retired variants included), the Projects page, a
     // draft preview of `draft` and the not-found page under /projects/.
@@ -475,7 +491,7 @@ test.describe("moved post templates on the seeded server", () => {
           // A project target names its status: a story that is not drawn answers 404, and axe passes the 404 page.
           if (target.status) expect(response?.status(), address).toBe(target.status);
           await expectThemeClass(page, theme);
-          await expect(page.locator("main h1")).toHaveCount(1);
+          await expect(page.locator("main h1")).toHaveCount(target.h1 ?? 1);
           if (target.notice) await expect(page.getByText(target.notice)).toBeVisible();
           if (target.axe) await expectNoAxeViolations(page);
           expect(await cspViolations(page)).toEqual([]);

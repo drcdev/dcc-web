@@ -37,8 +37,10 @@ test("every address in sitemap-writing.xml has complete, consistent metadata", a
 
     const description = await attr(page, 'meta[name="description"]');
     expect(description?.trim(), path).toBeTruthy();
-    // A local build is not a main Workers Builds build, so it is noindex (FR-010d).
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+    // Slice 9 (GI1, GI2, GI3): indexing is decided per request from the Worker's `SITE_ENVIRONMENT`, which is unset
+    // on this server, so a published page is indexable. This replaces the build-time rule (FR-010d: a local build is
+    // noindex) that this line held until slice 9.
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /\S/);
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", description!);
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", isPostPath(path) ? "article" : "website");

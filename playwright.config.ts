@@ -24,6 +24,9 @@ const FIXTURE_SITE_SPECS = [
   /blog-forced-colors\.spec\.ts$/,
   /blog-seeded\.spec\.ts$/,
   /seo-seeded\.spec\.ts$/,
+  /pages-seeded\.spec\.ts$/,
+  /pages-preview-seeded\.spec\.ts$/,
+  /chrome-seeded\.spec\.ts$/,
 ];
 
 // E2E always runs against the production build served by Cloudflare's own
@@ -60,11 +63,13 @@ export default defineConfig({
     // it without any other script or workflow change.
     // Local D1 and R2 start empty on every run (`rm -rf .cache/fixture-state`) and the `fixture-seed`
     // project loads seed/fixtures.json through EmDash's setup route before any other project runs (#219).
+    // `ALLOW_TURNSTILE_TESTING` is set as it is on the 4321 server, because contact.spec.ts submits the form from the
+    // fixture contact page (slice 9, T029): Cloudflare's always-pass test keys are accepted only with it.
     // Not `astro preview`: under the adapter it sends every response uncompressed, which put the
     // budget project's fixture pages at four times what production sends (#217).
     {
       command:
-        "rm -rf .cache/fixture-state && pnpm run build:fixtures && pnpm exec wrangler dev --config .cache/fixture-site/dist/server/wrangler.json --ip 127.0.0.1 --port 4322 --persist-to .cache/fixture-state --env-file tests/fixtures/worker/e2e.env",
+        "rm -rf .cache/fixture-state && pnpm run build:fixtures && pnpm exec wrangler dev --config .cache/fixture-site/dist/server/wrangler.json --ip 127.0.0.1 --port 4322 --persist-to .cache/fixture-state --env-file tests/fixtures/worker/e2e.env --var ALLOW_TURNSTILE_TESTING:true",
       url: "http://localhost:4322",
       reuseExistingServer: !process.env.CI,
       timeout: 300 * 1000,

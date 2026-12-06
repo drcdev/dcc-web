@@ -1,4 +1,10 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 // Page templates the shell E2E specs run against (contracts/shell-dom.md).
+//
+// Slice 9 (T029, T032): every page row is a seeded fixture page on 4322, drawn on request from the `pages`
+// collection (seed/fixtures.json), not a page file on the 4321 server.
 //
 // The not-found page was built in Phase 7 (T071, src/pages/404.astro; T072
 // flipped `built` to `true` here), so the header/no-JS assertions that were
@@ -10,18 +16,34 @@
  */
 export const FIXTURE_SITE = "http://localhost:4322";
 
+/**
+ * The addresses of the fixture home page's two buttons, read from the seed (`intro_link_url` and
+ * `intro_second_link_url` of the page at `/`), so a spec never reads a page file for them (slice 9, T029; replaces
+ * `homeCtaHref` from tests/helpers/content.ts).
+ */
+const homeButtons = (() => {
+  const seed = JSON.parse(readFileSync(fileURLToPath(new URL("../../seed/fixtures.json", import.meta.url)), "utf-8")) as {
+    content: { pages: Array<{ data: { path: string; intro_link_url?: string; intro_second_link_url?: string } }> };
+  };
+  const home = seed.content.pages.find((page) => page.data.path === "/");
+  if (!home?.data.intro_link_url || !home.data.intro_second_link_url) throw new Error("the fixture seed's home page has no two button addresses");
+  return { first: home.data.intro_link_url, second: home.data.intro_second_link_url };
+})();
+export const FIXTURE_HOME_BUTTON: string = homeButtons.first;
+export const FIXTURE_HOME_SECOND_BUTTON: string = homeButtons.second;
+
 // Every template that shows a post (the post page, the listings, the series and topic pages, and the home
 // and About pages that draw from posts) is on the seeded fixture site, whose database holds the posts
 // (slice 8, FR-028). The 4321 server's local database holds none. Its addresses are absolute.
 export const TEMPLATES = [
   { name: "home", path: `${FIXTURE_SITE}/`, built: true },
-  { name: "not-found", path: "/nope/", built: true },
-  { name: "work-with-me", path: "/work-with-me/", built: true },
+  { name: "not-found", path: `${FIXTURE_SITE}/nope/`, built: true },
+  { name: "work-with-me", path: `${FIXTURE_SITE}/work-with-me/`, built: true },
   { name: "about", path: `${FIXTURE_SITE}/about/`, built: true },
-  { name: "privacy-policy", path: "/privacy-policy/", built: true },
-  { name: "terms-of-use", path: "/terms-of-use/", built: true },
-  { name: "technology", path: "/technology/", built: true },
-  { name: "contact", path: "/contact/", built: true },
+  { name: "privacy-policy", path: `${FIXTURE_SITE}/privacy-policy/`, built: true },
+  { name: "terms-of-use", path: `${FIXTURE_SITE}/terms-of-use/`, built: true },
+  { name: "technology", path: `${FIXTURE_SITE}/technology/`, built: true },
+  { name: "contact", path: `${FIXTURE_SITE}/contact/`, built: true },
   { name: "writing-landing", path: `${FIXTURE_SITE}/writing/`, built: true },
   { name: "writing-all", path: `${FIXTURE_SITE}/writing/all/`, built: true },
   { name: "writing-topic", path: `${FIXTURE_SITE}/writing/topics/technology-teams/`, built: true },

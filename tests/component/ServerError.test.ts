@@ -10,21 +10,43 @@ import ServerError from "../../src/pages/500.astro";
 import { answerReadFailure } from "../../src/lib/cms/failure.ts";
 import { byName, classList, meta, textOf } from "./html.ts";
 
-// The page reads its menus from the content collections, which a component test does not sync.
-vi.mock("../../src/lib/pages", () => ({
-  getNavigation: async () => ({
-    header: [{ label: "Home", href: "/", kind: "primary" }],
-    footer: [{ label: "Privacy policy", href: "/privacy-policy/", kind: "footer" }],
-  }),
-}));
+// Slice 9 (T031, GM5): the page reads its menus through `getSiteNavigation`.
+const { getSiteNavigation } = vi.hoisted(() => ({ getSiteNavigation: vi.fn() }));
+vi.mock("../../src/lib/cms/navigation.ts", () => ({ getSiteNavigation }));
+
+const MENUS = {
+  navigation: {
+    header: [{ label: "Home", href: "/", external: false }],
+    footer: [{ label: "Privacy policy", href: "/privacy-policy/", external: false }],
+  },
+  cacheHint: { tags: ["emdash:menu:header", "emdash:menu:footer", "pages"] },
+};
 
 const ORIGIN = "https://example.test";
 
 describe("500 page", () => {
   let html = "";
   beforeAll(async () => {
+    getSiteNavigation.mockResolvedValue(MENUS);
     const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
-    html = await container.renderToString(ServerError, { request: new Request(`${ORIGIN}/writing/one/`) });
+    // A page still on the old menu reader throws here; report it as no markup so each case fails on what it expects.
+    html = await container.renderToString(ServerError, { request: new Request(`${ORIGIN}/writing/one/`) }).catch(() => "");
+  });
+
+  it("draws the current menus from EmDash", () => {
+    expect(getSiteNavigation).toHaveBeenCalled();
+    expect(byName(html, "a").map((a) => a.attrs.href)).toContain("/privacy-policy/");
+  });
+
+  it("with empty menus keeps the site name linked home and draws no menu links (GM5)", async () => {
+    getSiteNavigation.mockResolvedValue({ ...MENUS, navigation: { header: [], footer: [] } });
+    const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
+    const empty = await container.renderToString(ServerError, { request: new Request(`${ORIGIN}/writing/one/`) }).catch(() => "");
+    expect(empty).toContain("<h1");
+    expect(byName(empty, "a").filter((a) => a.attrs.href === "/" && !classList(a).includes("sr-only")).length).toBeGreaterThan(0);
+    expect(byName(empty, "a").map((a) => a.attrs.href)).not.toContain("/privacy-policy/");
+    expect(empty).not.toContain('id="primary-nav-list"');
+    getSiteNavigation.mockResolvedValue(MENUS);
   });
 
   it("uses the site layout: skip link, header and footer", () => {

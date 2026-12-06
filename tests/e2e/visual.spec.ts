@@ -31,6 +31,11 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { freezeFooterYear } from "./footer-year";
 
+// Slice 9 (T034): the shell shots (header, footer, open menu, not-found) are taken on the seeded fixture home and a
+// seeded not-found address (4322), whose menus come from EmDash's `header` and `footer` menus. Every baseline stays
+// byte-identical (research R14): the seed's menus are today's six header links and three footer links.
+const SEEDED = "http://localhost:4322";
+
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },
   { name: "desktop", width: 1280, height: 800 },
@@ -128,17 +133,19 @@ async function settleImages(page: Page) {
 for (const size of WIDTHS) {
   for (const theme of THEMES) {
     test(`header — ${size.name} — ${theme}`, async ({ page }) => {
-      await open(page, "/", size.width, size.height, theme);
+      await open(page, `${SEEDED}/`, size.width, size.height, theme);
       await expect(page.locator("header").first()).toHaveScreenshot(`header-${size.name}-${theme}.png`);
     });
 
     test(`footer — ${size.name} — ${theme}`, async ({ page }) => {
-      await open(page, "/", size.width, size.height, theme);
+      // A short seeded page: the footer sits at the viewport's foot on a whole pixel, which the tall home page's does
+      // not (its fractional height makes the element shot one pixel taller than the baseline).
+      await open(page, `${SEEDED}/privacy-policy/`, size.width, size.height, theme);
       await expect(page.locator("footer").first()).toHaveScreenshot(`footer-${size.name}-${theme}.png`);
     });
 
     test(`not-found page — ${size.name} — ${theme}`, async ({ page }) => {
-      await open(page, "/nope/", size.width, size.height, theme);
+      await open(page, `${SEEDED}/nope/`, size.width, size.height, theme);
       await expect(page).toHaveScreenshot(`not-found-${size.name}-${theme}.png`, { fullPage: true });
     });
   }
@@ -146,7 +153,7 @@ for (const size of WIDTHS) {
 
 for (const theme of THEMES) {
   test(`mobile menu open — phone — ${theme}`, async ({ page }) => {
-    await open(page, "/", 390, 844, theme);
+    await open(page, `${SEEDED}/`, 390, 844, theme);
     const button = page.locator('button[aria-controls="primary-nav-list"]');
     await button.click();
     await expect(button).toHaveAttribute("aria-expanded", "true");
@@ -311,8 +318,9 @@ const FIXTURE_SUBJECTS = [
     // upgrade that changes their markup or default styles would break, and only a snapshot shows it
     // (template rule, Principle X; roadmap, "Built-in blocks are tested as a reader sees them").
     // Slice 8 writes the real block CSS and refreshes these four.
+    // Slice 9 (T034): the page is the seeded `built-in-blocks` page, drawn by the default page template with the
+    // site's shell, so its footer year is frozen like any other page's.
     prefix: "built-in-blocks",
-    footer: false,
     title: "fixture built-in-blocks article",
     path: "/built-in-blocks/",
     locator: (page: Page) => page.locator("main > article"),

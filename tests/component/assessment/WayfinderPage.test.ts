@@ -10,10 +10,14 @@ import { byName, meta, tags, textOf } from "../html.ts";
 // The page reads the menus and the assessment file from the content collections, which a component
 // test does not sync. A fixed pair of menus and the test-owned assessment are enough: this test is
 // about the page's structure.
-vi.mock("../../../src/lib/pages", () => ({
-  getNavigation: async () => ({
-    header: [{ label: "Home", href: "/", kind: "primary" }],
-    footer: [{ label: "Privacy policy", href: "/privacy-policy/", kind: "footer" }],
+// Slice 9 (T031, G8): the page is drawn on request and reads the current menus through `getSiteNavigation`.
+vi.mock("../../../src/lib/cms/navigation.ts", () => ({
+  getSiteNavigation: async () => ({
+    navigation: {
+      header: [{ label: "Home", href: "/", external: false }],
+      footer: [{ label: "Privacy policy", href: "/privacy-policy/", external: false }],
+    },
+    cacheHint: { tags: ["emdash:menu:header", "emdash:menu:footer", "pages"] },
   }),
 }));
 vi.mock("../../../src/lib/assessment/lookup.ts", async (importOriginal) => ({
@@ -31,11 +35,18 @@ let main = "";
 
 beforeAll(async () => {
   const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
-  html = await container.renderToString(WayfinderPage, {
-    partial: false,
-    request: new Request(`${ORIGIN}/interactive/wayfinder/?utm=1`),
-  });
+  // A page still on the old menu reader throws here; report it as no markup so each case fails on what it expects.
+  html = await container
+    .renderToString(WayfinderPage, { partial: false, request: new Request(`${ORIGIN}/interactive/wayfinder/?utm=1`) })
+    .catch(() => "");
   main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+});
+
+describe("the assessment page menus (G8, GM1)", () => {
+  it("draws the current menus read from EmDash on request", () => {
+    expect(byName(html, "a").map((a) => a.attrs.href)).toContain("/privacy-policy/");
+    expect(byName(html, "nav").filter((n) => n.attrs["aria-label"] === "Main")).toHaveLength(1);
+  });
 });
 
 describe("the assessment page", () => {

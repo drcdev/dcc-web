@@ -1,0 +1,12 @@
+---
+// STUB (slice 9, T030): so that tests/component/templates/ContactPage.test.ts fails on what it expects to see and not on a
+// missing module. Phase 5 (T036 to T040) replaces it with the real template, drawn from a `PageView`
+// (data-model.md section 3). It draws nothing yet.
+import type { PageView } from "../../lib/cms/pages.ts";
+import type { SiteNavigation } from "../../lib/cms/navigation.ts";
+
+export interface Props {
+  page: PageView;
+  navigation: SiteNavigation;
+}
+---

@@ -4,7 +4,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import SiteHeader from "../../src/components/SiteHeader.astro";
-import type { NavigationItem } from "../../src/config/navigation.ts";
+import type { MenuLink } from "../../src/lib/cms/navigation.ts";
 import { byName, classList, tags, type Tag } from "./html.ts";
 
 const PRIMARY = [
@@ -18,9 +18,10 @@ const PRIMARY = [
 
 let container: AstroContainer;
 
-const NAVIGATION: NavigationItem[] = PRIMARY.map(([label, href]) => ({ label, href, kind: "primary" }));
+// Slice 9 (T030): the header takes `MenuLink[]` from EmDash's menu, not the old items with a `kind`.
+const NAVIGATION: MenuLink[] = PRIMARY.map(([label, href]) => ({ label, href, external: false }));
 
-async function render(pathname: string, navigation: NavigationItem[] = NAVIGATION): Promise<string> {
+async function render(pathname: string, navigation: MenuLink[] = NAVIGATION): Promise<string> {
   return container.renderToString(SiteHeader, {
     props: { navigation },
     request: new Request(`https://example.test${pathname}`),
@@ -64,6 +65,31 @@ describe("SiteHeader landmarks", () => {
     expect(navs).toHaveLength(1);
     expect(navs[0]!.attrs["aria-label"]).toBe("Main");
     expect(navs[0]!.index).toBeGreaterThan(byName(home, "header")[0]!.index);
+  });
+});
+
+describe("SiteHeader menu settings and an empty menu (GM4, GM6)", () => {
+  it("ignores a menu item's target, title and class: the link opens in the same tab with the usual markup", async () => {
+    const odd = [{ label: "Odd", href: "/odd/", external: false, target: "_blank", titleAttr: "A title", cssClasses: "special" }];
+    const html = await render("/", odd as unknown as MenuLink[]);
+    const link = navList(html).links[0]!;
+    expect(link.attrs.target).toBeUndefined();
+    expect(link.attrs.title).toBeUndefined();
+    expect(classList(link)).not.toContain("special");
+    expect(link.attrs.rel).toBeUndefined();
+  });
+
+  it("with an empty menu draws no list and no menu button, keeps the Main landmark and the site name linked home", async () => {
+    const html = await render("/", []);
+    expect(byName(html, "ul")).toHaveLength(0);
+    expect(navList(html).ul).toBeUndefined();
+    expect(byName(html, "button")).toHaveLength(0);
+    const navs = byName(html, "nav");
+    expect(navs).toHaveLength(1);
+    expect(navs[0]!.attrs["aria-label"]).toBe("Main");
+    const first = byName(html, "a")[0]!;
+    expect(first.attrs.href).toBe("/");
+    expect(innerText(html, first)).toBe("Don Coleman");
   });
 });
 
@@ -205,9 +231,9 @@ describe("SiteHeader has no account or search controls", () => {
 });
 
 describe("SiteHeader navigation prop (FR-025, FR-025b)", () => {
-  const custom: NavigationItem[] = [
-    { label: "Alpha", href: "/alpha/", kind: "primary" },
-    { label: "Beta", href: "/alpha/beta/", kind: "primary" },
+  const custom: MenuLink[] = [
+    { label: "Alpha", href: "/alpha/", external: false },
+    { label: "Beta", href: "/alpha/beta/", external: false },
   ];
 
   it("renders exactly the items it is given, in order", async () => {

@@ -5,27 +5,36 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import HomeIntro from "../../src/components/page/HomeIntro.astro";
 import SiteFooter from "../../src/components/SiteFooter.astro";
-import sample from "../fixtures/assets/sample.png";
-import { byName, classList, focusable, tags, textOf } from "./html.ts";
+import { byName, classList, focusable, tags, textOf, type Tag } from "./html.ts";
 
+// Slice 9 (T030, contracts/page-rendering.md T11): the card takes the page's `intro` as `PageView` holds it:
+// an optional photo, name, tagline and bio, and 0 to 2 links that already hold both a label and an address
+// (`toPageView` drops half-filled pairs, tests/unit/cms/pages.test.ts). The card draws what it is given and
+// nothing else, so a missing field leaves its element out.
+const photo = { provider: "external", id: "fixture-photo", src: "https://example.test/photo.jpg", alt: "Don Coleman smiling, outdoors" };
 const intro = {
-  photo: { src: sample, alt: "Don Coleman smiling, outdoors" },
+  photo,
   name: "Don Coleman",
   tagline: "Technology where healthcare meets emerging tech",
   bio: "A short bio about Don.",
-  cta: { label: "Work with Don", href: "/work-with-me/" },
+  links: [{ label: "Work with Don", href: "/work-with-me/" }],
 };
 
-const secondaryCta = { label: "Read my writing", href: "/writing/" };
+const secondaryLink = { label: "Read my writing", href: "/writing/" };
 
 let html = "";
 let both = "";
+let bare = "";
 let footer = "";
 
 beforeAll(async () => {
   const container = await AstroContainer.create();
-  html = await container.renderToString(HomeIntro, { props: { intro } });
-  both = await container.renderToString(HomeIntro, { props: { intro: { ...intro, secondaryCta } } });
+  // A card that cannot take this shape throws while it draws; report that as no markup, so each case below
+  // fails on what it expects to see and not on the throw.
+  const draw = (props: Record<string, unknown>) => container.renderToString(HomeIntro, { props: props as never }).catch(() => "");
+  html = await draw({ intro });
+  both = await draw({ intro: { ...intro, links: [...intro.links, secondaryLink] } });
+  bare = await draw({ intro: { name: "Only a name", links: [] } });
   footer = await container.renderToString(SiteFooter, { props: { navigation: [] }, request: new Request("https://example.test/") });
 });
 
@@ -54,11 +63,9 @@ describe("HomeIntro structure", () => {
 
   it("renders the photo with its alt text, eager and high priority", () => {
     const [img] = byName(html, "img");
-    expect(img!.attrs.alt).toBe(intro.photo.alt);
+    expect(img!.attrs.alt).toBe(photo.alt);
     expect(img!.attrs.loading).toBe("eager");
     expect(img!.attrs.fetchpriority).toBe("high");
-    expect(img!.attrs.width).toBeTruthy();
-    expect(img!.attrs.height).toBeTruthy();
   });
 
   it("renders the tagline in italics and the bio", () => {
@@ -75,6 +82,20 @@ describe("HomeIntro structure", () => {
       expect(t.attrs["aria-labelledby"], t.raw).toBeUndefined();
     }
     for (const n of ["nav", "aside", "header", "footer", "main"]) expect(byName(html, n)).toHaveLength(0);
+  });
+});
+
+describe("HomeIntro partial fields (T11, lost rule 7)", () => {
+  it("draws only the name when nothing else is set: no photo, tagline, bio or button", () => {
+    expect(textOf(bare, "h1")).toBe("Only a name");
+    expect(byName(bare, "img")).toHaveLength(0);
+    expect(tags(bare).filter((t) => t.name === "p")).toHaveLength(0);
+    expect(byName(bare, "a").filter((a) => !a.attrs.href?.startsWith("https://"))).toHaveLength(0);
+  });
+
+  it("draws a link only from the pairs it is given, in order, the first filled and the second outlined", () => {
+    const own = byName(both, "a").filter((a) => !a.attrs.href?.startsWith("https://"));
+    expect(own.map((a) => a.attrs.href)).toEqual(["/work-with-me/", "/writing/"]);
   });
 });
 
@@ -141,8 +162,9 @@ describe("HomeIntro source order", () => {
   });
 });
 
-describe("HomeIntro second call to action", () => {
-  const button = (h: string, href: string) => byName(h, "a").find((a) => a.attrs.href === href)!;
+describe("HomeIntro second link", () => {
+  // A missing link is an empty tag, so a case that expects it fails on its classes and not on a throw.
+  const button = (h: string, href: string): Tag => byName(h, "a").find((a) => a.attrs.href === href) ?? { name: "a", attrs: {}, index: -1, raw: "" };
 
   it("renders the second link after the main, filled versus outlined", () => {
     const main = classList(button(both, "/work-with-me/"));
@@ -169,7 +191,7 @@ describe("HomeIntro second call to action", () => {
     expect(second.attrs.role).toBeUndefined();
   });
 
-  it("renders exactly one button and no empty element without secondaryCta", () => {
+  it("renders exactly one button and no empty element with one link", () => {
     const buttons = byName(html, "a").filter((a) => !a.attrs.href?.startsWith("https://"));
     expect(buttons).toHaveLength(1);
     expect(html).not.toMatch(/<a[^>]*>\s*<\/a>/);

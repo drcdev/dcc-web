@@ -1,35 +1,21 @@
 // Component tests for src/layouts/PageLayout.astro via Astro's Container API
-// (contracts/page-dom.md "Standard page"; FR-013, FR-014, FR-015; US4 scenario 6).
-import { experimental_AstroContainer as AstroContainer } from "astro/container";
+// (contracts/page-rendering.md T1, T5, T7, T8; FR-013, FR-014, FR-015; US4 scenario 6). Slice 9 (T031): the layout
+// takes a `PageView` and the menus (`MenuLink[]`), and `isPreview` replaces the `draft` flag that came from page
+// files. A layout that cannot take these props yet throws while it draws; `render` reports that as no markup, so
+// each case fails on what it expects to see.
 import { beforeAll, describe, expect, it } from "vitest";
 import PageLayout from "../../src/layouts/PageLayout.astro";
-import sample from "../fixtures/assets/sample.png";
 import { byName, classList, tags } from "./html.ts";
+import { NAVIGATION, draw, pageView, picture } from "./templates/helpers.ts";
+import type { PageView } from "../../src/lib/cms/pages.ts";
 
-let container: AstroContainer;
-
-async function render(props: Record<string, unknown>, body = "<p>Body text.</p><h2>Section</h2>") {
-  return container.renderToString(PageLayout, {
-    partial: false,
-    props: {
-      title: "Workshops",
-      description: "About workshops.",
-      navigation: { header: [{ label: "Services", href: "/services/", kind: "primary" }], footer: [] },
-      ...props,
-    },
-    request: new Request("https://example.test/workshops/"),
-    slots: { default: body },
-  });
-}
-
-beforeAll(async () => {
-  container = await AstroContainer.create({ astroConfig: { site: "https://example.test" } });
-});
+const render = (overrides: Partial<PageView> = {}, navigation = NAVIGATION) =>
+  draw(PageLayout as never, { page: pageView({ title: "Workshops", description: "About workshops.", ...overrides }), navigation }, "/workshops/");
 
 describe("PageLayout title and body", () => {
   let html = "";
   beforeAll(async () => {
-    html = await render({});
+    html = await render();
   });
 
   it("renders exactly one <h1> with the title", () => {
@@ -65,7 +51,7 @@ describe("PageLayout title and body", () => {
 
 describe("PageLayout feature image", () => {
   it("renders a figure with alt text and caption when set", async () => {
-    const html = await render({ featureImage: { src: sample, alt: "A stage", caption: "From 2025" } });
+    const html = await render({ featureImage: picture("A stage", "From 2025") as never });
     const figures = byName(html, "figure");
     expect(figures).toHaveLength(1);
     const img = byName(html, "img");
@@ -75,7 +61,7 @@ describe("PageLayout feature image", () => {
   });
 
   it("renders no figure and no empty wrapper when absent", async () => {
-    const html = await render({});
+    const html = await render();
     expect(byName(html, "figure")).toHaveLength(0);
     expect(byName(html, "img")).toHaveLength(0);
     // Only the title section and the content section sit in the article.
@@ -85,8 +71,8 @@ describe("PageLayout feature image", () => {
 });
 
 describe("PageLayout draft notice", () => {
-  it("shows the notice inside the content section when draft is true", async () => {
-    const html = await render({ draft: true });
+  it("shows the notice inside the content section for a preview", async () => {
+    const html = await render({ isPreview: true });
     const notice = tags(html).filter((t) => "data-draft-notice" in t.attrs);
     expect(notice).toHaveLength(1);
     expect(html.indexOf("data-draft-notice")).toBeGreaterThan(html.indexOf('id="content-section"'));
@@ -94,13 +80,13 @@ describe("PageLayout draft notice", () => {
 
   it("omits the notice otherwise", async () => {
     expect(await render({})).not.toContain("data-draft-notice");
-    expect(await render({ draft: false })).not.toContain("data-draft-notice");
+    expect(await render({ isPreview: false })).not.toContain("data-draft-notice");
   });
 });
 
 describe("PageLayout navigation", () => {
   it("passes navigation to the header", async () => {
-    const html = await render({ navigation: { header: [{ label: "Only", href: "/only/", kind: "primary" }], footer: [] } });
+    const html = await render({}, { header: [{ label: "Only", href: "/only/", external: false }], footer: [] });
     const list = /<ul[^>]+id="primary-nav-list"[\s\S]*?<\/ul>/.exec(html)?.[0] ?? "";
     expect(list).toContain("Only");
     expect(list).not.toContain("Services");
@@ -110,14 +96,9 @@ describe("PageLayout navigation", () => {
 describe("PageLayout with an intro (home)", () => {
   it("replaces the title heading with the card and keeps one <h1>", async () => {
     const html = await render({
-      title: "Don Coleman",
-      intro: {
-        photo: { src: sample, alt: "Don, smiling" },
-        name: "Don Coleman",
-        tagline: "Tagline",
-        bio: "Bio",
-        cta: { label: "Help", href: "/services/" },
-      },
+      template: "home",
+      title: "Home",
+      intro: { photo: picture("Don, smiling") as never, name: "Don Coleman", tagline: "Tagline", bio: "Bio", links: [{ label: "Help", href: "/services/" }] },
     });
     expect(byName(html, "h1")).toHaveLength(1);
     expect(html).toContain("bg-gradient-to-br");
