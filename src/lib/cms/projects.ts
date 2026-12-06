@@ -208,9 +208,21 @@ export async function getProjectBySlug(
   if (!entry || (!previewing && entry.data.status !== "published")) return { ...none, cacheHint };
   const list = await getPublishedProjects();
   const project = toProjectView(entry as unknown as RawEntry, list.projects, { isPreview: previewing }) ?? null;
+  // The neighbours come from the list, but the story is tagged with the collection tag and its own id only, not
+  // the ids of every project the list read: a publish of any project purges the `projects` tag, which covers a
+  // changed neighbour, and a change to another project's body need not purge this story (PC2, PC3). A retired
+  // story also carries the id of the project that replaced it.
+  const collectionTags = (list.cacheHint.tags ?? []).filter((tag) => tag === "projects");
+  const { references } = entry as unknown as RawEntry;
+  const replacedBy = references?.replaced_by?.entries?.[0];
+  const replacementId = project?.replacement?.href?.startsWith("/projects/") ? text(replacedBy?.data?.id) : "";
   return {
     project,
     isPreview: previewing,
-    cacheHint: { ...list.cacheHint, ...cacheHint, tags: [...new Set([...(cacheHint.tags ?? []), ...(list.cacheHint.tags ?? [])])] },
+    cacheHint: {
+      ...list.cacheHint,
+      ...cacheHint,
+      tags: [...new Set([...(cacheHint.tags ?? []), ...collectionTags, ...(replacementId ? [replacementId] : [])])],
+    },
   };
 }

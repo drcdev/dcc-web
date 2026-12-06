@@ -1,5 +1,5 @@
 // Builds the fixture site used by the browser tests: this repository's site code and real pages
-// with fixture projects only (issue #69), so the specs that run on it own every item they assert
+// with fixture content only (issue #69), so the specs that run on it own every item they assert
 // on. The real projects are left out. The fixture pages are added as extra pages (FIXTURE_PAGES:
 // the sections page, specs/003-standalone-pages/tasks.md, T004, T005, and a page holding the
 // contact form). Posts are not files: they come from the fixture seed (seed/fixtures.json), which
@@ -101,8 +101,8 @@ export function prepareFixtureSite(siteRoot: string): void {
   // The fixture index keeps the filter, whatever the repository's threshold is.
   const thresholdFile = resolve(siteRoot, "src/config/projects.ts");
   writeFileSync(thresholdFile, lowerFilterThreshold(readFileSync(thresholdFile, "utf8")));
-  // The site holds fixture projects only: drop the real ones the src copy brought in, and the fixture
-  // write below fills the emptied folder.
+  // Project stories come from the seed (slice 10): drop the real files the src copy brought in and leave
+  // the folder empty.
   const projectsDir = resolve(siteRoot, "src/content/projects");
   rmSync(projectsDir, { recursive: true, force: true });
   mkdirSync(projectsDir, { recursive: true });
@@ -165,16 +165,6 @@ export function prepareFixtureSite(siteRoot: string): void {
   cpSync(resolve(repoRoot, "tests/fixtures/server/media-record.ts"), resolve(siteRoot, "src/pages/media-record.ts"));
   const blocksPage = resolve(repoRoot, "tests/fixtures/server/built-in-blocks.astro");
   if (existsSync(blocksPage)) cpSync(blocksPage, resolve(siteRoot, "src/pages/built-in-blocks.astro"));
-
-  // Fixture projects (with their images) go into the projects collection.
-  const projectFixtures = resolve(repoRoot, "tests/fixtures/projects");
-  if (existsSync(projectFixtures)) {
-    // broken/ holds the files that must fail the build (tests/build/project-validation.test.ts);
-    // only the valid files at the top level are copied.
-    const names = readdirSync(projectFixtures).filter((name) => name.endsWith(".mdx"));
-    copyWithImages(names, projectFixtures, resolve(siteRoot, "src/content/projects"));
-  }
-
 }
 
 async function buildSite(): Promise<void> {

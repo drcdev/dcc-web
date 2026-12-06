@@ -31,7 +31,7 @@ const eager = picture !== undefined && partIds.find((part) => pictureOf(part) !=
 <section data-part={name} aria-labelledby={name} data-has-picture={picture ? "true" : "false"}>
   <div data-part-text class:list={[proseClasses, "max-w-none"]}>
     <slot />
-    {name === "build" && <BuildLinks />}
+    {name === "build" && <BuildLinks title={project.data.title} demo={project.data.demo} standIn={project.data.standIn} source={project.data.source} />}
   </div>
   {picture && <PartPicture name={picture} eager={eager} />}
 </section>

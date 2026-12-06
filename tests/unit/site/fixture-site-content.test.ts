@@ -30,9 +30,9 @@ describe("the fixture site's content", () => {
     expect(existsSync(resolve(siteRoot, "src/content/posts"))).toBe(false);
   });
 
-  it("holds the fixture projects only", () => {
-    const expected = mdxNames(resolve(repoRoot, "tests/fixtures/projects"));
-    expect(mdxNames(resolve(siteRoot, "src/content/projects"))).toEqual(expected);
+  // Project stories come from the seed too (slice 10): no project file, real or fixture, is copied.
+  it("holds no project file: projects come from the seed", () => {
+    expect(mdxNames(resolve(siteRoot, "src/content/projects"))).toEqual([]);
   });
 
   it("keeps the real pages and adds the fixture pages", () => {

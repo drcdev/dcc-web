@@ -58,3 +58,25 @@ html.dark .emdash-image {
 html .emdash-image img {
   border-radius: 0.5rem;
 }
+
+/* ---- Bold in a table cell (slice 10, FR-011, PB3) ----------------------------------------------------- */
+/* A story marks its chosen option by bolding the cell's text. Weight is the one cue that survives forced
+   colours and does not rely on colour, so the rule names it outright instead of leaning on the prose default. */
+.table-wrapper td strong,
+.table-wrapper th strong {
+  font-weight: 700;
+}
+
+/* ---- A story's comparison table keeps cell borders (slice 10, FR-024) ------------------------------------- */
+/* The site's table rules draw only a rule under each row, and forced colours turn a background tint into
+   nothing, so a story's cells carry their own hairline borders. Forced colours repaint them in the system
+   border colour; they are scoped to the story so a post's tables are unchanged. */
+[data-story] .table-wrapper th,
+[data-story] .table-wrapper td {
+  border: 1px solid var(--color-dusk-200);
+}
+
+html.dark [data-story] .table-wrapper th,
+html.dark [data-story] .table-wrapper td {
+  border-color: var(--color-dusk-600);
+}

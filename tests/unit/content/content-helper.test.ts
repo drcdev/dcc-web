@@ -95,7 +95,7 @@ describe("build modes", () => {
 });
 
 describe("sitemapPaths", () => {
-  it("lists the built sitemap: the published pages not drawn on request, the projects index, the self-assessment page and each visible project", () => {
+  it("lists the built sitemap: the published pages not drawn on request and the self-assessment page, and no project address", () => {
     for (const production of [true, false]) {
       const paths = sitemapPaths({ production });
       expect(new Set(paths).size).toBe(paths.length);
@@ -106,9 +106,9 @@ describe("sitemapPaths", () => {
         const drawnOnRequest = page.address === "/" || page.address === "/about/";
         expect(paths.includes(page.address), page.address).toBe(!drawnOnRequest && !page.draft && (page.visible || !production));
       }
-      for (const listing of ["/projects/", "/interactive/wayfinder/"]) expect(paths).toContain(listing);
-      for (const entry of inBuild(projects, { production })) expect(paths).toContain(entry.address);
-      for (const entry of projects.filter((item) => item.draft && production)) expect(paths).not.toContain(entry.address);
+      expect(paths).toContain("/interactive/wayfinder/");
+      // The Projects page and the stories are drawn on request from EmDash and listed by sitemap-writing.xml (slice 10).
+      expect(paths.filter((path) => path.startsWith("/projects/"))).toEqual([]);
       // Nothing under /writing/: those pages are drawn on request from EmDash.
       expect(paths.filter((path) => path.startsWith("/writing/"))).toEqual([]);
     }

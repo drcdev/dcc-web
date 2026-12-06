@@ -2,7 +2,7 @@
 // Project status as text in the shared pill (FR-017, FR-025). The tone is
 // decorative; the word is what carries the status.
 import Pill from "../Pill.astro";
-import type { ProjectStatus } from "../../content/collections/project-rules";
+import type { ProjectStatus } from "../../lib/cms/projects.ts";
 import { statusLabel, statusTone } from "../../lib/content/project-status";
 
 export interface Props {

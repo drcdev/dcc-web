@@ -153,8 +153,8 @@ describe.each(environments)("astro build with the $label environment", ({ env })
     const entries = [...readFileSync(join(outDir, "sitemap-0.xml"), "utf-8").matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (m) => m[1]!,
     );
-    // The built sitemap lists every page not drawn on request, the projects index, the self-assessment page and
-    // the projects the build contains: a production build leaves drafts out, any other build lists them.
+    // The built sitemap lists every page not drawn on request and the self-assessment page. The Projects page and
+    // the stories are drawn on request and listed by sitemap-writing.xml (slice 10).
     const expected = sitemapPaths({ production });
     expect([...entries].sort()).toEqual(expected.map((path) => `${expectedOrigin}${path}`).sort());
   });

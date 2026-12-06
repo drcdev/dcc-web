@@ -1,8 +1,8 @@
 ---
 // The top of a project story: the title as the page's one h1, the problem line,
-// status and themes (contracts/pages-dom.md). A draft shows a notice in plain text.
-import type { ProjectStatus } from "../../content/collections/project-rules";
-import type { ResolvedReplacement } from "../../lib/content/project-replacement";
+// build links, status and themes (contracts/pages-dom.md; slice 10 PS1 to PS4). A draft shows a notice in plain text.
+import type { ProjectStatus, ProjectView } from "../../lib/cms/projects.ts";
+import BuildLinks from "./BuildLinks.astro";
 import StatusPill from "./StatusPill.astro";
 import ThemePills from "./ThemePills.astro";
 import "./portfolio.css";
@@ -10,17 +10,20 @@ import "./portfolio.css";
 export interface Props {
   title: string;
   problem: string;
-  status: ProjectStatus;
+  status?: ProjectStatus;
+  /** The labels of the project's themes. */
   themes: readonly string[];
+  /** The demo, stand-in and source links, drawn directly under the problem line. */
+  buildLinks?: ProjectView["buildLinks"];
   /** For a retired project: what replaced it, with a link when it has a page. */
-  replacement?: ResolvedReplacement;
+  replacement?: ProjectView["replacement"];
   /** A draft is shown outside the production build only; the notice says so. */
   draft?: boolean;
   /** Names the h1 for the view transition from the index row; see TitleTransition. */
   slug?: string;
 }
 
-const { title, problem, status, themes, draft = false, slug, replacement } = Astro.props;
+const { title, problem, status, themes, buildLinks = {}, draft = false, slug, replacement } = Astro.props;
 ---
 
 {
@@ -33,8 +36,9 @@ const { title, problem, status, themes, draft = false, slug, replacement } = Ast
 <header data-story-header>
   <h1 data-story-title data-title-slug={slug}>{title}</h1>
   <p data-story-problem>{problem}</p>
+  <BuildLinks title={title} demo={buildLinks.demo} standIn={buildLinks.standIn} source={buildLinks.source} />
   <div data-story-meta>
-    <StatusPill status={status} />
+    {status && <StatusPill status={status} />}
     <ThemePills themes={themes} />
   </div>
   {

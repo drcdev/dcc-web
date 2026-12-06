@@ -65,3 +65,10 @@ export function themeSearch(search: string, key: string | null): string {
 export function matches(entry: { themes: readonly string[] }, key: string | null): boolean {
   return key === null || entry.themes.some((raw) => themeKey(raw) === key);
 }
+
+/** Unique themes across projects that already carry a key and a label (the Tag's slug and name), sorted by label. */
+export function keyedThemesOf(entries: ReadonlyArray<{ themes: readonly Theme[] }>): Theme[] {
+  const byKey = new Map<string, Theme>();
+  for (const theme of entries.flatMap((entry) => entry.themes)) if (!byKey.has(theme.key)) byKey.set(theme.key, theme);
+  return [...byKey.values()].sort((a, b) => a.label.localeCompare(b.label));
+}

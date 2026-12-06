@@ -82,7 +82,8 @@ describe("ProjectRow", () => {
     expect((img!.attrs.srcset ?? "").split(",").map((c) => c.trim().split(/\s+/)[1])).toEqual(["480w", "800w"]);
     expect(img!.attrs.sizes).toBe("(min-width: 64rem) 32rem, 100vw");
     expect(img!.attrs.loading).toBe("lazy");
-    expect(img!.attrs.src).toContain("/_emdash/api/media/file/focus-pocus.png");
+    // The image endpoint carries the media address url-encoded in its `href`.
+    expect(decodeURIComponent(img!.attrs.src ?? "")).toContain("/_emdash/api/media/file/focus-pocus.png");
   });
 
   it("loads the first row's picture eagerly (PI1)", async () => {

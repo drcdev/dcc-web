@@ -21,7 +21,6 @@ import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK, SYSTEM_FONT_STACK } from "./s
 import { unlistedPageAddresses } from "./src/lib/content/draft-pages.ts";
 import { resolveSiteOrigin } from "./src/lib/site-origin.ts";
 import { readingTimePlugin } from "./src/lib/markdown/markdown-reading-time.ts";
-import { projectPartsPlugin } from "./src/lib/markdown/project-parts.ts";
 
 // Astro evaluates this file before loading .env files, so the build's own
 // address is resolved from process.env (set by Cloudflare Workers Builds) and
@@ -32,10 +31,10 @@ const setupConfigPath = fileURLToPath(new URL("./setup/config.json", import.meta
 const setupConfig = JSON.parse(readFileSync(setupConfigPath, "utf-8"));
 const site = resolveSiteOrigin(process.env, setupConfig);
 
-// Pages drawn on request: the home page, About and every page under /writing/. They are listed by
+// Pages drawn on request: the home page, About and every page under /writing/ and /projects/. They are listed by
 // sitemap-writing.xml, not by the sitemap integration, which also sees routes that are not prerendered.
 const drawnOnRequest = (/** @type {string} */ pathname) =>
-  pathname === "/" || pathname === "/about/" || pathname.startsWith("/writing/");
+  pathname === "/" || pathname === "/about/" || pathname.startsWith("/writing/") || pathname.startsWith("/projects/");
 
 // Draft pages are built (notice and noindex) but left out of the sitemap, so the site does not
 // point search engines at pages it asks them to skip. The filter gets only a URL, so the draft
@@ -134,14 +133,14 @@ export default defineConfig({
   },
 
   // Sätteri is Astro's default Markdown processor; it is named here only to add the reading-time plugin,
-  // which stores `minutesRead` for project stories (docs.astro.build/en/recipes/reading-time/;
-  // specs/008-blog/research.md R6), and the project parts plugin (specs/014-project-four-part-story/research.md R2).
-  // Posts are drawn from EmDash's built-in renderers, so no Markdown on the site holds a post. Syntax
-  // highlighting is off: a code fence in a page or project shows as plain code with no inline style, and the
+  // which stores `minutesRead` for pages (docs.astro.build/en/recipes/reading-time/;
+  // specs/008-blog/research.md R6).
+  // Posts and project stories are drawn from EmDash's built-in renderers, so no Markdown on the site holds
+  // one. Syntax highlighting is off: a code fence in a page shows as plain code with no inline style, and the
   // content security policy below needs no 'unsafe-inline' for styles
   // (docs.astro.build/en/reference/configuration-reference/#markdownsyntaxhighlight; specs/054 FR-027).
   markdown: {
-    processor: satteri({ mdastPlugins: [readingTimePlugin, projectPartsPlugin] }),
+    processor: satteri({ mdastPlugins: [readingTimePlugin] }),
     syntaxHighlight: false,
   },
 
@@ -219,7 +218,7 @@ export default defineConfig({
   // specs/007-contact-form/research.md R6).
   //
   // The two Workers Builds variables that tell production from a preview build,
-  // read by src/lib/build-mode.ts to decide whether draft projects are built
+  // read by src/lib/build-mode.ts to tell a production build from a preview build
   // (specs/008-blog/research.md R3).
   env: {
     schema: {
@@ -234,7 +233,7 @@ export default defineConfig({
   },
 
   // The not-found page is not a public page (FR-017c, FR-018; research R9).
-  // pruneDraftAssets drops what only a draft project used from the production build.
+  // pruneDraftAssets drops built assets that nothing refers to from the production build.
   integrations: [
     sitemap({
       customSitemaps: writingSitemaps,

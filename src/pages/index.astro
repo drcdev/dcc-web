@@ -4,7 +4,7 @@ export const prerender = false;
 // CMS (slice 8, research R10). Its text stays in src/content/pages/index.mdx and is drawn the way
 // src/pages/[...slug].astro draws every other page file.
 import PageEntry from "../components/page/PageEntry.astro";
-import { cacheForPosts } from "../lib/cms/cache.ts";
+import { cacheForCollections } from "../lib/cms/cache.ts";
 import { answerReadFailure } from "../lib/cms/failure.ts";
 import { postsForRequest } from "../lib/cms/request-posts.ts";
 import { getPages } from "../lib/pages";
@@ -17,7 +17,8 @@ try {
 } catch (error) {
   return answerReadFailure(Astro, error);
 }
-cacheForPosts(Astro.cache, read.cacheHint);
+// Start here can name a project, so a publish of one purges the page as well (slice 10, T030).
+cacheForCollections(Astro.cache, read.cacheHint, ["posts", "projects"]);
 
 const entry = (await getPages()).find((page) => page.id === "index");
 if (!entry) return Astro.rewrite("/404");

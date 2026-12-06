@@ -191,8 +191,8 @@ export function inBuild(entries: readonly Entry[], { production }: { production:
 
 /**
  * The addresses in the built sitemap (`sitemap-0.xml`) of a build. The pages that show posts (the home page,
- * About and everything under /writing/) are drawn on request and listed by `sitemap-writing.xml` instead
- * (slice 8, FR-026), so they are not here. A draft or not-visible page is never listed (issue #119, 029). The
+ * About, everything under /writing/ and, since slice 10, the Projects page and every story) are drawn on request and
+ * listed by `sitemap-writing.xml` instead (slice 8, FR-026), so they are not here. A draft or not-visible page is never listed (issue #119, 029). The
  * self-assessment page is built and listed (FR-019).
  */
 export function sitemapPaths({ production }: { production: boolean }): string[] {
@@ -200,9 +200,7 @@ export function sitemapPaths({ production }: { production: boolean }): string[] 
     ...inBuild(pages, { production })
       .filter((page) => page.visible && !page.draft && page.address !== "/" && page.address !== "/about/")
       .map((page) => page.address),
-    "/projects/",
     "/interactive/wayfinder/",
-    ...inBuild(projects, { production }).map((project) => project.address),
   ];
 }
 

@@ -52,7 +52,7 @@ is therefore a target, not a measured fact. It is measured once during implement
 query-count task in Phase 4) with `EMDASH_QUERY_LOG=1`, whose `[emdash-stream-end]` line gives the final
 `dbCount` for a request (`emdash/src/astro/middleware/stream-end-metrics.ts`); the header middleware
 strips the `Server-Timing` header that carries the same count from visitor responses, so the log is the
-way to read it. Measured counts: *recorded here by that task*.
+way to read it. Measured counts (slice 10, Phase 4, T034; the seeded fixture server under `wrangler dev` with `EMDASH_QUERY_LOG=1`, one uncached request with no cookies each, the `dbCount` of the `[emdash-stream-end]` line): `/projects/` 2 queries and `/projects/every-part/` 5 queries, both inside the target of 10 and far under 50. For comparison `/sitemap-writing.xml`, which reads posts, projects and the taxonomy terms, made 9.
 
 **Alternatives.** Astro's live collections (`getLiveCollection("_emdash")`): EmDash's helpers add terms,
 reference pages, preview handling and cache hints. Reading `replaced_by` through a second

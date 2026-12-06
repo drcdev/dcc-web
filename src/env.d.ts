@@ -3,7 +3,7 @@
 declare namespace App {
   interface Locals {
     pageFile?: string;
-    /** The project the story route is rendering, read by the story building blocks. */
+    /** Read only by the three file-based story-part components, which Phase 7 deletes (slice 10, T046), and then this goes too. */
     project?: {
       slug: string;
       /** Repo-relative path of the project file, for error messages. */

@@ -487,7 +487,8 @@ test.describe("caching and headers for a visitor (PC2 to PC5, PH1 to PH3)", () =
     for (const address of [story("every-part"), story("retired-named"), INDEX]) {
       const response = await page.goto(address);
       expect(response?.status(), address).toBe(200);
-      const policies = (response!.headers()["content-security-policy"] ?? "").split(",").map((policy) => policy.trim());
+      // A browser response joins two header lines with a newline (an API response joins them with a comma).
+      const policies = (response!.headers()["content-security-policy"] ?? "").split(/[,\n]/).map((policy) => policy.trim());
       // The page's own hash-built policy sits beside the contract's (tests/e2e/header-contract.spec.ts).
       expect(policies, address).toContain(contract.get("content-security-policy"));
       const own = policies.find((policy) => /script-src[^;]*'sha(256|384|512)-/.test(policy));

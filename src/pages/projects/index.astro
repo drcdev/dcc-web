@@ -1,24 +1,35 @@
 ---
-export const prerender = true;
-// The projects index: one ruled row per published project, text left and the
-// index visual right at wide widths, with a theme filter that works as an island
-// (contracts/pages-dom.md, contracts/filter-island.md; FR-004 to FR-014).
+export const prerender = false;
+// The projects index, `/projects/`: one ruled row per published project, text left and the index picture right at
+// wide widths, with a theme filter that works as an island (contracts/pages-dom.md, contracts/filter-island.md;
+// slice 10 PR2, PI1 to PI4). Drawn on request from the projects EmDash holds; `getPublishedProjects()` is the
+// only reader, so a draft is never listed. A failed read answers the error page, never an empty list. The menu
+// entry and the page's place in the navigation come from the landing file (src/content/pages/projects.mdx).
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import EmptyProjects from "../../components/project/EmptyProjects.astro";
 import ProjectList from "../../components/project/ProjectList.astro";
 import ProjectRow from "../../components/project/ProjectRow.astro";
 import TitleTransition from "../../components/project/TitleTransition.astro";
-import { themesOf } from "../../lib/content/themes";
+import { cacheForCollections } from "../../lib/cms/cache.ts";
+import { answerReadFailure } from "../../lib/cms/failure.ts";
+import { getPublishedProjects } from "../../lib/cms/projects.ts";
+import { keyedThemesOf } from "../../lib/content/themes";
 import { transitionHash } from "../../lib/content/title-transition";
-import { getPublishedProjects } from "../../lib/project-files";
 import { getNavigation } from "../../lib/pages";
 import "../../components/project/portfolio.css";
 
-const projects = await getPublishedProjects(process.env);
-const themes = themesOf(projects.map(({ data }) => data));
+let read: Awaited<ReturnType<typeof getPublishedProjects>>;
+try {
+  read = await getPublishedProjects();
+} catch (error) {
+  return answerReadFailure(Astro, error);
+}
+cacheForCollections(Astro.cache, read.cacheHint, ["projects"]);
+const { projects } = read;
+const themes = keyedThemesOf(projects);
 const navigation = await getNavigation();
 // The title-pairing style is hashed before the layout renders the page policy.
-if (projects.length > 0) Astro.csp?.insertStyleHash(transitionHash(projects.map(({ id }) => id)));
+if (projects.length > 0) Astro.csp?.insertStyleHash(transitionHash(projects.map(({ slug }) => slug)));
 ---
 
 <BaseLayout
@@ -26,7 +37,7 @@ if (projects.length > 0) Astro.csp?.insertStyleHash(transitionHash(projects.map(
   description="Problems I have solved with software, each told as a short story from the problem to what I would do differently."
   navigation={navigation}
 >
-  {projects.length > 0 && <TitleTransition slugs={projects.map(({ id }) => id)} />}
+  {projects.length > 0 && <TitleTransition slugs={projects.map(({ slug }) => slug)} />}
   <div data-projects-index class="mx-auto">
     <header data-index-header>
       <h1>Projects</h1>
@@ -37,15 +48,14 @@ if (projects.length > 0) Astro.csp?.insertStyleHash(transitionHash(projects.map(
         <EmptyProjects />
       ) : (
         <ProjectList themes={themes} total={projects.length}>
-          {projects.map(({ id, data }, index) => (
+          {projects.map((project, index) => (
             <ProjectRow
-              slug={id}
-              title={data.title}
-              problem={data.problem}
-              status={data.status}
-              themes={data.themes}
-              visual={data.visual}
-              draft={data.draft}
+              slug={project.slug}
+              title={project.title}
+              problem={project.problem}
+              status={project.status}
+              themes={project.themes}
+              listImage={project.listImage}
               eager={index === 0}
             />
           ))}
