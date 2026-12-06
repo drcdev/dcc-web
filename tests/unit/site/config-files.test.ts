@@ -458,7 +458,7 @@ describe("playwright.config.ts", () => {
   // serves the fixture build the way the real site's test server does, compressed (#217).
   it("serves the fixture site with wrangler dev on the fixture build's generated config (#217)", async () => {
     const config = await loadConfig();
-    const fixture = config.webServer.find((server) => server.url.endsWith(":4322"));
+    const fixture = config.webServer.find((server) => /:4322(\/|$)/.test(server.url));
     expect(fixture, "a fixture-site server on port 4322").toBeDefined();
     expect(fixture!.command).toContain("pnpm run build:fixtures && pnpm exec wrangler dev");
     expect(fixture!.command).toContain("wrangler dev --config .cache/fixture-site/dist/server/wrangler.json");
@@ -470,7 +470,7 @@ describe("playwright.config.ts", () => {
   // setup call by the fixture-seed project.
   it("starts the fixture server on fresh persisted state, after the build, with the env file (#219, W6)", async () => {
     const config = await loadConfig();
-    const fixture = config.webServer.find((server) => server.url.endsWith(":4322"))!;
+    const fixture = config.webServer.find((server) => /:4322(\/|$)/.test(server.url))!;
     const command = fixture.command;
     expect(command).toMatch(/^rm -rf \.cache\/fixture-state && pnpm run build:fixtures && /);
     expect(command).toContain("--persist-to .cache/fixture-state");

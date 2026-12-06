@@ -10,24 +10,25 @@ import EmptyProjects from "../../components/project/EmptyProjects.astro";
 import ProjectList from "../../components/project/ProjectList.astro";
 import ProjectRow from "../../components/project/ProjectRow.astro";
 import TitleTransition from "../../components/project/TitleTransition.astro";
-import { cacheForCollections } from "../../lib/cms/cache.ts";
+import { cacheWithShell } from "../../lib/cms/cache.ts";
 import { answerReadFailure } from "../../lib/cms/failure.ts";
 import { getPublishedProjects } from "../../lib/cms/projects.ts";
 import { keyedThemesOf } from "../../lib/content/themes";
 import { transitionHash } from "../../lib/content/title-transition";
-import { getNavigation } from "../../lib/pages";
+import { getSiteNavigation } from "../../lib/cms/navigation.ts";
 import "../../components/project/portfolio.css";
 
 let read: Awaited<ReturnType<typeof getPublishedProjects>>;
+let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
 try {
-  read = await getPublishedProjects();
+  [read, navigationRead] = await Promise.all([getPublishedProjects(), getSiteNavigation()]);
 } catch (error) {
   return answerReadFailure(Astro, error);
 }
-cacheForCollections(Astro.cache, read.cacheHint, ["projects"]);
+cacheWithShell(Astro.cache, read.cacheHint, ["projects"], navigationRead.cacheHint);
 const { projects } = read;
 const themes = keyedThemesOf(projects);
-const navigation = await getNavigation();
+const navigation = navigationRead.navigation;
 // The title-pairing style is hashed before the layout renders the page policy.
 if (projects.length > 0) Astro.csp?.insertStyleHash(transitionHash(projects.map(({ slug }) => slug)));
 ---

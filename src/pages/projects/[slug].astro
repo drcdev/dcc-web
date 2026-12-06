@@ -12,15 +12,19 @@ export const prerender = false;
 // notice and `noindex`, is never stored (EmDash opts it out of the route cache and `header-middleware.ts` marks it
 // `private, no-store, no-transform`), and its canonical address is the public one. Nothing here logs the address.
 import ProjectLayout from "../../layouts/ProjectLayout.astro";
-import { cacheForCollections } from "../../lib/cms/cache.ts";
+import { cacheWithShell } from "../../lib/cms/cache.ts";
 import { answerNotFound, answerReadFailure } from "../../lib/cms/failure.ts";
 import { getProjectBySlug } from "../../lib/cms/projects.ts";
-import { getNavigation } from "../../lib/pages";
+import { getSiteNavigation } from "../../lib/cms/navigation.ts";
 
 const slug = Astro.params.slug ?? "";
 let read: Awaited<ReturnType<typeof getProjectBySlug>>;
+let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
 try {
-  read = await getProjectBySlug(slug, { preview: Astro.url.searchParams.has("_preview") });
+  [read, navigationRead] = await Promise.all([
+    getProjectBySlug(slug, { preview: Astro.url.searchParams.has("_preview") }),
+    getSiteNavigation(),
+  ]);
 } catch (error) {
   return answerReadFailure(Astro, error);
 }
@@ -28,8 +32,9 @@ const { project, isPreview, cacheHint } = read;
 if (!project) return answerNotFound(Astro);
 
 // A preview response is never tagged or stored (EmDash has already opted the route out of the cache).
-if (!isPreview) cacheForCollections(Astro.cache, cacheHint, ["projects"]);
-const navigation = await getNavigation();
+// Every other story carries the shell's tags too: the `pages` tag and both menus (slice 9, GC2).
+if (!isPreview) cacheWithShell(Astro.cache, cacheHint, ["projects"], navigationRead.cacheHint);
+const navigation = navigationRead.navigation;
 ---
 
 <ProjectLayout project={project} navigation={navigation} />

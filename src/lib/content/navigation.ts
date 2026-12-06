@@ -1,7 +1,7 @@
 // Builds the header and footer menus from the `nav` setting of the page files
 // (data-model.md "SiteNavigation"; contracts/page-settings.md V6 and V11; FR-005, FR-008, FR-009).
 // There are no fixed entries: a menu holds exactly the pages that ask for it.
-import type { NavigationItem, SiteNavigation } from "../../config/navigation.ts";
+import type { NavigationItem } from "../../config/navigation.ts";
 import { contentError } from "./errors.ts";
 
 /** What the builder needs to know about one page or landing file. */
@@ -11,6 +11,12 @@ export interface NavigationPage {
   address: string;
   title: string;
   nav?: { location: "header" | "footer"; position: number; label?: string };
+}
+
+/** The two menus this builder returns; the site's own menus come from EmDash (src/lib/cms/navigation.ts). */
+export interface SiteNavigation {
+  header: NavigationItem[];
+  footer: NavigationItem[];
 }
 
 type Location = "header" | "footer";

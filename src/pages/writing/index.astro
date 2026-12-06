@@ -17,19 +17,21 @@ import SeriesIntro from "../../components/post/SeriesIntro.astro";
 import TopicPillRow from "../../components/post/TopicPillRow.astro";
 import { blog } from "../../config/blog.ts";
 import { selectLanding } from "../../lib/content/post-order.ts";
-import { getNavigation } from "../../lib/pages";
-import { cacheForPosts } from "../../lib/cms/cache.ts";
+import { cacheWithShell } from "../../lib/cms/cache.ts";
 import { answerReadFailure } from "../../lib/cms/failure.ts";
+import { getSiteNavigation } from "../../lib/cms/navigation.ts";
 import { getPublishedPosts } from "../../lib/cms/posts.ts";
 
 let read: Awaited<ReturnType<typeof getPublishedPosts>>;
+let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
 try {
-  read = await getPublishedPosts();
+  [read, navigationRead] = await Promise.all([getPublishedPosts(), getSiteNavigation()]);
 } catch (error) {
   return answerReadFailure(Astro, error);
 }
-cacheForPosts(Astro.cache, read.cacheHint);
-const navigation = await getNavigation();
+// The page shows the shell too, so it carries the `pages` and both menu tags beside `posts` (slice 9, GC2).
+cacheWithShell(Astro.cache, read.cacheHint, ["posts"], navigationRead.cacheHint);
+const navigation = navigationRead.navigation;
 const { lead, featured, latest } = selectLanding(read.posts);
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 ---

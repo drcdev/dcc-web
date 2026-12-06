@@ -36,8 +36,12 @@ const DEFAULT_INVITATION = "If you are working on a similar problem, I would lik
 
 const tagsOf = (response: APIResponse) =>
   (response.headers()["cache-tag"] ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);
-/** The tags that are neither the collection tag nor the adapter's own: the entry ids. */
-const idTagsOf = (response: APIResponse) => tagsOf(response).filter((tag) => tag !== "projects" && tag !== "posts" && !/^astro-/.test(tag));
+/**
+ * The tags that are neither the collection tag, the shell's (`pages` and both menus, on every page since slice 9, GC2)
+ * nor the adapter's own: the entry ids.
+ */
+const idTagsOf = (response: APIResponse) =>
+  tagsOf(response).filter((tag) => !["projects", "posts", "pages"].includes(tag) && !tag.startsWith("emdash:menu:") && !/^astro-/.test(tag));
 
 const flat = (text: string) => text.replace(/\s+/g, " ").trim();
 

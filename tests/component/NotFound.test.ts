@@ -27,6 +27,8 @@ import { byName, classList, meta, textOf } from "./html.ts";
 const ORIGIN = "https://example.test";
 
 let html = "";
+// Vitest clears a mock's record before each test body runs, so what the render called is read here, straight after it.
+let reads = { menus: 0, posts: 0, projects: 0, pageByPath: 0, pagePreview: 0 };
 
 beforeAll(async () => {
   getSiteNavigation.mockResolvedValue({
@@ -39,15 +41,18 @@ beforeAll(async () => {
   const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
   // A page still on the old menu reader throws here; report it as no markup so each case fails on what it expects.
   html = await container.renderToString(NotFound, { request: new Request(`${ORIGIN}/nope/`) }).catch(() => "");
+  reads = {
+    menus: getSiteNavigation.mock.calls.length,
+    posts: getPublishedPosts.mock.calls.length,
+    projects: getPublishedProjects.mock.calls.length,
+    pageByPath: getPageByPath.mock.calls.length,
+    pagePreview: getPagePreview.mock.calls.length,
+  };
 });
 
 describe("404 page reads (FR-006a)", () => {
   it("reads the menus once and no post, project or page", () => {
-    expect(getSiteNavigation).toHaveBeenCalledTimes(1);
-    expect(getPublishedPosts).not.toHaveBeenCalled();
-    expect(getPublishedProjects).not.toHaveBeenCalled();
-    expect(getPageByPath).not.toHaveBeenCalled();
-    expect(getPagePreview).not.toHaveBeenCalled();
+    expect(reads).toEqual({ menus: 1, posts: 0, projects: 0, pageByPath: 0, pagePreview: 0 });
   });
 
   it("draws the current menus from EmDash", () => {
@@ -116,8 +121,7 @@ describe("404 content card (FR-006)", () => {
     const layoutHtml = await container.renderToString(PageLayout, {
       partial: false,
       props: {
-        title: "Workshops",
-        description: "About workshops.",
+        page: { id: "workshops", path: "/workshops/", template: "default", title: "Workshops", description: "About workshops.", intro: { links: [] }, contactNote: [], content: [], contentAfter: [], isPreview: false },
         navigation: { header: [], footer: [] },
       },
       request: new Request(`${ORIGIN}/workshops/`),
