@@ -1,4 +1,11 @@
-// STUB (slice 9, T007): Phase 3 replaces the body (data-model.md section 3).
+// The site's two menus as links the shell draws (slice 9; data-model.md sections 2 and 3; research R1, R2;
+// contracts/public-routes.md GM1 to GM6). EmDash's own menu reader gives each item's address; an item that points
+// at a page comes back as `/pages/<slug>`, and is mapped to that published page's `path` through one page-list
+// read, however many links there are (FR-006). An item whose page is not published is left out (GM2). Order and
+// labels are EmDash's; target, title and class settings are ignored (GM6). Any read that fails throws, so the
+// route answers the error page and never a shell with a missing menu (GM5).
+import { getEmDashCollection, getMenuWithCacheHint } from "emdash";
+
 export interface MenuLink {
   label: string;
   href: string;
@@ -15,6 +22,48 @@ export interface NavigationRead {
   cacheHint: { tags: string[] };
 }
 
+interface MenuItemLike {
+  label: string;
+  url: string;
+  children?: MenuItemLike[];
+}
+
+const PAGE_ADDRESS = /^\/pages\/([^/?#]+)\/?$/;
+
+/** An item and its children, flat, parent first. */
+function flatten(items: readonly MenuItemLike[]): MenuItemLike[] {
+  return items.flatMap((item) => [item, ...flatten(item.children ?? [])]);
+}
+
+function linksOf(items: readonly MenuItemLike[], pathBySlug: ReadonlyMap<string, string>): MenuLink[] {
+  return flatten(items).flatMap((item) => {
+    const url = typeof item.url === "string" ? item.url : "";
+    const page = PAGE_ADDRESS.exec(url);
+    if (page) {
+      const path = pathBySlug.get(decodeURIComponent(page[1]!));
+      return path ? [{ label: item.label, href: path, external: false }] : [];
+    }
+    if (url === "") return [];
+    return [{ label: item.label, href: url, external: /^https:\/\//.test(url) }];
+  });
+}
+
+/** Both menus, ready to draw, with the cache hint naming what they read. */
 export async function getSiteNavigation(): Promise<NavigationRead> {
-  return { navigation: { header: [], footer: [] }, cacheHint: { tags: [] } };
+  const [header, footer, list] = await Promise.all([
+    getMenuWithCacheHint("header"),
+    getMenuWithCacheHint("footer"),
+    getEmDashCollection("pages", { status: "published" }),
+  ]);
+  if (list.error) throw list.error;
+  const pathBySlug = new Map<string, string>();
+  for (const entry of list.entries as unknown as Array<{ id: string; data: Record<string, unknown> }>) {
+    const path = entry.data?.path;
+    if (typeof path === "string" && path !== "") pathBySlug.set(entry.id, path);
+  }
+  const items = (menu: typeof header) => ((menu.data?.items ?? []) as unknown as MenuItemLike[]);
+  return {
+    navigation: { header: linksOf(items(header), pathBySlug), footer: linksOf(items(footer), pathBySlug) },
+    cacheHint: { tags: [...new Set(["emdash:menu:header", "emdash:menu:footer", "pages", ...(header.cacheHint.tags ?? []), ...(footer.cacheHint.tags ?? [])])] },
+  };
 }

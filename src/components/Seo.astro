@@ -5,8 +5,7 @@
 // absolute address is built against Astro's `site`, which astro.config.mjs
 // resolves from the build environment (contracts/site-origin.md).
 import { site } from "../config/site.ts";
-import { WORKERS_CI, WORKERS_CI_BRANCH } from "astro:env/server";
-import { isIndexableBuild } from "../lib/build-mode.ts";
+import { isPreviewEnvironment } from "../lib/site-environment.ts";
 import { isoDate } from "../lib/format-date.ts";
 
 export interface Props {
@@ -32,7 +31,7 @@ const {
   imageAlt = image === site.defaultImage ? site.defaultImageAlt : undefined,
   type = "website",
   canonical = true,
-  noindex = !isIndexableBuild({ WORKERS_CI, WORKERS_CI_BRANCH }),
+  noindex = isPreviewEnvironment(),
   publishedTime,
   modifiedTime,
 } = Astro.props;
@@ -54,7 +53,7 @@ const imageUrl = new URL(image, Astro.site).href;
 <meta name="description" content={description} />
 {canonical && <link rel="canonical" href={pageUrl} />}
 {noindex && <meta name="robots" content="noindex" />}
-<link rel="sitemap" href="/sitemap-index.xml" />
+<link rel="sitemap" href="/sitemap.xml" />
 <meta property="og:title" content={shareTitle} />
 <meta property="og:description" content={description} />
 <meta property="og:type" content={type} />

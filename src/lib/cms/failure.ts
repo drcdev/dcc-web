@@ -31,22 +31,11 @@ export async function answerReadFailure(context: AnswerContext, error: unknown):
 
 /**
  * The site's not-found page with status 404, the same for a draft, an unknown address and a reserved one.
- * The page is the prerendered `404.html`, which Astro cannot rewrite to from an on-demand route
- * (docs.astro.build/en/reference/errors/forbidden-rewrite/), so it is read from the Worker's static
- * assets: the very page a visitor to any other missing address gets. Its answer is never cached.
+ * The page is drawn on request by the `/404` route, which the Worker rewrites to (slice 9, FR-006a, R7); no page
+ * is prerendered, so there is no built `404.html` to read. Its answer is never cached.
  */
-export async function answerNotFound(context: { request: Request }): Promise<Response> {
-  const { env } = await import("cloudflare:workers");
-  const assets = env.ASSETS;
-  const origin = new URL(context.request.url).origin;
-  let page = await assets?.fetch(new Request(new URL("/404", origin)));
-  // The asset layer may answer with a redirect to the page's canonical address.
-  const location = page && page.status >= 300 && page.status < 400 ? page.headers.get("Location") : null;
-  if (location && assets) page = await assets.fetch(new Request(new URL(location, origin)));
-  if (!page || !page.ok) {
-    return new Response("Page not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE } });
-  }
-  return uncached(page, 404);
+export async function answerNotFound(context: AnswerContext): Promise<Response> {
+  return uncached(await context.rewrite("/404"), 404);
 }
 
 /** For an endpoint that is not a page (feed, sitemap, question source): a plain 503, never cached. */

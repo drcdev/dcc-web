@@ -3,7 +3,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import BaseLayout from "../../src/layouts/BaseLayout.astro";
 import { byName, classList, focusable, tags } from "./html.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK } from "../../src/lib/fonts/charset.ts";
@@ -12,6 +12,10 @@ const themeInitSource = readFileSync(
   fileURLToPath(new URL("../../src/scripts/theme-init.js", import.meta.url)),
   "utf-8",
 );
+
+// The default robots meta follows SITE_ENVIRONMENT, read per request from `cloudflare:workers` (slice 9, FR-019, GI1).
+// This file renders a preview, so the page asks not to be indexed; tests/component/Seo.test.ts holds production.
+vi.mock("cloudflare:workers", () => ({ env: { SITE_ENVIRONMENT: "preview" } }));
 
 let html = "";
 

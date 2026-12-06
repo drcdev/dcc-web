@@ -31,7 +31,7 @@ export interface CaptureResult {
 
 export interface Mismatch {
   address: string;
-  field: "status" | "location" | "kind";
+  field: "status" | "location" | "kind" | "body";
   before: string;
   after: string;
 }
@@ -114,7 +114,7 @@ async function mapPool<T, R>(items: T[], limit: number, work: (item: T) => Promi
 export interface CaptureOptions {
   /** Origin to request, e.g. https://www.example.org. */
   base: string;
-  /** The text of `public/_redirects`. */
+  /** The text of the redirect file (the copy from origin/main once public/_redirects is deleted). */
   redirects: string;
   fetcher: Fetcher;
   sleep?: Sleep;
@@ -187,8 +187,28 @@ export function parseAnswers(tsv: string): Answer[] {
   return rows;
 }
 
+/**
+ * The differences `compare` may be told to accept, by name (specs/055, FR-021, GA2). Each is a closed list, not
+ * a loosening: anything outside it still fails.
+ * - `sitemap-move`: the three old sitemap addresses forward 301 to /sitemap.xml, and robots.txt names it.
+ */
+export const ACCEPTANCES = ["sitemap-move"] as const;
+const OLD_SITEMAPS = ["/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-writing.xml"];
+const NEW_SITEMAP = "/sitemap.xml";
+
+/** Whether a robots.txt body names the new sitemap, and no other. */
+function robotsNamesNewSitemap(body: string, base: string): boolean {
+  const lines = body.split(/\r?\n/).flatMap((line) => {
+    const match = /^\s*sitemap:\s*(\S+)\s*$/i.exec(line);
+    return match ? [match[1]!] : [];
+  });
+  return lines.length === 1 && pathOf(lines[0]!, base) === NEW_SITEMAP;
+}
+
 export interface CompareOptions {
   base: string;
+  /** Names from ACCEPTANCES. An unknown name is refused. */
+  accept?: readonly string[];
   /** The text of `answers-before.tsv`. */
   answers: string;
   fetcher: Fetcher;
@@ -198,7 +218,16 @@ export interface CompareOptions {
 export async function compare(options: CompareOptions): Promise<CompareResult> {
   const base = new URL(options.base).origin;
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  const before = parseAnswers(options.answers);
+  const accepted = new Set(options.accept ?? []);
+  for (const name of accepted) {
+    if (!(ACCEPTANCES as readonly string[]).includes(name)) throw new Error(`Unknown acceptance "${name}"; known: ${ACCEPTANCES.join(", ")}.`);
+  }
+  const sitemapMove = accepted.has("sitemap-move");
+  const before = parseAnswers(options.answers).map((row): Answer =>
+    sitemapMove && OLD_SITEMAPS.includes(row.address) && row.status === 200
+      ? { ...row, status: 301, location: NEW_SITEMAP, kind: "" }
+      : row,
+  );
   const problems: string[] = [];
   const mismatches: Mismatch[] = [];
 
@@ -228,6 +257,9 @@ export async function compare(options: CompareOptions): Promise<CompareResult> {
     }
     if (now.kind !== row.kind) {
       mismatches.push({ address: row.address, field: "kind", before: row.kind, after: now.kind });
+    }
+    if (sitemapMove && row.address === "/robots.txt" && now.status === 200 && !robotsNamesNewSitemap(got.res.body, base)) {
+      mismatches.push({ address: row.address, field: "body", before: "a sitemap line", after: `not ${NEW_SITEMAP}` });
     }
   });
   return { ok: mismatches.length === 0 && problems.length === 0, checked: before.length, mismatches, problems };
