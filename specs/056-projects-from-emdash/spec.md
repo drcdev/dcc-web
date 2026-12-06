@@ -12,7 +12,7 @@ short form and one body (decision 15). The form holds the settings: the title, t
 status, the pictures for the list and for sharing, the links and the invitation. Themes are assigned
 as Tags, the list EmDash provides. A retired project names its replacement by picking it. The body is
 standard prose: the four parts are ordinary headings, the Options comparison is an ordinary table with
-the chosen option in bold, and pictures and diagrams are ordinary captioned images. The six diagrams
+the chosen option in bold, and pictures and diagrams are ordinary images (diagrams captioned). The six diagrams
 are uploaded to the media library. A reusable section gives a new story the four headings and an empty
 comparison table to start from. Nothing checks a story's shape any more, and the picture beside each
 part and the ticked comparison table are lost; both are accepted. The project files, their validators,
@@ -65,17 +65,35 @@ slice 8 found") and in constitution 5.0.0. They are constraints here, not open q
 - **Slice 9 has not landed** (see Assumptions): nothing in this spec depends on pages, menus or the
   sitemap coming from EmDash.
 
+## Clarifications
+
+### Session 2026-12-05
+
+- Q: Where should a project's demo, stand-in and source links appear on its story page? → A: In the
+  header. They sit under the problem line; the story header's tests and visual baselines change with it
+  (FR-004, FR-005).
+- Q: How should the admin show the problem-line rule? → A: In the field label (Recommended). A small
+  model change Don applies on the preview database first, then production, with the committed baseline
+  updated to match (FR-016).
+- Q: During the migration, who puts each story's photos and screenshots into the body next to their
+  part? → A: Migration places them (Recommended). The script inserts each photo after the heading of its
+  part and Don checks it in the side-by-side read; the six diagrams are still uploaded by hand (FR-021).
+- Q: Should photos and screenshots in a project story have a visible caption? → A: No caption, as today
+  (Recommended). Photos keep their alt text and show no caption; diagrams keep their description as a
+  caption (FR-012).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A visitor finds and reads every project story as before (Priority: P1)
 
 A visitor opens the Projects page, filters it by theme where the filter is shown, and opens a story,
 or reaches a story from the home page's Start here paths, a link in a post, a search result or an old
-shared link. Each story opens at the same address as before, with the same header (title, problem line,
-status label, theme pills and, for a retired project, the note naming its replacement), the story text
-with its four part headings, the Options comparison as a table, the pictures and diagrams with their
-captions, the demo, stand-in and source links, the closing invitation and the links to the previous and
-next story. It reads well in both themes and with JavaScript off.
+shared link. Each story opens at the same address as before, with its header (title, problem line, the
+demo, stand-in and source links now placed under the problem line, status label, theme pills and, for a
+retired project, the note naming its replacement), the story text with its four part headings, the
+Options comparison as a table, the photos and screenshots (no visible caption, as today), the diagrams
+with their captions, the closing invitation and the links to the previous and next story. It reads well
+in both themes and with JavaScript off.
 
 **Why this priority**: this is the public face of the portfolio. If an address breaks or a story reads
 badly, the move has cost visitors something.
@@ -87,19 +105,19 @@ address on production against the stored reference set.
 **Acceptance Scenarios**:
 
 1. **Given** a published project, **When** a visitor opens `/projects/<address>/`, **Then** the page
-   shows its title as the only level-1 heading, the problem line, the status label, one pill per theme,
-   the body, the build links, the invitation (its own sentence or the standard one) and the previous and
+   shows its title as the only level-1 heading, the problem line, the build links under it, the status
+   label, one pill per theme, the body, the invitation (its own sentence or the standard one) and the previous and
    next story links, in the order the Projects page lists the stories.
 2. **Given** the Projects page, **When** a visitor opens `/projects/`, **Then** it lists every
    published project newest first by its date, each row with its title, problem line, status, themes and
    list picture, and shows the theme filter only when more projects are listed than the site's filter
    threshold, as today.
 3. **Given** a story body with the four part headings, a comparison table with the chosen option in
-   bold, a captioned picture and a captioned diagram, **When** a visitor reads it in light and dark
+   bold, a picture with alt text and a captioned diagram, **When** a visitor reads it in light and dark
    themes and with JavaScript off, **Then** the headings sit at level 2, the table can be reached and
-   scrolled sideways by keyboard and is labelled, the chosen option is bold, each picture shows its
-   caption, the diagram draws its own text, and the page has no content-security-policy violation and no
-   accessibility failure.
+   scrolled sideways by keyboard and is labelled, the chosen option is bold, the picture carries its alt
+   text and shows no caption, the diagram shows its caption and draws its own text, and the page has no
+   content-security-policy violation and no accessibility failure.
 4. **Given** a retired project that names a replacement on the site, **When** a visitor opens it,
    **Then** the retired note links to the replacement's story; **Given** a replacement given by name
    only, **Then** the note names it, linked only when an https address is set.
@@ -133,8 +151,8 @@ its neighbours; then unpublish it and check it is gone from all of them.
    **Then** the body gets four level-2 headings (Problem, Options, Build, Lessons) and an empty
    comparison table with a header row, ready to fill.
 2. **Given** the problem line field, **When** Don types into it, **Then** the rule (one sentence, at
-   most 140 characters, ending in a full stop, question mark or exclamation mark) is visible beside the
-   field before he saves (FR-016).
+   most 140 characters, ending in a full stop, question mark or exclamation mark) is written in the
+   field's label, visible before he saves (FR-016).
 3. **Given** a saved draft, **When** Don opens its signed preview link, **Then** the story is drawn by
    the site's own story template with the draft's content, marked as a draft, not indexed and not kept
    in the shared cache.
@@ -213,9 +231,9 @@ and any reference to the old projects collection; run the full release gate.
 
 - **FR-001**: The Projects page (`/projects/`) and every story page (`/projects/<address>/`) MUST read
   published projects from EmDash and keep their current addresses, order (newest date first), content
-  and markup outside the body: the index rows, the theme filter and its threshold, the story header,
-  the reading-progress bar, the title transition between the index and a story, the build links, the
-  invitation and the story navigation.
+  and markup outside the body: the index rows, the theme filter and its threshold, the story header
+  (apart from the build links it gains, FR-005), the reading-progress bar, the title transition between
+  the index and a story, the invitation and the story navigation.
 - **FR-002**: These pages MUST be rendered on request and served from the edge cache by the same rule
   slice 8 set for posts: each page that shows project content (the Projects page, every story page, the
   home page, and the part of the sitemap that lists projects) carries one shared project cache tag that
@@ -236,15 +254,15 @@ and any reference to the old projects collection; run the full release gate.
 - **FR-003a**: When Don changes the address of a published project, the old address MUST forward
   permanently (301) to the new one using the redirect EmDash records, with a test. Every line of
   `public/_redirects` keeps being served by the static layer as today.
-- **FR-004**: The story header MUST show the title, problem line, status label, theme pills from the
-  project's Tags only (categories ignored), a draft notice on a draft preview only, and for a retired
+- **FR-004**: The story header MUST show the title, problem line, the build links under the problem line
+  (FR-005), status label, theme pills from the project's Tags only (categories ignored), a draft notice on a draft preview only, and for a retired
   project the retired note with its replacement by FR-014.
 - **FR-005**: The build links MUST be drawn by the template from the form's demo, stand-in and source
   fields, with today's wording (the open-demo link, the stand-in link with its "not a live demo" note,
-  the source-code link), and nothing when none is set. They sit directly after the body, before the
-  invitation. [NEEDS CLARIFICATION: The links can no longer sit inside the Build part of the body; is
-  "after the body, before the invitation" right, or should they sit in the story header under the
-  problem line?]
+  the source-code link), and nothing when none is set. They can no longer sit inside the Build part of
+  the body, so they sit in the story header, directly under the problem line. The header changes, so its
+  tests and its visual baselines (the story page at each size and theme) change with it in this pull
+  request, and the header stays within FR-008's accessibility and performance rules.
 - **FR-006**: The invitation MUST show the project's own sentence, or today's standard sentence when the
   field is empty.
 - **FR-007**: The story navigation MUST link the previous and next published story in the order the
@@ -279,12 +297,13 @@ and any reference to the old projects collection; run the full release gate.
   is the row whose option name is bold; each answer is a word (Yes, Partly, No). Site CSS styles bold
   text in a table so the chosen row is distinguishable in both themes and in forced colours without
   relying on colour.
-- **FR-012**: Site CSS MUST style the story body's headings, paragraphs, lists, table, captioned
-  pictures and links in both themes to the same contrast rules slice 8 set for posts (4.5:1 text, 3:1
-  large text and meaningful borders, the dark-theme caption fix included), and at 320 CSS px wide the
-  page never scrolls sideways apart from a table's own region. A diagram's caption holds the words that
-  say what the diagram shows (today's diagram description), so the diagram's meaning is available as
-  text.
+- **FR-012**: Site CSS MUST style the story body's headings, paragraphs, lists, table, pictures,
+  captioned diagrams and links in both themes to the same contrast rules slice 8 set for posts (4.5:1
+  text, 3:1 large text and meaningful borders, the dark-theme caption fix included), and at 320 CSS px
+  wide the page never scrolls sideways apart from a table's own region. Photos and screenshots carry alt
+  text and show no visible caption, as today. A diagram carries alt text and a caption that holds the
+  words saying what the diagram shows (today's diagram description), so the diagram's meaning is
+  available as text.
 
 **Form, defensive templates and lost rules**
 
@@ -304,12 +323,11 @@ and any reference to the old projects collection; run the full release gate.
 - **FR-016**: The problem line keeps its rule (required, one sentence, at most 140 characters, ending in
   `.`, `?` or `!`), and the writer MUST be able to see the rule beside the field before saving, since the
   admin's refusal says only "Problem does not match the required format". EmDash 1.7.0 offers no help
-  text for a content field; it shows the field's label and a character count against the 140 limit.
-  [NEEDS CLARIFICATION: How should the rule be shown: (a) written into the field's label (for example
-  "Problem: one sentence, at most 140 characters, ending in . ? or !"), a model change Don applies to
-  the preview and production databases with the committed baseline updated to match; (b) only in the
-  writing guide in `docs/operations.md`, accepting that the admin does not show it; or (c) another route
-  Don prefers?] Any change to the model is applied by Don (Principle VIII), preview first.
+  text for a content field; it shows the field's label and a character count against the 140 limit. So
+  the rule is written into the field's label (for example "Problem: one sentence, at most 140
+  characters, ending in . ? or !"). This is a model change: Don applies it (Principle VIII) to the shared
+  preview database first, then production, and this pull request updates the committed baseline and the
+  fixture seed to match. The field rule itself is unchanged.
 
 **Drafts and previews**
 
@@ -344,9 +362,10 @@ and any reference to the old projects collection; run the full release gate.
   each story it MUST carry the form fields (title, problem, description, status, date, list picture and
   its description, links, invitation, replacement), create or reuse the Tags for its themes, and write
   the body as built-in blocks with the four part headings and the comparison table as written.
-  Pictures are uploaded with alt text and stored width and height (the #244 fix). Each story's
-  `visuals` arrive in the body as captioned pictures placed after the heading of the part they sat
-  beside, either written by the migration or listed in its report for hand repair. The six SVG diagrams
+  Pictures are uploaded with alt text and stored width and height (the #244 fix). The migration MUST
+  insert each photo or screenshot from a story's `visuals` into the body after the heading of the part
+  it sat beside, with its alt text and no caption; Don only checks the placing in the side-by-side read.
+  The six SVG diagrams
   are uploaded by Don through the `diagram` field and placed in the body in the repair step, each with
   its description as its caption. Theme labels are corrected in the admin to today's theme names.
 - **FR-022**: Don MUST be able to read each migrated draft through its signed preview link, repair it
@@ -358,12 +377,12 @@ and any reference to the old projects collection; run the full release gate.
   1. **Tests first.** The tests against the fixture seed are written and seen to fail.
   2. **Data path.** The new templates and routes are built; the seeded tests and the release gate pass
      on the branch, apart from the preview crawl.
-  3. **Preview run.** Don takes the first backup, applies any model change (FR-016) and the reusable
+  3. **Preview run.** Don takes the first backup, applies the problem-line label change (FR-016) and the reusable
      section (FR-015) to the shared preview database, runs the migration against it, repairs and
      publishes the six stories in the preview admin, and the pull request's preview crawl passes on a
      re-run. The stories stay published there, because every later preview reads that database and the
      home page's Start here paths and the posts link to them.
-  4. **Production run.** Don applies the same model change and section to production and runs the
+  4. **Production run.** Don applies the same label change and section to production and runs the
      migration against it, reading the same commit. The edit freeze starts here.
   5. **Repair, read and publish.** Don repairs each story, reads it side by side against production's
      file version (SC-002), and publishes the six stories on production.
@@ -416,13 +435,14 @@ and any reference to the old projects collection; run the full release gate.
   test server (port 4322), with fixed expectations; the plan's test plan maps each old test to its
   replacement or names it as deleted with the code it covered. The seed gains only what a test needs
   and lacks: at least the reusable section, a story body with the four headings, a comparison table, a
-  captioned picture and a captioned diagram, a retired project with a picked replacement and one with a
+  picture with alt text and no caption and a captioned diagram, build links in the header, the
+  problem-line field with the rule in its label, a retired project with a picked replacement and one with a
   named replacement, a renamed project with its forward, a project with no tags, and a picture with no
   alt text. The real-content server (port 4321) no longer opens a project address. Visual baselines are
-  refreshed only for what this slice moves (the Projects page, the story page, the home page if it
-  moves); every other baseline waits for slice 12.
+  refreshed only for what this slice moves (the Projects page, the story page with its changed header,
+  the home page if it moves); every other baseline waits for slice 12.
 - **FR-029**: `docs/content-model.md` MUST record that projects are filled, how each lost rule in FR-013
-  is covered, and the problem-line rule's display (FR-016). Until slice 13 writes the writing guide,
+  is covered, and that the problem-line rule is shown in the field's label (FR-016). Until slice 13 writes the writing guide,
   `docs/operations.md` gains "Writing and publishing a project story" (the form, the reusable section,
   uploading a diagram through the `diagram` field, publishing). This slice corrects only the wording in
   `CLAUDE.md` and the `/content` skill that it makes false (project stories are no longer files under
@@ -453,7 +473,8 @@ and any reference to the old projects collection; run the full release gate.
   before: the same status, and the same destination for a redirect.
 - **SC-002**: All six real stories are published from EmDash, and Don's side-by-side read of each
   against its file version finds no lost paragraph, heading, list, link, table row or picture, apart
-  from the accepted losses (the picture beside each part, the comparison's marks, label and caption).
+  from the accepted losses (the picture beside each part, the comparison's marks, label and caption)
+  and the build links' move from the Build part to the header.
   The accepted differences for each story are written in the pull request before the read.
 - **SC-003**: Don can take a new project story from an empty entry, through the reusable section, to
   live in under 15 minutes of admin work, with no pull request, and see it on a signed preview link
@@ -488,16 +509,17 @@ and any reference to the old projects collection; run the full release gate.
   `tempo`; all are published today, two are retired (`tempo` names `cadence` as its replacement), and
   none has its own sharing picture. `_template` is never published.
 - Each story's Markdown already uses `##` headings for the four parts and a Markdown table with words
-  (Yes, Partly, No) and the chosen option in bold, so the body converts as written; the hand repairs
-  are placing the `visuals` and the diagrams, the migration report's lines, and correcting theme labels.
+  (Yes, Partly, No) and the chosen option in bold, so the body converts as written. Each photo in `visuals`
+  names the part it sits beside, so the migration places it; the hand repairs are uploading and placing
+  the six diagrams, the migration report's lines, and correcting theme labels.
 - The migration CLI from slice 6, with the #244 fix that records picture sizes, is used, plus a script
   for Don like `migrate-posts.sh` that reads the files from `main`. It reports SVGs and does not upload
   them, so diagrams are uploaded by hand through the `diagram` field (spike question 9).
 - The diagrams are uploaded as the SVG files they are today, carrying their own Inter glyphs. An SVG is
   served from the media route as a download with a sandbox policy, so opened directly it runs no script.
 - The model already has every form field this slice needs (`docs/content-model.md`, "Project stories"),
-  with the problem line's rule as a field rule; the only model change this slice may make is FR-016's,
-  plus the reusable section. Don applies both, preview first.
+  with the problem line's rule as a field rule; the only model change this slice makes is FR-016's
+  problem-line label, plus the reusable section. Don applies both, preview first.
 - The fixture seed already holds five fixture projects from slice 6 (`draft`, `every-part`,
   `every-setting`, `minimal`, `retired`); this slice extends it only as FR-028 lists.
 - The preview crawl follows links from the home page and posts to the project stories, so it passes only
