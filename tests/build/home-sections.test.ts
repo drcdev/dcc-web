@@ -38,8 +38,7 @@ describe("Now wiring", () => {
 
 });
 
-const PROJECTS = ["minimal.mdx", "draft.mdx"];
-const base = { mode: "build", projects: PROJECTS, withoutRealProjects: true } as const;
+const base = { mode: "build" } as const;
 
 describe("Start here wiring", () => {
   it("a .yml reading path fails, naming the file and saying to rename it to .yaml", async () => {

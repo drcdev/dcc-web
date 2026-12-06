@@ -147,6 +147,55 @@ describe("writeEntries", () => {
 		expect(first).toMatchObject({ width: 640, height: 480 });
 	});
 
+	it("reports a body picture whose upload returned no width or height, and still writes it", async () => {
+		const fake = fakeClient();
+		const measured = fake.client.mediaUpload;
+		fake.client.mediaUpload = async (...args) => {
+			const { id, url } = await measured(...args);
+			return { id, url };
+		};
+		const path = join(dir, "a.png");
+		const body = [{ _type: "image", asset: { url: path }, alt: "x" }];
+		const summary = await writeEntries(
+			[entry("projects", "p", { data: { content: body }, images: [{ field: "content", src: path, alt: "x" }] })],
+			fake.client,
+		);
+		expect(summary.report.some((r) => r.slug === "p" && r.kind === "image-size" && r.message.includes("a.png"))).toBe(true);
+		expect(summary.created).toHaveLength(1);
+	});
+
+	it("keeps several photos of one part in the order the entry gives them", async () => {
+		const fake = fakeClient();
+		writeFileSync(join(dir, "c.png"), "png");
+		const a = join(dir, "a.png");
+		const c = join(dir, "c.png");
+		const body = [
+			{ _type: "block", style: "h2" },
+			{ _type: "image", asset: { url: c }, alt: "c" },
+			{ _type: "image", asset: { url: a }, alt: "a" },
+		];
+		await writeEntries(
+			[entry("projects", "p", { data: { content: body }, images: [{ field: "content", src: c, alt: "c" }, { field: "content", src: a, alt: "a" }] })],
+			fake.client,
+		);
+		const out = (fake.created[0].input.data as { content: Array<{ asset?: { url: string } }> }).content;
+		expect(out.map((b) => b.asset?.url)).toEqual([undefined, "/_emdash/api/media/file/c.png", "/_emdash/api/media/file/a.png"]);
+	});
+
+	it("reuses a Tag that already exists, by slug or by label, and creates a new one once for two projects", async () => {
+		const fake = fakeClient();
+		fake.terms.set("tag", [{ id: "t0", slug: "automation", label: "Automation" }]);
+		const summary = await writeEntries(
+			[
+				entry("projects", "one", { taxonomies: { tag: ["Automation", "macOS"] } }),
+				entry("projects", "two", { taxonomies: { tag: ["automation", "macOS"] } }),
+			],
+			fake.client,
+		);
+		expect(summary.termsCreated).toBe(1);
+		expect(fake.created.map((c) => c.input.taxonomies)).toEqual([{ tag: ["automation", "macos"] }, { tag: ["automation", "macos"] }]);
+	});
+
 	it("reports an SVG for hand upload and does not upload it", async () => {
 		const fake = fakeClient();
 		const summary = await writeEntries(

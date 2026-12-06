@@ -3,14 +3,12 @@
 // `assertFileFormat` can fail it with a rename message, #200). The
 // entry id comes from the file path through `addressFromPath()`, so a file name
 // becomes its address (specs/003-standalone-pages/research.md R5).
-// `projects`: one MDX file per project directly in src/content/projects/; the
-// file name is its slug (specs/009-portfolio/data-model.md).
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { idFromPath, slugFromPath } from "./lib/content/addresses.ts";
+import { idFromPath } from "./lib/content/addresses.ts";
 import { assertNoTwin } from "./lib/content/twins.ts";
 import { assertFileFormat } from "./lib/content/file-format.ts";
 import { assertImagesExist } from "./lib/content/images.ts";
@@ -20,7 +18,6 @@ import { assertHomeVisible, pageSchema } from "./content/collections/page-rules.
 import { assertLandingBody, bodyAfterFrontMatter, landingSchema } from "./content/collections/landing-rules.ts";
 import { assertNowDate, nowSchema } from "./content/collections/now-rules.ts";
 import { readingPathSchema } from "./content/collections/reading-path-rules.ts";
-import { projectSchema } from "./content/collections/project-rules.ts";
 
 const pages = defineCollection({
   loader: glob({
@@ -59,23 +56,6 @@ const landing = defineCollection({
   schema: landingSchema,
 });
 
-// `projects`: one MDX file per project directly in src/content/projects/. The
-// entry id is the slug from the file name (specs/009-portfolio/data-model.md).
-const projects = defineCollection({
-  loader: glob({
-    // A file whose name starts with `_` (the writer's template) is not a project.
-    pattern: ["**/*.{md,mdx}", "!**/_*"],
-    base: "./src/content/projects",
-    generateId: ({ entry, base, data }) => {
-      assertFileFormat("project", `src/content/projects/${entry}`);
-      const slug = slugFromPath(entry);
-      assertImagesExist("project", fileURLToPath(base), entry, data);
-      return slug;
-    },
-  }),
-  schema: ({ image }) => projectSchema({ image }),
-});
-
 // `assessments`: one YAML file per self-assessment in src/content/assessments/; the file name is
 // the id a post names in its components (specs/037-wayfinder-self-assessment/data-model.md).
 const assessments = defineCollection({
@@ -106,7 +86,7 @@ const now = defineCollection({
 });
 
 // `readingPaths`: one YAML file per "Start here" path in src/content/reading-paths/. The id is the file
-// name. Rules that span files (missing items, duplicates, the four-path limit) run in
+// name. Rules that span files (duplicates, the four-path limit) run in
 // src/lib/reading-paths.ts when the home page is built (contracts/build-errors.md R04 to R07).
 const readingPaths = defineCollection({
   loader: glob({
@@ -135,4 +115,4 @@ const career = defineCollection({
   schema: careerSchema(),
 });
 
-export const collections = { pages, landing, projects, assessments, now, readingPaths, career };
+export const collections = { pages, landing, assessments, now, readingPaths, career };

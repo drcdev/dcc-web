@@ -897,6 +897,65 @@ which waits for slice 9.
   stay published there because every later pull request's preview reads that database. Slices 9 to 11
   (pages, projects, the rest) will meet the same thing for any page the crawl reaches.
 
+### Slice 10 status
+
+**Built on the branch `056-projects-from-emdash`, not merged at the time of writing.** Project stories,
+the Projects page and the project part of the sitemap are drawn on request from EmDash entries, and the
+project files, their schema and validators, the story components, the project fixtures, `docs/projects.md`
+and `pnpm run fonts:diagrams` are deleted. The six real stories are not in the content databases yet.
+Moving them is Don's work, described in the pull request and in `docs/operations.md`: the preview round
+first, then production, then the merge. The address comparison after the deploy is recorded in a docs-only
+follow-up pull request, as slice 8's was.
+
+**What slice 10 found**
+
+- **It ran ahead of slice 9, on purpose.** Don chose the order so that project pages are already drawn on
+  request when slice 9 moves the menus, and no temporary menu copy or constitution exception is needed.
+  Until slice 9, the project pages read the menus, the page shell and the sitemap index from files, the
+  same way the home and About pages do since slice 8. Nothing in this slice depends on slice 9.
+- **Query counts.** Measured on the seeded server under `wrangler dev` with `EMDASH_QUERY_LOG=1`, one
+  uncached request with no cookies each: the Projects page makes 2 queries and a story page makes 5, both
+  inside the target of 10 and far inside Workers Free's 50. Each page makes one list read, or one entry
+  read with its replacement, so the count does not grow with the number of projects.
+- **The bundled renderer needs `fs`.** EmDash's own rich-text renderer is bundled with postcss (through its
+  HTML sanitizer), and the bundler turns postcss's `require("fs")` into an import of `fs`. Post pages have
+  run that code on the Worker since slice 8, and `nodejs_compat` provides `fs`. The Worker bundle check in
+  `tests/build/on-demand-routes.test.ts` now pins the allowance narrowly: one `fs` import, from the
+  renderer's own file, marked as the bundler's `require` rewrite. The Projects page must reach no `fs` and
+  no Sätteri module, and a story page only that one. Any other `fs` import, or the same one from another
+  file, still fails the check.
+- **A field update erases a rule unless it is sent back.** EmDash's field API replaces a field's stored
+  rule with nothing when the update does not carry it. Changing the problem line's label alone would have
+  dropped the 140-character limit and the one-sentence pattern without an error. Don's model step reads
+  the field, sends the label with the stored rule unchanged, reads it again, and stops unless the rule is
+  exactly as before (`scripts/operations/project-model.ts`). The label is the only way the rule shows
+  beside the field, because EmDash has no help text for a content field.
+- **The model change is applied by script, not by the seed.** The seed only applies to a fresh database,
+  so the new label and the `project-story` section reach the two live databases through the model step in
+  each round, while `seed/seed.json` and `seed/fixtures.json` carry them for new databases and the
+  fixture server.
+- **Tests moved to the seeded server.** Project behaviour is tested on port 4322, whose seed
+  holds 7 projects (6 published and a draft). The file-based project specs, fixtures and build tests are
+  deleted. The visual baselines for `story-template`, `retired-story-header` and `project-row` are the
+  ones this slice moves; no other baseline changes.
+- **What was lost, by decision 15.** Nothing checks a story's shape (four parts in order, one comparison
+  table, one chosen option), the picture beside each part, the tick marks, "Chosen" label and caption of
+  the comparison table, and the diagram size cap with its font script. A new diagram carries its own fonts
+  or is a PNG. `docs/operations.md` carries the writing conventions over as conventions, not checks.
+- **Files slice 9 is likely to conflict on.** `wrangler.jsonc` (`run_worker_first`), `src/config/cache.ts`
+  (`CACHE_ROUTES`), the sitemap block of `astro.config.mjs`, `src/pages/sitemap-writing.xml.ts`,
+  `seed/fixtures.json`, `seed/seed.json`, `docs/content-model.md`, `docs/testing.md`,
+  `tests/helpers/content.ts`, `scripts/build-fixture-site.ts` and `scripts/ci/changed-paths.ts`. The
+  merge rule, from the plan: this slice lands first and slice 9 rebases on it. The two lists in
+  `wrangler.jsonc` and `cache.ts` are append-only, so keep both sides. In the two seed files keep both
+  sides' entries. For the sitemap, whichever lands second re-applies the other's addresses.
+- **What is still Don's at the time of writing.** The backup before any run, the preview round of
+  `scripts/operations/migrate-projects.sh`, uploading the six diagrams and publishing the six stories on
+  the preview, the preview checks listed in the pull request, the production round, the same repairs and
+  publishing on production, and the merge. The reference capture is the agent's step and comes before the
+  merge (the pull request's last push); the address comparison is the agent's step after the deploy.
+  Slices 11 to 13 should not assume any of them has happened until the follow-up pull request says so.
+
 ### Slice 12: test suite consolidation
 
 See "Test simplification". Finishes the deletions, simplifies the CI tiers, regenerates the

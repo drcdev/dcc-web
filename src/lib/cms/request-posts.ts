@@ -3,13 +3,15 @@
 // writing, Start here, the career timeline) need posts. The page calls `postsForRequest()` first, so a
 // failed read reaches its error path before anything is drawn; the sections call it with the same request
 // and get the same answer, so a draw makes one posts query however many sections ask. The redirect record
-// is read at most once per draw, and only when a named post is missing.
+// is read at most once per draw, and only when a named post or project is missing.
 import { getPublishedPosts, type CmsCacheHint, type CmsPostSummary } from "./posts.ts";
+import { getPublishedProjects, type ProjectSummary } from "./projects.ts";
 import { readPostRedirects, type RedirectRow } from "./redirects.ts";
 import { resolveNamedPostMap } from "./resolve-posts.ts";
 
 interface Draw {
   read: Promise<{ posts: CmsPostSummary[]; cacheHint: CmsCacheHint }>;
+  projects?: Promise<{ projects: ProjectSummary[]; cacheHint: CmsCacheHint }>;
   rows?: Promise<readonly RedirectRow[]>;
 }
 
@@ -31,9 +33,30 @@ export function postsForRequest(request: Request): Promise<{ posts: CmsPostSumma
   return drawFor(request).read;
 }
 
+/** The one project read this draw makes, started on the first ask. The early catch keeps a rejection nobody awaits yet from going unhandled. */
+function projectsRead(draw: Draw): NonNullable<Draw["projects"]> {
+  if (!draw.projects) {
+    draw.projects = getPublishedProjects();
+    draw.projects.catch(() => undefined);
+  }
+  return draw.projects;
+}
+
+/** The published projects for this request, newest first, with the cache hint. Throws when the read fails. */
+export function projectsForRequest(request: Request): Promise<{ projects: ProjectSummary[]; cacheHint: CmsCacheHint }> {
+  return projectsRead(drawFor(request));
+}
+
 /** Each named slug mapped to its current published post: a rename is followed, a missing or unpublished post is left out. */
 export async function namedPostsForRequest(request: Request, slugs: readonly string[]): Promise<Map<string, CmsPostSummary>> {
   const draw = drawFor(request);
   const { posts } = await draw.read;
   return resolveNamedPostMap(slugs, posts, () => (draw.rows ??= readPostRedirects()));
+}
+
+/** Each named project slug mapped to its current published project: a rename under /projects/ is followed, a missing or unpublished one is left out. */
+export async function namedProjectsForRequest(request: Request, slugs: readonly string[]): Promise<Map<string, ProjectSummary>> {
+  const draw = drawFor(request);
+  const { projects } = await projectsRead(draw);
+  return resolveNamedPostMap(slugs, projects, () => (draw.rows ??= readPostRedirects()), "/projects/");
 }

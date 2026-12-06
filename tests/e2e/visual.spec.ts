@@ -1,12 +1,12 @@
 // Visual baselines for the design system and the templates, never for real
-// content. Phone (390) and desktop (1280) widths, dark and light themes - 70
+// content. Phone (390) and desktop (1280) widths, dark and light themes - 66
 // images per platform:
 //   - the header, the footer and the open mobile menu from `/` (the menu at
 //     phone width only), and the full not-found page;
 //   - the sections fixture page on the fixture site (port 4322), full page;
-//   - twelve fixture-site subjects, each an element shot: the post template, the
+//   - eleven fixture-site subjects, each an element shot: the post template, the
 //     project-story template, the lead story, the listing cards, a series
-//     banner, five project index rows (minimal, every-setting, draft, in
+//     banner, four project index rows (minimal, every-setting, in
 //     progress and retired), the retired story header, the contact form and the built-in blocks
 //     article (EmDash's code, table and image renderers).
 // Slice 8 (T086) put every post subject on the seeded server (post page, listing cards, series banner, built-in
@@ -196,17 +196,18 @@ for (const size of WIDTHS) {
 
 // The fixture-site template subjects (V3). Layer: visual, because pixel identity
 // of a template on frozen content is what only a snapshot shows. What these
-// pages do is asserted elsewhere (blog-cards-seeded, projects-fixtures, contact,
+// pages do is asserted elsewhere (blog-cards-seeded, projects-seeded, contact,
 // projects and theme-tokens specs); this block adds only the pixels. Each shot
 // is the element, not the page, so the shell stays out of it. Reduced motion puts the story in its
 // resting state (chapters final, no reading-progress bar).
 const FIXTURE = "http://localhost:4322";
 
-// The fixture index lists the five fixture projects and nothing else, so each row's
-// position is set by the fixtures alone. Wait for the filter island, then the rows.
+// The project pages are drawn on request from the seeded fixture server (slice 10). The index lists the six
+// published seeded projects and nothing else (the draft is never listed to a visitor), so each row's position
+// is set by the seed alone. Wait for the filter island, then the rows.
 async function projectRowsReady(page: Page) {
   await expect(page.locator("project-filter[data-ready]")).toHaveCount(1);
-  await expect(page.locator("li[data-project]")).toHaveCount(5);
+  await expect(page.locator("li[data-project]")).toHaveCount(6);
 }
 
 const FIXTURE_SUBJECTS = [
@@ -272,13 +273,6 @@ const FIXTURE_SUBJECTS = [
     title: "fixture project row, every setting",
     path: "/projects/",
     locator: (page: Page) => page.locator('li[data-project="every-setting"]'),
-    wait: projectRowsReady,
-  },
-  {
-    prefix: "project-row-draft",
-    title: "fixture project row, draft",
-    path: "/projects/",
-    locator: (page: Page) => page.locator('li[data-project="draft"]'),
     wait: projectRowsReady,
   },
   {

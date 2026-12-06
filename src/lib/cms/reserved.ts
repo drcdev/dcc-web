@@ -4,3 +4,6 @@
 import { seriesIds } from "../../config/topics.ts";
 
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set(["all", "topics", "rss.xml", ...seriesIds]);
+
+/** Addresses under /projects/ that a code route owns (slice 10). None exists today; the list is here so one reader holds it. */
+export const RESERVED_PROJECT_SLUGS: ReadonlySet<string> = new Set<string>();

@@ -1,7 +1,9 @@
 // How a project status is shown (data-model.md "Derived: status presentation"). The word in
 // the pill carries the status; the tone is decoration. The statuses themselves are in
-// src/content/collections/project-rules.ts.
-import type { ProjectStatus } from "../../content/collections/project-rules.ts";
+// src/lib/content-model.ts.
+import type { projectStatuses } from "../content-model.ts";
+
+type ProjectStatus = (typeof projectStatuses)[number];
 
 const labels: Record<ProjectStatus, string> = {
   shipped: "Shipped",

@@ -3,7 +3,7 @@
 // FR-030; SC-001).
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { homeCtaHref, homeSecondaryCtaHref, pages, projects } from "../helpers/content";
+import { homeCtaHref, homeSecondaryCtaHref, pages } from "../helpers/content";
 import { setTheme } from "./color-theme.ts";
 import { TEMPLATES } from "./templates.ts";
 
@@ -137,12 +137,6 @@ test("Work with me and About mark themselves current; Home does not when elsewhe
 
 test("the former single-word addresses resolve", async ({ request }) => {
   for (const path of ["/about/", "/privacy-policy/", "/terms-of-use/", "/technology/"]) {
-    expect((await request.get(path)).status(), path).toBe(200);
-  }
-});
-
-test("the projects index and every story answer 200", async ({ request }) => {
-  for (const path of ["/projects/", ...projects.map((entry) => entry.address)]) {
     expect((await request.get(path)).status(), path).toBe(200);
   }
 });

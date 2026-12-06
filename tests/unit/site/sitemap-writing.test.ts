@@ -6,8 +6,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as route } from "../../../src/pages/sitemap-writing.xml.ts";
 
-const { getPublishedPosts, getTaxonomyTerms } = vi.hoisted(() => ({ getPublishedPosts: vi.fn(), getTaxonomyTerms: vi.fn() }));
+const { getPublishedPosts, getPublishedProjects, getTaxonomyTerms } = vi.hoisted(() => ({
+  getPublishedPosts: vi.fn(),
+  getPublishedProjects: vi.fn(),
+  getTaxonomyTerms: vi.fn(),
+}));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
+// Slice 10 (T019; FR-025, PR4): the project reader is replaced too.
+vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
 vi.mock("emdash", () => ({ getTaxonomyTerms, getEmDashCollection: vi.fn(), getEmDashEntry: vi.fn() }));
 
 const SITE = "https://www.example.test";
@@ -42,7 +48,12 @@ async function locations(): Promise<string[]> {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!.replace(SITE, ""));
 }
 
+const project = (slug: string) => ({ slug, href: `/projects/${slug}/`, title: slug, problem: "A problem.", themes: [], minutesRead: 1 });
+const PROJECTS = ["every-part", "every-setting", "minimal", "retired"].map(project);
+
 beforeEach(() => {
+  getPublishedProjects.mockReset();
+  getPublishedProjects.mockResolvedValue({ projects: PROJECTS, cacheHint: { tags: ["projects"] } });
   getPublishedPosts.mockReset();
   getTaxonomyTerms.mockReset();
   getPublishedPosts.mockResolvedValue({ posts: POSTS, cacheHint: { tags: ["posts"] } });
@@ -115,6 +126,36 @@ describe("sitemap-writing.xml", () => {
       expect(outcome.response.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
     } else {
       expect(String(outcome.error)).toMatch(/D1 is unavailable/);
+    }
+  });
+
+  it("PR4 lists /projects/ and every published project, once each (slice 10)", async () => {
+    const found = await locations();
+    expect(found).toContain("/projects/");
+    for (const { slug } of PROJECTS) expect(found, slug).toContain(`/projects/${slug}/`);
+    expect(found.filter((address) => address.startsWith("/projects/"))).toHaveLength(PROJECTS.length + 1);
+  });
+
+  it("PR4 lists /projects/ even when no project is published, and never invents a project address", async () => {
+    getPublishedProjects.mockResolvedValue({ projects: [], cacheHint: {} });
+    const found = await locations();
+    expect(found).toContain("/projects/");
+    expect(found.filter((address) => address.startsWith("/projects/"))).toEqual(["/projects/"]);
+  });
+
+  it("PR4 throws, or answers a never-cached 5xx, when the projects cannot be read: never a short list", async () => {
+    getPublishedProjects.mockRejectedValue(new Error("projects: D1 is unavailable"));
+    const outcome = await Promise.resolve()
+      .then(() => GET())
+      .then(
+        (response: Response) => ({ response }),
+        (error: unknown) => ({ error }),
+      );
+    if ("response" in outcome) {
+      expect(outcome.response.status).toBeGreaterThanOrEqual(500);
+      expect(outcome.response.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
+    } else {
+      expect(String(outcome.error)).toMatch(/projects: D1 is unavailable/);
     }
   });
 });

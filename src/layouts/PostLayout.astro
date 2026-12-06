@@ -6,8 +6,8 @@
 // "views are my own" note, then Share; specs/045) as the article's last child. A draft
 // starts its title card with the Draft notice and is always noindex (FR-032,
 // FR-045). The Related posts follow outside the article (FR-028, FR-029).
-// The body is the post's Portable Text, drawn by PostBody (EmDash's <PortableText> with the site's
-// BlockTable for tables; src/lib/cms/PostBody.astro).
+// The body is the post's Portable Text, drawn by EntryBody (EmDash's <PortableText> with the site's
+// BlockTable for tables; src/lib/cms/EntryBody.astro).
 // A preview (a draft opened on a signed link) is a draft page that is never indexed and has no
 // questions panel (FR-015).
 import { getImage } from "astro:assets";
@@ -22,7 +22,7 @@ import RelatedPosts from "../components/post/RelatedPosts.astro";
 import { featuredMark } from "../components/post/topic-styles.ts";
 import { blog } from "../config/blog.ts";
 import { mediaSource, pixels } from "../lib/cms/media.ts";
-import PostBody from "../lib/cms/PostBody.astro";
+import EntryBody from "../lib/cms/EntryBody.astro";
 import type { CmsPostView } from "../lib/cms/posts.ts";
 import { proseClasses } from "../lib/prose.ts";
 import type { SiteNavigation } from "../config/navigation";
@@ -101,7 +101,7 @@ const panelHash = post.isPreview ? undefined : questionHash;
         data-post-body
         class:list={[proseClasses, "mx-auto mt-8 max-w-3xl", panelHash && "w-full xl:col-start-1 xl:row-start-1"]}
       >
-        <PostBody content={post.content} />
+        <EntryBody content={post.content} />
       </div>
     </div>
     <PostFooter topics={post.topics} title={post.title} href={post.href} />

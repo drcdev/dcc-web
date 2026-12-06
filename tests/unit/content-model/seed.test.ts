@@ -6,10 +6,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { validateSeed } from "emdash/seed";
+import { expectProjectStorySection } from "./project-story-section.ts";
 import { ON_DEMAND_PAGES } from "../../../src/lib/on-demand-pages.ts";
 import { linkTarget } from "../../../src/lib/content/schema-fields.ts";
-import { DRC_DEV, HTTPS, LINK_TARGET, ONE_SENTENCE, PAGE_PATH, PAGE_RESERVED_SEGMENTS } from "../../../src/lib/content-model.ts";
-import { DRC_DEV as FILE_DRC_DEV, projectStatuses, PROBLEM_MAX } from "../../../src/content/collections/project-rules.ts";
+import { DRC_DEV, HTTPS, LINK_TARGET, ONE_SENTENCE, PAGE_PATH, PAGE_RESERVED_SEGMENTS, PROBLEM_MAX, projectStatuses } from "../../../src/lib/content-model.ts";
 import { MAX_ITEMS, MAX_PATHS, MAX_DESCRIPTION } from "../../../src/content/collections/reading-path-rules.ts";
 import { CAREER_ITEM_MAX, CAREER_LONG_MAX, CAREER_SHORT_MAX, MONTH } from "../../../src/content/collections/career-rules.ts";
 import { NOW_TOPIC_MAX, nowTopics } from "../../../src/content/collections/now-rules.ts";
@@ -19,6 +19,7 @@ const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.
 interface Field {
   slug: string;
   type: string;
+  label?: string;
   required?: boolean;
   unique?: boolean;
   defaultValue?: unknown;
@@ -53,8 +54,10 @@ describe("seed/seed.json", () => {
     expect(result.valid).toBe(true);
   });
 
-  it("holds the model only: no content, bylines, sections, taxonomy terms or menu items", () => {
-    for (const key of ["content", "bylines", "sections"]) expect(seed, key).not.toHaveProperty(key);
+  it("holds the model only: no content, bylines, taxonomy terms or menu items, and one section, project-story", () => {
+    for (const key of ["content", "bylines"]) expect(seed, key).not.toHaveProperty(key);
+    expectProjectStorySection(seed);
+    expect((seed.sections as unknown[]).length).toBe(1);
     for (const taxonomy of seed.taxonomies) expect(taxonomy.terms ?? [], taxonomy.name).toEqual([]);
     for (const menu of seed.menus) expect(menu.items, menu.name).toEqual([]);
   });
@@ -149,8 +152,7 @@ describe("seed/seed.json", () => {
   describe("the shared patterns behave as today's rules do", () => {
     // The file schemas keep their own copies until slice 11 removes them (the content config may not
     // reach src/lib/content-model.ts), so a copy that drifts fails here.
-    it("DRC_DEV and LINK_TARGET match the file schemas' copies", () => {
-      expect(DRC_DEV.source).toBe(FILE_DRC_DEV.source);
+    it("LINK_TARGET matches the file schema's copy", () => {
       for (const value of ["/", "/contact/", "https://example.com", "//evil.com", "/\\evil.com", "http://x.com", "mailto:a@b.c", ""]) {
         expect(LINK_TARGET.test(value), value).toBe(linkTarget.safeParse(value).success);
       }
@@ -195,6 +197,11 @@ describe("seed/seed.json", () => {
       for (const slug of ["intro_photo", "intro_name", "intro_tagline", "intro_bio", "intro_link_label", "intro_link_url", "contact_note"]) {
         expect(field("pages", slug).required, slug).toBeFalsy();
       }
+    });
+
+    it("projects: the problem label states the rule and the stored rule is unchanged", () => {
+      expect(field("projects", "problem").label).toBe("Problem: one sentence, at most 140 characters, ending in . ? or !");
+      expect(validation("projects", "problem")).toEqual({ maxLength: 140, pattern: ONE_SENTENCE.source });
     });
 
     it("projects", () => {

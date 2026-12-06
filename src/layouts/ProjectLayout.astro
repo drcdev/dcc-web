@@ -1,7 +1,9 @@
 ---
-// A project story: reading-progress bar, story header, then the four parts and the invitation,
-// inside BaseLayout (Direction C, docs/design/portfolio.md; contracts/pages-dom.md).
-import type { ComponentProps } from "astro/types";
+// A project story: reading-progress bar, story header, then the body and the invitation, inside BaseLayout
+// (Direction C, docs/design/portfolio.md; contracts/pages-dom.md). The body is the story's Portable Text,
+// drawn by EntryBody (EmDash's renderers with the site's table), and no component sits inside it. A draft shown on
+// a signed preview link carries the draft notice and is never indexed (slice 10, PV2).
+import { getImage } from "astro:assets";
 import BaseLayout from "./BaseLayout.astro";
 import ReadingProgress from "../components/project/ReadingProgress.astro";
 import StoryNav from "../components/project/StoryNav.astro";
@@ -9,40 +11,55 @@ import ProjectInvitation from "../components/project/ProjectInvitation.astro";
 import StoryHeader from "../components/project/StoryHeader.astro";
 import TitleTransition from "../components/project/TitleTransition.astro";
 import type { SiteNavigation } from "../config/navigation";
+import { mediaSource, pixels } from "../lib/cms/media.ts";
+import EntryBody from "../lib/cms/EntryBody.astro";
+import type { ProjectView } from "../lib/cms/projects.ts";
 import { transitionHash } from "../lib/content/title-transition.ts";
+import { proseClasses } from "../lib/prose.ts";
 
 export interface Props {
-  title: string;
-  problem: string;
-  description: string;
-  status: ComponentProps<typeof StoryHeader>["status"];
-  themes: readonly string[];
+  project: ProjectView;
   navigation: SiteNavigation;
-  /** Sharing image address and its alt text; the site default when omitted. */
-  image?: string;
-  imageAlt?: string;
-  /** Shown only outside the production build, where drafts are built at all. */
-  draft?: boolean;
-  /** The project slug; names the title for the view transition. */
-  slug: string;
-  /** For a retired project: the resolved replacement shown in the note. */
-  replacement?: ComponentProps<typeof StoryHeader>["replacement"];
-  /** The projects either side of this one in the index order; a missing side shows no link. */
-  previous?: ComponentProps<typeof StoryNav>["previous"];
-  next?: ComponentProps<typeof StoryNav>["next"];
 }
 
-const { title, problem, description, status, themes, navigation, image, imageAlt, draft = false, slug, replacement, previous, next } = Astro.props;
-Astro.csp?.insertStyleHash(transitionHash([slug]));
+const { project, navigation } = Astro.props;
+Astro.csp?.insertStyleHash(transitionHash([project.slug]));
+// The sharing image: the project's own picture through the image endpoint at the Open Graph size, as a post does
+// (PostLayout); a project with none, or none with a stored size, leaves Seo.astro's site default.
+let share: string | undefined;
+const picture = project.shareImage;
+const width = pixels(picture?.width);
+const height = pixels(picture?.height);
+if (picture && width && height) {
+  share = (await getImage({ src: mediaSource(picture, Astro.url.origin), width: 1200, height: Math.round((1200 * height) / width), format: "jpeg" })).src;
+}
+const alt = (picture as { alt?: string } | undefined)?.alt || project.title;
 ---
 
-<BaseLayout title={title} description={description} navigation={navigation} image={image} imageAlt={imageAlt}>
-  <TitleTransition slugs={[slug]} />
+<BaseLayout
+  title={project.title}
+  description={project.description || project.problem}
+  navigation={navigation}
+  {...(share ? { image: share, imageAlt: alt } : {})}
+  {...(project.isPreview ? { noindex: true } : {})}
+>
+  <TitleTransition slugs={[project.slug]} />
   <ReadingProgress />
   <article data-story class="mx-auto">
-    <StoryHeader title={title} problem={problem} status={status} themes={themes} draft={draft} slug={slug} replacement={replacement} />
-    <slot />
-    <ProjectInvitation />
+    <StoryHeader
+      title={project.title}
+      problem={project.problem}
+      status={project.status}
+      themes={project.themes.map((theme) => theme.label)}
+      buildLinks={project.buildLinks}
+      draft={project.isPreview}
+      slug={project.slug}
+      replacement={project.replacement}
+    />
+    <div data-story-body class:list={[proseClasses, "max-w-3xl"]}>
+      <EntryBody content={project.content} />
+    </div>
+    <ProjectInvitation slug={project.slug} title={project.title} invitation={project.invitation} />
   </article>
-  <StoryNav previous={previous} next={next} />
+  <StoryNav previous={project.previous} next={project.next} />
 </BaseLayout>

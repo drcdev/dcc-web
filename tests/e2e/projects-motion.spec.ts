@@ -1,12 +1,12 @@
-// Motion on the projects pages (US5; FR-010; specs/014-project-four-part-story). All of it is
-// CSS: a reading-progress bar and a cross-document view transition. Both are off under reduced
-// motion, and none of it hides content. The heading uncover and the sticky picture are gone.
+// Motion on the projects pages, on the seeded fixture server (port 4322, project `sections`; slice 10, task
+// T020; US5; FR-010; contracts/project-rendering.md PS8). All of it is CSS: a reading-progress bar and a
+// cross-document view transition. Both are off under reduced motion, and none of it hides content.
 import { expect, test, type Page } from "@playwright/test";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
-import { pickedStory } from "../helpers/content";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
 
-const STORY = pickedStory.address;
+const STORY = "/projects/every-part/";
+const SLUG = "every-part";
 
 /** The @view-transition rules that apply to this page right now, nested rules included. */
 const activeViewTransitionRules = (page: Page) =>
@@ -63,12 +63,12 @@ test.describe("with motion allowed", () => {
     const rules = await activeViewTransitionRules(page);
     expect(rules).toHaveLength(1);
     expect(rules[0]).toMatch(/navigation:\s*auto/);
-    await expect(page.locator("h1")).toHaveCSS("view-transition-name", `project-${pickedStory.slug}`);
+    await expect(page.locator("h1")).toHaveCSS("view-transition-name", `project-${SLUG}`);
     await page.goto("/projects/");
     expect(await activeViewTransitionRules(page)).toHaveLength(1);
-    await expect(page.locator(`[data-project="${pickedStory.slug}"] [data-project-title]`)).toHaveCSS(
+    await expect(page.locator(`[data-project="${SLUG}"] [data-project-title]`)).toHaveCSS(
       "view-transition-name",
-      `project-${pickedStory.slug}`,
+      `project-${SLUG}`,
     );
   });
 
@@ -129,7 +129,7 @@ test.describe("with reduced motion", () => {
     await page.goto(STORY);
     await expect(page.locator("[data-progress]")).toHaveCSS("display", "none");
     const animated = await page.evaluate(() =>
-      Array.from(document.querySelectorAll("section[data-part] h2")).filter((el) => el.getAnimations().length > 0).length,
+      Array.from(document.querySelectorAll("main h2")).filter((el) => el.getAnimations().length > 0).length,
     );
     expect(animated).toBe(0);
   });
@@ -151,7 +151,8 @@ test.describe("with reduced motion", () => {
     await page.goto(STORY);
     await expect(page.locator("main h2")).toHaveCount(4);
     for (const heading of await page.locator("main h2").all()) await expect(heading).toBeVisible();
-    await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(2);
+    for (const table of await page.getByRole("table").all()) await expect(table).toBeVisible();
   });
 });
 
@@ -173,11 +174,11 @@ test.describe("switching modes on an open story", () => {
     await page.goto(STORY);
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("[data-progress]")).toHaveCSS("display", "none");
-    await expect(page.locator("section[data-part]")).toHaveCount(4);
+    await expect(page.locator("main h2")).toHaveCount(4);
     for (const heading of await page.locator("main h2").all()) await expect(heading).toBeVisible();
-    const comparison = page.getByRole("table");
+    const comparison = page.getByRole("table").first();
     await expect(comparison).toBeVisible();
-    const cut = await page.locator("[data-options-table]").first().evaluate((el) => {
+    const cut = await comparison.evaluate((el) => {
       const region = el.closest("[role=region]") ?? el;
       return { client: region.clientWidth, scroll: region.scrollWidth, overflow: getComputedStyle(region).overflowX };
     });

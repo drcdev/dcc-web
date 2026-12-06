@@ -12,7 +12,14 @@ import { env } from "cloudflare:workers";
 import { generatePreviewToken } from "emdash";
 import { getDb } from "emdash/runtime";
 
+const COLLECTIONS: Record<string, { table: string; prefix: string }> = {
+  posts: { table: "ec_posts", prefix: "/writing" },
+  projects: { table: "ec_projects", prefix: "/projects" },
+};
+
 export const GET: APIRoute = async ({ url }) => {
+  const collection = COLLECTIONS[url.searchParams.get("collection") ?? "posts"];
+  if (!collection) return new Response("no such collection", { status: 400 });
   const slug = url.searchParams.get("slug") ?? "";
   const expires = url.searchParams.get("expiresIn");
   const secret = (env as unknown as Record<string, unknown>).EMDASH_PREVIEW_SECRET;
@@ -20,15 +27,15 @@ export const GET: APIRoute = async ({ url }) => {
   const db = await getDb();
   // The collection table holds the draft too; the seeded id is not the slug.
   const row = await (db as unknown as { selectFrom(table: string): { select(c: string): { where(c: string, op: string, v: string): { executeTakeFirst(): Promise<{ id: string } | undefined> } } } })
-    .selectFrom("ec_posts")
+    .selectFrom(collection.table)
     .select("id")
     .where("slug", "=", slug)
     .executeTakeFirst();
-  if (!row) return new Response("no such post", { status: 404 });
+  if (!row) return new Response("no such entry", { status: 404 });
   const token = await generatePreviewToken({
-    contentId: `posts:${row.id}`,
+    contentId: `${url.searchParams.get("collection") ?? "posts"}:${row.id}`,
     secret,
     ...(expires === null ? {} : { expiresIn: Number(expires) }),
   });
-  return Response.json({ path: `/writing/${slug}/?_preview=${token}` });
+  return Response.json({ path: `${collection.prefix}/${slug}/?_preview=${token}`, id: row.id });
 };

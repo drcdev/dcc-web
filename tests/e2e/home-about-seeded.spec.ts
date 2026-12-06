@@ -66,6 +66,33 @@ test.describe("home (R8)", () => {
   });
 });
 
+// Slice 10 (T017; contracts/project-rendering.md PH-S1, PH-S2; spec FR-016): a project item in Start here is read from
+// EmDash. "Fixture path two" names `fixture-old-project` (renamed to `minimal` by a redirect) and `draft` (not
+// published). A project missing altogether is covered by the unit tests of the resolver, because the seed test
+// requires every seeded reading-path item to exist.
+test.describe("Start here project items (PH-S1, PH-S2)", () => {
+  test("PH-S1 a project named by its old slug shows under its current title, address and reading time", async ({ page }) => {
+    await page.goto("/");
+    const item = page.locator('[data-start-here] li[data-kind="project"] a[href="/projects/minimal/"]');
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText("Minimal project");
+    await expect(page.locator('[data-start-here] li[data-kind="project"]').filter({ hasText: "Minimal project" })).toContainText(/\d+ min/);
+    await expect(page.locator('[data-start-here] a[href="/projects/fixture-old-project/"]')).toHaveCount(0);
+  });
+
+  test("PH-S2 an unpublished project is left out and the rest of the page draws", async ({ page, request }) => {
+    const response = await page.goto("/");
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("[data-start-here] [data-reading-path]")).toHaveCount(2);
+    await expect(page.locator('[data-start-here] a[href="/projects/draft/"]')).toHaveCount(0);
+    await expect(page.locator('[data-start-here] li[data-kind="project"]')).toHaveCount(1);
+    // The path still shows its posts around the project.
+    await expect(page.locator('[data-start-here] a[href="/writing/fixture-post-03/"]')).toHaveCount(1);
+    const text = await (await request.get("/")).text();
+    expect(text).not.toContain("Draft project");
+  });
+});
+
 test.describe("About (R9)", () => {
   test("FR-003a the career step follows a rename and drops a draft", async ({ page }) => {
     const response = await page.goto("/about/");

@@ -1,5 +1,4 @@
-// The fixture site (port 4322) holds fixture content only (issue #69): its projects are the fixture
-// ones, never the real ones, and its posts are the seed's (seed/fixtures.json), so the specs that run
+// The fixture site (port 4322) holds fixture content only (issue #69): its projects and posts are the seed's (seed/fixtures.json), so the specs that run
 // on it own every item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -30,9 +29,9 @@ describe("the fixture site's content", () => {
     expect(existsSync(resolve(siteRoot, "src/content/posts"))).toBe(false);
   });
 
-  it("holds the fixture projects only", () => {
-    const expected = mdxNames(resolve(repoRoot, "tests/fixtures/projects"));
-    expect(mdxNames(resolve(siteRoot, "src/content/projects"))).toEqual(expected);
+  // Project stories come from the seed too (slice 10): no project file, real or fixture, is copied.
+  it("holds no project file: projects come from the seed", () => {
+    expect(existsSync(resolve(siteRoot, "src/content/projects"))).toBe(false);
   });
 
   it("keeps the real pages and adds the fixture pages", () => {
@@ -93,7 +92,7 @@ describe("the fixture site's root", () => {
 });
 
 describe("the specs that run only on the fixture site", () => {
-  const specs = ["blog-cards-seeded", "blog-seeded", "posts-seeded", "posts-preview-seeded", "home-about-seeded", "seo-seeded", "blog-pagination", "projects-fixtures"].map((name) => `tests/e2e/${name}.spec.ts`);
+  const specs = ["blog-cards-seeded", "blog-seeded", "posts-seeded", "posts-preview-seeded", "home-about-seeded", "seo-seeded", "blog-pagination", "projects-seeded", "projects-preview-seeded", "projects-no-js", "projects-motion", "projects-forced-colors", "projects-reflow"].map((name) => `tests/e2e/${name}.spec.ts`);
 
   it.each(specs)("%s reads no real content", (spec) => {
     const source = readFileSync(resolve(repoRoot, spec), "utf8");

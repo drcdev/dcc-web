@@ -220,7 +220,7 @@
         },
         {
           "slug": "problem",
-          "label": "Problem",
+          "label": "Problem: one sentence, at most 140 characters, ending in . ? or !",
           "type": "string",
           "required": true,
           "validation": {
@@ -710,6 +710,263 @@
       "name": "footer",
       "label": "Footer",
       "items": []
+    }
+  ],
+  "sections": [
+    {
+      "slug": "project-story",
+      "title": "Project story",
+      "description": "The four parts of a project story and an empty comparison table.",
+      "keywords": [
+        "project",
+        "story",
+        "options"
+      ],
+      "content": [
+        {
+          "_type": "block",
+          "_key": "ps1",
+          "style": "h2",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps1s",
+              "text": "Problem",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps2",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps2s",
+              "text": "",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps3",
+          "style": "h2",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps3s",
+              "text": "Options",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps4",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps4s",
+              "text": "",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "table",
+          "_key": "ps5",
+          "hasHeaderRow": true,
+          "rows": [
+            {
+              "_type": "tableRow",
+              "_key": "ps5r0",
+              "cells": [
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r0c0",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r0c0s",
+                      "text": "Option",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": true
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r0c1",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r0c1s",
+                      "text": "Criterion 1",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": true
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r0c2",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r0c2s",
+                      "text": "Criterion 2",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": true
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r0c3",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r0c3s",
+                      "text": "Criterion 3",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": true
+                }
+              ]
+            },
+            {
+              "_type": "tableRow",
+              "_key": "ps5r1",
+              "cells": [
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r1c0",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r1c0s",
+                      "text": "",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": false
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r1c1",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r1c1s",
+                      "text": "",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": false
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r1c2",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r1c2s",
+                      "text": "",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": false
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r1c3",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r1c3s",
+                      "text": "",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps6",
+          "style": "h2",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps6s",
+              "text": "Build",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps7",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps7s",
+              "text": "",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps8",
+          "style": "h2",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps8s",
+              "text": "Lessons",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps9",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps9s",
+              "text": "",
+              "marks": []
+            }
+          ]
+        }
+      ]
     }
   ]
 }

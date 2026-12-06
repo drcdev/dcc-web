@@ -1,6 +1,6 @@
-// Checks that images named in a page's or project's settings exist, before
+// Checks that images named in a page's settings exist, before
 // Astro bundles them. Astro's own error for a missing file names only the image, so
-// this check adds the file (contracts/build-errors.md page row 6 and project row S09; FR-007).
+// this check adds the file (contracts/build-errors.md page row 6; FR-007).
 //
 // It also holds the image folder check (#201): every image sits in `images/<entry>/`, named after the
 // entry that uses it, so retiring an entry means deleting its file and its folder. The check runs as an
@@ -17,17 +17,11 @@ type Src = { src?: unknown } | null | undefined;
 
 const DIRS: Record<ContentKind, string> = {
   page: "src/content/pages",
-  project: "src/content/projects",
 };
 
 function pageSources(data: unknown): unknown[] {
   const d = (data ?? {}) as { image?: Src; featureImage?: Src; intro?: { photo?: Src } };
   return [d.image?.src, d.featureImage?.src, d.intro?.photo?.src];
-}
-
-function projectSources(data: unknown): unknown[] {
-  const d = (data ?? {}) as { visual?: Src; image?: Src; visuals?: Record<string, Src> };
-  return [d.visual?.src, d.image?.src, ...Object.values(d.visuals ?? {}).map((visual) => visual?.src)];
 }
 
 function imageProblem(src: string): string {
@@ -37,10 +31,6 @@ function imageProblem(src: string): string {
 // Where each kind keeps its image paths, and how its message words the problem.
 const KINDS: Record<ContentKind, { sources: (data: unknown) => unknown[]; problem: (src: string) => string }> = {
   page: { sources: pageSources, problem: imageProblem },
-  project: {
-    sources: projectSources,
-    problem: (src) => `the file ${src} does not exist. Add the file, or fix the path (it is relative to the project file).`,
-  },
 };
 
 /**
@@ -62,10 +52,9 @@ export function assertImagesExist(kind: ContentKind, root: string, file: string,
 const ENTRY_FILE = /\.mdx?$/;
 
 /** The folder an entry's images live in, below `images/`: its path without the extension; `index` is dropped from a nested page. */
-function folderOf(kind: ContentKind, file: string): string {
+function folderOf(file: string): string {
   const path = file.replace(ENTRY_FILE, "");
-  if (kind === "page") return path.endsWith("/index") ? path.slice(0, -"/index".length) : path;
-  return posix.basename(path);
+  return path.endsWith("/index") ? path.slice(0, -"/index".length) : path;
 }
 
 /**
@@ -80,7 +69,7 @@ export function checkImageFolders(
   images: readonly string[],
 ): void {
   const dir = DIRS[kind];
-  const folders = new Set(entries.map((entry) => folderOf(kind, entry.file)));
+  const folders = new Set(entries.map((entry) => folderOf(entry.file)));
   const used = new Set<string>();
   for (const { file, text } of entries) {
     for (const [path] of text.matchAll(/\.{1,2}\/[^\s"'`()<>\]]+/g)) used.add(posix.join(posix.dirname(file), path));
@@ -120,7 +109,7 @@ export function readImageFolders(contentRoot: string) {
       images: files.filter((file) => file.startsWith("images/") && !posix.basename(file).startsWith(".")),
     };
   };
-  return { pages: read("pages"), projects: read("projects") };
+  return { pages: read("pages") };
 }
 
 /** Runs the image folder check at the start of every production build. */
@@ -135,7 +124,6 @@ export function imageFolderCheck(): AstroIntegration {
       "astro:build:start": () => {
         const found = readImageFolders(resolve(root, "src/content"));
         checkImageFolders("page", found.pages.entries, found.pages.images);
-        checkImageFolders("project", found.projects.entries, found.projects.images);
       },
     },
   };
