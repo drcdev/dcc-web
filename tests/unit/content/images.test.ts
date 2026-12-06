@@ -45,26 +45,6 @@ describe("assertImagesExist", () => {
     ).not.toThrow();
   });
 
-  it("names the project file, with the project wording, when a visual is missing (S09)", () => {
-    const missing = { src: "./images/nope.png", alt: "a" };
-    const here = { src: "./images/here.png", alt: "a" };
-    for (const data of [{ visual: missing }, { image: missing }, { visuals: { hero: here, extra: missing } }]) {
-      const run = () => assertImagesExist("project", root, "a-project.mdx", data);
-      expect(run).toThrow(/^Project file src\/content\/projects\/a-project\.mdx: the file \.\/images\/nope\.png does not exist.*project file/);
-      try {
-        run();
-      } catch (error) {
-        expect(error).toBeInstanceOf(PageContentError);
-      }
-    }
-  });
-
-  it("accepts a project whose visual, image and visuals all exist", () => {
-    const here = { src: "./images/here.png", alt: "a" };
-    expect(() =>
-      assertImagesExist("project", root, "a-project.mdx", { visual: here, image: here, visuals: { hero: here } }),
-    ).not.toThrow();
-  });
 });
 
 describe("checkImageFolders (#201)", () => {
@@ -82,19 +62,12 @@ describe("checkImageFolders (#201)", () => {
         ["images/example-page/a.png", "images/privacy/policy/b.png", "images/index/c.png"],
       ),
     ).not.toThrow();
-    expect(() =>
-      checkImageFolders(
-        "project",
-        [{ file: "_template.mdx", text: uses("./images/_template/a.png") }],
-        ["images/_template/a.png"],
-      ),
-    ).not.toThrow();
   });
 
   it("names the folder when no entry is named after it", () => {
     expect(() =>
-      checkImageFolders("project", [{ file: "example.mdx", text: "" }], ["images/no-such-project/a.png"]),
-    ).toThrow(/Project file src\/content\/projects\/images\/no-such-project\/: no project is named no-such-project/);
+      checkImageFolders("page", [{ file: "example.mdx", text: "" }], ["images/no-such-page/a.png"]),
+    ).toThrow(/Page file src\/content\/pages\/images\/no-such-page\/: no page is named no-such-page/);
   });
 
   it("names the file when an image sits directly in images/", () => {
@@ -105,14 +78,14 @@ describe("checkImageFolders (#201)", () => {
 
   it("names the file when no entry uses the image", () => {
     expect(() =>
-      checkImageFolders("project", [{ file: "example.mdx", text: "" }], ["images/example/a.png"]),
-    ).toThrow(/Project file src\/content\/projects\/images\/example\/a\.png: no project uses this image/);
+      checkImageFolders("page", [{ file: "example.mdx", text: "" }], ["images/example/a.png"]),
+    ).toThrow(/Page file src\/content\/pages\/images\/example\/a\.png: no page uses this image/);
   });
 
   it("counts a body image and a front matter src as uses", () => {
     expect(() =>
       checkImageFolders(
-        "project",
+        "page",
         [{ file: "example.mdx", text: `${uses("./images/example/a.png")}![a](./images/example/b.png)` }],
         ["images/example/a.png", "images/example/b.png"],
       ),
@@ -144,7 +117,7 @@ describe("checkImageFolders (#201)", () => {
   it("reads a content root and throws for an orphan placed there", () => {
     const base = mkdtempSync(join(tmpdir(), "image-folders-"));
     try {
-      for (const dir of ["pages", "projects"]) mkdirSync(join(base, dir, "images", "example"), { recursive: true });
+      mkdirSync(join(base, "pages", "images", "example"), { recursive: true });
       writeFileSync(join(base, "pages", "example.mdx"), "./images/example/a.png");
       writeFileSync(join(base, "pages", "images", "example", "a.png"), "x");
       writeFileSync(join(base, "pages", "images", ".gitkeep"), "");
@@ -152,9 +125,9 @@ describe("checkImageFolders (#201)", () => {
       expect(read.pages.entries.map((e) => e.file)).toEqual(["example.mdx"]);
       expect(read.pages.images).toEqual(["images/example/a.png"]);
       expect(() => checkImageFolders("page", read.pages.entries, read.pages.images)).not.toThrow();
-      writeFileSync(join(base, "projects", "images", "example", "orphan.png"), "x");
-      const projects = readImageFolders(base).projects;
-      expect(() => checkImageFolders("project", projects.entries, projects.images)).toThrow(/images\/example\//);
+      writeFileSync(join(base, "pages", "images", "example", "orphan.png"), "x");
+      const again = readImageFolders(base).pages;
+      expect(() => checkImageFolders("page", again.entries, again.images)).toThrow(/images\/example\//);
     } finally {
       rmSync(base, { recursive: true, force: true });
     }

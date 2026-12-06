@@ -1,8 +1,7 @@
 // Smoke test for the fixture-site harness (tests/build/fixture-site.ts): it copies a site, places
-// fixture page and project files (with `to` names and `replace` edits), runs the content layer
+// fixture page files (with `to` names and `replace` edits), runs the content layer
 // and reports failures as text. One sync covers it (S1), placing every kind of file with the default
-// options. A broken page or project file reported by file and key is asserted in page-validation and
-// project-validation (their first sync). The `env` option runs in local-site.test.ts (the variable
+// options. A broken page file reported by file and key is asserted in page-validation (its first sync). The `env` option runs in local-site.test.ts (the variable
 // stays out of a default build).
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -17,7 +16,6 @@ let s1Root = "";
 beforeAll(async () => {
   s1 = await buildFixtureSite([{ from: "workshops.mdx", to: "legal/index.mdx" }, "workshops.mdx"], {
     mode: "sync",
-    projects: ["minimal.mdx", "every-setting.mdx", "draft.mdx"],
     readingPaths: [{ from: "harness/minimal-path.yaml", to: "renamed-path.yaml" }],
     now: "now.mdx",
   });
@@ -29,7 +27,7 @@ afterAll(() => {
 });
 
 describe("fixture-site harness, S1 (every kind of file, default options)", () => {
-  it("syncs valid page and project files into a temporary site", () => {
+  it("syncs valid page files into a temporary site", () => {
     expect(s1.message).toBe("");
     expect(s1.ok).toBe(true);
     expect(existsSync(`${s1.root}/src/content/pages/workshops.mdx`)).toBe(true);
@@ -39,11 +37,8 @@ describe("fixture-site harness, S1 (every kind of file, default options)", () =>
     expect(existsSync(`${s1.root}/src/content/pages/legal/index.mdx`)).toBe(true);
   });
 
-  it("syncs project fixtures with their images into the projects collection", () => {
-    expect(existsSync(`${s1.root}/src/content/projects/minimal.mdx`)).toBe(true);
-    expect(existsSync(`${s1.root}/src/content/projects/every-setting.mdx`)).toBe(true);
-    expect(existsSync(`${s1.root}/src/content/projects/draft.mdx`)).toBe(true);
-    expect(existsSync(`${s1.root}/src/content/projects/images/minimal/sample.png`)).toBe(true);
+  it("holds no project file: projects are not files", () => {
+    expect(existsSync(`${s1.root}/src/content/projects`)).toBe(false);
   });
 
   it("holds no post file: posts are not files", () => {
@@ -78,7 +73,7 @@ describe("fixture-site harness, S1 (every kind of file, default options)", () =>
   });
 });
 
-// The reading-path and Now files follow the projects a fixture build holds. Reason for build layer: only the
+// The reading-path and Now files follow the seeded posts and projects a fixture build holds. Reason for build layer: only the
 // real harness copies show which files a fixture site is made of (specs/040-home-now-start-here, plan "Fixture builds").
 const yamlNames = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith(".yaml")).sort() : []);
 

@@ -205,7 +205,7 @@ describe("wrangler.jsonc", () => {
   // negative patterns take the old topic addresses back out of `/writing/*`.
   it("runs the Worker first for the API, the admin, the image endpoint and every on-demand page (W1, W2)", () => {
     const rules: string[] = config.assets?.run_worker_first;
-    for (const rule of ["/api/*", "/_emdash/*", "/_image", "/", "/about", "/about/", "/writing", "/writing/*", "/sitemap-writing.xml"]) {
+    for (const rule of ["/api/*", "/_emdash/*", "/_image", "/", "/about", "/about/", "/writing", "/writing/*", "/sitemap-writing.xml", "/projects", "/projects/*"]) {
       expect(rules, rule).toContain(rule);
     }
     expect(rules.filter((rule) => rule.startsWith("!")).sort()).toEqual(
@@ -214,11 +214,22 @@ describe("wrangler.jsonc", () => {
         "!/writing/topics/convergence/*",
         "!/writing/topics/drift",
         "!/writing/topics/drift/*",
+        // The two old privacy-page redirects stay on the asset layer (slice 10, research R4).
+        "!/projects/tempo/privacy",
+        "!/projects/tempo/privacy/",
       ].sort(),
     );
     expect(rules.some((rule) => rule.includes("interactive"))).toBe(false);
     expect(rules.length).toBeLessThanOrEqual(100);
     expect(config.assets?.not_found_handling).toBe("404-page");
+  });
+
+  it("keeps the tempo privacy redirect lines on the asset layer (FR-003a, R4)", () => {
+    const redirects = readFileSync(fileURLToPath(new URL("../../../public/_redirects", import.meta.url)), "utf-8");
+    for (const from of ["/projects/tempo/privacy", "/projects/tempo/privacy/"]) {
+      expect(redirects, from).toContain(`${from} `);
+      expect(config.assets.run_worker_first, from).toContain(`!${from}`);
+    }
   });
 
   it("keeps the redirect lines for the old topic addresses on the asset layer (FR-031a)", () => {

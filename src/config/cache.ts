@@ -17,6 +17,8 @@ export const CACHE_LIFETIME = { maxAge: 300, swr: 60 } as const;
 export const CACHE_ROUTES: readonly string[] = [
   "/",
   "/about",
+  "/projects",
+  "/projects/[slug]",
   "/writing",
   "/writing/[slug]",
   "/writing/[slug]/question-source.json",

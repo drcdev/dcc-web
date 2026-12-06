@@ -1,10 +1,9 @@
 // Which builds are production and which include drafts (spec 008 data-model.md
-// "BuildMode", research R3, FR-032, FR-046; spec 009 data-model.md "Derived:
-// published projects and order"). Production is exactly a Cloudflare Workers
+// "BuildMode", research R3, FR-032, FR-046). Production is exactly a Cloudflare Workers
 // Builds build of `main`, the same signal src/lib/site-origin.ts and
 // scripts/deploy/preview.ts already use. Every other build (branch previews,
 // `astro dev`, local builds, the GitHub Actions run, the Playwright servers)
-// includes draft posts and draft projects.
+// includes draft pages.
 
 export interface BuildEnv {
   WORKERS_CI?: string | undefined;

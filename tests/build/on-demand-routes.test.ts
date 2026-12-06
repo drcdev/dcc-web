@@ -58,11 +58,12 @@ function reach(entry: string): { files: Set<string>; bare: Set<string> } {
  * The built entry module of a route. The server entry lists every route as
  * `["src/pages/index.astro", _page12]` with `var _page12 = () => import("./index_abc.mjs")`.
  */
-function routeEntry(name: "index" | "about"): string {
+function routeEntry(name: string): string {
   const chunks = join(server, "chunks");
   for (const file of filesUnder(chunks).filter((path) => path.endsWith(".mjs"))) {
     const text = readFileSync(file, "utf-8");
-    const slot = new RegExp(`\\["src/pages/${name}\\.astro",\\s*(_page\\d+)\\]`).exec(text)?.[1];
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const slot = new RegExp(`\\["src/pages/${escaped}\\.astro",\\s*(_page\\d+)\\]`).exec(text)?.[1];
     if (!slot) continue;
     const target = new RegExp(`var ${slot} = \\(\\) => import\\("([^"]+)"\\)`).exec(text)?.[1];
     if (target) return resolve(dirname(file), target);
@@ -141,6 +142,53 @@ describe("home and About on request (R10)", () => {
   it("(c) dist holds no prerendered home or About page", () => {
     expect(existsSync(join(site.dist, "index.html"))).toBe(false);
     expect(existsSync(join(site.dist, "about/index.html"))).toBe(false);
+  });
+});
+
+// The Projects page and each project story are drawn on request from EmDash (slice 10, research R12).
+describe("Projects page and project stories on request (slice 10, R12)", () => {
+  const offending = (specs: Iterable<string>) => [...specs].filter((spec) => /^(node:)?fs(\/|$)/.test(spec) || /satteri/i.test(spec));
+
+  /** The `fs` or Sätteri imports a route reaches, each with the built file that holds it. */
+  function offenders(name: string): { spec: string; file: string }[] {
+    const found: { spec: string; file: string }[] = [];
+    for (const file of reach(routeEntry(name)).files) {
+      for (const spec of offending(importsOf(file))) found.push({ spec, file });
+    }
+    return found;
+  }
+
+  // The one allowed import. EmDash's own Portable Text renderer is bundled with postcss (through its HTML
+  // sanitizer), and rolldown turns postcss's CommonJS `require("fs")` into `import * as m from "fs"` under the
+  // marker below. Post pages draw the same renderer and have run on the Worker since slice 8 (`nodejs_compat`
+  // provides `fs`; postcss reads it only for source maps, which the sanitizer never asks for). Anything else,
+  // including `node:fs` or the same `fs` imported from a file with no such marker, still fails.
+  const isRendererFs = ({ spec, file }: { spec: string; file: string }) =>
+    spec === "fs" && /^prose_.+\.mjs$/.test(basename(file)) && readFileSync(file, "utf-8").includes("// builtin:esm-external-require-fs");
+
+  it("the allowance is narrow: the post page's offenders are exactly the renderer's one `fs`", () => {
+    const post = offenders("writing/[slug]");
+    expect(post.length).toBeGreaterThan(0);
+    expect(post.filter((entry) => !isRendererFs(entry)), "post page offenders other than the renderer's fs").toEqual([]);
+    expect([...new Set(post.map((entry) => entry.spec))]).toEqual(["fs"]);
+  });
+
+  it("the Projects page imports no node:fs and no Sätteri module", () => {
+    expect(reach(routeEntry("projects/index")).files.size).toBeGreaterThan(1);
+    expect(offenders("projects/index"), "bare imports reached from projects/index").toEqual([]);
+  });
+
+  it("a project story imports no node:fs and no Sätteri module beyond the renderer's one `fs`", () => {
+    expect(reach(routeEntry("projects/[slug]")).files.size).toBeGreaterThan(1);
+    expect(offenders("projects/[slug]").filter((entry) => !isRendererFs(entry)), "bare imports reached from projects/[slug]").toEqual([]);
+  });
+
+  it("dist holds no prerendered Projects page and no prerendered story", () => {
+    expect(existsSync(join(site.dist, "projects/index.html"))).toBe(false);
+    const stories = existsSync(join(site.dist, "projects"))
+      ? readdirSync(join(site.dist, "projects"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+      : [];
+    expect(stories, "prerendered project story folders").toEqual([]);
   });
 });
 

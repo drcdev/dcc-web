@@ -271,7 +271,7 @@ test.describe("feed, sitemap, redirect", () => {
     expect(xml).toContain(`${ORIGIN}/sitemap-writing.xml`);
   });
 
-  test("R10 FR-026 sitemap-writing.xml lists the home, About, every listing, series and topic page with page numbers, and every published post, addresses only", async ({
+  test("R10 FR-026 sitemap-writing.xml lists the home, About, every listing, series and topic page with page numbers, every published post, the Projects page and every published project, addresses only", async ({
     request,
   }) => {
     const response = await request.get("/sitemap-writing.xml");
@@ -294,6 +294,9 @@ test.describe("feed, sitemap, redirect", () => {
       "/writing/topics/technology-teams/",
       "/writing/topics/cloud-cost/",
       "/writing/topics/fixture-cards/",
+      // Slice 10 (PR4): the Projects page and the six published projects join the writing sitemap.
+      "/projects/",
+      ...["minimal", "every-part", "every-setting", "retired", "retired-named", "retired-to-draft"].map((slug) => `/projects/${slug}/`),
       ...paths(PUBLISHED),
     ]
       .map((address) => `${ORIGIN}${address}`)

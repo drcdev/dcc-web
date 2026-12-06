@@ -5,7 +5,7 @@
 // absolute addresses are checked against the origin robots.txt reports and
 // fetched from the local server by path.
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
-import { projects, sitemapPaths } from "../helpers/content";
+import { sitemapPaths } from "../helpers/content";
 
 const NOT_FOUND_PATH = "/nope/";
 
@@ -64,8 +64,8 @@ async function expectSharedMetadata(page: Page, origin: string, type: "website" 
 }
 
 // The e2e server serves a local build, which is not a production build, so every page, draft or not, is built
-// (the helper's rules: visible, non-draft pages not drawn on request, the projects index, every story and the
-// self-assessment page).
+// (the helper's rules: visible, non-draft pages not drawn on request and the self-assessment page; the Projects page and
+// every story are drawn on request and checked on the seeded server by seo-seeded.spec.ts).
 const SITEMAP = sitemapPaths({ production: false });
 
 test("the built sitemap lists exactly the built public pages that are not drawn on request, never /404 or the cookie policy", async ({ request }) => {
@@ -133,25 +133,3 @@ test("the not-found page has metadata and noindex but no canonical and no og:url
   await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
   await expectSharedMetadata(page, origin);
 });
-
-for (const entry of projects) {
-  test(`the project story ${entry.slug} has its own title, description, canonical, sharing image and sitemap entry`, async ({
-    page,
-    request,
-  }) => {
-    const origin = await robotsOrigin(request);
-    const entries = await sitemapEntries(request);
-    expect(entries).toContain(`${origin}/projects/`);
-    expect(entries).toContain(`${origin}${entry.address}`);
-    await page.goto(entry.address);
-    expect(await page.title()).toContain(entry.title);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}${entry.address}`);
-    // The story template passes data.description to the shared head.
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", String(entry.data.description));
-    await expectSharedMetadata(page, origin);
-    // A story without a sharing image of its own uses the site default (FR-080).
-    const image = await attr(page, 'meta[property="og:image"]');
-    if (entry.data.image) expect(image).not.toContain("og-default");
-    else expect(image).toContain("og-default");
-  });
-}

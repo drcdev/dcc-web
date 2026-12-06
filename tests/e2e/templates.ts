@@ -4,8 +4,6 @@
 // flipped `built` to `true` here), so the header/no-JS assertions that were
 // marked `fixme` while it didn't exist now run and must pass.
 
-import { pickedStory } from "../helpers/content";
-
 /**
  * The fixture site (scripts/build-fixture-site.ts), served on port 4322 by playwright.config.ts.
  * A template on it has an absolute address; `page.goto`, `request.get` and `page.route` all take one.
@@ -33,8 +31,10 @@ export const TEMPLATES = [
   // feature image. The draft post page is the signed preview (a11y.spec.ts).
   { name: "writing-post", path: `${FIXTURE_SITE}/writing/every-part/`, built: true },
   { name: "writing-post-text-only", path: `${FIXTURE_SITE}/writing/text-only/`, built: true },
-  { name: "projects", path: "/projects/", built: true },
-  { name: "project-story", path: pickedStory.address, built: true },
+  // Slice 10 (T021, T022): the project pages are drawn on request from the seeded fixture site. The story is the
+  // seeded `every-part`, which shows every part of the template (two tables, a photo, a captioned diagram).
+  { name: "projects", path: `${FIXTURE_SITE}/projects/`, built: true },
+  { name: "project-story", path: `${FIXTURE_SITE}/projects/every-part/`, built: true },
 ] as const;
 
 export const NOT_FOUND_PENDING = "not-found page is built in Phase 7 (T071); T072 enables this";

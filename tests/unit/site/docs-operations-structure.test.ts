@@ -66,6 +66,30 @@ describe("docs/operations.md structure", () => {
     expect(text).toMatch(/first parent/i);
   });
 
+  it("tells Don how to write, publish and move project stories, and how to go back (spec 056, FR-024b)", () => {
+    const text = section(doc(), "Writing and publishing a project story");
+    expect(text).toMatch(/Project story/);
+    expect(text).toMatch(/migrate-projects\.sh/);
+    expect(text).toMatch(/project-model\.ts/);
+    expect(text).toMatch(/`diagram`/);
+    expect(text).toMatch(/Yes, Partly or No/);
+    expect(text).toMatch(/alt text/i);
+    expect(text).toMatch(/Time Travel/);
+    expect(text).toMatch(/first parent/i);
+    // Writing conventions carried over from the project guide deleted in slice 10 (FR-029).
+    expect(text).toMatch(/level 2/);
+    expect(text).toMatch(/conventions, not checks/i);
+    expect(text).toMatch(/in bold/);
+    expect(text).toMatch(/no caption/i);
+    expect(text).toMatch(/caption that says in words/i);
+    // A retired project names its replacement (FR-014).
+    expect(text).toMatch(/Replaced by/);
+    expect(text).toMatch(/replacement name/i);
+    // Going back at each stage (FR-024b), including after slice 9.
+    expect(text).toMatch(/slice 9/i);
+    expect(section(doc(), "After a publish")).toMatch(/`projects` tag/);
+  });
+
   it("names only pnpm scripts that exist", () => {
     const names = [...doc().matchAll(/pnpm (?:run )?([a-z][\w:-]*)/g)].map((m) => m[1]);
     const known = scripts();

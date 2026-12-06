@@ -5,7 +5,6 @@
 // because posts live in the CMS and the home page resolves them when it is drawn (slice 8, FR-029). Beside the schema:
 // the rules that span files (R04 to R07), run by src/lib/reading-paths.ts when the home page builds.
 // Zod comes from Astro's own re-export.
-import { reference } from "astro:content";
 import { z } from "astro/zod";
 import { POST_SLUG } from "./career-rules.ts";
 import { contentError, PageContentError } from "../../lib/content/errors.ts";
@@ -32,7 +31,7 @@ const description = text
 
 export function readingPathSchema() {
   const item = z.union(
-    [z.strictObject({ post: z.string().regex(POST_SLUG, "write the post address as lower-case words joined by hyphens") }), z.strictObject({ project: reference("projects") })],
+    [z.strictObject({ post: z.string().regex(POST_SLUG, "write the post address as lower-case words joined by hyphens") }), z.strictObject({ project: z.string().regex(POST_SLUG, "write the project address as lower-case words joined by hyphens") })],
     { error: itemMessage },
   );
   return z.strictObject({
@@ -56,14 +55,11 @@ export const kindOf = (item: PathFile["data"]["items"][number]): { kind: ItemKin
   "post" in item ? { kind: "post", slug: item.post } : { kind: "project", slug: item.project };
 
 /**
- * Checks what no single file can: every project exists, no item is
- * listed twice in one path, there are at most four paths and no two share a position. Throws a
- * PageContentError naming the file.
+ * Checks what no single file can: no item is listed twice in one path, there are at most four paths
+ * and no two share a position. A post or project that is missing is left out when the page is drawn,
+ * not an error. Throws a PageContentError naming the file.
  */
-export function checkReadingPaths(
-  files: readonly PathFile[],
-  exists: { projects: ReadonlySet<string> },
-): void {
+export function checkReadingPaths(files: readonly PathFile[]): void {
   if (files.length > MAX_PATHS) {
     throw new PageContentError(
       `Reading path files in src/content/reading-paths/: there are ${files.length} paths; the most is ${MAX_PATHS}.`,
@@ -82,14 +78,7 @@ export function checkReadingPaths(
     file.data.items.forEach((item, index) => {
       const { kind, slug } = kindOf(item);
       const number = index + 1;
-      // A post is not checked: it lives in the CMS and the page leaves out one it cannot find (FR-029).
-      if (kind === "project" && !exists.projects.has(slug)) {
-        throw contentError(
-          "reading path",
-          file.file,
-          `item ${number} (${kind}: ${slug}) does not exist. Use the file name of a project in src/content/projects/.`,
-        );
-      }
+      // A post or project is not checked: it lives in the CMS and the page leaves out one it cannot find.
       const key = `${kind}:${slug}`;
       if (seen.has(key)) throw contentError("reading path", file.file, `item ${number} (${kind}: ${slug}) is listed twice.`);
       seen.add(key);

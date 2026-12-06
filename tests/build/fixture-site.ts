@@ -1,8 +1,7 @@
 // Fixture-site harness for build-level tests (specs/003-standalone-pages/
 // research.md R14). Copies this repository's site source into a temporary
 // directory under .cache/, adds chosen fixture page files from
-// tests/fixtures/pages/ to its src/content/pages/ (and, with the `projects`
-// option, project files from tests/fixtures/projects/ to its src/content/projects/), and runs Astro's programmatic
+// tests/fixtures/pages/ to its src/content/pages/, and runs Astro's programmatic
 // build() or sync() (docs.astro.build/en/reference/programmatic-reference/).
 // Posts are not files, so a fixture build holds none. The real post files (the migration's source)
 // are left out of the copy. Fixture pictures live in
@@ -21,7 +20,6 @@ import { filesUnder } from "../helpers/files.ts";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
 const fixturesRoot = resolve(repoRoot, "tests/fixtures/pages");
-const projectFixturesRoot = resolve(repoRoot, "tests/fixtures/projects");
 const assessmentFixturesRoot = resolve(repoRoot, "tests/fixtures/assessments");
 const readingPathFixturesRoot = resolve(repoRoot, "tests/fixtures/reading-paths");
 const nowFixturesRoot = resolve(repoRoot, "tests/fixtures/now");
@@ -51,14 +49,6 @@ export interface FixtureSiteOptions {
   env?: Record<string, string>;
   /** Fixture assessment data files from tests/fixtures/assessments/, copied to src/content/assessments/. */
   assessments?: readonly (string | FixtureFile)[];
-  /** Fixture project files from tests/fixtures/projects/, copied to src/content/projects/ with the images they reference. */
-  projects?: readonly (string | FixtureFile)[];
-  /**
-   * Leave out the repository's real projects (every src/content/projects/*.md and *.mdx not starting
-   * with `_`) from the copied site, so a build holds only the fixtures in `projects`. Their image folders go too
-   * (the `_template` folder stays with its file). Default false.
-   */
-  withoutRealProjects?: boolean;
   /**
    * Reading-path fixture files, relative to tests/fixtures/reading-paths/ (for example
    * `harness/minimal-path.yaml`), copied into src/content/reading-paths/. The repository's real
@@ -185,18 +175,6 @@ export async function buildFixtureSite(
   cpSync(resolve(repoRoot, "worker/src/questions/config.ts"), resolve(root, "worker/src/questions/config.ts"));
   // No node_modules link: packages resolve by walking up to the repository's own (fixtureCaches).
 
-  if (options.withoutRealProjects) {
-    const copiedProjects = resolve(root, "src/content/projects");
-    if (existsSync(copiedProjects)) {
-      for (const name of readdirSync(copiedProjects)) {
-        if (/\.mdx?$/.test(name) && !name.startsWith("_")) {
-          rmSync(resolve(copiedProjects, name));
-          rmSync(resolve(copiedProjects, "images", basename(name, extname(name))), { recursive: true, force: true });
-        }
-      }
-    }
-  }
-
   // The real reading paths name real posts and projects, which a fixture site does not hold, so they go.
   const copiedPaths = resolve(root, "src/content/reading-paths");
   if (existsSync(copiedPaths)) {
@@ -239,15 +217,6 @@ export async function buildFixtureSite(
     const assessmentsDir = resolve(root, "src/content/assessments");
     mkdirSync(assessmentsDir, { recursive: true });
     copyFixtures(options.assessments, assessmentFixturesRoot, assessmentsDir);
-  }
-
-  if (options.projects) {
-    const projectsDir = resolve(root, "src/content/projects");
-    mkdirSync(projectsDir, { recursive: true });
-    copyFixtures(options.projects, projectFixturesRoot, projectsDir, {
-      from: resolve(projectFixturesRoot, "images"),
-      to: resolve(projectsDir, "images"),
-    });
   }
 
   for (const [path, value] of Object.entries(options.overrides ?? {})) {

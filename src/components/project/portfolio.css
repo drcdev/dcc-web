@@ -37,36 +37,8 @@ summary,
 [data-retired-note] {
   @apply my-4 max-w-prose border-l-4 border-mauve-700 pl-4 text-base text-dusk-900 dark:border-mauve-300 dark:text-mist-100;
 }
-[data-draft-notice] {
-  @apply mx-auto mb-6 max-w-screen-lg border border-rust-700 bg-rust-50 px-4 py-3 text-sm text-dusk-900 dark:border-rust-300 dark:bg-dusk-900 dark:text-white;
-}
 [data-story] {
   @apply max-w-screen-xl text-dusk-900 dark:text-mist-200;
-}
-/* ------------------------------------------------------------------- Parts */
-
-/* A part is its text, then (when the project gave it one) a picture. No minimum
-   height: a part is as tall as its content (FR-004). From 64rem the picture sits
-   to the right of the text; below that it follows the text. */
-[data-part] {
-  @apply py-8;
-}
-[data-part] > * {
-  min-width: 0;
-}
-[data-part][data-has-picture="true"] {
-  display: grid;
-  gap: 2rem;
-}
-@media (min-width: 64rem) {
-  [data-part][data-has-picture="true"] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
-    gap: 4rem;
-    align-items: start;
-  }
-}
-[data-part-text] > :not([data-options-table]) {
-  @apply max-w-prose;
 }
 [data-build-links] {
   @apply m-0 mt-4 flex list-none flex-wrap gap-x-6 gap-y-1 p-0;
@@ -82,68 +54,6 @@ summary,
 }
 [data-demo-note] {
   @apply text-sm text-dusk-800 dark:text-mist-200;
-}
-
-/* ------------------------------------------------------------------ Visual */
-
-[data-part-picture] {
-  @apply m-0;
-}
-[data-part-picture] img {
-  @apply block h-auto w-full max-w-full;
-}
-[data-part-picture] figcaption {
-  @apply mt-2 text-sm text-dusk-800 dark:text-mist-200;
-}
-
-/* ------------------------------------------------------------ Options table */
-
-/* The table scrolls inside its own region so the page never scrolls sideways; the
-   region is keyboard-reachable and named. */
-[data-options-table] {
-  @apply my-6 overflow-x-auto border border-dusk-300 text-dusk-900 dark:border-mist-700 dark:text-mist-100;
-}
-[data-options-table]:focus-visible {
-  @apply outline-2 outline-offset-2 outline-accent-500 dark:outline-accent-400;
-}
-[data-options-table] table {
-  @apply m-0 w-full border-collapse text-left text-base;
-  min-width: 32rem;
-}
-[data-options-table] caption {
-  @apply p-3 text-left text-sm font-semibold;
-}
-[data-options-table] th,
-[data-options-table] td {
-  @apply border-t border-dusk-300 p-3 align-top dark:border-mist-700;
-}
-[data-options-table] thead th {
-  @apply text-sm font-semibold;
-}
-[data-options-table] th[scope="row"] {
-  @apply font-semibold;
-}
-/* Each answer is written out; the tint only backs the words up. The tints come from
-   the sage, sand and rust tokens and keep 4.5:1 with the text in both themes. */
-[data-options-table] td[data-fit="yes"] {
-  @apply bg-sage-100 text-dusk-900 dark:bg-sage-900 dark:text-mist-100;
-}
-[data-options-table] td[data-fit="partly"] {
-  @apply bg-sand-100 text-dusk-900 dark:bg-sand-900 dark:text-mist-100;
-}
-[data-options-table] td[data-fit="no"] {
-  @apply bg-rust-100 text-dusk-900 dark:bg-rust-900 dark:text-mist-100;
-}
-/* The chosen option is marked by the word "Chosen" and by a heavier edge on its row;
-   colour alone never carries it. */
-[data-options-table] tr[data-chosen] > * {
-  @apply border-y-2 border-y-accent-700 dark:border-y-accent-300;
-}
-[data-options-table] tr[data-chosen] > :first-child {
-  @apply border-s-4 border-s-accent-700 dark:border-s-accent-300;
-}
-[data-chosen-label] {
-  @apply mt-1 block w-fit border border-current px-2 text-sm font-semibold;
 }
 
 /* -------------------------------------------------------------- Invitation */
@@ -251,22 +161,11 @@ summary,
     forced-color-adjust: none;
     background-color: Highlight !important;
   }
-  [data-part-picture],
   [data-invitation-block],
   [data-invitation],
   [data-draft-mark],
-  [data-status],
-  [data-options-table],
-  [data-options-table] th,
-  [data-options-table] td,
-  [data-chosen-label] {
+  [data-status] {
     border-color: CanvasText;
-  }
-  [data-options-table] tr[data-chosen] > * {
-    border-block-color: Highlight;
-  }
-  [data-options-table]:focus-visible {
-    outline-color: CanvasText;
   }
   [data-build-links] a:focus-visible,
   [data-story-nav] a:focus-visible,

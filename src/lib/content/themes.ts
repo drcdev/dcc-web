@@ -1,7 +1,6 @@
-// Themes are free text in project files. They are compared by key, so spelling
-// variants such as "AI integration" and "ai  integration" are one theme
-// (data-model.md "Theme (derived)"). Shared by the build-time markup and the
-// filter island.
+// A theme is a Tag of the project in EmDash: its slug is the key and its label is what is shown. A
+// `?theme=` value is compared by key, so spelling variants such as "AI integration" and "ai  integration"
+// are one theme. Shared by the Projects page's markup and the filter island.
 
 export interface Theme {
   key: string;
@@ -11,16 +10,6 @@ export interface Theme {
 /** Trim, collapse spaces, lower-case, and join words with hyphens. */
 export function themeKey(raw: string): string {
   return raw.trim().replace(/\s+/g, " ").toLowerCase().replace(/ /g, "-");
-}
-
-/** Unique themes across the entries (first spelling is the label), sorted by label. */
-export function themesOf(entries: ReadonlyArray<{ themes: readonly string[] }>): Theme[] {
-  const byKey = new Map<string, Theme>();
-  for (const raw of entries.flatMap((entry) => entry.themes)) {
-    const key = themeKey(raw);
-    if (!byKey.has(key)) byKey.set(key, { key, label: raw.trim().replace(/\s+/g, " ") });
-  }
-  return [...byKey.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
 /** True when the index lists more projects than the threshold, so the filter is worth showing. */
@@ -64,4 +53,11 @@ export function themeSearch(search: string, key: string | null): string {
 /** True when no theme is selected or the entry lists that theme (by key). */
 export function matches(entry: { themes: readonly string[] }, key: string | null): boolean {
   return key === null || entry.themes.some((raw) => themeKey(raw) === key);
+}
+
+/** Unique themes across projects that already carry a key and a label (the Tag's slug and name), sorted by label. */
+export function keyedThemesOf(entries: ReadonlyArray<{ themes: readonly Theme[] }>): Theme[] {
+  const byKey = new Map<string, Theme>();
+  for (const theme of entries.flatMap((entry) => entry.themes)) if (!byKey.has(theme.key)) byKey.set(theme.key, theme);
+  return [...byKey.values()].sort((a, b) => a.label.localeCompare(b.label));
 }

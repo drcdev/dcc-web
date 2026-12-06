@@ -17,12 +17,12 @@ function walk(dir: string): string[] {
 
 function contentSlugs(): string[] {
   const slugs: string[] = [];
-  for (const collection of ["pages", "projects"]) {
+  for (const collection of ["pages"]) {
     const base = join(root, "src/content", collection);
     for (const file of walk(base)) {
       if (!file.endsWith(".mdx")) continue;
       // The Writing and Projects landing files are menu settings, not entries (029).
-      if (collection === "pages" && /\/(writing|projects)\.mdx$/.test(file)) continue;
+      if (/\/(writing|projects)\.mdx$/.test(file)) continue;
       const slug = file
         .slice(base.length + 1)
         .replace(/\.mdx$/, "")
@@ -55,8 +55,7 @@ describe("content-only tier guard", () => {
 
   it("finds real content entries and sees them in the listed files", () => {
     expect(slugs.length).toBeGreaterThan(0);
-    // project-template.test.ts runs on a fixed template build, so it reads no real content.
-    for (const file of listed.filter((f) => !f.endsWith("project-template.test.ts"))) {
+    for (const file of listed) {
       const text = readFileSync(join(root, file), "utf-8");
       const namesEntry = slugs.some((slug) => text.includes(`${slug}/index.html`) || text.includes(`/${slug}/`));
       expect(readsHelper(text) || namesEntry, `${file} reads no real content: drop it from test:build:content`).toBe(true);
