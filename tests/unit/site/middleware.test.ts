@@ -1,13 +1,21 @@
 // src/lib/header-middleware.ts: EmDash's `middleware.outer`, which applies the public/_headers
 // contract to server-rendered public responses and removes `Server-Timing` (M1 to M3). Expected
 // values come from the parsed contract, never literals.
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { APIContext } from "astro";
 import { headersPath } from "../../helpers/headers";
 import { headersFor, parseHeaderRules } from "../../../src/lib/header-contract";
 import { onRequest } from "../../../src/lib/header-middleware";
+
+// The Worker's environment, driven per test (slice 9, FR-019, GI1, GI3: noindex is decided per request from
+// SITE_ENVIRONMENT, never from build variables).
+const { mockEnv } = vi.hoisted(() => ({ mockEnv: {} as Record<string, string | undefined> }));
+vi.mock("cloudflare:workers", () => ({ env: mockEnv }));
+beforeEach(() => {
+  for (const key of Object.keys(mockEnv)) delete mockEnv[key];
+});
 
 const rules = parseHeaderRules(readFileSync(headersPath, "utf-8"));
 const URLS = ["https://www.doncoleman.ca/x/", "https://br-x-dcc-web.drc-dev.workers.dev/x/"];
@@ -138,5 +146,57 @@ describe("one place applies the contract (M3)", () => {
   it("imports no EmDash runtime", () => {
     const source = readFileSync(fileURLToPath(new URL("../../../src/lib/header-middleware.ts", import.meta.url)), "utf-8");
     expect(source).not.toMatch(/from\s+["'](emdash|@emdash-cms)/);
+  });
+});
+
+// Slice 9 (GI1, GI3): outside production every response the middleware handles carries X-Robots-Tag: noindex,
+// the page, the 404, the 500, the sitemap, robots, the feed, a redirect and the question source included; on
+// production none does; the admin and the API stay untouched. Replaces the build-time decision of build-env.test.ts.
+describe("header middleware and X-Robots-Tag (GI1, GI3)", () => {
+  // Every address is asked on the production host, so the preview-host rule of public/_headers cannot give the
+  // header: only SITE_ENVIRONMENT can. The question source carries noindex from the contract on every host, so it
+  // is not in the production list.
+  const ADDRESSES = ["/", "/about/", "/404", "/500", "/sitemap.xml", "/robots.txt", "/writing/rss.xml", "/old-address"];
+  const WWW = "https://www.doncoleman.ca";
+  const ok = () => new Response("x", { headers: { "content-type": "text/html" } });
+
+  it.each([...ADDRESSES, "/writing/a-post/question-source.json"])("adds noindex to %s when SITE_ENVIRONMENT is preview", async (path) => {
+    mockEnv.SITE_ENVIRONMENT = "preview";
+    const out = await run(`${WWW}${path}`, ok());
+    expect(out.headers.get("x-robots-tag")).toBe("noindex");
+  });
+
+  it("adds noindex for a redirect and for an error status", async () => {
+    mockEnv.SITE_ENVIRONMENT = "preview";
+    expect((await run(`${WWW}/old/`, Response.redirect("https://x.test/y/", 301))).headers.get("x-robots-tag")).toBe("noindex");
+    expect((await run(`${WWW}/nothing/`, new Response("", { status: 404 }))).headers.get("x-robots-tag")).toBe("noindex");
+  });
+
+  it("fails safe: a misspelled non-empty value also means noindex", async () => {
+    mockEnv.SITE_ENVIRONMENT = "previw";
+    expect((await run(URLS[0], ok())).headers.get("x-robots-tag")).toBe("noindex");
+  });
+
+  it.each([undefined, ""])("adds no X-Robots-Tag on production (SITE_ENVIRONMENT %j)", async (value) => {
+    if (value !== undefined) mockEnv.SITE_ENVIRONMENT = value;
+    for (const path of ADDRESSES) expect((await run(`${WWW}${path}`, ok())).headers.get("x-robots-tag"), path).toBeNull();
+  });
+
+  it("is not decided by WORKERS_CI or the branch", async () => {
+    mockEnv.WORKERS_CI = "1";
+    mockEnv.WORKERS_CI_BRANCH = "main";
+    mockEnv.SITE_ENVIRONMENT = "preview";
+    expect((await run(URLS[0], ok())).headers.get("x-robots-tag")).toBe("noindex");
+  });
+
+  it.each(["/_emdash/admin", "/_emdash/api/manifest"])("leaves %s untouched in a preview", async (path) => {
+    mockEnv.SITE_ENVIRONMENT = "preview";
+    const response = new Response("x");
+    expect(await run(`${WWW}${path}`, response)).toBe(response);
+  });
+
+  it("adds no X-Robots-Tag to /api/* in a preview", async () => {
+    mockEnv.SITE_ENVIRONMENT = "preview";
+    expect((await run(`${WWW}/api/contact`, new Response("{}"))).headers.get("x-robots-tag")).toBeNull();
   });
 });

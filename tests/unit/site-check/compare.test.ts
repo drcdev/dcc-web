@@ -127,3 +127,83 @@ describe("compare", () => {
     expect(lines.at(-1)).toMatch(/1 mismatch/);
   });
 });
+
+// Slice 9 (FR-021, GA2, GA3): `accept: ["sitemap-move"]` is a named list of the only differences this slice may
+// cause: the three old sitemap addresses now forward 301 to /sitemap.xml, and robots.txt names /sitemap.xml. It is
+// not a loosening of the comparison: anything else still fails, and without the name the comparison is unchanged.
+describe("compare with the sitemap-move acceptance", () => {
+  const TSV_MOVE = [
+    "address\tstatus\tlocation\tkind",
+    "/\t200\t\tpage",
+    "/sitemap-index.xml\t200\t\tsitemap",
+    "/sitemap-0.xml\t200\t\tsitemap",
+    "/sitemap-writing.xml\t200\t\tsitemap",
+    "/robots.txt\t200\t\ttext",
+    "/writing/rss.xml\t200\t\tfeed",
+    "/writing/sample-everything/\t404\t\t",
+    "",
+  ].join("\n");
+  const ROBOTS = `User-agent: *\nAllow: /\n\nSitemap: ${BASE}/sitemap.xml\n`;
+  const moved = (): Record<string, Route> => ({
+    "/": { headers: { "content-type": "text/html" }, body: "<html>" },
+    "/sitemap-index.xml": { status: 301, location: "/sitemap.xml" },
+    "/sitemap-0.xml": { status: 301, location: "/sitemap.xml" },
+    "/sitemap-writing.xml": { status: 301, location: "/sitemap.xml" },
+    "/robots.txt": { headers: { "content-type": "text/plain" }, body: ROBOTS },
+    "/writing/rss.xml": { headers: { "content-type": "application/rss+xml" }, body: "<rss>" },
+  });
+  const go = (routes: Record<string, Route>, accept?: string[]) =>
+    compare({
+      base: BASE,
+      answers: TSV_MOVE,
+      accept,
+      fetcher: async (url: string): Promise<FetchResult> => {
+        const route = routes[url.replace(BASE, "")];
+        if (!route) return { status: 404, headers: { "content-type": "text/html" }, body: "<html>", location: null };
+        return { status: 200, headers: {}, body: "", location: null, ...route };
+      },
+      sleep: async () => {},
+    } as Parameters<typeof compare>[0]);
+
+  it("accepts exactly the three sitemap forwards and the new robots.txt line", async () => {
+    const result = await go(moved(), ["sitemap-move"]);
+    expect(result.mismatches).toEqual([]);
+    expect(result.ok).toBe(true);
+  });
+
+  it("without the flag the old comparison is unchanged and the moved addresses fail", async () => {
+    const result = await go(moved());
+    expect(result.ok).toBe(false);
+    expect(result.mismatches.map((m) => m.address).sort()).toEqual(["/sitemap-0.xml", "/sitemap-index.xml", "/sitemap-writing.xml"]);
+  });
+
+  it("still fails a sitemap address that forwards somewhere else", async () => {
+    const routes = moved();
+    routes["/sitemap-0.xml"] = { status: 301, location: "/elsewhere/" };
+    const result = await go(routes, ["sitemap-move"]);
+    expect(result.ok).toBe(false);
+    expect(result.mismatches).toEqual([expect.objectContaining({ address: "/sitemap-0.xml", field: "location" })]);
+  });
+
+  it("still fails a sitemap address that answers 404, and any other changed address", async () => {
+    const routes = moved();
+    delete routes["/sitemap-writing.xml"];
+    delete routes["/writing/rss.xml"];
+    const result = await go(routes, ["sitemap-move"]);
+    expect(result.ok).toBe(false);
+    expect(result.mismatches.map((m) => m.address).sort()).toEqual(["/sitemap-writing.xml", "/writing/rss.xml"]);
+  });
+
+  it("still fails when robots.txt does not name /sitemap.xml, or still names the old index", async () => {
+    for (const body of ["User-agent: *\nAllow: /\n", `User-agent: *\nAllow: /\n\nSitemap: ${BASE}/sitemap-index.xml\n`]) {
+      const routes = moved();
+      routes["/robots.txt"] = { headers: { "content-type": "text/plain" }, body };
+      const result = await go(routes, ["sitemap-move"]);
+      expect(result.ok, body).toBe(false);
+    }
+  });
+
+  it("refuses an acceptance name it does not know", async () => {
+    await expect(go(moved(), ["everything"])).rejects.toThrow(/everything/);
+  });
+});

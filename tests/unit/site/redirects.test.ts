@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { pages } from "../../helpers/content";
 import { GHOST_PROBE } from "../../../scripts/setup-check/checks/live-hosts.ts";
+import { REDIRECT_LINES } from "../../fixtures/redirect-lines.ts";
+import { redirects as redirectConfig } from "../../../src/config/redirects.ts";
 
 const redirectsPath = fileURLToPath(new URL("../../../public/_redirects", import.meta.url));
 
@@ -176,6 +178,53 @@ describe("public/_redirects", () => {
   it("keeps the Ghost address the setup check probes as a 301 to its mapped page, with and without the trailing slash", () => {
     for (const request of [withSlash(GHOST_PROBE.from), withoutSlash(GHOST_PROBE.from)]) {
       expect(resolve(request), request).toEqual({ status: 301, location: GHOST_PROBE.to });
+    }
+  });
+});
+
+// Slice 9 (FR-018, G12; data-model.md section 4; research R9): the same redirects as Astro `redirects` in
+// src/config/redirects.ts. The reference list is tests/fixtures/redirect-lines.ts, a test-data copy of
+// public/_redirects made before that file is deleted, so the module cannot drift from today's answers. One entry
+// covers the slash and no-slash forms because `trailingSlash` is `ignore`; a `*` splat becomes `[...rest]`.
+describe("src/config/redirects.ts (G12)", () => {
+  const key = (source: string) => source.replace(/\/\*$/, "/[...rest]").replace(/(.)\/$/, "$1");
+  const destination = (to: string) => to.replace(":splat", "[...rest]");
+  const entries = Object.entries(redirectConfig).map(([from, to]) => ({
+    from,
+    status: typeof to === "string" ? 301 : to.status,
+    to: typeof to === "string" ? to : to.destination,
+  }));
+  const find = (from: string) => entries.find((entry) => entry.from === from);
+
+  it("has an entry for every source line of today's file, answering 301 with the same destination", () => {
+    expect(REDIRECT_LINES.length).toBeGreaterThan(0);
+    for (const line of REDIRECT_LINES) {
+      const entry = find(key(line.source));
+      expect(entry, `${line.source} (as ${key(line.source)})`).toBeDefined();
+      expect(entry?.status, line.source).toBe(line.status);
+      expect(entry?.to, line.source).toBe(destination(line.destination));
+    }
+  });
+
+  it("has no entry beyond those lines, one entry for each slash pair", () => {
+    expect(entries.map((entry) => entry.from).sort()).toEqual([...new Set(REDIRECT_LINES.map((line) => key(line.source)))].sort());
+  });
+
+  it("keeps the rest of the address for the two topic sources", () => {
+    expect(find("/writing/topics/drift/[...rest]")?.to).toBe("/writing/drift/[...rest]");
+    expect(find("/writing/topics/convergence/[...rest]")?.to).toBe("/writing/convergence/[...rest]");
+  });
+
+  it("sends /projects/tempo/privacy to /privacy/tempo/", () => {
+    expect(find("/projects/tempo/privacy")).toMatchObject({ status: 301, to: "/privacy/tempo/" });
+  });
+
+  it("has no loop and no query-string source", () => {
+    const sources = new Set(entries.map((entry) => entry.from));
+    for (const entry of entries) {
+      expect(entry.from, entry.from).not.toContain("?");
+      const target = entry.to.replace("[...rest]", "x");
+      expect(sources.has(target.replace(/(.)\/$/, "$1")), `${entry.from} -> ${entry.to}`).toBe(false);
     }
   });
 });

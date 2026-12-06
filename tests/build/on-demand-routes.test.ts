@@ -215,3 +215,53 @@ describe("the fixture-only preview-link route (FR-015)", () => {
     }
   });
 });
+
+// Pages, menus and the shell on request (slice 9, specs/055-pages-from-emdash; research R6, R7, R13; contracts GW3).
+// No public page is prerendered any more, so the catch-all, the 404, the 500, the assessment page, the sitemap and
+// robots all run in the Worker and must not pull in `node:fs` or Sätteri beyond the one renderer allowance slice
+// 10 pinned. Only the real `astro build` shows what the bundler reached and what `dist/client` holds, so this is a
+// build test. A route with no built entry fails on the assertion that it has one (it is still prerendered or does
+// not exist), not on a thrown error.
+describe("every public page on request (slice 9, GW3, R13)", () => {
+  /** The built entry of `src/pages/<name>.astro` or `.ts`, or undefined when the route has none in the server bundle. */
+  function entryOf(name: string): string | undefined {
+    for (const file of filesUnder(join(server, "chunks")).filter((path) => path.endsWith(".mjs"))) {
+      const text = readFileSync(file, "utf-8");
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const slot = new RegExp(`\\["src/pages/${escaped}\\.(?:astro|ts)",\\s*(_page\\d+)\\]`).exec(text)?.[1];
+      if (!slot) continue;
+      const target = new RegExp(`var ${slot} = \\(\\) => import\\("([^"]+)"\\)`).exec(text)?.[1];
+      if (target) return resolve(dirname(file), target);
+    }
+    return undefined;
+  }
+
+  const isRendererFs = (spec: string, file: string) =>
+    spec === "fs" && /^prose_.+\.mjs$/.test(basename(file)) && readFileSync(file, "utf-8").includes("// builtin:esm-external-require-fs");
+
+  it.each(["[...slug]", "404", "500", "interactive/wayfinder", "sitemap.xml", "robots.txt"])("%s is in the server bundle and reaches no node:fs and no Sätteri module beyond the renderer's one `fs`", (name) => {
+    const entry = entryOf(name);
+    expect(entry, `src/pages/${name} has a built entry in dist/server`).toBeDefined();
+    const found: string[] = [];
+    for (const file of reach(entry!).files) {
+      for (const spec of importsOf(file)) {
+        if ((/^(node:)?fs(\/|$)/.test(spec) || /satteri/i.test(spec)) && !isRendererFs(spec, file)) found.push(`${spec} in ${basename(file)}`);
+      }
+    }
+    expect(found, `fs or Sätteri imports reached from ${name}`).toEqual([]);
+  });
+
+  it("GW3: dist/client holds no .html page", () => {
+    const html = filesUnder(site.dist).filter((path) => path.endsWith(".html")).map((path) => path.slice(site.dist.length + 1));
+    expect(html).toEqual([]);
+  });
+
+  it("adds no route file under src/pages/_emdash", () => {
+    expect(existsSync(fileURLToPath(new URL("../../src/pages/_emdash", import.meta.url)))).toBe(false);
+  });
+
+  it("FR-006a: the fixture-only routes are absent from the production build", () => {
+    const entry = readFileSync(join(server, "entry.mjs"), "utf-8") + filesUnder(join(server, "chunks")).filter((f) => f.endsWith(".mjs")).map((f) => readFileSync(f, "utf-8")).join("\n");
+    for (const route of ["preview-link", "media-record"]) expect(entry, route).not.toMatch(new RegExp(`src/pages/${route}`));
+  });
+});

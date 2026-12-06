@@ -71,3 +71,14 @@ describe("no public route reads the content database (N1)", () => {
     for (const file of ALLOWED) expect(() => statSync(join(root, file)), file).not.toThrow();
   });
 });
+
+// Slice 9 (FR-011, T016): the two new readers are the ones allowed to reach EmDash for pages and menus. A
+// route, component or layout still imports neither; the guards above hold that.
+describe("the page and menu readers (slice 9)", () => {
+  it.each(["src/lib/cms/pages.ts", "src/lib/cms/navigation.ts"])("%s is a module under src/lib/cms/ that imports EmDash", (file) => {
+    expect(ALLOWED_DIRS.some((dir) => file.startsWith(dir))).toBe(true);
+    // A value import of one of EmDash's readers, not only a type import.
+    expect(readFileSync(join(root, file), "utf-8")).toMatch(/import\s*\{[^}]*\bget\w+[^}]*\}\s*from\s*["']emdash["']/);
+  });
+});
+

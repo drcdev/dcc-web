@@ -62,10 +62,22 @@ describe("astro.config.mjs site resolution", () => {
     expect(config.prerenderConflictBehavior).toBe("error");
   });
 
-  it("registers the @astrojs/sitemap integration", async () => {
+  // Slice 9 (specs/055-pages-from-emdash FR-016, R3): the site serves its own /sitemap.xml on request, and the
+  // build-time sitemap lists only prerendered pages, of which none is left. The integration is removed.
+  it("registers no @astrojs/sitemap integration and none of its options (FR-016)", async () => {
     const config = (await importFreshConfig()) as unknown as { integrations: Array<{ name?: string }> };
     const names = (config.integrations ?? []).map((integration) => integration?.name);
-    expect(names).toContain("@astrojs/sitemap");
+    expect(names).not.toContain("@astrojs/sitemap");
+    const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
+    expect(source).not.toMatch(/@astrojs\/sitemap|drawnOnRequest|draftPages|customSitemaps/);
+  });
+
+  // Slice 9 (FR-018, G12, R9): the old-site redirects are the Astro `redirects` config, from one module.
+  it("takes its redirects from src/config/redirects.ts (G12)", async () => {
+    const { redirects } = await import("../../../src/config/redirects.ts");
+    const config = (await importFreshConfig()) as unknown as { redirects?: Record<string, unknown> };
+    expect(Object.keys(redirects).length).toBeGreaterThan(0);
+    expect(config.redirects).toEqual(redirects);
   });
 
   it("registers the Tailwind Vite plugin", async () => {
@@ -347,15 +359,19 @@ describe("astro.config.mjs on-demand platform settings", () => {
     for (const rule of Object.values(config.routeRules ?? {})) expect(rule).toEqual({ maxAge: 300, swr: 60 });
   });
 
-  it("C1: names each on-demand route R1 to R10, and no catch-all and nothing under /_emdash/", async () => {
+  // Slice 9 (GC1): the page catch-all, the assessment page, the sitemap and robots join; "/", "/about" and the
+  // writing sitemap leave (the pages are served by the catch-all, the sitemap moved to /sitemap.xml). Nothing
+  // under /_emdash/. The catch-all is named only as the rest route `/[...slug]`.
+  it("GC1: names each on-demand route, the catch-all included, and nothing under /_emdash/", async () => {
     const { CACHE_ROUTES } = await import("../../../src/config/cache.ts");
     expect([...CACHE_ROUTES].sort()).toEqual(
       [
-        "/",
-        "/about",
+        "/[...slug]",
+        "/interactive/wayfinder",
         "/projects",
         "/projects/[slug]",
-        "/sitemap-writing.xml",
+        "/robots.txt",
+        "/sitemap.xml",
         "/writing",
         "/writing/[slug]",
         "/writing/[slug]/question-source.json",
@@ -366,22 +382,11 @@ describe("astro.config.mjs on-demand platform settings", () => {
         "/writing/topics/[topic]/[...page]",
       ].sort(),
     );
-    for (const route of CACHE_ROUTES) {
-      expect(route.startsWith("/_emdash"), route).toBe(false);
-      expect(route.startsWith("/[...")).toBe(false);
-    }
+    for (const route of CACHE_ROUTES) expect(route.startsWith("/_emdash"), route).toBe(false);
   });
 
   it("FR-009: serves images on request through the IMAGES binding and keeps build-time compile", () => {
     const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
     expect(source).toMatch(/imageService:\s*\{\s*build:\s*"compile",\s*runtime:\s*"cloudflare-binding"\s*\}/);
-  });
-
-  it("FR-026: names the writing sitemap in the sitemap index", async () => {
-    const config = (await importFreshConfig()) as unknown as { integrations: Array<{ name?: string; hooks?: Record<string, unknown> }> };
-    const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
-    expect(config.integrations.some((integration) => integration?.name === "@astrojs/sitemap")).toBe(true);
-    expect(source).toMatch(/writingSitemaps\s*=\s*\[new URL\("\/sitemap-writing\.xml", site\)\.href\]/);
-    expect(source).toMatch(/customSitemaps:\s*writingSitemaps/);
   });
 });

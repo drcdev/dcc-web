@@ -5,7 +5,6 @@ import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  FIXTURE_PAGES,
   fixtureCaches,
   lowerFilterThreshold,
   prepareFixtureSite,
@@ -14,8 +13,6 @@ import {
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const tempRoot = resolve(repoRoot, ".cache/fixture-tests");
 const siteRoot = resolve(tempRoot, "fixture-site-content");
-
-const mdxNames = (dir: string) => readdirSync(dir).filter((name) => name.endsWith(".mdx")).sort();
 
 describe("the fixture site's content", () => {
   beforeAll(() => {
@@ -34,10 +31,10 @@ describe("the fixture site's content", () => {
     expect(existsSync(resolve(siteRoot, "src/content/projects"))).toBe(false);
   });
 
-  it("keeps the real pages and adds the fixture pages", () => {
-    const names = mdxNames(resolve(siteRoot, "src/content/pages"));
-    expect(names).toContain("index.mdx");
-    for (const page of FIXTURE_PAGES) expect(names).toContain(page);
+  // Pages come from the seed too (slice 9, FR-024, T016): no page file, real or fixture, is copied, and the
+  // fixture pages (`sections`, `contact-form`, `built-in-blocks`) are seeded entries in seed/fixtures.json.
+  it("holds no page file: pages come from the seed", () => {
+    expect(existsSync(resolve(siteRoot, "src/content/pages"))).toBe(false);
   });
 });
 
