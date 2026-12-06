@@ -31,9 +31,10 @@
 
 ## Notes
 
-- One [NEEDS CLARIFICATION] marker remains, in FR-011: how pages still built ahead of time (the
-  project pages until slice 10, the assessment page, the not-found page) show the EmDash menus. It
-  is left for the clarify phase with Don, with three options.
+- No [NEEDS CLARIFICATION] marker remains. FR-011's marker was settled in clarify round 1 (Don
+  chose to run slice 10 first), and on 2026-12-06 the spec was reconciled against slice 10 as
+  merged (PR #247, merge `88a90477`): the assessment page and the not-found page are the only other
+  built pages that show the menus, and the order of work follows slice 10's round scripts.
 - The user stories and success criteria are written in plain language. Some functional
   requirements name repository mechanisms (Astro's `redirects` configuration, `SITE_ENVIRONMENT`,
   `public/_redirects`, cache tags, the `path` field) because the roadmap's scope statement for

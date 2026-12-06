@@ -17,14 +17,11 @@ two parts, one each side of the career timeline; its three Recognition entries b
 images and text, which loses the small picture beside each one; and the hidden Work with me page
 is rewritten without the two components the plan drops. The page files, their validators,
 fixtures, tests and author docs are deleted in the same pull request as the switch. Order: after
-#221 (merged). The issue allowed either order with #223; this spec fixes it: after #223 has
-merged.
+#221 (merged). The issue allowed either order with #223; Don chose to run this slice after it
+(Clarifications, Q1), and #223 merged on 2026-12-06 (PR #247).
 
-> **Written before slice 10; re-read before planning.** Don chose on 2026-12-05 to run this slice
-> **after #223 (slice 10, project stories from EmDash) has merged** (Clarifications, Q1). This spec
-> was written before slice 10 was built. Before the plan phase starts, re-read it against what slice
-> 10 actually delivered (routes, sitemap, menus read by the project pages, the seed, the migration
-> tool) and run clarify again on anything that no longer holds.
+**Reconciled** on 2026-12-06 against slice 10 as merged (PR #247, merge `88a90477`, and docs PR
+#248), brought into this branch by merge `07b78c60`.
 
 ## Clarifications
 
@@ -65,18 +62,37 @@ constitution 5.0.0. They are constraints here, not open questions:
   database first, then production, by Don running a committed script, and the committed baseline
   matches.
 - **Transition rules**: this pull request removes the pages collection's files, schema and
-  validators, and the two landing files (one home for each collection). Project stories have
-  moved to EmDash in slice 10, which merges first (Clarifications, Q1). Career steps, reading
+  validators, and the two landing files (one home for each collection). Project stories
+  moved to EmDash in slice 10 (PR #247, merged 2026-12-06). Career steps, reading
   paths, Now and the self-assessment definition stay in files until slice 11. The backup restore
   Principle VI requires was done in slice 7.
-- **Inherited from slice 10** (#223, merged before this slice starts): the project listing and
-  project stories are drawn on request from EmDash. The only pages that show the menus and are
-  still built ahead of time are the assessment page and the not-found page.
+- **Inherited from slice 10** (`specs/056-projects-from-emdash/spec.md`, roadmap "What slice 10
+  found"): the Projects page and every project story are drawn on request from EmDash and cached
+  with the `projects` tag; the home page carries both the `posts` and `projects` tags. Like the home
+  and About pages, they still take the header and footer menus and the page shell from the page
+  files, so they pick up the EmDash menus through the same change as every other page drawn on
+  request, with no route of their own to rework. Apart from the page files themselves (served by
+  the built catch-all route, which this slice replaces), the only pages that show the menus and are
+  still built ahead of time are the assessment page (`/interactive/wayfinder/`) and the not-found
+  page; the error page (`/500/`) is already drawn on request. Slice 10 deleted nothing this slice
+  was to delete.
+- **Lessons from slice 10's rounds**: EmDash's field API replaces a field's stored rule with
+  whatever an update sends, so a model step reads the field, sends the whole intended rule, and
+  reads it back before going on (`scripts/operations/project-model.ts`); the seed only fills a fresh
+  database, so a model change reaches the two live databases through the model step in each of
+  Don's rounds, while `seed/seed.json` and `seed/fixtures.json` carry it for new databases and the
+  fixture server; and a green preview crawl does not show that new content was visited, so its page
+  count is compared before and after the entries are published.
 - **Inherited from slice 8** (`specs/054-posts-from-emdash/spec.md`): the home and About pages are
-  already drawn on request and carry the `posts` cache tag; at slice 8 the sitemap index named a
-  built child sitemap and one child drawn on request (slice 10 may have changed this); the migration reads files from `origin/main` in git
-  (`scripts/operations/migrate-posts.sh` is the pattern); and the preview crawl that gates the
-  merge needs every linked entry published on the shared preview database first.
+  already drawn on request and carry the `posts` cache tag. The sitemap is still as slice 8 left
+  it: `/sitemap-index.xml` names one built child, `/sitemap-0.xml` (the page files and the
+  assessment page, 6 addresses on 2026-12-06), and one child drawn on request,
+  `/sitemap-writing.xml`, which since slice 10 also lists the Projects page and every published
+  story (21 addresses on 2026-12-06) and is purged on a publish of either collection; `robots.txt`
+  is built and names `/sitemap-index.xml`. The migration reads files from `origin/main` in git: the
+  shared round library `scripts/operations/lib/migrate-round.sh`, used by `migrate-posts.sh` and
+  `migrate-projects.sh`, is the pattern. The preview crawl that gates the merge needs every linked
+  entry published on the shared preview database first.
 - **Pictures may be migrated.** The migration tool now records each picture's width and height
   (PR #246, issue #244), which slice 8 required before slices 9 to 11 moved pictures.
 - **Standing guidance from Don**: Don's part in every step is to do it, not to record it. No step
@@ -316,8 +332,8 @@ run the full release gate.
 - **FR-003**: Pages MUST be rendered on request and served from the edge cache, under the same
   caching rule slice 8 set for posts: a cache tag for pages, purged whenever a page is published,
   edited, unpublished, deleted, restored or has its address or template changed; a lifetime of at
-  most 5 minutes plus 1 minute stale. The home and About pages keep the `posts` tag as well, since
-  they list posts. The site writes no purge code of its own beyond what EmDash offers.
+  most 5 minutes plus 1 minute stale. The home page keeps the `posts` and `projects` tags and
+  About the `posts` tag as well, since they list posts and projects. The site writes no purge code of its own beyond what EmDash offers.
 - **FR-004**: A menu change MUST show on every page within 6 minutes in every case, and within 1
   minute where EmDash purges on a menu change. The plan establishes whether EmDash purges on a menu
   change; if it does not, the 6-minute fallback is the rule and is accepted.
@@ -348,11 +364,11 @@ run the full release gate.
 - **FR-010**: A menu link to a page entry that is not published MUST be left out. A link to any
   other address is drawn as written. Current-page and current-section marking works as today.
 - **FR-011**: Every page that shows the header and footer MUST show the current menus read from
-  EmDash on request; no page reads menus from a copy in code or from a build. This slice starts
-  after slice 10 (#223) has merged, so the project listing and stories are already drawn on
-  request; the assessment page at `/interactive/wayfinder/` and the not-found page, the last pages
-  built ahead of time that show the menus, are drawn on request from this slice on (Principle V).
-  No built page is rewritten as it is served.
+  EmDash on request; no page reads menus from a copy in code or from a build. Slice 10 (#223) has
+  merged, so the project listing and stories are already drawn on request; the pages themselves
+  move to on-request drawing under FR-003; the assessment page at `/interactive/wayfinder/` and the
+  not-found page, the last other pages built ahead of time that show the menus, are drawn on
+  request from this slice on (Principle V). No built page is rewritten as it is served.
 
 **Content changes that come with the move**
 
@@ -383,10 +399,13 @@ run the full release gate.
   8, which changed the committed model but not the two live databases) and under `500` (now a code
   route; carried from slice 8's follow-up list), alongside today's `writing`, `projects`, `api`,
   `files` and `404`. The plan checks the whole list against the routes that exist. The change is
-  applied to both live content databases by a committed script that Don runs, preview first and
-  then production, through EmDash's API (EmDash's command line cannot change an existing field).
-  The script is safe to run twice, prints what it changed, and leaves the live rule equal to
-  `seed/seed.json`, which a test holds against the committed baseline.
+  applied to both live content databases through EmDash's API (EmDash's command line cannot change
+  an existing field) by the model step of Don's round script, preview round first and then
+  production (FR-020), as slice 10's `project-model.ts` did. Because the field API stores whatever
+  rule an update sends, the step reads the field, refuses to go on unless the stored rule is the old
+  one or already the new one, sends the whole new rule, and reads it back. It is safe to run twice,
+  prints what it changed, and leaves the live rule equal to `seed/seed.json`, which a test holds
+  against the committed baseline.
 - **FR-016**: The sitemap MUST move to EmDash at `/sitemap.xml`, using EmDash's own sitemap where it
   meets this requirement (Principle IV). It lists every published page, every published post, every
   listing, series and topic page with its page numbers, every project story and the projects
@@ -417,34 +436,45 @@ run the full release gate.
   1. **Tests first.** The tests against the fixture seed are written and seen to fail.
   2. **Data path.** The templates, menus, sitemap, robots, redirects, not-found handling and
      no-index rule are built; the seeded tests and the release gate pass on the branch.
-  3. **Model change.** Don runs the `path` rule script (FR-015) against the shared preview
-     database, then production.
-  4. **Preview run.** Don runs the page migration, reading the page files from `origin/main` in
-     git as slice 8's script does, against the shared preview database. The same run writes the
-     header and footer menus from today's settings. Don reads the pages on this branch's preview
-     and publishes every page except Work with me in the preview admin, so the preview crawl, which
-     follows the menus to every page, can pass. Ends when `verify` passes on a re-run.
-  5. **Production run.** A backup is taken by the backup script, then Don runs the same migration,
-     reading the same commit, against production. Edits to pages and menus are frozen from here
-     until step 7 passes.
-  6. **Read and publish.** Don reads each page against its live file version and publishes it on
+  3. **Preview round.** Don takes the first backup of production with the backup script, then runs
+     the page round script against the shared preview database. Like slice 10's
+     `migrate-projects.sh`, it reads the page files from one printed commit of `origin/main` in git,
+     runs the model step first (the `path` rule, FR-015), then the page migration, which writes the
+     pages as drafts and the header and footer menus from today's settings, and then pauses. Don
+     reads the pages on this branch's preview and publishes every page except Work with me in the
+     preview admin, so the preview crawl, which follows the menus to every page, can pass. Ends when
+     `verify` passes on a re-run whose crawl page count shows the pages were visited.
+  4. **Production round.** The same script runs the model step and the migration against
+     production, reading the same commit; it refuses production unless the preview round completed
+     on that commit. Edits to pages and menus are frozen from here until step 8 passes.
+  5. **Read and publish.** Don reads each page against its live file version and publishes it on
      production. Nothing public changes yet, because no template reads pages from EmDash until
-     the merge. A second backup is taken by the backup script before Don approves.
-  7. **Merge and compare.** Before the merge a script captures the reference (FR-021) from
-     production; after the deploy the same script compares production against it. The freeze ends
-     when it passes. Don then submits `/sitemap.xml` in Search Console (FR-016a).
+     the merge.
+  6. **Reference and backup.** The reference set (FR-021) is captured from production and
+     committed, recording the `main` commit it was taken against; any newer commit on `main` before
+     Don approves means a fresh capture. Don takes the second backup with the backup script.
+  7. **Merge.** Don approves once the pages are published, the reference is committed, both
+     backups are taken and the `[PREVIEW-CHECK]` items are ticked; auto-merge lands it.
+  8. **Compare.** After the deploy the same script compares production against the reference. The
+     freeze ends when it passes. Don then submits `/sitemap.xml` in Search Console (FR-016a).
   Only Don runs the scripts that write to a live database or the account, publishes, and
-  approves (decision 14). The scripts print and save whatever result the pull request needs; Don
-  is not asked to copy or record anything by hand.
+  approves (decision 14); an agent runs steps 1 and 2, the capture and the comparison, which send
+  public GET requests only. The round and backup scripts write their own logs under
+  `.cache/operations/`, the reference is committed as files, and the agent posts the comparison
+  result; Don is not asked to copy or record anything by hand.
 - **FR-020a**: The page migration MUST be safe to run again after a partial failure: it skips any
   page or menu link that already exists and creates only drafts, so a second run creates nothing.
   It keeps tokens out of everything it prints or saves. After the merge `main` no longer holds the
   page files, so a re-run names a commit that does (the merge's first parent).
 - **FR-021**: After the merge, every address in the last sitemap production served before the
   switch, and every source line of today's `public/_redirects`, MUST answer as before: the same status, the same
-  destination for a redirect, the same kind of content for a page. The reference is captured by a
-  script from public responses only (no token) and committed in this feature's folder before the
-  merge. The only accepted differences are the old sitemap addresses, which now forward to
+  destination for a redirect, the same kind of content for a page. The reference is captured by
+  the address-reference script slice 8 and slice 10 used (`scripts/site-check/reference.ts`), from
+  public responses only (no token), and committed in this feature's `reference/` folder before the
+  merge (FR-020, step 6). On 2026-12-06 that set is 55 addresses, the same as slice 10's: the 27 in
+  the two child sitemaps (6 built, 21 drawn on request), the 24 source lines of
+  `public/_redirects`, the feed, `/sitemap-index.xml`, `robots.txt` and the retired sample post's
+  not-found answer. The only accepted differences are the old sitemap addresses, which now forward to
   `/sitemap.xml`, and `robots.txt`, whose sitemap line names `/sitemap.xml`. On any other mismatch the
   cause is fixed forward the same day, or the merge is reverted (FR-023).
 - **FR-022**: Before approving, Don checks on the preview only the things no automated check can
@@ -456,7 +486,8 @@ run the full release gate.
   again. After the merge, reverting the pull request brings back the page files, the landing
   files, `public/_redirects` and the sitemap routes as they stood before the switch, until the
   next content slice merges; a page or menu changed in the admin after the switch is copied back
-  into files by hand in the revert. After slice 11 merges, going back is a new migration in the other direction (roadmap,
+  into files by hand in the revert. Once this slice merges, reverting slice 10 alone is no longer
+  supported (slice 10's FR-024b). After slice 11 merges, going back is a new migration in the other direction (roadmap,
   "Rollback").
 
 **Removal**
@@ -470,17 +501,25 @@ run the full release gate.
 - **FR-025**: `docs/content-model.md` MUST record that pages and menus are filled, how lost rules 7,
   8, 9 and 32 are covered for pages, the reserved page addresses and the redirect sources Don
   should avoid; `docs/setup.md`'s Search Console step names `/sitemap.xml` (FR-016a);
-  `docs/emdash-roadmap.md` gains a "What slice 9 found" section; and `CLAUDE.md` and
-  the `/content` skill lose only the wording this slice makes false (pages are no longer files).
+  `docs/emdash-roadmap.md` gains a "What slice 9 found" section, whose address comparison result is
+  added after the merge in a docs-only follow-up pull request, as slice 10's was (PR #248); and
+  `CLAUDE.md` and the `/content` skill lose only the wording this slice makes false (pages are no
+  longer files).
+- **FR-025a**: This slice's pull request corrects the roadmap's "Slice 10 status": Don's cache check
+  on production after slice 10's merge (its task T076) passed on 2026-12-06, as recorded in a
+  comment on PR #247, so it is no longer listed as open. The six diagrams stay listed as open.
 - **FR-026**: The same pull request MUST delete the page files and their images, the two landing
   files, the pages and landing collection schemas and page rules, the page validators and address
   checks that only pages used, the draft-page and visible-page handling, the file-based page
   fixtures, the tests that only covered them, `docs/pages.md` and its guard tests,
-  `public/_redirects`, the build-time sitemap and `robots.txt` routes, and the body components that
+  `public/_redirects`, the build-time sitemap and `robots.txt` routes, the on-request
+  `/sitemap-writing.xml` route (which since slice 10 lists posts and projects), and the body components that
   only page bodies used: `SideImage`, `Lead`, `CallToAction`, `WideImage` and `FullImage`, with the
   section schemas and section validator. `Now`, `StartHere`, `RecentWriting`, `CareerTimeline` and
   `ContactForm` stay, placed by templates. A shared helper loses only its page parts. A file still
-  used by career steps, reading paths, Now or the assessment is kept.
+  used by career steps, reading paths, Now or the assessment is kept, as are
+  `scripts/migrate-content/` and the round scripts, which stay until slice 12. Slice 10 deleted
+  none of the files on this list; every one is still in the repository at merge `07b78c60`.
 
 ### Key Entities
 
@@ -527,15 +566,18 @@ run the full release gate.
 - Today's menus are: header Home, Writing, Projects, About, Contact (Work with me is in the header
   settings but hidden); footer Privacy policy, Terms of use, Technology. The migration writes them in
   that order with today's labels, and leaves Work with me out.
-- Slice 10 (#223) has merged before this slice's plan starts, and it drew the project listing and
-  stories on request with their menus read the way the other on-request pages read them then. The
-  re-read before planning (note at the top) confirms this.
+- Slice 10 (#223) merged on 2026-12-06 (PR #247). It drew the project listing and stories on
+  request with their menus read from the page files the way the home and About pages read them,
+  and its address comparison passed (55 addresses).
 - A menu link to an unpublished page is left out rather than shown, so Don can prepare a link
   before he publishes its page.
 - The contact note is plain text in a text field; blank lines separate paragraphs. Its three short
   paragraphs need no other formatting.
-- The page migration extends the slice 6 migration tool and slice 8's `migrate-posts.sh` pattern
-  rather than adding a second tool.
+- The page migration extends the slice 6 migration tool, which already maps page files (it reports
+  each `nav` setting as "slice 9 writes the menus"), and adds a third round script on the shared
+  round library `scripts/operations/lib/migrate-round.sh` beside `migrate-posts.sh` and
+  `migrate-projects.sh`, rather than adding a second tool. It uses the standing preview and
+  production tokens and Access headers slice 10 settled (`docs/operations.md`).
 - An agent may run read-only checks against public production addresses (the reference capture
   and comparison); it needs no token.
 - The site stays on Workers Free (decision 6).
