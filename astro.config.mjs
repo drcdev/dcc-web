@@ -20,7 +20,6 @@ import { pruneDraftAssets } from "./src/lib/prune-unreferenced-assets.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK, SYSTEM_FONT_STACK } from "./src/lib/fonts/charset.ts";
 import { unlistedPageAddresses } from "./src/lib/content/draft-pages.ts";
 import { resolveSiteOrigin } from "./src/lib/site-origin.ts";
-import { readingTimePlugin } from "./src/lib/markdown/markdown-reading-time.ts";
 
 // Astro evaluates this file before loading .env files, so the build's own
 // address is resolved from process.env (set by Cloudflare Workers Builds) and
@@ -132,15 +131,12 @@ export default defineConfig({
     ],
   },
 
-  // Sätteri is Astro's default Markdown processor; it is named here only to add the reading-time plugin,
-  // which stores `minutesRead` for pages (docs.astro.build/en/recipes/reading-time/;
-  // specs/008-blog/research.md R6).
-  // Posts and project stories are drawn from EmDash's built-in renderers, so no Markdown on the site holds
-  // one. Syntax highlighting is off: a code fence in a page shows as plain code with no inline style, and the
+  // Sätteri is Astro's default Markdown processor and takes no plugin here. Posts and project stories are
+  // drawn from EmDash's built-in renderers, so no Markdown on the site holds one. Syntax highlighting is off: a code fence in a page shows as plain code with no inline style, and the
   // content security policy below needs no 'unsafe-inline' for styles
   // (docs.astro.build/en/reference/configuration-reference/#markdownsyntaxhighlight; specs/054 FR-027).
   markdown: {
-    processor: satteri({ mdastPlugins: [readingTimePlugin] }),
+    processor: satteri(),
     syntaxHighlight: false,
   },
 

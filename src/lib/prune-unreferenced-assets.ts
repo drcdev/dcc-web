@@ -1,11 +1,10 @@
 // Removes built assets no built file refers to, from the production build only.
 //
-// A draft project is left out of the production build (no page, no index entry, no
-// sitemap entry), but the content layer still loads and validates it, and Astro
-// emits every image and clip a collection entry names, used or not. Without this
-// step a draft's pictures and clips would sit in dist/ and be served. Pruning by
-// reference, rather than by file name, cannot remove an asset a published page
-// uses, even when a draft has a file of the same name (specs/009-portfolio, FR-073).
+// A draft page is left out of the production build, but the content layer still loads and validates
+// it, and Astro emits every image a collection entry names, used or not. Without this step a
+// draft's pictures would sit in dist/ and be served. Pruning by reference, rather than by file
+// name, cannot remove an asset a published page uses, even when a draft has a file of the same
+// name (specs/009-portfolio, FR-073).
 //
 // Scripts and stylesheets are also kept when only the server code names them. The CMS admin
 // page is rendered on request, so its entry scripts and stylesheets appear in no built page
@@ -18,7 +17,7 @@
 // pages are rendered by the Worker (slice 8, research R10), and the image endpoint reads the
 // original from the assets. They are the pictures those page files name and the pictures in
 // src/assets (the portrait and the series art, which components draw). A content collection's
-// other pictures, a draft project's among them, are still removed.
+// other pictures, a draft page's among them, are still removed.
 // It runs as an Astro integration hook: docs.astro.build/en/reference/integrations-reference/#astrobuilddone
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";

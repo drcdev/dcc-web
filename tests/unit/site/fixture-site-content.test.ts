@@ -1,5 +1,4 @@
-// The fixture site (port 4322) holds fixture content only (issue #69): its projects are the fixture
-// ones, never the real ones, and its posts are the seed's (seed/fixtures.json), so the specs that run
+// The fixture site (port 4322) holds fixture content only (issue #69): its projects and posts are the seed's (seed/fixtures.json), so the specs that run
 // on it own every item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -32,7 +31,7 @@ describe("the fixture site's content", () => {
 
   // Project stories come from the seed too (slice 10): no project file, real or fixture, is copied.
   it("holds no project file: projects come from the seed", () => {
-    expect(mdxNames(resolve(siteRoot, "src/content/projects"))).toEqual([]);
+    expect(existsSync(resolve(siteRoot, "src/content/projects"))).toBe(false);
   });
 
   it("keeps the real pages and adds the fixture pages", () => {

@@ -1,5 +1,5 @@
-// Addresses and slugs from file paths for pages and projects, and the checks that no two
-// files or routes claim one (contracts/build-errors.md page rows 13, 14, 17, project rows 26 and 27;
+// Addresses and slugs from file paths for pages, and the checks that no two
+// files or routes claim one (contracts/build-errors.md page rows 13, 14, 17;
 // FR-003, FR-008). One table holds what differs per collection. The
 // per-collection entry points keep the names their callers use. Nothing here reads the file
 // system, so pages drawn on request by the Worker can import the href helpers; the twin check,
@@ -8,8 +8,8 @@ import { contentError, type ContentKind } from "./errors.ts";
 
 export const DIRS: Record<ContentKind, string> = {
   page: "src/content/pages",
-  project: "src/content/projects",
 };
+const PROJECT_DIR = "src/content/projects";
 const ROUTES_DIR = "src/pages";
 const NAME = /^[a-z0-9-]+$/;
 const NAME_RULE = "lower-case letters, digits and hyphens";
@@ -48,9 +48,12 @@ export function projectHref(slug: string): string {
   return `/projects/${slug}/`;
 }
 
-/** The slug of a project file, given its path below src/content/projects/. */
+/**
+ * The slug of a project file, given its path below src/content/projects/. Only the migration script
+ * (scripts/migrate-content, deleted in slice 12) reads project files now, from `main` in git.
+ */
 export function slugFromPath(path: string): string {
-  const file = `${DIRS.project}/${path}`;
+  const file = `${PROJECT_DIR}/${path}`;
   if (path.includes("/")) {
     throw contentError("project", file, "project files must sit directly in the projects folder, not in a subfolder. Move the file.");
   }

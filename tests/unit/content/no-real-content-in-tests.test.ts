@@ -1,25 +1,15 @@
-// Guard: tests read real projects and pages through tests/helpers/content.ts and never name them,
-// so publishing or rewriting a story never needs a test edit. Unit layer: it reads files and
+// Guard: tests read real pages through tests/helpers/content.ts and never name their copy,
+// so rewriting a page never needs a test edit. Unit layer: it reads files and
 // builds nothing. The needles come from the content, so the guard needs no upkeep.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { pages, projects } from "../../helpers/content.ts";
+import { pages } from "../../helpers/content.ts";
 import { filesUnder } from "../../helpers/files.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const thisFile = fileURLToPath(import.meta.url);
-
-/** Every real project address, entry file name and quoted title. */
-export function realContentNeedles(): string[] {
-  const entries = [...projects];
-  const needles = entries.flatMap((entry) => [entry.address, `${entry.slug}.mdx`]);
-  for (const entry of entries) {
-    for (const quote of ['"', "'", "`"]) needles.push(`${quote}${entry.title}${quote}`);
-  }
-  return [...new Set(needles)];
-}
 
 /**
  * Page copy that a test must not restate: each external link in a page body (as a plain substring) and each body
@@ -51,15 +41,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("no real content named in tests", () => {
-  const needles = [...realContentNeedles(), ...pageNeedles()];
-
-  it("flags a snippet that names a real address, entry file or title", () => {
-    const project = projects[0];
-    expect(findNeedles(`goto("${project.address}")`, needles)).toContain(project.address);
-    expect(findNeedles(`open("${project.slug}.mdx")`, needles)).toContain(`${project.slug}.mdx`);
-    expect(findNeedles(`getByText("${project.title}")`, needles)).toContain(`"${project.title}"`);
-    expect(findNeedles("goto('/example-address/')", needles)).toEqual([]);
-  });
+  const needles = pageNeedles();
 
   it("flags a snippet that quotes a real page heading or names a real page link", () => {
     const heading = pageNeedles().find((needle) => needle.startsWith('"'));
@@ -79,7 +61,7 @@ describe("no real content named in tests", () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  it.each(files.map((file) => relative(root, file)))("%s names no real project", (file) => {
+  it.each(files.map((file) => relative(root, file)))("%s names no real page content", (file) => {
     const found = findNeedles(readFileSync(join(root, file), "utf8"), needles);
     expect(
       found,

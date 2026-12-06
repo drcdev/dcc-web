@@ -85,7 +85,7 @@ describe("onDemandPictureStems", () => {
     write(join(src, "content/pages/about.mdx"), "---\nfeatureImage:\n  src: ./images/about/about-feature.webp\n---\n![alt](./images/about/award.png)\n");
     write(join(src, "content/pages/index.mdx"), "Hello\n");
     write(join(src, "content/pages/other.mdx"), "![alt](./images/other/not-on-demand.png)\n");
-    write(join(src, "content/projects/images/p/draft.png"));
+    write(join(src, "content/pages/images/p/draft.png"));
     write(join(src, "assets/portrait.jpg"));
     write(join(src, "assets/series/drift.png"));
     write(join(src, "assets/fonts/Inter.woff2"));

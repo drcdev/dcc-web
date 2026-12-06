@@ -1,7 +1,7 @@
 // The shared content helper (tests/helpers/content.ts) reads src/content/** for the tests, so no
-// test needs to name a real project. Unit layer: it reads files and builds nothing. Each
+// test needs to name a real page. Unit layer: it reads files and builds nothing. Each
 // assertion compares the helper with the files themselves, never with today's slugs.
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -10,9 +10,6 @@ import {
   inBuild,
   landingPages,
   pages,
-  pickedStory,
-  projects,
-  readEntries,
   sitemapPaths,
 } from "../../helpers/content.ts";
 
@@ -29,7 +26,7 @@ function filesIn(dir: string): string[] {
     });
 }
 
-const collections = { pages, projects } as const;
+const collections = { pages } as const;
 
 describe.each(Object.entries(collections))("the %s entries", (name, entries) => {
   const dir = join(root, "src/content", name);
@@ -58,10 +55,6 @@ describe.each(Object.entries(collections))("the %s entries", (name, entries) => 
 });
 
 describe("addresses", () => {
-  it("puts projects under /projects/", () => {
-    for (const project of projects) expect(project.address).toBe(`/projects/${project.slug}/`);
-  });
-
   it("gives a page its own address, and a nested page its folder", () => {
     for (const page of pages) {
       const path = page.file.replace("src/content/pages/", "").replace(/\.mdx$/, "").replace(/\/?index$/, "");
@@ -72,11 +65,6 @@ describe("addresses", () => {
 });
 
 describe("build modes", () => {
-  it("leaves out exactly the draft projects of a production build", () => {
-    expect(inBuild(projects, { production: true })).toEqual(projects.filter((entry) => !entry.draft));
-    expect(inBuild(projects, { production: false })).toEqual(projects);
-  });
-
   it("leaves out the not-visible pages of a production build and keeps every page otherwise", () => {
     expect(inBuild(pages, { production: true })).toEqual(pages.filter((page) => page.visible));
     expect(inBuild(pages, { production: false })).toEqual(pages);
@@ -113,24 +101,4 @@ describe("sitemapPaths", () => {
       expect(paths.filter((path) => path.startsWith("/writing/"))).toEqual([]);
     }
   });
-});
-
-describe("readEntries", () => {
-  it("reads the fixture projects and skips the broken folder and images", () => {
-    const fixtures = readEntries("projects", "tests/fixtures/projects");
-    const names = readdirSync(join(root, "tests/fixtures/projects")).filter((name) => name.endsWith(".mdx"));
-    expect(fixtures.map((entry) => entry.slug).sort()).toEqual(names.map((name) => name.replace(".mdx", "")).sort());
-    expect(fixtures.length).toBeGreaterThan(0);
-    expect(fixtures.every((entry) => !entry.file.includes("/broken/"))).toBe(true);
-    for (const entry of fixtures) expect(existsSync(join(root, entry.file))).toBe(true);
-  });
-});
-
-describe("picked entries", () => {
-  it("picks a story that has a build link", () => {
-    const data = pickedStory.data as { source?: unknown; demo?: unknown; standIn?: unknown };
-    expect(pickedStory.collection).toBe("projects");
-    expect(Boolean(data.source ?? data.demo ?? data.standIn)).toBe(true);
-  });
-
 });

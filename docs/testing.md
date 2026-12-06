@@ -322,14 +322,11 @@ proves the mono faces and that a page without code fetches no mono file, and the
 waits for the code faces. Only the `post-template` baselines show code. They also show the questions panel (feature 022),
 as a closed bar above the body, or beside it from 1280 px.
 
-Diagram and sharing-image fonts (feature 020): the project diagrams embed their own Inter
-subsets. The unit test `tests/unit/site/diagram-fonts.test.ts` is the gate (fonts embedded,
-every label character covered, Inter requested, file under 16 KB) and the E2E spec
-`tests/e2e/diagram-fonts.spec.ts` proves each diagram draws in Inter with every label inside
-its box. The unit test `tests/unit/site/og-image.test.ts` checks the sharing image script, not
+Sharing-image fonts (feature 020): the project diagrams now live in the media library with their own
+embedded fonts, and the site has no script or test for them (slice 10). The unit test
+`tests/unit/site/og-image.test.ts` checks the sharing image script, not
 the PNG: whenever `scripts/og-image/render.ts` changes, re-run `node scripts/og-image/render.ts`
-and commit `public/og-default.png`. After editing a diagram label, run `pnpm run fonts:diagrams`
-(see `docs/projects.md`).
+and commit `public/og-default.png`.
 
 | Removed subject (4 images per platform) | Where its coverage lives now |
 |---|---|

@@ -1,5 +1,5 @@
-// The shared reader of src/content/** for tests. Tests that need to know which projects
-// and pages exist (posts are in EmDash and read from the seed, not here), which are drafts, and what they are called read them here, so publishing a
+// The shared reader of src/content/** for tests. Tests that need to know which
+// pages exist (posts and projects are in EmDash and read from the seed, not here), which are drafts, and what they are called read them here, so publishing a
 // story or rewriting its copy never needs a test change. One module with no Vitest or Playwright
 // import, so both runners load it. It loads synchronously because Playwright builds its
 // `for` loops of tests when the file loads.
@@ -13,7 +13,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Assessment } from "../../src/content/collections/assessment-rules.ts";
 import { filesUnder } from "./files.ts";
-import { addressFromPath, idFromPath, projectHref, slugFromPath } from "../../src/lib/content/addresses.ts";
+import { addressFromPath, idFromPath } from "../../src/lib/content/addresses.ts";
 
 // `parseFrontmatter` is an ES module without top-level await, which Node 24 can `require()`
 // (nodejs.org/api/modules.html#loading-ecmascript-modules-using-require). It is resolved
@@ -28,13 +28,13 @@ const { load: parseYaml } = fromAstro("js-yaml") as { load: (text: string) => un
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
-export type Collection = "pages" | "projects" | "now";
+export type Collection = "pages" | "now";
 
 export interface Entry<D = Record<string, unknown>> {
   collection: Collection;
-  /** projects: the file name; pages: the entry id (`index` for the home page). */
+  /** The entry id (`index` for the home page). */
   slug: string;
-  /** `/projects/<slug>/`, or the page's own address. */
+  /** The page's own address. */
   address: string;
   /** `draft: true` in the front matter (the schema default is false). */
   draft: boolean;
@@ -60,7 +60,7 @@ function bySegments(a: string, b: string): number {
   return left.length - right.length;
 }
 
-/** The `.mdx` files below `dir` as paths relative to it: no `_*` file (the template) and no `images/` or `broken/` folder. */
+/** The `.mdx` files below `dir` as paths relative to it: no `_*` file and no `images/` or `broken/` folder. */
 function contentFiles(dir: string): string[] {
   return filesUnder(dir)
     .map((file) => relative(dir, file).split(sep).join("/"))
@@ -78,8 +78,8 @@ export function readEntries(collection: Collection, dir = `src/content/${collect
   return contentFiles(base).map((path) => {
     const file = join(base, path);
     const { frontmatter, content } = parseFrontmatter(readFileSync(file, "utf-8"));
-    const slug = collection === "projects" ? slugFromPath(path) : idFromPath(path);
-    const address = collection === "projects" ? projectHref(slug) : addressFromPath(path);
+    const slug = idFromPath(path);
+    const address = addressFromPath(path);
     return {
       collection,
       slug,
@@ -101,7 +101,6 @@ const allPageFiles: Entry[] = readEntries("pages");
 
 export const pages: Entry[] = allPageFiles.filter((entry) => !isLanding(entry));
 export const landingPages: Entry[] = allPageFiles.filter(isLanding);
-export const projects: Entry[] = readEntries("projects");
 
 /** One reading path file in src/content/reading-paths/ (YAML, one path per file). */
 export interface ReadingPathFile {
@@ -178,8 +177,7 @@ function readNow(): Entry | undefined {
 export const now: Entry | undefined = readNow();
 
 /**
- * The entries a build contains. A production build leaves out draft projects, and
- * pages with `visible: false`; a draft page is built with a notice and noindex. A non-production
+ * The entries a build contains. A production build leaves out pages with `visible: false`; a draft page is built with a notice and noindex. A non-production
  * build contains every entry.
  */
 export function inBuild(entries: readonly Entry[], { production }: { production: boolean }): Entry[] {
@@ -227,21 +225,6 @@ export function menusOf(
       .map(({ entry, nav }) => ({ label: nav!.label ?? entry.title, href: entry.address }));
   return { header: menu("header"), footer: menu("footer") };
 }
-
-const time = (value: unknown): number => (value instanceof Date ? value.getTime() : 0);
-
-/**
- * The story the template-level checks (layout, focus, progress bar, forced colours, headers, a11y)
- * run on: the newest project with a Build link (`source`, `demo` or `standIn`), else the newest
- * project. The e2e server is a local build, so drafts count.
- */
-function pickStory(): Entry {
-  const newestFirst = [...projects].sort((a, b) => time(b.data.date) - time(a.data.date));
-  const story = newestFirst.find((entry) => entry.data.source || entry.data.demo || entry.data.standIn) ?? newestFirst[0];
-  if (!story) throw new Error("tests/helpers/content.ts: src/content/projects has no project to run the story checks on.");
-  return story;
-}
-export const pickedStory: Entry = pickStory();
 
 /** The home page's intro call-to-action link address, from `src/content/pages/index.mdx`. */
 function pickHomeCtaHref(): string {

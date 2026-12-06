@@ -107,13 +107,12 @@ describe("astro.config.mjs site resolution", () => {
     expect(config.env?.schema?.WORKERS_CI_BRANCH).not.toHaveProperty("default");
   });
 
-  it("registers the reading-time plugin through markdown.processor (research R6)", async () => {
+  it("names the Sätteri processor with no mdast plugin: nothing counts a file's words any more (slice 10)", async () => {
     const config = (await importFreshConfig()) as unknown as {
       markdown?: { processor?: { name?: string; options?: { mdastPlugins?: Array<{ name?: string }> } } };
     };
     expect(config.markdown?.processor?.name).toBe("satteri");
-    const names = (config.markdown?.processor?.options?.mdastPlugins ?? []).map((plugin) => plugin?.name);
-    expect(names).toContain("reading-time");
+    expect(config.markdown?.processor?.options?.mdastPlugins ?? []).toEqual([]);
   });
 
   // Slice 10 (FR-027, T029): project stories come from EmDash, so the file-based parts plugin and the

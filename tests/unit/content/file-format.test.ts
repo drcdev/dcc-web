@@ -6,7 +6,6 @@ import { assertFileFormat } from "../../../src/lib/content/file-format.ts";
 
 const MDX: [ErrorKind, string, string][] = [
   ["page", "src/content/pages/about", "a page"],
-  ["project", "src/content/projects/tempo", "a project"],
   ["now", "src/content/now/now", "the Now file"],
 ];
 const YAML: [ErrorKind, string, string][] = [
