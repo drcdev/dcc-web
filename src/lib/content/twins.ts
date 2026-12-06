@@ -15,7 +15,7 @@ import { contentError } from "./errors.ts";
  */
 export function assertNoTwin(kind: "page", base: string, entry: string): void {
   const id = idFromPath(entry);
-  // Pages and projects reject `.md` before this runs.
+  // Pages reject `.md` before this runs.
   const twin = [`${id}.mdx`, `${id}/index.mdx`].find((name) => name !== entry && existsSync(resolve(base, name)));
   if (!twin) return;
   const [a, b] = [entry, twin].sort();

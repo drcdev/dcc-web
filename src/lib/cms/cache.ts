@@ -10,12 +10,22 @@ export interface RouteCache {
   set(hint: { tags?: string[]; lastModified?: Date }): void;
 }
 
+/** The hint with each named collection's tag added once. */
+export function withCollectionTags(hint: CmsCacheHint, collections: readonly string[]): { tags: string[]; lastModified?: Date } {
+  return { tags: [...new Set([...collections, ...(hint.tags ?? [])])], ...(hint.lastModified ? { lastModified: hint.lastModified } : {}) };
+}
+
 /** The hint with the `posts` tag added once. */
 export function withPostsTag(hint: CmsCacheHint): { tags: string[]; lastModified?: Date } {
-  return { tags: [...new Set(["posts", ...(hint.tags ?? [])])], ...(hint.lastModified ? { lastModified: hint.lastModified } : {}) };
+  return withCollectionTags(hint, ["posts"]);
+}
+
+/** Tags the route's response for the edge cache with each collection's tag, the entry's id and its references' ids (in the hint). */
+export function cacheForCollections(cache: RouteCache | undefined, hint: CmsCacheHint, collections: readonly string[]): void {
+  cache?.set(withCollectionTags(hint, collections));
 }
 
 /** Tags the route's response for the edge cache. */
 export function cacheForPosts(cache: RouteCache | undefined, hint: CmsCacheHint): void {
-  cache?.set(withPostsTag(hint));
+  cacheForCollections(cache, hint, ["posts"]);
 }

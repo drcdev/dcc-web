@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import ProjectInvitation from "../../../src/components/project/ProjectInvitation.astro";
 import { byName } from "../html.ts";
 import { render } from "../sections/helpers.ts";
-import { makeProject, renderWithProject } from "./helpers.ts";
 
 const STANDARD = "If you are working on a similar problem, I would like to hear about it.";
 
-const invitation = (data: Record<string, unknown> = {}) =>
-  renderWithProject(ProjectInvitation, {}, undefined, makeProject(data));
+// The invitation takes the project's slug, title and sentence as props (slice 10, T018), not `Astro.locals.project`.
+const invitation = (props: Record<string, unknown> = {}) =>
+  render(ProjectInvitation, { slug: "focus-pocus", title: "Focus Pocus", ...props });
 
 describe("ProjectInvitation", () => {
   it("is a footer block holding the sentence and one contact link", async () => {
@@ -48,7 +48,11 @@ describe("ProjectInvitation", () => {
     expect(byName(html, "button")).toHaveLength(0);
   });
 
-  it("throws when the route has not provided a project", async () => {
-    await expect(render(ProjectInvitation)).rejects.toThrow(/project/i);
+  it("shows the standard sentence when the invitation is only white space", async () => {
+    expect(await invitation({ invitation: "   " })).toContain(STANDARD);
+  });
+
+  it("reads nothing from the request's locals", async () => {
+    await expect(render(ProjectInvitation, { slug: "focus-pocus", title: "Focus Pocus" }, undefined, {})).resolves.toContain("data-invitation-block");
   });
 });

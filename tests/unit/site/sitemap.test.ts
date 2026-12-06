@@ -65,12 +65,12 @@ describe("astro.config.mjs sitemap", () => {
   });
 
   it("excludes the per-post question source files (specs/022 T023)", async () => {
-    const { site, entries } = await buildSitemap({}, ["contact/", "projects/a-story/", "projects/a-story/question-source.json"]);
-    expect(entries).toEqual([`${site}/contact/`, `${site}/projects/a-story/`]);
+    const { site, entries } = await buildSitemap({}, ["contact/", "technology/", "technology/question-source.json"]);
+    expect(entries).toEqual([`${site}/contact/`, `${site}/technology/`]);
   });
 
   // The sitemap integration lists a route that is not prerendered too. The home page, About and every
-  // /writing/ page are drawn on request and listed by sitemap-writing.xml, so the built sitemap leaves
+  // /writing/ and /projects/ page are drawn on request and listed by sitemap-writing.xml, so the built sitemap leaves
   // them out and the two never overlap (slice 8, FR-026, R12). The assessment page is built, so it stays.
   it("leaves out the pages drawn on request, and lists the assessment page", async () => {
     const { site, entries } = await buildSitemap({}, [
@@ -80,6 +80,8 @@ describe("astro.config.mjs sitemap", () => {
       "writing/all/2/",
       "writing/topics/a-topic/",
       "writing/a-post/",
+      "projects/",
+      "projects/a-story/",
       "contact/",
       "interactive/wayfinder/",
     ]);

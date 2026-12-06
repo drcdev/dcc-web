@@ -70,12 +70,7 @@ function sources(): Array<{ label: string; text: string }> {
   const shell = ["src/components", "src/layouts", "src/pages", "src/config", "src/scripts", "src/styles"]
     .flatMap((dir) => filesUnder(join(root, dir)))
     .filter((path) => TEXT_FILE.test(path));
-  const fixtures = [
-    ...FIXTURE_PAGES.map((name) => join(root, "tests/fixtures/pages", name)),
-    ...readdirSync(join(root, "tests/fixtures/projects"))
-      .filter((name) => name.endsWith(".mdx"))
-      .map((name) => join(root, "tests/fixtures/projects", name)),
-  ];
+  const fixtures = FIXTURE_PAGES.map((name) => join(root, "tests/fixtures/pages", name));
   return [...shell, ...fixtures].map((path) => ({ label: relative(root, path), text: readFileSync(path, "utf-8") }));
 }
 

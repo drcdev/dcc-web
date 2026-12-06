@@ -10,7 +10,7 @@
  */
 import { createRequire } from "node:module";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import type { PortableTextBlock } from "emdash/client";
 import { addressFromPath, idFromPath, slugFromPath, slugFromPostPath } from "../../src/lib/content/addresses.ts";
 import { convertBody } from "./body.ts";
@@ -173,11 +173,65 @@ function mapPosts(root: string): MappedEntry[] {
 	});
 }
 
+const PARTS: Record<string, string> = { problem: "Problem", options: "Options", build: "Build", lessons: "Lessons" };
+
+/**
+ * Places each photo of a project's `visuals` right after the heading of the part it names, in the
+ * order the file lists them, with its alt text and no caption (spec 056, FR-009). A diagram (an SVG)
+ * is reported for Don to upload by hand through the entry's `diagram` field; a picture with no part,
+ * or whose part has no heading in the body, is reported and not placed.
+ */
+function placeVisuals(entry: MappedEntry, blocks: PortableTextBlock[], file: string, visuals: Raw): void {
+	const inserted = new Map<number, number>();
+	for (const [name, visual] of Object.entries(visuals)) {
+		if (!visual?.src) continue;
+		const src = resolve(dirname(file), String(visual.src));
+		const label = basename(src);
+		const part = typeof visual.part === "string" ? PARTS[visual.part] : undefined;
+		if (visual.kind === "diagram" || extname(src).toLowerCase() === ".svg") {
+			entry.report.push({
+				kind: "diagram",
+				message: `${name}: ${label} is a diagram; upload it by hand through the diagram field and place it in ${part ?? "its"} part${visual.description ? `, description: ${visual.description}` : ""}`,
+			});
+			continue;
+		}
+		if (!visual.part) {
+			entry.report.push({ kind: "visual-unplaced", message: `${name}: ${label} has no part, so it is not placed` });
+			continue;
+		}
+		const heading = part ? blocks.findIndex((b) => b._type === "block" && b.style === "h2" && blockText(b) === part) : -1;
+		if (heading < 0) {
+			entry.report.push({ kind: "visual-unplaced", message: `${name}: ${label} names the part ${part ?? visual.part}, which has no heading in the body, so it is not placed` });
+			continue;
+		}
+		const alt = visual.alt ? String(visual.alt) : "";
+		if (!alt) entry.report.push({ kind: "image-alt", message: `${name}: ${label} has no alt text; add it in the admin` });
+		const offset = inserted.get(heading) ?? 0;
+		blocks.splice(heading + 1 + offset, 0, {
+			_type: "image",
+			_key: `visual-${name}`,
+			asset: { url: src },
+			...(alt ? { alt } : {}),
+		} as PortableTextBlock);
+		inserted.set(heading, offset + 1);
+		entry.images.push({ field: "content", src, ...(alt ? { alt } : {}) });
+	}
+}
+
+function blockText(block: PortableTextBlock): string {
+	const children = (block as { children?: Array<{ text?: string }> }).children ?? [];
+	return children.map((c) => c.text ?? "").join("").trim();
+}
+
 function mapProjects(root: string): MappedEntry[] {
 	const dir = join(root, "projects");
-	return filesBelow(dir, false, /\.mdx?$/).map((path) => {
+	const projects = filesBelow(dir, false, /\.mdx?$/).flatMap((path) => {
 		const file = join(dir, path);
-		const { front, body } = readMarkdown(file);
+		const read = readMarkdown(file);
+		// A project file marked draft (the template, or one not ready) is not migrated (spec 056, FR-015).
+		return read.front.draft === true ? [] : [{ path, file, ...read }];
+	});
+	return projects.map(({ path, file, front, body }) => {
 		const entry = blank("projects", slugFromPath(path));
 		for (const key of ["title", "problem", "description", "date", "invitation"]) put(entry.data, key, front[key]);
 		put(entry.data, "project_status", front.status);
@@ -200,15 +254,9 @@ function mapProjects(root: string): MappedEntry[] {
 		}
 		put(entry.data, "replaced_by_name", replaced?.name);
 		put(entry.data, "replaced_by_url", replaced?.href);
-		const visuals = Object.keys((front.visuals as Raw | undefined) ?? {});
-		if (visuals.length) {
-			entry.report.push({
-				kind: "story-visuals",
-				message: `${visuals.length} story visuals (${visuals.join(", ")}) are not carried: pictures go in the body and diagrams through the diagram field (slice 10)`,
-			});
-		}
 		flags(entry, front);
-		convertInto(entry, "content", body, file);
+		const blocks = convertInto(entry, "content", body, file);
+		placeVisuals(entry, blocks, file, (front.visuals as Raw | undefined) ?? {});
 		return entry;
 	});
 }

@@ -1,13 +1,18 @@
 ---
-// The links of the Build part: an open-demo link, or a stand-in link with the not-a-live-demo note,
-// and the source-code link. Plain same-tab links that name the project (FR-008). Nothing is drawn
-// when the project has none of them.
-import { PageContentError } from "../../lib/content/errors.ts";
+// The links of a project story, drawn under its problem line: an open-demo link, or a stand-in link with the
+// not-a-live-demo note, and the source-code link. Plain same-tab links that name the project (FR-008). The
+// reader has already dropped the stand-in when a demo is set and any address that is not an https address
+// (src/lib/cms/projects.ts), so this component only draws. Nothing is drawn when the project has none of them.
 import "./portfolio.css";
 
-const project = Astro.locals.project;
-if (!project) throw new PageContentError("<BuildLinks> can only be used inside a project story (no project is set)");
-const { title, demo, standIn, source } = project.data;
+export interface Props {
+  title: string;
+  demo?: { href: string; title?: string };
+  standIn?: { href: string; label?: string };
+  source?: string;
+}
+
+const { title, demo, standIn, source } = Astro.props;
 ---
 
 {

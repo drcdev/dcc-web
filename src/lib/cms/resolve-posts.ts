@@ -1,5 +1,5 @@
-// Turns the post slugs a reading path or career step names into published posts, following a renamed
-// slug through EmDash's redirect record (FR-003b, L4). Pure: the rows come from a reader passed in,
+// Turns the post or project slugs a reading path or career step names into published entries, following a renamed
+// slug (the address prefix is /writing/ or /projects/) through EmDash's redirect record (FR-003b, L4). Pure: the rows come from a reader passed in,
 // which is called at most once and only when a named post is missing.
 import type { RedirectRow } from "./redirects.ts";
 
@@ -8,11 +8,11 @@ export const MAX_REDIRECT_HOPS = 3;
 
 const WRITING = "/writing/";
 
-/** The slug a /writing/ address names, or undefined for any other address. */
-function slugOf(address: string): string | undefined {
+/** The slug an address under `prefix` names, or undefined for any other address. */
+function slugOf(address: string, prefix: string): string | undefined {
   const path = address.replace(/\/+$/, "") + "/";
-  if (!path.startsWith(WRITING)) return undefined;
-  const slug = path.slice(WRITING.length, -1);
+  if (!path.startsWith(prefix)) return undefined;
+  const slug = path.slice(prefix.length, -1);
   return slug && !slug.includes("/") ? slug : undefined;
 }
 
@@ -26,6 +26,7 @@ export async function resolveNamedPostMap<T extends { slug: string }>(
   slugs: readonly string[],
   published: readonly T[],
   readRows: () => Promise<readonly RedirectRow[]>,
+  prefix: string = WRITING,
 ): Promise<Map<string, T>> {
   const bySlug = new Map(published.map((post) => [post.slug, post]));
   let map: Map<string, string> | undefined;
@@ -33,8 +34,8 @@ export async function resolveNamedPostMap<T extends { slug: string }>(
     if (!map) {
       map = new Map();
       for (const row of await readRows()) {
-        const from = slugOf(row.source);
-        const to = slugOf(row.destination);
+        const from = slugOf(row.source, prefix);
+        const to = slugOf(row.destination, prefix);
         if (from && to && !map.has(from)) map.set(from, to);
       }
     }
@@ -62,7 +63,8 @@ export async function resolveNamedPosts<T extends { slug: string }>(
   slugs: readonly string[],
   published: readonly T[],
   readRows: () => Promise<readonly RedirectRow[]>,
+  prefix: string = WRITING,
 ): Promise<T[]> {
   const seen = new Set<string>();
-  return [...(await resolveNamedPostMap(slugs, published, readRows)).values()].filter((post) => !seen.has(post.slug) && seen.add(post.slug));
+  return [...(await resolveNamedPostMap(slugs, published, readRows, prefix)).values()].filter((post) => !seen.has(post.slug) && seen.add(post.slug));
 }

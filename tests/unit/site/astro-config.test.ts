@@ -107,13 +107,26 @@ describe("astro.config.mjs site resolution", () => {
     expect(config.env?.schema?.WORKERS_CI_BRANCH).not.toHaveProperty("default");
   });
 
-  it("registers the reading-time plugin through markdown.processor (research R6)", async () => {
+  it("names the Sätteri processor with no mdast plugin: nothing counts a file's words any more (slice 10)", async () => {
     const config = (await importFreshConfig()) as unknown as {
       markdown?: { processor?: { name?: string; options?: { mdastPlugins?: Array<{ name?: string }> } } };
     };
     expect(config.markdown?.processor?.name).toBe("satteri");
+    expect(config.markdown?.processor?.options?.mdastPlugins ?? []).toEqual([]);
+  });
+
+  // Slice 10 (FR-027, T029): project stories come from EmDash, so the file-based parts plugin and the
+  // draft-project wording around pruneDraftAssets go from the config.
+  it("registers no project-parts plugin and names no project in the config", async () => {
+    const config = (await importFreshConfig()) as unknown as {
+      markdown?: { processor?: { options?: { mdastPlugins?: Array<{ name?: string }> } } };
+    };
     const names = (config.markdown?.processor?.options?.mdastPlugins ?? []).map((plugin) => plugin?.name);
-    expect(names).toContain("reading-time");
+    expect(names).not.toContain("project-parts");
+    const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
+    expect(source).not.toMatch(/projectPartsPlugin|project-parts/);
+    expect(source).not.toMatch(/draft project/i);
+    expect(source).toMatch(/pruneDraftAssets\(/);
   });
 
   it("FR-027: sets no Shiki configuration and turns Markdown syntax highlighting off", async () => {
@@ -340,6 +353,8 @@ describe("astro.config.mjs on-demand platform settings", () => {
       [
         "/",
         "/about",
+        "/projects",
+        "/projects/[slug]",
         "/sitemap-writing.xml",
         "/writing",
         "/writing/[slug]",

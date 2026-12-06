@@ -1,7 +1,6 @@
 // Reading time arithmetic (research R6; FR-005, FR-021). Words are runs of characters between
 // whitespace, and a reading time is 225 words a minute, rounded up, at least 1. This module imports
-// nothing, so the Worker can use it: the Sätteri plugin that counts a file's words is in
-// src/lib/markdown/markdown-reading-time.ts (slice 8, research R10).
+// nothing, so the Worker can use it.
 
 const WORDS_PER_MINUTE = 225;
 

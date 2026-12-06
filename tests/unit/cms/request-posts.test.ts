@@ -4,11 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 
 const getPublishedPosts = vi.fn();
 const readPostRedirects = vi.fn();
+const getPublishedProjects = vi.fn();
 vi.mock("emdash/runtime", () => ({ getDb: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
+vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
 vi.mock("../../../src/lib/cms/redirects.ts", () => ({ readPostRedirects }));
 
-const { postsForRequest, namedPostsForRequest } = await import("../../../src/lib/cms/request-posts.ts");
+const { postsForRequest, projectsForRequest, namedPostsForRequest, namedProjectsForRequest } = await import("../../../src/lib/cms/request-posts.ts");
 
 const post = (slug: string) => ({ slug, title: `Title ${slug}` });
 const request = () => new Request("https://example.test/");
@@ -48,5 +50,58 @@ describe("namedPostsForRequest", () => {
     expect((await namedPostsForRequest(req, ["old"])).get("old")).toEqual(post("new"));
     expect((await namedPostsForRequest(req, ["old", "gone"])).has("gone")).toBe(false);
     expect(readPostRedirects).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("namedProjectsForRequest (slice 10, research R5)", () => {
+  it("resolves named project slugs, following a rename under /projects/ and leaving out a missing or unpublished one", async () => {
+    getPublishedProjects.mockReset().mockResolvedValue({ projects: [post("new")], cacheHint: {} });
+    readPostRedirects.mockReset().mockResolvedValue([
+      { source: "/projects/old/", destination: "/projects/new/" },
+      { source: "/writing/other/", destination: "/writing/new/" },
+    ]);
+    const req = request();
+    const map = await namedProjectsForRequest(req, ["new", "old", "other", "gone"]);
+    expect([...map.keys()]).toEqual(["new", "old"]);
+    expect(map.get("old")).toEqual(post("new"));
+  });
+
+  it("reads the projects once and the redirect record once for one request, shared with the posts", async () => {
+    getPublishedPosts.mockReset().mockResolvedValue({ posts: [post("a")], cacheHint: {} });
+    getPublishedProjects.mockReset().mockResolvedValue({ projects: [post("b")], cacheHint: {} });
+    readPostRedirects.mockReset().mockResolvedValue([]);
+    const req = request();
+    await namedProjectsForRequest(req, ["x"]);
+    await namedProjectsForRequest(req, ["y"]);
+    await namedPostsForRequest(req, ["z"]);
+    expect(getPublishedProjects).toHaveBeenCalledTimes(1);
+    expect(readPostRedirects).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws when the projects read fails", async () => {
+    getPublishedProjects.mockReset().mockRejectedValue(new Error("database unavailable"));
+    await expect(namedProjectsForRequest(request(), ["a"])).rejects.toThrow("database unavailable");
+  });
+});
+
+describe("projectsForRequest (slice 10, T080, FR-002a)", () => {
+  it("is the one project read for the request, the same one namedProjectsForRequest reuses", async () => {
+    getPublishedPosts.mockReset().mockResolvedValue({ posts: [], cacheHint: {} });
+    getPublishedProjects.mockReset().mockResolvedValue({ projects: [post("b")], cacheHint: { tags: ["projects"] } });
+    readPostRedirects.mockReset().mockResolvedValue([]);
+    const req = request();
+    const first = await projectsForRequest(req);
+    expect(first.projects).toEqual([post("b")]);
+    expect(await projectsForRequest(req)).toBe(first);
+    expect((await namedProjectsForRequest(req, ["b"])).get("b")).toEqual(post("b"));
+    expect(getPublishedProjects).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects when the read fails, for every asker", async () => {
+    getPublishedPosts.mockReset().mockResolvedValue({ posts: [], cacheHint: {} });
+    getPublishedProjects.mockReset().mockRejectedValue(new Error("database unavailable"));
+    const req = request();
+    await expect(projectsForRequest(req)).rejects.toThrow("database unavailable");
+    await expect(namedProjectsForRequest(req, ["a"])).rejects.toThrow("database unavailable");
   });
 });

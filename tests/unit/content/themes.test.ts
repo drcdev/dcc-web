@@ -1,7 +1,7 @@
-// Unit tests for theme keys, the derived theme list and the filter rule
-// (data-model.md "Theme (derived)").
+// Unit tests for theme keys, the `?theme=` parameter and the filter rule
+// (a theme is a Tag: its slug is the key).
 import { describe, expect, it } from "vitest";
-import { matches, parseThemeParam, themeKey, themesOf } from "../../../src/lib/content/themes.ts";
+import { matches, parseThemeParam, themeKey } from "../../../src/lib/content/themes.ts";
 
 describe("themeKey", () => {
   it.each([
@@ -14,26 +14,11 @@ describe("themeKey", () => {
   });
 });
 
-describe("themesOf", () => {
-  it("dedupes spelling variants, keeps the first spelling as the label and sorts by label", () => {
-    const themes = themesOf([
-      { themes: ["Tooling", "AI integration"] },
-      { themes: ["ai  integration", "Accessibility"] },
-    ]);
-    expect(themes).toEqual([
-      { key: "accessibility", label: "Accessibility" },
-      { key: "ai-integration", label: "AI integration" },
-      { key: "tooling", label: "Tooling" },
-    ]);
-  });
-
-  it("returns nothing for no entries", () => {
-    expect(themesOf([])).toEqual([]);
-  });
-});
-
 describe("parseThemeParam", () => {
-  const known = themesOf([{ themes: ["AI integration", "Tooling"] }]);
+  const known = [
+    { key: "ai-integration", label: "AI integration" },
+    { key: "tooling", label: "Tooling" },
+  ];
 
   it("reads a known key", () => {
     expect(parseThemeParam("?theme=tooling", known)).toEqual({ key: "tooling", unknown: false });

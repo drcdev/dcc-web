@@ -4,20 +4,22 @@ export const prerender = false;
 // CMS (slice 8, research R10). Its text stays in src/content/pages/index.mdx and is drawn the way
 // src/pages/[...slug].astro draws every other page file.
 import PageEntry from "../components/page/PageEntry.astro";
-import { cacheForPosts } from "../lib/cms/cache.ts";
+import { cacheForCollections } from "../lib/cms/cache.ts";
 import { answerReadFailure } from "../lib/cms/failure.ts";
-import { postsForRequest } from "../lib/cms/request-posts.ts";
+import { postsForRequest, projectsForRequest } from "../lib/cms/request-posts.ts";
 import { getPages } from "../lib/pages";
 
-// The sections in the page text share this one read. A failed read is the error page, never a page drawn
-// without posts (FR-024e); a good one tags the response for the edge cache (C2).
+// The sections in the page text share these reads: Start here names projects as well as posts, so both are
+// read before anything is drawn. A failed read is the error page, never a page drawn without them
+// (FR-024e) or cut short inside a section after the response is tagged; a good one tags it for the edge cache (C2).
 let read: Awaited<ReturnType<typeof postsForRequest>>;
 try {
-  read = await postsForRequest(Astro.request);
+  [read] = await Promise.all([postsForRequest(Astro.request), projectsForRequest(Astro.request)]);
 } catch (error) {
   return answerReadFailure(Astro, error);
 }
-cacheForPosts(Astro.cache, read.cacheHint);
+// Start here can name a project, so a publish of one purges the page as well (slice 10, T030).
+cacheForCollections(Astro.cache, read.cacheHint, ["posts", "projects"]);
 
 const entry = (await getPages()).find((page) => page.id === "index");
 if (!entry) return Astro.rewrite("/404");

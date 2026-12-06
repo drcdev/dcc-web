@@ -291,8 +291,16 @@ entry's own id. When a post is published, edited or unpublished, EmDash purges t
 entry's id, so the post page, the listings, the home page, About, the feed and the sitemap draw the
 change on the next request. Nothing is purged by hand.
 
+Project stories work the same way. Every page that shows projects (a story, the Projects page, a
+neighbouring story, the home page's Start here and the sitemap) carries the `projects` tag, and a story
+also carries its entry's own id. Publishing, editing or unpublishing a project purges the `projects` tag
+and the entry's id, so the change shows on the next request. Nothing is purged by hand.
+
 - A change that purges nothing still shows: a picture's alt text or caption edited in the media library
-  shows within 6 minutes (the 5-minute lifetime plus the 1-minute stale window).
+  shows within 6 minutes (the 5-minute lifetime plus the 1-minute stale window). So does renaming a
+  Tag's label in the admin: it purges only EmDash's `emdash:taxonomy:tag` tag, which no page carries, so
+  the pills and the Projects filter show the new label within 6 minutes. (Assigning a Tag to an entry or
+  removing it does purge the `projects` tag.)
 - A change in code or files (topic settings, career steps, reading paths, page files, templates)
   arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
 - A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
@@ -372,3 +380,88 @@ pages) and export the result as `EMDASH_HEADERS`. A round sent without the heade
 at the sign-in page and creates nothing. Run the script in a real terminal: it pauses for typed
 answers. EmDash accepts a valid Admin token before it looks at the Access sign-in, so the token decides
 what the script may do and the headers only get the request to the site.
+
+## Writing and publishing a project story
+
+Project stories are entries in the EmDash admin, like posts: no pull request, no build and no agent in the
+path. Don writes, previews and publishes a story himself, and it is live within a minute of publishing
+(see "After a publish"). `docs/content-model.md`, "Projects", says what each field is for.
+
+**Write.** In the admin, add an entry to Projects and fill in the form: the title, the Problem line (its
+label states the rule: one sentence, at most 140 characters, ending in a full stop, question mark or
+exclamation mark), the description, the status, the date, the themes (they are Tags), the links, the
+list picture and its description, and the invitation. The body is the story. Insert the reusable section
+**Project story** from the Sections library (the section button in the editor): it gives the four parts
+and an empty comparison table to fill in. Then write.
+
+**Writing conventions.** These are conventions, not checks: nothing stops a story that breaks them.
+- Four parts at level 2, in this order: Problem, Options, Build, Lessons. The title is the page's only
+  level-1 heading.
+- In Options, a short paragraph, the comparison table, then a line saying why the chosen option won. In
+  the table, use the words Yes, Partly or No in each cell, and set the chosen option's name in bold.
+- Every picture has alt text, set in the media library when it is uploaded. A photo goes straight after the
+  heading of its part, with no caption.
+- A diagram is an SVG uploaded through the entry's `diagram` field, then placed in the Build part with a
+  caption that says in words what it shows. A new diagram carries its own fonts, or is a PNG instead,
+  because an SVG drawn as a picture cannot use the page's fonts.
+
+**A retired project.** Set the status to retired, then name what replaced it in one of two ways. Pick a
+project on the site in the form's Replaced by picker: the note links to that story once it is published. If
+the picked project is a draft, missing or the story itself, the note names no replacement at all, and the
+name field is not used in its place. Or, for a replacement that is not on the site, type the replacement name
+(Replaced by (name)), with an https address if it has one; without an address the name is shown unlinked.
+If both are set, the picked project wins. The note reads "Retired. I no longer use or maintain this project.
+It was replaced by ..." and, with no replacement, is the first sentence alone. A replacement is ignored
+unless the status is retired.
+
+**Preview.** Before publishing, open the signed preview link the admin gives for the draft. It shows the
+story as the site draws it, with a notice that it is a draft. The link lasts 1 hour unless Don asks for
+longer (at most 7 days). A draft's own address answers not-found to everyone else.
+
+**Publish.** Publishing purges the `projects` tag and the entry's id, so the story, the Projects page,
+its neighbours, the home page and the sitemap draw it on the next request. Unpublishing does the same.
+
+**Publish on the preview too.** The preview crawl that gates every pull request follows links to
+projects, and every preview reads the shared preview database. A project that a page in the repository
+links to must be published there as well as on production. The six migrated stories are published in the
+preview admin at the end of the preview round and stay published so later pull requests' previews pass.
+
+**Where the migrated stories came from, and the model change.** The six stories are moved from files by
+`scripts/operations/migrate-projects.sh`, which Don runs in a real terminal (it asks for a typed `yes`
+before each round). It shares its guards, its read of one commit of `main` and its redaction with
+`scripts/operations/migrate-posts.sh`, and works the same way: it prints the one commit it read, creates
+drafts only, and is safe to run again. Each round has three steps, and the script prints one line for each
+under "Preview round:" or "Production round:" and writes the same lines to a log under `.cache/operations/`
+(named `migrate-projects-<time>.log`; no token, header value or preview address is written to it), so
+nothing is recorded by hand:
+
+1. The model step, `scripts/operations/project-model.ts`: it changes the Problem field's label to state the
+   rule, sending the stored rule back unchanged and reading it again, because EmDash's field update would
+   otherwise silently erase the 140-character limit and the one-sentence pattern; it stops if the rule is
+   not exactly as before. It then creates the `project-story` section, only if absent. This is the
+   record of the model change: the label and the section are applied on each database by this script, not
+   by the seed, because the seed only applies to a fresh database. The lines read "Label: changed" or
+   "Label: already set", and "Section: created" or "Section: present".
+2. The migration: each story as a draft, each photo placed after its part's heading with its alt text and
+   size and no caption, themes as Tags, and a retired story linked to its replacement.
+3. What is left for Don's hands, listed from the migration's report: each diagram to upload through that
+   story's `diagram` field and place in its Build part with its description as the caption (six), and any
+   picture that has no part, which is not placed (Focus Pocus's `packing-list.png`).
+
+The order is preview first, then production, and the script refuses production unless the preview round
+completed on the same commit (`bash scripts/operations/migrate-projects.sh --production-only` runs
+production alone again after that). Run it with the environment variables named in the script's header
+(`EMDASH_PREVIEW_URL`, `EMDASH_PREVIEW_TOKEN`, `EMDASH_PREVIEW_HEADERS`, `EMDASH_TOKEN`, `EMDASH_HEADERS`);
+"Getting the script through Cloudflare Access", above, says how to get the headers. After the switch merges,
+`main` holds no project files, so a later run must name a commit that does (the merge's first parent).
+Project files on `main` are under an edit freeze from the production round until the address comparison
+after the deploy passes.
+
+**Going back.** After the preview round: delete the preview drafts and run the round again, or roll the
+preview database back with Time Travel. After the production round and before the merge: delete the drafts
+in the admin, or restore production to backup A (backup B once the six are published) with Time Travel,
+and run the round again. After the merge: revert it in a normal pull request. The entries stay in the
+content database but nothing reads or serves them while reverted, and Don leaves project entries alone
+until the switch is made again. A story changed in the admin since the switch is copied back into a file
+by hand in the revert. The label change and the section can stay in both databases after a revert: the old
+code does not read them. Once slice 9 has merged, reverting this slice alone is no longer supported.

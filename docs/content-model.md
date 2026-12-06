@@ -9,8 +9,9 @@ equal, so a field cannot be added to one without the others.
 The seed holds the model only. It has no posts, no pages, no categories or tags and no menu links.
 The content arrives through the admin and the migration scripts, a collection at a time, in the slices
 of `docs/emdash-roadmap.md`. Posts are filled (slice 8: the four real posts are in the production
-database and the site draws them from it). Pages arrive in slice 9, project stories in slice 10, and
-career steps, reading paths and Now in slice 11.
+database and the site draws them from it). Project stories are filled (slice 10: the site draws them from the database, and Don moves the six real
+stories in with a script, `scripts/operations/migrate-projects.sh`). Pages arrive in slice 9, and career
+steps, reading paths and Now in slice 11.
 
 Fixture content for the Playwright server lives in `seed/fixtures.json`, never in `seed/seed.json`.
 
@@ -117,12 +118,13 @@ slice 9. A page has no automatic address. Its `path` is its address.
 
 ## Project stories (`projects`)
 
-A project's four-part story at `/projects/<address>/`. Filled in slice 10.
+A project's four-part story at `/projects/<address>/`. Filled in slice 10. The page is drawn on request
+from the entry, like a post.
 
 | Field | Purpose and where it shows | Empty | Rule |
 |---|---|---|---|
 | `title` | The project's name. | A project needs one. | Required. |
-| `problem` | The one-line problem under the title and on the project's card. Shorter than a description (see "How similar fields differ"). | A project needs one. | Required. One sentence of at most 140 characters ending in `.`, `?` or `!`. A decimal such as 1.5 is fine; text such as "e.g. this" ahead of more words is refused. |
+| `problem` | The one-line problem under the title and on the project's card. Shorter than a description (see "How similar fields differ"). | A project needs one. | Required. One sentence of at most 140 characters ending in `.`, `?` or `!`. A decimal such as 1.5 is fine; text such as "e.g. this" ahead of more words is refused. The rule is written in the field's label, so it shows before you save. |
 | `description` | A short paragraph for search results and the share card. | A project needs one. | Required. |
 | `project_status` | Where the project stands: shipped, experiment, in-progress or retired. Shown as a label on the card and page. | A project needs one. | Required. One of the four. |
 | `date` | The date the project is sorted by and shown with. | A project needs one. | Required. |
@@ -142,13 +144,29 @@ A project's four-part story at `/projects/<address>/`. Filled in slice 10.
 | `content` | The story: the four parts and the options table. | An empty story. | Built-in blocks only. |
 
 - A project's themes are its Tags (`tag`). Rules lost: one to four themes (11) and spelling
-  variants (12).
-- Rules lost across fields: demo or stand-in but not both (13); a replacement only when retired
-  (14); a project or a name but not both (15); a link only with a name (16); alt text on pictures
-  (19); the shape of the story, which is four parts in order and one options table (20).
+  variants (12). The page shows each tag once, however many there are, and none when there are none.
+- Rules lost across fields, and how each is covered now: demo or stand-in but not both (13), the demo
+  link is drawn and the stand-in left out; a replacement only when retired (14), a replacement on an
+  unretired project is ignored; a project or a name but not both (15), the picked project wins; a link
+  only with a name (16), an address with no name is ignored; alt text on pictures (19), a picture with
+  none is drawn as decorative; the shape of the story, which is four parts in order and one options
+  table (20), accepted: nothing checks it, and the reusable section starts a story in the usual shape.
+- The problem line keeps its stored rule (one sentence, at most 140 characters, ending in `.`, `?` or
+  `!`). EmDash's refusal says only that the field does not match the format, so the rule is also written
+  in the field's label. The label is the one model change of slice 10, and it is applied to each database
+  by `scripts/operations/project-model.ts`, not by the seed.
+- The reusable section `project-story` (in the seed, so a new database has it) holds the four level-2
+  headings (Problem, Options, Build, Lessons) and an empty comparison table. Inserting it from the
+  Sections library starts a new story. Nothing keeps a story to that shape.
+- A retired project names its replacement with the Replaced by picker (`replaced_by`) or, for one that is
+  not on the site, with `replaced_by_name` and an optional https `replaced_by_url`.
 - Pictures for the story go in the body, from the media library. There is no field per picture.
 - To use a diagram, upload it through `diagram`. The media library then holds it and the body can
   place it. The library refuses SVG anywhere else.
+- The old file settings became these fields: `status` is `project_status` (EmDash reserves `status`),
+  `visual` is `list_image`, `image` is `share_image`, `themes` are Tags, and `visuals` has no field,
+  because pictures sit in the body and diagrams are uploaded through `diagram`. `draft` is EmDash's draft
+  state. The remaining keys kept their names, in snake case where they have two words.
 
 ## Career steps (`career_steps`)
 
@@ -284,21 +302,6 @@ the setting.
 | `pages.visible` | Built in: the draft and published state |
 | `pages.draft` | Built in: the draft state |
 | `pages.intro` | Field `intro_name` of `pages`, with the other `intro_` fields |
-| `projects.title` | Field `title` of `projects` |
-| `projects.problem` | Field `problem` of `projects` |
-| `projects.description` | Field `description` of `projects` |
-| `projects.themes` | Taxonomy `tag` (Tags) |
-| `projects.status` | Field `project_status` of `projects` (renamed, because EmDash reserves `status`) |
-| `projects.replacedBy` | Field `replaced_by` of `projects`, with `replaced_by_name` and `replaced_by_url` |
-| `projects.date` | Field `date` of `projects` |
-| `projects.visual` | Field `list_image` of `projects`, with `list_image_description` |
-| `projects.visuals` | Built in: pictures sit in the body, and diagrams are uploaded through `diagram` |
-| `projects.demo` | Field `demo_url` of `projects`, with `demo_title` |
-| `projects.standIn` | Field `stand_in_url` of `projects`, with `stand_in_label` |
-| `projects.source` | Field `source_url` of `projects` |
-| `projects.image` | Field `share_image` of `projects` |
-| `projects.invitation` | Field `invitation` of `projects` |
-| `projects.draft` | Built in: the draft state |
 | `career.role` | Field `role` of `career_steps` |
 | `career.organization` | Field `organization` of `career_steps` |
 | `career.start` | Field `start` of `career_steps` |
@@ -350,16 +353,16 @@ item is the item number in the roadmap's list of lost rules.
 | 8 | pages, home | always visible | 2 | Editor (the home page is published) |
 | 9 | pages, `share_image`, `feature_image`, `intro_photo` | alt text required | 1 | Slice 9 decides (spec follow-up) |
 | 10 | menus | positions cannot clash | 2 | Replaced: the menu's own order |
-| 11 | projects, themes (Tags) | one to four themes | 1 | Template, slice 10 |
+| 11 | projects, themes (Tags) | one to four themes | 1 | Template (shows the tags it has); done in slice 10 |
 | 12 | projects, themes (Tags) | no spelling variant twice | 1 | Replaced: terms are picked from the list |
-| 13 | projects, demo and stand-in | not both | 1 | Template, slice 10 |
-| 14 | projects, replacement | only when retired | 1 | Template, slice 10 (ignored unless retired) |
-| 15 | projects, replacement | a project or a name, not both | 1 | Template, slice 10 |
-| 16 | projects, `replaced_by_url` | only with a name | 1 | Template, slice 10 |
-| 17 | projects, `replaced_by` | the replacement exists and is not the story itself | 2 | Relation picker; template drops what it cannot resolve |
+| 13 | projects, demo and stand-in | not both | 1 | Template (draws the demo, leaves out the stand-in); done in slice 10 |
+| 14 | projects, replacement | only when retired | 1 | Template (ignores a replacement unless retired); done in slice 10 |
+| 15 | projects, replacement | a project or a name, not both | 1 | Template (the picked project wins); done in slice 10 |
+| 16 | projects, `replaced_by_url` | only with a name | 1 | Template (ignores an address with no name); done in slice 10 |
+| 17 | projects, `replaced_by` | the replacement exists and is not the story itself | 2 | Relation picker; template draws the note without a replacement it cannot resolve; done in slice 10 |
 | 18 | projects, `list_image_description` | required when the list picture is a diagram | 1 | Editor |
-| 19 | projects, `list_image`, `share_image`, `diagram` | alt text required | 1 | Slice 10 decides (spec follow-up) |
-| 20 | projects, body | four parts in order, one picture per part, one options table with one chosen option | 4 | None (decision 15); the reusable section in slice 10 |
+| 19 | projects, `list_image`, `share_image`, `diagram` | alt text required | 1 | Template (a picture with no alt text is drawn as decorative); done in slice 10 |
+| 20 | projects, body | four parts in order, one picture per part, one options table with one chosen option | 4 | Accepted: nothing checks a story's shape; the reusable section `project-story` starts one in the usual shape (slice 10) |
 | 21 | career_steps, `end` | not before `start` | 1 | Editor |
 | 22 | career_steps, `achievements`, `leadership`, `awards.name` | at most 200 characters | 1 | Editor |
 | 23 | career_steps, `awards.link` | https only | 1 | Template, slice 11 (drops a non-https link) |
@@ -371,7 +374,7 @@ item is the item number in the roadmap's list of lost rules.
 | 29 | now | exactly one entry | 2 | Template, slice 11 (copes with none or several) |
 | 30 | now, `updated` | not in the future | 1 | Editor |
 | 31 | now, body | one paragraph | 1 | Replaced: two fields |
-| 32 | every body | no level-1 heading | 1 | Editor for posts (slice 8 leaves the body as written); pages and projects in slices 9 and 10 decide |
-| 33 | every body | alt text on every image | 1 | Slices 8 to 10 decide (spec follow-up) |
+| 32 | every body | no level-1 heading | 1 | Editor for posts and projects (the body is drawn as written); pages are decided in slice 9 |
+| 33 | every body | alt text on every image | 1 | Template for posts and projects (a picture with no alt text is drawn as decorative); pages are decided in slice 9 |
 | 34 | every image | the file exists | 1 | Template drops a missing image |
 | 35 | every date | a real calendar date written one way | 1 | Replaced: the date picker |

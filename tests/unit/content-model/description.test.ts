@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { z } from "astro/zod";
 import { pageSchema } from "../../../src/content/collections/page-rules.ts";
-import { projectSchema } from "../../../src/content/collections/project-rules.ts";
 import { careerSchema } from "../../../src/content/collections/career-rules.ts";
 import { readingPathSchema } from "../../../src/content/collections/reading-path-rules.ts";
 import { nowSchema } from "../../../src/content/collections/now-rules.ts";
@@ -63,7 +62,6 @@ const names = (lines: string[]) => lines.flatMap((l) => (/^\|\s*`([^`]+)`\s*\|/.
 const image = () => z.any();
 const fileSchemas: Record<string, { shape: Record<string, unknown> }> = {
   pages: pageSchema({ image: image as never }) as never,
-  projects: projectSchema({ image: image as never }) as never,
   career: careerSchema() as never,
   readingPaths: readingPathSchema() as never,
   now: nowSchema() as never,
@@ -82,6 +80,16 @@ describe("docs/content-model.md", () => {
       for (const f of c.fields) expect(types, `${c.slug}.${f.slug}`).toMatch(new RegExp(`\\b${f.slug}\\??:`));
     });
   }
+
+  // The label is where the rule is stated for the person writing (slice 10, FR-007): one sentence, at most
+  // 140 characters, ending in . ? or !. The stored rule is checked in seed.test.ts and is unchanged.
+  it.each(["seed/seed.json", "seed/fixtures.json"])("%s: the problem label states the rule", (path) => {
+    const file = JSON.parse(readFileSync(root(path), "utf-8")) as { collections: { slug: string; fields: { slug: string; label?: string }[] }[] };
+    const problem = file.collections.find((c) => c.slug === "projects")!.fields.find((f) => f.slug === "problem")!;
+    expect(problem.label).toMatch(/one sentence/i);
+    expect(problem.label).toMatch(/140 characters/);
+    expect(problem.label).toMatch(/\. \? or !/);
+  });
 
   it("emdash-env.d.ts holds the collections and fields of the seed and nothing else", () => {
     expect(generatedShape(types)).toEqual(seedShape());
@@ -115,7 +123,9 @@ describe("docs/content-model.md", () => {
 
   it("accounts for every top-level key of today's file schemas in the From files table", () => {
     const rows = names(section(/^## From files/));
-    const expected = Object.entries(fileSchemas).flatMap(([name, schema]) => Object.keys(schema.shape).map((key) => `${name}.${key}`));
+    const expected = [
+      ...Object.entries(fileSchemas).flatMap(([name, schema]) => Object.keys(schema.shape).map((key) => `${name}.${key}`)),
+    ];
     expect(rows.sort()).toEqual(expected.sort());
   });
 
@@ -131,6 +141,29 @@ describe("docs/content-model.md", () => {
       if (field) expect(fields.get(field[2]!)?.has(field[1]!), line).toBe(true);
       const taxonomy = /^Taxonomy `([a-z]+)`/.exec(becomes);
       if (taxonomy) expect(seed.taxonomies.map((t) => t.name), line).toContain(taxonomy[1]!);
+    }
+  });
+
+  // Projects are in EmDash (slice 10): the From files table lists only collections still in files, and the
+  // project rules that named slice 10 are settled, not deferred (FR-013, FR-029).
+  it("lists no project key in the From files table, because projects are no longer files", () => {
+    expect(names(section(/^## From files/)).filter((n) => n.startsWith("projects."))).toEqual([]);
+  });
+
+  it("says projects are filled, names the reusable section and the problem label", () => {
+    expect(doc).toMatch(/Project stories are filled \(slice 10/);
+    const text = section(/\(`projects`\)/).join("\n");
+    expect(text).toMatch(/Filled in slice 10/);
+    expect(text).toMatch(/`project-story`/);
+    expect(text).toMatch(/written in the field's label/);
+  });
+
+  it("settles each lost rule that named slice 10 (11 to 20, 32 and 33), saying who covers it now", () => {
+    const rows = section(/^## Lost rules/).filter((l) => /^\|\s*\d+\s*\|/.test(l));
+    for (const n of [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 32, 33]) {
+      const covered = (rows[n - 1]!.split("|")[5] ?? "").trim();
+      expect(covered, `rule ${n}`).toMatch(/^(Editor|Template|Replaced|Relation|Accepted)/);
+      expect(covered, `rule ${n}`).not.toMatch(/decides|, slice 10/i);
     }
   });
 
