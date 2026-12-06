@@ -47,7 +47,10 @@ Previews behind Access.
 
 **Performance Goals**: the Projects page and the story page meet the mobile budget (LCP ≤ 2.5 s,
 CLS < 0.1, JS ≤ 10 KB, total ≤ 150 KB) on the seeded server; a cache hit runs no Worker code; a published
-change shows within a minute when the purge succeeds, within 6 minutes in every case.
+change shows within a minute when the purge succeeds, within 6 minutes in every case; an uncached story or
+Projects page makes a fixed number of D1 queries, target at most 10, not yet measured (FR-002b: one
+measurement with `EMDASH_QUERY_LOG=1` in tasks Phase 4, recorded in research R1 and the PR; 50 is the
+hard limit).
 
 **Constraints**: hash-based CSP with no `'unsafe-inline'`; WCAG 2.2 AA; readable with JavaScript off;
 Workers Free (10 ms CPU and 50 D1 queries a request, 100,000 requests a day); 5,000 image transformations
@@ -82,7 +85,10 @@ check is skipped or weakened: tests that only covered deleted code go with it, t
 
 ### III. Human Review of Every Change — PASS
 
-The PR needs Don's approval and is opened from `drc-agents`. Only Don publishes: the CLI writes drafts
+The PR needs Don's approval and is opened from `drc-agents`. It opens before Don's rounds so its
+preview exists, and auto-merge is armed only after its final push, the reference commit of FR-024 step 6
+(tasks Phase 11); the post-merge comparison result goes to the roadmap in a docs-only follow-up PR. Only
+Don publishes: the CLI writes drafts
 only, the model step changes a label and creates a section and nothing else, and Don runs both. No agent
 holds a content token (decision 14).
 
@@ -140,7 +146,8 @@ assets. `run_worker_first` and the route rules are committed and applied by CI. 
 by a committed script, preview first, with the baseline in the PR. Previews bind only preview resources. No
 Cloudflare account change is needed: no new binding, Access application or resource. The site stays on
 Workers Free; the existing Workers Paid fallback covers the CPU and request-count risks. D1 reads for an
-uncached render are EmDash's indexed queries and a fixed count (FR-002b).
+uncached render are EmDash's indexed queries and a fixed count (FR-002b): the unit test pins one list
+query for 100 projects, and the total against the target of 10 is measured once on the seeded server.
 
 ### IX. Cost Ceiling — PASS, USD 0 a month added
 
@@ -231,7 +238,11 @@ src/lib/content-model.ts          # keeps ONE_SENTENCE, PROBLEM_MAX and DRC_DEV 
 ```
 
 **Deleted in the same PR (FR-027).** `src/content/projects/**` (seven files and their image folders, the
-`_template` file and diagram included; deleted last, because the migration reads them from `main`), the
+`_template` file and diagram included; deleted last in the code removal, tasks Phase 7, once no code on
+the branch reads them. Nothing later on the branch needs them: the migration and Don's rounds read them
+from `main` with `git archive`, the migration tests use a temporary copy, and the reference is captured
+from production. So the Phase 9 full gate runs with them gone, which is FR-026's mechanical proof, and
+between Phase 7 and the merge no project content sits on the branch beside the EmDash read path), the
 projects collection in `src/content.config.ts`, `src/content/collections/project-rules.ts`
 (`projectSchema`, `validateProjectStory`, `checkOptions`, `checkReplacements`; the constants the seed tests
 need move to `src/lib/content-model.ts`), `src/lib/projects.ts`, `src/lib/markdown/project-parts.ts`,
@@ -267,11 +278,12 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 | Round script: guards, `main` commit, pauses, model step then CLI per round, summary lines, refuses after merge without a commit | Unit | `tests/unit/scripts/migrate-projects-round.test.ts` (stub CLI and stub model step); `migrate-posts-round.test.ts` unchanged and green |
 | Header (build links under the problem line, retired note), invitation, navigation, row, pills, filter island markup | Component | `tests/component/project/{StoryHeader,BuildLinks,ProjectInvitation,StoryNav,ProjectRow,ProjectList,ProjectFilter,ThemePills,StatusPill,EmptyProjects,ReadingProgress,TitleTransition}.test.ts` (rewritten on the new props; no `locals.project`) |
 | Project routes bundle with no `node:fs` or Sätteri; the fixture-only routes absent from the production build | Build | `tests/build/on-demand-routes.test.ts` (extended; first task) |
-| Story page, index, drafts hidden, preview link and its headers, 301, Start here rename, sitemap, cache headers, no `Set-Cookie`, identical 404s, body markup (table regions, bold, picture sizes, diagram figure and caption, no inline style), every request cookie-less | Integration on the seeded server | `tests/e2e/projects-seeded.spec.ts` (new: PR, PS, PB, PI, PC rows), `tests/e2e/projects-preview-seeded.spec.ts` (new: PV rows), `tests/e2e/home-about-seeded.spec.ts` (PH-S rows added); together they replace `projects-fixtures.spec.ts` and the project parts of `projects.spec.ts`, `pages.spec.ts`, `seo.spec.ts` and `home.spec.ts` |
-| Reading a story with JS off; reduced motion; forced colours (bold row) | E2E | `projects-no-js.spec.ts`, `projects-motion.spec.ts`, `projects-forced-colors.spec.ts` (to `/projects/every-part/` on 4322) |
-| Story and index templates, both themes, 390 and 1280 px | A11y | `a11y.spec.ts` (`templates.ts` project template → seeded `every-part`), `theme-tokens.spec.ts` |
-| Story page, header, rows, home Start here | Visual | `visual.spec.ts`: `story-template-*`, `retired-story-header-*`, `project-row-*`, `home-now-start-here-*` refreshed; no other baseline |
+| Story page, index, drafts hidden, preview link and its headers, 301, Start here rename, sitemap, cache headers (PC2 to PC5: tags, `no-store` and no `Cache-Tag` on a 404 or preview, no draft id in any `Cache-Tag`, no `Set-Cookie`, no `Vary` on a cookie or request header), header contract, CSP and canonical (PH1 to PH3), identical 404s (status, body and headers), body markup (table regions, bold, picture sizes, diagram figure and caption, no inline style), every request cookie-less | Integration on the seeded server | `tests/e2e/projects-seeded.spec.ts` (new: PR, PS, PB, PI, PC rows), `tests/e2e/projects-preview-seeded.spec.ts` (new: PV rows), `tests/e2e/home-about-seeded.spec.ts` (PH-S rows added); together they replace `projects-fixtures.spec.ts` and the project parts of `projects.spec.ts`, `pages.spec.ts`, `seo.spec.ts` and `home.spec.ts` |
+| Reading a story with JS off; reduced motion; forced colours (bold row); no sideways scroll at 320 px on `every-part` and on `retired-named`'s long note (FR-012) | E2E | `projects-no-js.spec.ts`, `projects-motion.spec.ts`, `projects-forced-colors.spec.ts`, `projects-reflow.spec.ts` (on 4322) |
+| Projects page, every seeded published story (retired variants included), the draft preview and the not-found page, both themes, 390 and 1280 px (SC-005) | A11y | `a11y.spec.ts` (`templates.ts` project template → seeded `every-part`, plus the listed pages), `theme-tokens.spec.ts` |
+| Story page, header, rows | Visual | `visual.spec.ts`: `story-template-*`, `retired-story-header-*`, `project-row-*` refreshed; `home-now-start-here-*` only if its visual test fails after the change (FR-028); no other baseline |
 | Projects page and story page | Budget | `budget.spec.ts` on 4322 |
+| Uncached query count against the target of 10 (FR-002b) | Measurement, once (not a test) | `EMDASH_QUERY_LOG=1` on the seeded server, `/projects/` and `/projects/every-part/`; recorded in research R1 and the PR |
 | Every old address answers as before | Post-deploy check | `scripts/site-check` `capture` and `compare` (slice 8 modes, `--out`/`--reference` this folder) |
 
 Second layers, with reasons: the theme filter's logic is unit-tested and its island markup component-tested
@@ -302,11 +314,14 @@ tier mapping, the fonts:diagrams note and the project fixture rows.
 - `docs/content-model.md`: projects filled; each lost rule (11 to 20, 32, 33) with how it is covered;
   the problem rule in the label; the `project-story` section (FR-029).
 - `docs/operations.md`: "Writing and publishing a project story" (form, section, diagram upload through
-  `diagram`, publish, publish on the preview too); "After a publish" names the `projects` tag; the model
-  change is recorded as done by `migrate-projects.sh`.
+  `diagram`, publish, publish on the preview too, and the writing conventions carried from
+  `docs/projects.md`: four parts at level 2 in order, the comparison table in words with the chosen option
+  bold, alt text on every picture, a caption on every diagram, a new diagram carries its own fonts or is a
+  PNG); "After a publish" names the `projects` tag; the model change is recorded as done by
+  `migrate-projects.sh`; the rollback for each stage (FR-024b).
 - `docs/testing.md`: as above.
-- `docs/emdash-roadmap.md`: "What slice 10 found", that it ran before slice 9, the comparison result
-  (FR-030).
+- `docs/emdash-roadmap.md`: "What slice 10 found", that it ran before slice 9, the measured query counts,
+  and (in a docs-only follow-up PR after the merge) the comparison result (FR-030).
 - `CLAUDE.md` and `.claude/skills/content/SKILL.md`: only the wording this slice makes false (project
   stories are no longer files).
 - `docs/projects.md`: deleted.
@@ -330,9 +345,10 @@ tier mapping, the fonts:diagrams note and the project fixture rows.
 production rounds of `scripts/operations/migrate-projects.sh` (label, section, migration); uploading and
 placing the six diagrams, fixing theme labels, the side-by-side reads and publishing, in the preview admin
 and then the production admin; the edit freeze; approving the PR; the production preview-link and publish
-check. No Cloudflare dashboard change is needed. The scripts print what the PR needs (the commit read, the
-label read back, the section result, the migration summary lines; the reference set and the comparison come
-from `site-check`); Don writes no record by hand.
+check. No Cloudflare dashboard change is needed. The scripts record what is needed in their own logs under
+`.cache/operations/` (the commit read, the label read back, the section result, the migration summary
+lines, the backup bookmarks); the reference set and the comparison come from `site-check` and are committed
+or posted by the agent. Don writes or pastes no record.
 
 ## Follow-up work (out of scope)
 

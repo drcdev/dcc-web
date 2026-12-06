@@ -288,10 +288,16 @@ and any reference to the old projects collection; run the full release gate.
   carries `Set-Cookie`; the seeded tests check the `Cache-Tag`, `Vary` and `Set-Cookie` headers of every
   visitor response from these routes.
 - **FR-002b**: Drawing an uncached Projects page or story MUST use a fixed number of database queries
-  that does not grow with the number of projects: at most 10 for a story or the Projects page (research
-  R1 counts them), under the Workers Free limit of 50 a request. The index and the story navigation read
-  all published projects in one query, and the unit test of the project reader checks that 100 projects
-  are read in one list query. Sized for up to 100 published projects; the sizing is about queries only.
+  that does not grow with the number of projects, under the Workers Free limit of 50 a request. The index
+  and the story navigation read all published projects in one query, and the unit test of the project
+  reader checks that 100 projects are read in one list query; that test is the standing check. The
+  target is at most 10 queries for a story or the Projects page, EmDash's own middleware reads included.
+  It has not been measured yet: the implementation measures it once, with EmDash's query log
+  (`EMDASH_QUERY_LOG=1`) on an uncached, cookie-less request to the seeded server for `/projects/` and
+  `/projects/every-part/`, and records the two counts in research R1, the pull request body and "What
+  slice 10 found". A count above 10 is first reduced in site code where the site's own reads cause it;
+  if EmDash's own reads keep it above 10, the measured count replaces the target in R1 and the pull
+  request says so for Don's review. A count of 50 or more fails the slice. Sized for up to 100 published projects; the sizing is about queries only.
   The page weight is held by the performance budget (SC-006): the first row's list picture loads early
   and the rest load lazily, so added rows add markup but no picture bytes at load.
   - **CPU.** CPU time over Free's 10 ms on a cache miss is the risk Don accepted (decision 6), and no new
@@ -560,7 +566,8 @@ and any reference to the old projects collection; run the full release gate.
     and the script pauses for Don's typed answer before production.
   - **What it prints.** The summary lines (commit read, label read back, section result, migration
     totals and report) hold no token, header value, preview link or preview address beyond the branch
-    alias, so they can be pasted into the pull request as they are.
+    alias. The script prints them and writes the same lines to its own log under `.cache/operations/`,
+    as `backup-content.sh` does; Don is not asked to copy them into the pull request.
 - **FR-022**: Don MUST be able to read each migrated draft through its signed preview link, repair it
   and publish it before the switch merges, and nothing public changes until the merge. The read checks
   each story's shape once, since nothing else will: four part headings at level 2 in order, one
@@ -572,8 +579,9 @@ and any reference to the old projects collection; run the full release gate.
   shared preview database is not backed up by them; it is undone by D1 Time Travel or refilled from
   production with `pnpm content:pull`. A restore before the production run needs nothing; after the
   production run and before the six are published it uses A; after they are published it uses B.
-  `backup-content.sh` records each backup's time and bookmark itself, and the pull request carries what
-  the script printed; restorability was proven by slice 7's drill and is not proven again here.
+  `backup-content.sh` records each backup's time and bookmark itself in its log under
+  `.cache/operations/`; nothing is copied into the pull request by hand. Restorability was proven by
+  slice 7's drill and is not proven again here.
 - **FR-024**: The switch MUST follow these steps in order, each starting only when the one before has
   ended:
   1. **Tests first.** The tests against the fixture seed are written and seen to fail.
@@ -604,8 +612,11 @@ and any reference to the old projects collection; run the full release gate.
   label change and the section creation, which are part of his rounds. An agent runs steps 1 and 2, the
   step 6 capture and the step 8 comparison, which send public GET requests only. No agent runs anything
   against a deployed database, holds a content token, changes the model or publishes. Scripts record
-  what the pull request needs (migration summary lines, the reference set, the comparison result); Don
-  is not asked to write records by hand.
+  what is needed: the round and backup scripts in their own logs, the reference set as committed files,
+  and the comparison result, which the agent posts. Don is not asked to write or paste records.
+  Auto-merge is armed only after the pull request's final push, which is the step 6 reference commit (or
+  a later recapture); the step 8 comparison result reaches `docs/emdash-roadmap.md` (FR-030) in a
+  separate docs-only pull request, because the switch has merged by then.
 - **FR-024a**: Project stories are frozen from step 4 until the comparison passes: no project file
   changes on `main` and no project entry changes in the admin apart from the step 5 repairs. A change
   that cannot wait is made in both places the same day and that story is read again. Neither copy wins:
@@ -706,7 +717,9 @@ and any reference to the old projects collection; run the full release gate.
   `CLAUDE.md` and the `/content` skill that it makes false (project stories are no longer files under
   `src/content/`).
 - **FR-030**: `docs/emdash-roadmap.md` MUST gain a "What slice 10 found" section recording the slice's
-  results, that it ran before slice 9, and the address comparison's result.
+  results, that it ran before slice 9, the measured query counts (FR-002b), and the address
+  comparison's result. The comparison runs after the merge, so its result is added in a docs-only
+  follow-up pull request opened from `drc-agents` with auto-merge armed.
 
 ### Key Entities
 
@@ -733,7 +746,8 @@ and any reference to the old projects collection; run the full release gate.
   against its file version finds no lost paragraph, heading, list, link, table row or picture, apart
   from the accepted losses (the picture beside each part, the comparison's marks, label and caption)
   and the build links' move from the Build part to the header.
-  The accepted differences for each story are written in the pull request before the read. A thing is
+  The accepted differences for each story are written in the pull request body by the agent before the
+  read. A thing is
   lost when a paragraph, heading, list item, link, table row or picture on the file version's page is
   missing from the draft or worded differently; any difference not on the written list is repaired
   before publishing. The read also confirms the shape FR-022 lists.

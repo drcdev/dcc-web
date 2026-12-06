@@ -58,7 +58,8 @@ Agents never run a content script against a deployed site and hold no token (dec
 1. **Agent:** tests against the fixture seed, committed failing; then the new data path and templates. The
    seeded tests and the gate pass on the branch apart from the preview crawl (FR-024 steps 1 and 2).
 2. **Don, backup A:** `bash scripts/operations/backup-content.sh` before any run (FR-023). The script
-   records what it made; nothing is written into the PR by hand.
+   records what it made in its log; nothing is written into the PR by hand. (The round script below logs
+   its lines the same way.)
 3. **Don, preview round (`scripts/operations/migrate-projects.sh`, round 1):** in a real terminal, with
    `EMDASH_PREVIEW_URL` (this branch's preview alias), `EMDASH_PREVIEW_TOKEN`, `EMDASH_PREVIEW_HEADERS`,
    `EMDASH_TOKEN` and `EMDASH_HEADERS` set (`docs/operations.md`, "Getting the script through Cloudflare
@@ -66,8 +67,8 @@ Agents never run a content script against a deployed site and hold no token (dec
    problem-line label (reads back the rule), creates the `project-story` section if absent, runs the
    migration, and prints one line for each. Don then, in the preview admin: uploads the six diagrams
    through each story's `diagram` field and places each in its Build part with its description as the
-   caption (the report lists them), corrects theme labels, and publishes the six stories. He re-runs the
-   PR's failed `verify` job until the preview crawl passes (`gh run rerun <run id> --failed`). The stories
+   caption (the report lists them), corrects theme labels, and publishes the six stories. The agent then
+   re-runs the PR's failed `verify` job until the preview crawl passes (`gh run rerun <run id> --failed`). The stories
    stay published there. The script pauses before production.
 4. **Don, production round (round 2 of the same run):** the same label, section and migration on
    `https://www.doncoleman.ca`, from the same commit. **Project edits are frozen from here until step 8
@@ -81,11 +82,13 @@ Agents never run a content script against a deployed site and hold no token (dec
    `answers-before.tsv` for every project address and `/projects/` in the sitemap, every
    `public/_redirects` line, the sitemap index, `robots.txt` and `/`); committed to the PR with the `main`
    commit it was taken against. Before Don approves, the agent compares that commit with `main`'s head
-   and recaptures if `main` has moved (each merge deploys). **Don, backup B.**
+   and recaptures if `main` has moved (each merge deploys). The reference commit is the PR's final push;
+   the agent arms auto-merge (`gh pr merge --auto --merge`) only after it. **Don, backup B.**
 7. **Don:** approves once the stories are published on production, the reference is committed, both
    backups are taken and the `[PREVIEW-CHECK]` items are ticked; auto-merge lands it.
-8. **Agent, after the deploy:** `scripts/site-check` `compare` against production; the result goes in the
-   PR. A mismatch is fixed forward the same day or the merge is reverted. The freeze ends when it passes.
+8. **Agent, after the deploy:** `scripts/site-check` `compare` against production; the result goes on the
+   merged PR as a comment and into "What slice 10 found" through a docs-only follow-up PR (FR-030). A
+   mismatch is fixed forward the same day or the merge is reverted. The freeze ends when it passes.
 9. **Don, production check:** a signed preview link for a scratch draft project, a publish that shows on
    the story, the Projects page, a neighbour, the home page and the sitemap within a minute, a second
    visitor request that is a cache hit, then unpublishing it; any failure as a PR comment or an issue.
@@ -94,14 +97,17 @@ Agents never run a content script against a deployed site and hold no token (dec
 
 - `[PREVIEW-CHECK]` Each migrated story on this branch's preview reads well in both themes against its
   file version: four headings, the comparison table with the chosen option bold, the photo in Problem,
-  the diagram in Build with its caption and its own text, build links under the problem line (SC-002).
+  the diagram in Build with its caption and its own text, build links under the problem line, and
+  `tempo`'s retired note linking to `cadence` (SC-002).
 - `[PREVIEW-CHECK]` Signed out, a story's photo is a `/_image` WebP `srcset` with `width` and `height`, and
   a diagram draws (its text visible) from its SVG.
 - `[PREVIEW-CHECK]` In the preview admin, inserting the `project-story` section into a new project's body
   gives the four headings and the empty table; the Problem field's label states the rule (SC-003).
 - `[PREVIEW-CHECK]` A signed preview link for a draft project shows the draft notice; publishing and
   unpublishing it shows and hides it on the story, the Projects page and its neighbours.
-- `[PREVIEW-CHECK]` `tempo`'s retired note links to `cadence`.
+
+Don's own steps (backups, rounds, repairs and publishing, approval, the post-merge production check) are
+listed in the PR body under their own heading, not as preview checks.
 
 ## Rollback
 

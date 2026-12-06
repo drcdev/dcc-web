@@ -46,6 +46,14 @@ or two), the media sizes for body pictures stored without a size (none for migra
 redirect table only when a Start here slug is missing (home page only). Sized for 100 projects: a list of
 100 rows is one query. The Projects page makes one list read. All well under 50.
 
+This count is of the site's own reads; EmDash's middleware may add its own (for example site settings
+and the redirect check), which were not counted here. FR-002b's figure of at most 10
+is therefore a target, not a measured fact. It is measured once during implementation (tasks.md, the
+query-count task in Phase 4) with `EMDASH_QUERY_LOG=1`, whose `[emdash-stream-end]` line gives the final
+`dbCount` for a request (`emdash/src/astro/middleware/stream-end-metrics.ts`); the header middleware
+strips the `Server-Timing` header that carries the same count from visitor responses, so the log is the
+way to read it. Measured counts: *recorded here by that task*.
+
 **Alternatives.** Astro's live collections (`getLiveCollection("_emdash")`): EmDash's helpers add terms,
 reference pages, preview handling and cache hints. Reading `replaced_by` through a second
 `getEmDashCollection` with a `where` on the relation: refused by EmDash for storage-less fields.
@@ -372,7 +380,7 @@ wording follow-up from slice 8 (#243) is not touched here.
 | New thing | Free allowance | Expected use | Monthly cost |
 |---|---|---|---|
 | Two more on-request routes in the edge cache | Workers Free, 100,000 requests a day (static files included since slice 8) | a few hundred project page views a month | USD 0 |
-| Uncached renders | 10 ms CPU and 50 queries a request (risk accepted, decision 6) | first view after a purge or expiry; under 10 queries | USD 0 |
+| Uncached renders | 10 ms CPU and 50 queries a request (risk accepted, decision 6) | first view after a purge or expiry; target of at most 10 queries, measured in Phase 4 (R1) | USD 0 |
 | Image transforms | 5,000 unique a month | 6 list pictures and 6 body photos at about 7 widths each, under 100 once; diagrams 0 | USD 0 |
 | Purges | Free-tier purge limits | one per publish | USD 0 |
 | D1 reads and writes | 5 million rows read a day | a few hundred rows per uncached render | USD 0 |

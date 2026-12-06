@@ -98,7 +98,7 @@ The seed gains only what a test needs and lacks. Existing fixture projects: `dra
 | Build links in the header | `every-setting` (demo and source) and `every-part` (stand-in and source), already there |
 | Both demo and stand-in | `every-setting` gains `stand_in_url` (the demo wins) |
 | Retired with a picked replacement | `retired` (already) |
-| Retired with a named replacement | new `retired-named`: retired, `replaced_by_name` and an https `replaced_by_url`, no relation |
+| Retired with a named replacement | new `retired-named`: retired, `replaced_by_name` (a long name, over 60 characters, so the 320 px reflow check of FR-012 has a long note to wrap) and an https `replaced_by_url`, no relation |
 | Retired whose picked replacement is a draft | new `retired-to-draft`: retired, `replaced_by: "$ref:projects:draft"`; the seeded test proves EmDash returns no replacement and the note is drawn without one (lost rule 17 depends on EmDash, so it is tested on the seeded server) |
 | Renamed project with its forward | redirect `/projects/fixture-old-project/` → `/projects/minimal/`; reading path `fixture-path-two` names `fixture-old-project` |
 | A project with no tags | `retired-named` has no tags |
