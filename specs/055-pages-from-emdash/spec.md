@@ -17,7 +17,29 @@ two parts, one each side of the career timeline; its three Recognition entries b
 images and text, which loses the small picture beside each one; and the hidden Work with me page
 is rewritten without the two components the plan drops. The page files, their validators,
 fixtures, tests and author docs are deleted in the same pull request as the switch. Order: after
-#221 (merged). It can run before or after #223.
+#221 (merged). The issue allowed either order with #223; this spec fixes it: after #223 has
+merged.
+
+> **Written before slice 10; re-read before planning.** Don chose on 2026-12-05 to run this slice
+> **after #223 (slice 10, project stories from EmDash) has merged** (Clarifications, Q1). This spec
+> was written before slice 10 was built. Before the plan phase starts, re-read it against what slice
+> 10 actually delivered (routes, sitemap, menus read by the project pages, the seed, the migration
+> tool) and run clarify again on anything that no longer holds.
+
+## Clarifications
+
+### Session 2026-12-05
+
+- Q: How should the pages still built ahead of time get the menus from EmDash? → A: Do slice 10
+  first. This feature pauses after its spec; slice 10 (#223) lands first and draws the project
+  pages on request; this slice then moves only the assessment page and the not-found page to
+  on-request drawing. No menu copy in code, no rewriting of built pages, no constitution exception.
+- Q: If the home page's main text box has text, should the site show it? → A: Show it if filled:
+  below the introduction card and above Now; when empty, the page looks exactly as today.
+- Q: What happens to the old sitemap addresses and Google Search Console? → A: Forward and
+  resubmit: the three old addresses forward permanently to `/sitemap.xml`, and after the merge Don
+  submits `/sitemap.xml` in Search Console once, a step listed in the pull request and in
+  `docs/setup.md`. He is not asked to record that he did it.
 
 ## Context and fixed decisions
 
@@ -43,12 +65,16 @@ constitution 5.0.0. They are constraints here, not open questions:
   database first, then production, by Don running a committed script, and the committed baseline
   matches.
 - **Transition rules**: this pull request removes the pages collection's files, schema and
-  validators, and the two landing files (one home for each collection). Project stories, career
-  steps, reading paths, Now and the self-assessment definition stay in files until slices 10 and
-  11. The backup restore Principle VI requires was done in slice 7.
+  validators, and the two landing files (one home for each collection). Project stories have
+  moved to EmDash in slice 10, which merges first (Clarifications, Q1). Career steps, reading
+  paths, Now and the self-assessment definition stay in files until slice 11. The backup restore
+  Principle VI requires was done in slice 7.
+- **Inherited from slice 10** (#223, merged before this slice starts): the project listing and
+  project stories are drawn on request from EmDash. The only pages that show the menus and are
+  still built ahead of time are the assessment page and the not-found page.
 - **Inherited from slice 8** (`specs/054-posts-from-emdash/spec.md`): the home and About pages are
-  already drawn on request and carry the `posts` cache tag; the sitemap index today names a built
-  child sitemap and one child drawn on request; the migration reads files from `origin/main` in git
+  already drawn on request and carry the `posts` cache tag; at slice 8 the sitemap index named a
+  built child sitemap and one child drawn on request (slice 10 may have changed this); the migration reads files from `origin/main` in git
   (`scripts/operations/migrate-posts.sh` is the pattern); and the preview crawl that gates the
   merge needs every linked entry published on the shared preview database first.
 - **Pictures may be migrated.** The migration tool now records each picture's width and height
@@ -81,7 +107,8 @@ each shows with the same page served from files today; submit the contact form o
    **Then** it shows the page title, description, feature picture (if set) and body, as today.
 2. **Given** the published home page, **When** a visitor opens `/`, **Then** it shows the
    introduction card built from the page's introduction fields (photo, name, tagline, short bio
-   and up to two buttons), then Now, Start here and Recent writing, as today.
+   and up to two buttons), then the home page's own text if it has any, then Now, Start here and
+   Recent writing. With no text of its own, the page looks exactly as today.
 3. **Given** the published About page, **When** a visitor opens `/about/`, **Then** it shows the
    first body part, the career timeline, then the second body part, which begins with the
    Recognition heading and its three entries, each a picture followed by its text, and ends with
@@ -172,7 +199,7 @@ indexing signals.
 1. **Given** production, **When** a crawler fetches `/robots.txt`, **Then** it allows all crawling
    and names `https://www.doncoleman.ca/sitemap.xml`.
 2. **Given** production, **When** a crawler fetches `/sitemap.xml`, **Then** it lists every public
-   address the last sitemap built from files listed (FR-020), plus any page published since, and
+   address the last sitemap production served before the switch listed (FR-021), plus any page published since, and
    no draft, no not-found or error page and no redirect source.
 3. **Given** an old sitemap address (`/sitemap-index.xml`, `/sitemap-0.xml`,
    `/sitemap-writing.xml`), **When** it is requested, **Then** it forwards permanently to
@@ -238,7 +265,8 @@ run the full release gate.
   this, and nothing breaks.
 - **A template's own fields are empty**: the home template draws the introduction card with
   whatever is filled in and leaves out the rest, and leaves out a button whose label or address is
-  missing (lost rule 7); the About template draws nothing after the timeline when the second part
+  missing (lost rule 7), and draws nothing between the card and Now when the body is empty; the
+  About template draws nothing after the timeline when the second part
   is empty; the contact template leaves out an empty note.
 - **A picture with no alt text** (share, feature or introduction picture): it is drawn as
   decorative, as slice 8 settled for posts, so the page passes the accessibility check (lost rule
@@ -275,9 +303,10 @@ run the full release gate.
   migrated as a draft and stays unpublished (FR-012).
 - **FR-002**: Each page MUST be drawn by the template its `template` field names:
   - **default**: title, description, feature picture and body.
-  - **home**: the introduction card from the `intro_` fields, then Now, Start here and Recent
-    writing, placed by the template. The home body is not drawn; today it holds only those three
-    widgets.
+  - **home**: the introduction card from the `intro_` fields, then the body when it has content,
+    then Now, Start here and Recent writing, placed by the template. An empty body draws nothing,
+    so the page looks exactly as today; the migration writes the home body empty, because today it
+    holds only those three widgets.
   - **about**: the first body part, the career timeline, then the second body part
     (`content_after`), with the feature picture as today.
   - **contact**: the note from `contact_note` (blank-line-separated paragraphs), the contact form,
@@ -318,17 +347,12 @@ run the full release gate.
   their own headings.
 - **FR-010**: A menu link to a page entry that is not published MUST be left out. A link to any
   other address is drawn as written. Current-page and current-section marking works as today.
-- **FR-011**: Every page that shows the header and footer MUST show the current menus, including
-  the pages still built ahead of time when this slice merges. [NEEDS CLARIFICATION: the project
-  listing and project stories (until slice 10, if this slice merges first), the assessment page at
-  `/interactive/wayfinder/` and the not-found page are built ahead of time today, and Principle V
-  says a page showing CMS content is rendered on request; but a page that reads project files
-  cannot be drawn on request (slice 4 found the file render path does not bundle). Options: (a)
-  draw the assessment and not-found pages on request, and give the still-built project pages a
-  menu read at build time from a copy that this slice keeps in code until slice 10 (two homes for
-  the menus, for one slice); (b) run this slice after slice 10, so only the assessment and
-  not-found pages are left to move; (c) draw every page that shows the menus on request, and solve
-  the project pages' file render path in this slice.]
+- **FR-011**: Every page that shows the header and footer MUST show the current menus read from
+  EmDash on request; no page reads menus from a copy in code or from a build. This slice starts
+  after slice 10 (#223) has merged, so the project listing and stories are already drawn on
+  request; the assessment page at `/interactive/wayfinder/` and the not-found page, the last pages
+  built ahead of time that show the menus, are drawn on request from this slice on (Principle V).
+  No built page is rewritten as it is served.
 
 **Content changes that come with the move**
 
@@ -369,7 +393,11 @@ run the full release gate.
   listing, and the assessment page; never a draft, a redirect source or the not-found or error
   page. Addresses only, in the standard format. It is cached and purged with what it lists. If it
   cannot read the content, it answers with an error status, not a short list. The old sitemap
-  addresses forward permanently to `/sitemap.xml` (story 4, scenario 3).
+  addresses (`/sitemap-index.xml`, `/sitemap-0.xml`, `/sitemap-writing.xml`) forward permanently
+  to `/sitemap.xml` (story 4, scenario 3).
+- **FR-016a**: After the merge, Don submits `https://www.doncoleman.ca/sitemap.xml` in Google
+  Search Console once. The step is listed in the pull request and replaces the old address in
+  `docs/setup.md` (Search Console step). Don is not asked to record that he did it.
 - **FR-017**: `robots.txt` MUST allow all crawling and name the sitemap at `/sitemap.xml` on the
   served host, using EmDash's where it meets this requirement. It never carries a Disallow rule,
   because that would hide the no-index signal from crawlers.
@@ -404,7 +432,7 @@ run the full release gate.
      the merge. A second backup is taken by the backup script before Don approves.
   7. **Merge and compare.** Before the merge a script captures the reference (FR-021) from
      production; after the deploy the same script compares production against it. The freeze ends
-     when it passes.
+     when it passes. Don then submits `/sitemap.xml` in Search Console (FR-016a).
   Only Don runs the scripts that write to a live database or the account, publishes, and
   approves (decision 14). The scripts print and save whatever result the pull request needs; Don
   is not asked to copy or record anything by hand.
@@ -412,8 +440,8 @@ run the full release gate.
   page or menu link that already exists and creates only drafts, so a second run creates nothing.
   It keeps tokens out of everything it prints or saves. After the merge `main` no longer holds the
   page files, so a re-run names a commit that does (the merge's first parent).
-- **FR-021**: After the merge, every address in the last sitemap production served from files, and
-  every source line of today's `public/_redirects`, MUST answer as before: the same status, the same
+- **FR-021**: After the merge, every address in the last sitemap production served before the
+  switch, and every source line of today's `public/_redirects`, MUST answer as before: the same status, the same
   destination for a redirect, the same kind of content for a page. The reference is captured by a
   script from public responses only (no token) and committed in this feature's folder before the
   merge. The only accepted differences are the old sitemap addresses, which now forward to
@@ -426,9 +454,9 @@ run the full release gate.
 - **FR-023**: Going back MUST be possible: before the merge, nothing public reads pages from
   EmDash, so a bad migration is undone by deleting the drafts or restoring the backup and running
   again. After the merge, reverting the pull request brings back the page files, the landing
-  files, `public/_redirects` and the built sitemap, until the next content slice merges; a page or
-  menu changed in the admin after the switch is copied back into files by hand in the revert.
-  After slice 10 or 11 merges, going back is a new migration in the other direction (roadmap,
+  files, `public/_redirects` and the sitemap routes as they stood before the switch, until the
+  next content slice merges; a page or menu changed in the admin after the switch is copied back
+  into files by hand in the revert. After slice 11 merges, going back is a new migration in the other direction (roadmap,
   "Rollback").
 
 **Removal**
@@ -437,11 +465,12 @@ run the full release gate.
   test server (port 4322) with fixed expectations; the plan maps each old test to its replacement
   or names it as deleted with the code it covered. The seed gains the pages, menus and edge cases
   the tests need (a draft page, a nested page, a menu link to a draft page, a home page with partial
-  introduction fields, a picture with no alt text). Visual baselines are refreshed only for what
+  introduction fields, a home page with body text and one without, a picture with no alt text). Visual baselines are refreshed only for what
   this slice moves.
 - **FR-025**: `docs/content-model.md` MUST record that pages and menus are filled, how lost rules 7,
   8, 9 and 32 are covered for pages, the reserved page addresses and the redirect sources Don
-  should avoid; `docs/emdash-roadmap.md` gains a "What slice 9 found" section; and `CLAUDE.md` and
+  should avoid; `docs/setup.md`'s Search Console step names `/sitemap.xml` (FR-016a);
+  `docs/emdash-roadmap.md` gains a "What slice 9 found" section; and `CLAUDE.md` and
   the `/content` skill lose only the wording this slice makes false (pages are no longer files).
 - **FR-026**: The same pull request MUST delete the page files and their images, the two landing
   files, the pages and landing collection schemas and page rules, the page validators and address
@@ -451,7 +480,7 @@ run the full release gate.
   only page bodies used: `SideImage`, `Lead`, `CallToAction`, `WideImage` and `FullImage`, with the
   section schemas and section validator. `Now`, `StartHere`, `RecentWriting`, `CareerTimeline` and
   `ContactForm` stay, placed by templates. A shared helper loses only its page parts. A file still
-  used by projects, career steps, reading paths, Now or the assessment is kept.
+  used by career steps, reading paths, Now or the assessment is kept.
 
 ### Key Entities
 
@@ -464,7 +493,7 @@ run the full release gate.
 - **Menu**: EmDash's `header` and `footer` menus. Each link has a label, a target (a page entry or
   an address) and a place in the menu's order.
 - **Redirect**: a fixed forward from an old address to a new one, held in the site's configuration.
-- **Last static sitemap**: the sitemaps production serves before the merge, with the answer for
+- **Last sitemap before the switch**: the sitemaps production serves before the merge, with the answer for
   every listed address and every redirect source, captured by script as the reference for FR-021.
 
 ## Success Criteria *(mandatory)*
@@ -498,8 +527,9 @@ run the full release gate.
 - Today's menus are: header Home, Writing, Projects, About, Contact (Work with me is in the header
   settings but hidden); footer Privacy policy, Terms of use, Technology. The migration writes them in
   that order with today's labels, and leaves Work with me out.
-- The old sitemap addresses forward to `/sitemap.xml` rather than answering not-found, so search
-  consoles that know them follow the move.
+- Slice 10 (#223) has merged before this slice's plan starts, and it drew the project listing and
+  stories on request with their menus read the way the other on-request pages read them then. The
+  re-read before planning (note at the top) confirms this.
 - A menu link to an unpublished page is left out rather than shown, so Don can prepare a link
   before he publishes its page.
 - The contact note is plain text in a text field; blank lines separate paragraphs. Its three short
@@ -512,8 +542,7 @@ run the full release gate.
 
 ## Follow-up work (out of scope)
 
-- Project stories (slice 10, #223); career steps, reading paths, Now and the assessment definition
-  (slice 11, #224); removal of `@astrojs/sitemap` and the rest of the file content system (slice
+- Career steps, reading paths, Now and the assessment definition (slice 11, #224); removal of `@astrojs/sitemap` and the rest of the file content system (slice
   11).
 - Test suite consolidation and the full visual baseline regeneration (slice 12, #225).
 - `docs/writing.md`, retiring the `/content` skill, and the pipeline skill and `CLAUDE.md` rewrite
