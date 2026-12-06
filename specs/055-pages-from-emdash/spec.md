@@ -1,0 +1,526 @@
+# Feature Specification: Serve pages, menus and site chrome from EmDash
+
+**Feature Branch**: `055-pages-from-emdash`
+
+**Created**: 2026-12-05
+
+**Status**: Draft
+
+**Input**: GitHub issue #222, "Serve pages, menus and site chrome from EmDash" (slice 9 of
+`docs/emdash-roadmap.md`; the pull request closes #222). Pages are edited in the EmDash admin and
+the site serves them from EmDash. Each page chooses a template (default, home, About or contact),
+and the templates place the single-use sections that page bodies place today. The header and
+footer menus are EmDash menus. The sitemap, `robots.txt`, the 404 page and the old-site redirects
+keep working, and a preview is still never indexable. A page body is standard prose and EmDash's
+built-in blocks (decision 15), so three changes to content come with it: About's body is held in
+two parts, one each side of the career timeline; its three Recognition entries become ordinary
+images and text, which loses the small picture beside each one; and the hidden Work with me page
+is rewritten without the two components the plan drops. The page files, their validators,
+fixtures, tests and author docs are deleted in the same pull request as the switch. Order: after
+#221 (merged). It can run before or after #223.
+
+## Context and fixed decisions
+
+This slice applies decisions already made in `docs/emdash-roadmap.md` ("Decisions", "Answers and
+review findings", "Decision 15", "Slice 0 results", "Slices 8 to 11", "Slice 8 status") and in
+constitution 5.0.0. They are constraints here, not open questions:
+
+- **Decision 2 and Principle V**: a public page that shows content from the CMS is rendered on
+  request and served from the edge cache, with a purge on publish and a cache lifetime as the
+  fallback. Pages and menus are CMS content once this slice lands.
+- **Decision 3 as replaced by decision 15, and Principle VI**: a page body is rich text made of
+  EmDash's built-in blocks, drawn by EmDash's renderers (the table through the site's existing
+  table renderer, as slice 8 settled). A template may place a component beside a body, never
+  inside one. The home template places Now, Start here and Recent writing; the About template
+  places the career timeline between its two body parts; the contact template places the contact
+  form. Those widgets keep reading what they read today (career steps, reading paths and Now stay
+  in files until slice 11; posts come from EmDash since slice 8).
+- **Decision 4, decision 14 and Principle III**: only Don publishes, and no agent holds a token
+  for a live content database or the Cloudflare account. Don runs every script that writes to a
+  live database, one guarded script per round, and publishes each page himself.
+- **Decision 9**: previews use the shared preview copy of content, never production's.
+- **Principle VIII**: a change to the content model is applied to the shared preview content
+  database first, then production, by Don running a committed script, and the committed baseline
+  matches.
+- **Transition rules**: this pull request removes the pages collection's files, schema and
+  validators, and the two landing files (one home for each collection). Project stories, career
+  steps, reading paths, Now and the self-assessment definition stay in files until slices 10 and
+  11. The backup restore Principle VI requires was done in slice 7.
+- **Inherited from slice 8** (`specs/054-posts-from-emdash/spec.md`): the home and About pages are
+  already drawn on request and carry the `posts` cache tag; the sitemap index today names a built
+  child sitemap and one child drawn on request; the migration reads files from `origin/main` in git
+  (`scripts/operations/migrate-posts.sh` is the pattern); and the preview crawl that gates the
+  merge needs every linked entry published on the shared preview database first.
+- **Pictures may be migrated.** The migration tool now records each picture's width and height
+  (PR #246, issue #244), which slice 8 required before slices 9 to 11 moved pictures.
+- **Standing guidance from Don**: Don's part in every step is to do it, not to record it. No step
+  asks him to write down backup times, summary lines or per-page notes; where a record is needed, a
+  script writes it. The list of checks he makes on the preview before approving is kept to the few
+  that can actually fail. His job title appears only on the About page.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - A visitor reads every page at its usual address (Priority: P1)
+
+A visitor opens the home page, About, Contact, the privacy policy, the terms of use, the
+technology page or the Tempo privacy policy, from a search result, an old link or the site's own
+menus. Each opens at the same address as before and shows the same heading, text, pictures and
+sections. The home page still shows its introduction card, Now, Start here and Recent writing.
+About still shows its opening text, the career timeline, the Recognition section and the closing
+text. Contact still shows its note, the form and the privacy sentence beside it.
+
+**Why this priority**: these are the site's front door and its legal pages. If any address breaks
+or a page loses a section, the move has cost visitors something.
+
+**Independent Test**: on a site serving seeded pages, open every page address and compare what
+each shows with the same page served from files today; submit the contact form on a preview.
+
+**Acceptance Scenarios**:
+
+1. **Given** a published page with the default template, **When** a visitor opens its address,
+   **Then** it shows the page title, description, feature picture (if set) and body, as today.
+2. **Given** the published home page, **When** a visitor opens `/`, **Then** it shows the
+   introduction card built from the page's introduction fields (photo, name, tagline, short bio
+   and up to two buttons), then Now, Start here and Recent writing, as today.
+3. **Given** the published About page, **When** a visitor opens `/about/`, **Then** it shows the
+   first body part, the career timeline, then the second body part, which begins with the
+   Recognition heading and its three entries, each a picture followed by its text, and ends with
+   "About the writing".
+4. **Given** the published contact page, **When** a visitor opens `/contact/`, **Then** it shows
+   the note, the form and the privacy sentence with its link, laid out as today, and a submitted
+   message is sent as today.
+5. **Given** the nested Tempo privacy page, **When** a visitor opens `/privacy/tempo/`, **Then** it
+   answers with that page, and the old app-store address `/projects/tempo/privacy` still forwards
+   to it.
+6. **Given** any page, **When** it is read with JavaScript off, in either theme, at 390 px or
+   1280 px wide, **Then** it is readable, passes the accessibility checks and has no
+   content-security-policy violation.
+
+---
+
+### User Story 2 - A visitor finds their way with the header and footer menus (Priority: P1)
+
+The header and footer show the same links, in the same order and with the same labels, on every
+page of the site. The link for the section the visitor is in stays marked as current.
+
+**Why this priority**: the menus are on every page. A missing or wrong link breaks navigation
+site-wide.
+
+**Independent Test**: on the seeded site, open a page of each kind (a page, a post, a listing, a
+project, the assessment page, the not-found page) and compare the header and footer links with the
+seeded menus; change a menu in the seed and see every page follow.
+
+**Acceptance Scenarios**:
+
+1. **Given** the header menu (Home, Writing, Projects, About, Contact today) and the footer menu
+   (Privacy policy, Terms of use, Technology today), **When** a visitor opens any page, **Then**
+   the header and footer show exactly those links in that order with those labels.
+2. **Given** a visitor on a page inside a section, **When** the header is drawn, **Then** the
+   section's link is marked as the current page or section, as today.
+3. **Given** a menu link to a page that is not published, **When** any page is drawn, **Then** that
+   link is left out and the rest of the menu is drawn.
+4. **Given** Don changes, adds, reorders or removes a menu link in the admin, **When** a visitor
+   loads any page afterwards, **Then** the menu shows the change within the time set by FR-004.
+
+---
+
+### User Story 3 - Don edits, previews and publishes a page in the admin (Priority: P1)
+
+Don edits a page's text, pictures or introduction fields in the admin, chooses its template,
+checks the draft on the real site through a signed preview link, and publishes. He can create a new
+page at an address of his choosing, including a nested one such as `/privacy/<app>/`, and add it
+to a menu. Publishing Work with me later becomes a click in the admin.
+
+**Why this priority**: editing without a pull request is the reason for the move. Pages change
+more often than any other content on the site.
+
+**Independent Test**: on a preview with the shared preview content, create a draft page, open its
+signed preview link, publish it, add it to the footer menu, and check it shows; then unpublish it
+and check its address answers not-found and its menu link is gone.
+
+**Acceptance Scenarios**:
+
+1. **Given** a saved draft page, **When** Don opens its signed preview link, **Then** the page is
+   drawn by its chosen template with the draft's content and a draft notice, the response tells
+   search engines not to index it, and it is not kept in the shared cache.
+2. **Given** a draft page, **When** anyone requests its address without a valid preview link,
+   **Then** the site answers with the not-found page, and the page appears in no menu and not in
+   the sitemap.
+3. **Given** a published page that Don edits and republishes, or unpublishes, **When** a visitor
+   loads it afterwards, **Then** it shows the change within 1 minute when the purge succeeds and
+   within 6 minutes in every case.
+4. **Given** a page whose template Don changes, **When** it is next drawn, **Then** the new
+   template draws it, using the fields that template reads and ignoring the rest.
+
+---
+
+### User Story 4 - Search engines see the live site, never a preview (Priority: P2)
+
+Search engines find every public address through `robots.txt` and the sitemap at `/sitemap.xml`,
+and find no draft. Every response from a preview tells them not to index it. Old addresses from
+the earlier sites keep forwarding.
+
+**Why this priority**: it protects the site's place in search results and keeps preview copies
+out of them. It changes addresses search engines already know, so it must be exact.
+
+**Independent Test**: fetch `robots.txt`, `/sitemap.xml` and every old redirect source on the
+seeded site; fetch a page with the environment set to preview and to production and compare the
+indexing signals.
+
+**Acceptance Scenarios**:
+
+1. **Given** production, **When** a crawler fetches `/robots.txt`, **Then** it allows all crawling
+   and names `https://www.doncoleman.ca/sitemap.xml`.
+2. **Given** production, **When** a crawler fetches `/sitemap.xml`, **Then** it lists every public
+   address the last sitemap built from files listed (FR-020), plus any page published since, and
+   no draft, no not-found or error page and no redirect source.
+3. **Given** an old sitemap address (`/sitemap-index.xml`, `/sitemap-0.xml`,
+   `/sitemap-writing.xml`), **When** it is requested, **Then** it forwards permanently to
+   `/sitemap.xml`.
+4. **Given** every source address in today's `public/_redirects`, **When** it is requested, **Then**
+   it answers with the same status and destination as today, with and without the trailing slash
+   where today's file lists both, and an old address with no mapping still answers not-found.
+5. **Given** a preview, **When** any page on it is requested, **Then** the response tells search
+   engines not to index it. **Given** production, **Then** published pages carry no such signal,
+   and the not-found page, the error page and draft previews still do.
+
+---
+
+### User Story 5 - A visitor who follows a broken link gets the site's not-found page (Priority: P2)
+
+A visitor who opens an address that does not exist, or a page that is a draft, sees the site's
+not-found page, with the header, the footer and a link home, and the response has a not-found
+status.
+
+**Why this priority**: pages now live in a database, so an address that does not exist is decided
+at request time; the visitor must still get the same page and status as today.
+
+**Independent Test**: on the seeded site, request an unknown address, a draft page's address and
+an address below a page (`/about/nothing/`), and check the status and the page.
+
+**Acceptance Scenarios**:
+
+1. **Given** an address with no route, no published page and no redirect, **When** it is
+   requested, **Then** the answer is the site's not-found page with a 404 status, showing the
+   current menus, and it is not cached.
+2. **Given** the content database is unavailable, **When** a page that is not in the cache is
+   requested, **Then** the site answers with its error page and a 5xx status, which is not cached.
+
+---
+
+### User Story 6 - The codebase loses the file-based page machinery (Priority: P3)
+
+After the switch, the repository holds no page files, no landing files, no page schema or
+validators, no page fixtures as files, no `docs/pages.md`, no `public/_redirects`, and none of the
+body components that only page bodies used.
+
+**Why this priority**: a smaller codebase is the other half of the move's purpose, and the
+constitution requires one home for each collection.
+
+**Independent Test**: search the repository after the merge for the removed files and components;
+run the full release gate.
+
+**Acceptance Scenarios**:
+
+1. **Given** the merged switch, **When** the repository is searched, **Then** none of the files or
+   names listed in FR-026 remains outside `specs/`, `.specify/` and the roadmap's history.
+2. **Given** the release gate, **When** it runs, **Then** every check passes, with page and menu
+   behaviour tested against the fixture seed.
+
+---
+
+### Edge Cases
+
+- **Home page not published or deleted**: `/` answers with the not-found page; the rest of the
+  site works. Nothing stops this on save (lost rule 8, Editor).
+- **Two pages chose the same template**: each is drawn by it. Two pages with the contact template
+  both show a working form; two with the home template both show the home widgets. Nothing stops
+  this, and nothing breaks.
+- **A template's own fields are empty**: the home template draws the introduction card with
+  whatever is filled in and leaves out the rest, and leaves out a button whose label or address is
+  missing (lost rule 7); the About template draws nothing after the timeline when the second part
+  is empty; the contact template leaves out an empty note.
+- **A picture with no alt text** (share, feature or introduction picture): it is drawn as
+  decorative, as slice 8 settled for posts, so the page passes the accessibility check (lost rule
+  9). A picture missing from the media library is left out and the page draws.
+- **A page address that a code route or an old redirect owns**: the code route or the redirect
+  wins and the page is unreachable, so it is left out of the sitemap. The `path` rule refuses the
+  code-route prefixes on save (FR-015); Don avoids redirect sources, which `docs/content-model.md`
+  lists.
+- **The no-slash form of a page address** (`/contact`): it answers as it does today.
+- **A query string on a page address**: the page is served and cached under its full address, as
+  slice 8 set for posts; the canonical link has no query string.
+- **A menu link that names an address outside the site, or an address with no page**: an outside
+  link is shown as written; a link to a page entry that is not published is left out (story 2,
+  scenario 3).
+- **An empty menu**: the header or footer is drawn without links and the page still passes the
+  accessibility checks.
+- **Don is signed in to the admin while viewing a page**: EmDash marks the response private, so it
+  is never cached for visitors, as in slice 8.
+- **A purge fails or is rate-limited after a publish or a menu change**: the page corrects itself
+  within the 6-minute fallback.
+- **A page body starts with a level-1 heading**: drawn as written; the page title stays the first
+  level-1 heading (lost rule 32, Editor, as slice 8 settled for posts).
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Serving pages**
+
+- **FR-001**: Every page that is a file today MUST be served from a published entry in EmDash's
+  `pages` collection at the address held in its `path` field, and keep its current address,
+  title, description, pictures and content: the home page (`/`), About, Contact, Privacy policy,
+  Terms of use, Technology and the Tempo privacy page (`/privacy/tempo/`). Work with me is
+  migrated as a draft and stays unpublished (FR-012).
+- **FR-002**: Each page MUST be drawn by the template its `template` field names:
+  - **default**: title, description, feature picture and body.
+  - **home**: the introduction card from the `intro_` fields, then Now, Start here and Recent
+    writing, placed by the template. The home body is not drawn; today it holds only those three
+    widgets.
+  - **about**: the first body part, the career timeline, then the second body part
+    (`content_after`), with the feature picture as today.
+  - **contact**: the note from `contact_note` (blank-line-separated paragraphs), the contact form,
+    and the privacy sentence with its link, which the template owns in code because of how
+    Turnstile handles focus (roadmap row 18).
+  A template reads only its own fields and ignores the rest.
+- **FR-003**: Pages MUST be rendered on request and served from the edge cache, under the same
+  caching rule slice 8 set for posts: a cache tag for pages, purged whenever a page is published,
+  edited, unpublished, deleted, restored or has its address or template changed; a lifetime of at
+  most 5 minutes plus 1 minute stale. The home and About pages keep the `posts` tag as well, since
+  they list posts. The site writes no purge code of its own beyond what EmDash offers.
+- **FR-004**: A menu change MUST show on every page within 6 minutes in every case, and within 1
+  minute where EmDash purges on a menu change. The plan establishes whether EmDash purges on a menu
+  change; if it does not, the 6-minute fallback is the rule and is accepted.
+- **FR-005**: The responses slice 8 kept out of the shared cache stay out of it for pages: draft
+  previews, any request carrying a preview token, not-found and error responses, pages drawn for a
+  signed-in editor, the admin and `/api/*`. Cache keys and tags hold addresses, entry ids and fixed
+  names only, never anything about a visitor.
+- **FR-006**: Drawing an uncached page MUST use a fixed number of database queries, under the
+  Workers Free limit of 50 a request, whatever the number of pages and menu links.
+- **FR-007**: Every page drawn on request MUST keep the strict content security policy (hashes, no
+  `'unsafe-inline'`), the header contract, the performance budget (SC-005) and WCAG 2.2 AA
+  (SC-004), stay readable with JavaScript off, and keep a canonical link to its own address on
+  `www.doncoleman.ca` with no query string. A draft preview's canonical link is the page's public
+  address. The not-found and error pages have none.
+- **FR-008**: Pictures on pages MUST be resized on request within the free transform allowance, as
+  slice 8 set for posts: body pictures at EmDash's widths with `sizes` naming the page column and
+  loaded lazily; the feature picture and the home introduction photo at the widths they are drawn
+  at today, loaded early; the share image as a 1200 px wide JPEG; every picture drawn with its
+  stored width and height.
+
+**Menus**
+
+- **FR-009**: The header and footer MUST be drawn from EmDash's `header` and `footer` menus on every
+  page that shows them, in the menus' own order, with each link's own label. They replace the `nav`
+  settings in page files and the two landing files (`writing.mdx`, `projects.mdx`). The Writing and
+  Projects links are ordinary menu links to `/writing/` and `/projects/`; those code routes keep
+  their own headings.
+- **FR-010**: A menu link to a page entry that is not published MUST be left out. A link to any
+  other address is drawn as written. Current-page and current-section marking works as today.
+- **FR-011**: Every page that shows the header and footer MUST show the current menus, including
+  the pages still built ahead of time when this slice merges. [NEEDS CLARIFICATION: the project
+  listing and project stories (until slice 10, if this slice merges first), the assessment page at
+  `/interactive/wayfinder/` and the not-found page are built ahead of time today, and Principle V
+  says a page showing CMS content is rendered on request; but a page that reads project files
+  cannot be drawn on request (slice 4 found the file render path does not bundle). Options: (a)
+  draw the assessment and not-found pages on request, and give the still-built project pages a
+  menu read at build time from a copy that this slice keeps in code until slice 10 (two homes for
+  the menus, for one slice); (b) run this slice after slice 10, so only the assessment and
+  not-found pages are left to move; (c) draw every page that shows the menus on request, and solve
+  the project pages' file render path in this slice.]
+
+**Content changes that come with the move**
+
+- **FR-012**: Three pages change shape, by decision 15, and the migration MUST write them in their
+  new shape so Don's hand repair is a read, not a rewrite:
+  - **About**: its body is split at the career timeline into `content` and `content_after`. Its
+    three Recognition entries become, each, an ordinary picture followed by its text and link. The
+    small picture beside each entry is lost.
+  - **Work with me**: its `Lead` paragraph becomes the first ordinary paragraph, and its
+    `CallToAction` becomes an ordinary paragraph followed by an ordinary "Get in touch" link to
+    `/contact/`. It is migrated as a draft and stays a draft; publishing it later is a click
+    (issue #122). It is not in either menu until Don adds it.
+  - **Contact**: the note becomes the `contact_note` field; the privacy sentence moves into the
+    contact template (FR-002).
+  The `draft` and `visible` settings collapse into EmDash's draft and published states: every page
+  that is live on production today is published, and Work with me (draft and not visible today) is
+  a draft.
+- **FR-013**: Every picture on a page MUST be uploaded to the media library with its alt text and
+  stored width and height: About's feature picture and three Recognition pictures, and the home
+  introduction photo.
+
+**Addresses, sitemap, robots and redirects**
+
+- **FR-014**: Pages keep their whole address in the `path` field, so nested addresses such as
+  `/privacy/tempo/` work, and a page is looked up by its address. An address with no published page,
+  no code route and no redirect answers with the not-found page and a 404 status (story 5).
+- **FR-015**: The `path` field's rule MUST refuse addresses under `interactive` (carried from slice
+  8, which changed the committed model but not the two live databases) and under `500` (now a code
+  route; carried from slice 8's follow-up list), alongside today's `writing`, `projects`, `api`,
+  `files` and `404`. The plan checks the whole list against the routes that exist. The change is
+  applied to both live content databases by a committed script that Don runs, preview first and
+  then production, through EmDash's API (EmDash's command line cannot change an existing field).
+  The script is safe to run twice, prints what it changed, and leaves the live rule equal to
+  `seed/seed.json`, which a test holds against the committed baseline.
+- **FR-016**: The sitemap MUST move to EmDash at `/sitemap.xml`, using EmDash's own sitemap where it
+  meets this requirement (Principle IV). It lists every published page, every published post, every
+  listing, series and topic page with its page numbers, every project story and the projects
+  listing, and the assessment page; never a draft, a redirect source or the not-found or error
+  page. Addresses only, in the standard format. It is cached and purged with what it lists. If it
+  cannot read the content, it answers with an error status, not a short list. The old sitemap
+  addresses forward permanently to `/sitemap.xml` (story 4, scenario 3).
+- **FR-017**: `robots.txt` MUST allow all crawling and name the sitemap at `/sitemap.xml` on the
+  served host, using EmDash's where it meets this requirement. It never carries a Disallow rule,
+  because that would hide the no-index signal from crawlers.
+- **FR-018**: The old-site redirects MUST move from `public/_redirects` to Astro's `redirects`
+  configuration, so they stay reviewed code, and each MUST answer exactly as today: the same
+  status, the same destination, for every source line, including the two topic addresses that
+  forward with the rest of the address kept. `public/_redirects` is deleted.
+- **FR-019**: Every response served by a preview MUST tell search engines not to index it, decided
+  at request time from the Worker's environment setting (`SITE_ENVIRONMENT` is `preview` on
+  previews and unset on production), not at build time. Production pages are indexable except the
+  not-found page, the error page and draft previews. A test holds both cases.
+
+**Migration and switch-over**
+
+- **FR-020**: The switch MUST follow the content-slice order of the roadmap. Each step starts when
+  the one before has ended:
+  1. **Tests first.** The tests against the fixture seed are written and seen to fail.
+  2. **Data path.** The templates, menus, sitemap, robots, redirects, not-found handling and
+     no-index rule are built; the seeded tests and the release gate pass on the branch.
+  3. **Model change.** Don runs the `path` rule script (FR-015) against the shared preview
+     database, then production.
+  4. **Preview run.** Don runs the page migration, reading the page files from `origin/main` in
+     git as slice 8's script does, against the shared preview database. The same run writes the
+     header and footer menus from today's settings. Don reads the pages on this branch's preview
+     and publishes every page except Work with me in the preview admin, so the preview crawl, which
+     follows the menus to every page, can pass. Ends when `verify` passes on a re-run.
+  5. **Production run.** A backup is taken by the backup script, then Don runs the same migration,
+     reading the same commit, against production. Edits to pages and menus are frozen from here
+     until step 7 passes.
+  6. **Read and publish.** Don reads each page against its live file version and publishes it on
+     production. Nothing public changes yet, because no template reads pages from EmDash until
+     the merge. A second backup is taken by the backup script before Don approves.
+  7. **Merge and compare.** Before the merge a script captures the reference (FR-021) from
+     production; after the deploy the same script compares production against it. The freeze ends
+     when it passes.
+  Only Don runs the scripts that write to a live database or the account, publishes, and
+  approves (decision 14). The scripts print and save whatever result the pull request needs; Don
+  is not asked to copy or record anything by hand.
+- **FR-020a**: The page migration MUST be safe to run again after a partial failure: it skips any
+  page or menu link that already exists and creates only drafts, so a second run creates nothing.
+  It keeps tokens out of everything it prints or saves. After the merge `main` no longer holds the
+  page files, so a re-run names a commit that does (the merge's first parent).
+- **FR-021**: After the merge, every address in the last sitemap production served from files, and
+  every source line of today's `public/_redirects`, MUST answer as before: the same status, the same
+  destination for a redirect, the same kind of content for a page. The reference is captured by a
+  script from public responses only (no token) and committed in this feature's folder before the
+  merge. The only accepted differences are the old sitemap addresses, which now forward to
+  `/sitemap.xml`, and `robots.txt`, whose sitemap line names `/sitemap.xml`. On any other mismatch the
+  cause is fixed forward the same day, or the merge is reverted (FR-023).
+- **FR-022**: Before approving, Don checks on the preview only the things no automated check can
+  see, and no more than three: the contact form sends a message from the preview; a draft page
+  opens through its signed preview link; and a menu change made in the preview admin shows on the
+  preview. Each is listed under the pull request's `[PREVIEW-CHECK]` heading.
+- **FR-023**: Going back MUST be possible: before the merge, nothing public reads pages from
+  EmDash, so a bad migration is undone by deleting the drafts or restoring the backup and running
+  again. After the merge, reverting the pull request brings back the page files, the landing
+  files, `public/_redirects` and the built sitemap, until the next content slice merges; a page or
+  menu changed in the admin after the switch is copied back into files by hand in the revert.
+  After slice 10 or 11 merges, going back is a new migration in the other direction (roadmap,
+  "Rollback").
+
+**Removal**
+
+- **FR-024**: Content-coupled page tests MUST be rewritten against the fixture seed on the seeded
+  test server (port 4322) with fixed expectations; the plan maps each old test to its replacement
+  or names it as deleted with the code it covered. The seed gains the pages, menus and edge cases
+  the tests need (a draft page, a nested page, a menu link to a draft page, a home page with partial
+  introduction fields, a picture with no alt text). Visual baselines are refreshed only for what
+  this slice moves.
+- **FR-025**: `docs/content-model.md` MUST record that pages and menus are filled, how lost rules 7,
+  8, 9 and 32 are covered for pages, the reserved page addresses and the redirect sources Don
+  should avoid; `docs/emdash-roadmap.md` gains a "What slice 9 found" section; and `CLAUDE.md` and
+  the `/content` skill lose only the wording this slice makes false (pages are no longer files).
+- **FR-026**: The same pull request MUST delete the page files and their images, the two landing
+  files, the pages and landing collection schemas and page rules, the page validators and address
+  checks that only pages used, the draft-page and visible-page handling, the file-based page
+  fixtures, the tests that only covered them, `docs/pages.md` and its guard tests,
+  `public/_redirects`, the build-time sitemap and `robots.txt` routes, and the body components that
+  only page bodies used: `SideImage`, `Lead`, `CallToAction`, `WideImage` and `FullImage`, with the
+  section schemas and section validator. `Now`, `StartHere`, `RecentWriting`, `CareerTimeline` and
+  `ContactForm` stay, placed by templates. A shared helper loses only its page parts. A file still
+  used by projects, career steps, reading paths, Now or the assessment is kept.
+
+### Key Entities
+
+- **Page**: an entry in EmDash's `pages` collection, with title, description, `path` (its whole
+  address), `template`, optional share, feature and introduction pictures, the introduction
+  fields, the contact note, a rich-text body and a second body part for About, and its draft or
+  published state.
+- **Template**: one of four page layouts (default, home, about, contact). Each reads its own fields
+  and places its own widgets beside the body.
+- **Menu**: EmDash's `header` and `footer` menus. Each link has a label, a target (a page entry or
+  an address) and a place in the menu's order.
+- **Redirect**: a fixed forward from an old address to a new one, held in the site's configuration.
+- **Last static sitemap**: the sitemaps production serves before the merge, with the answer for
+  every listed address and every redirect source, captured by script as the reference for FR-021.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: 100% of the addresses in the reference set (FR-021) answer after the switch as
+  before, apart from the two accepted differences.
+- **SC-002**: All seven live pages are published from EmDash, and Don's read of each against its
+  file version finds no lost paragraph, heading, list, link or picture, apart from the accepted
+  changes in FR-012.
+- **SC-003**: Don can change a page's text, or add a page to a menu, and see it live in under 5
+  minutes, with no pull request.
+- **SC-004**: Every page template, the not-found page and the menus pass the automated
+  accessibility checks (WCAG 2.2 AA) at 390 px and 1280 px wide in both themes, with zero
+  content-security-policy violations, on the seeded server.
+- **SC-005**: The home, About, contact and default-template pages each meet the performance budget
+  on mobile (largest contentful paint at most 2.5 s, layout shift under 0.1, at most 10 KB of
+  JavaScript, at most 150 KB in total), measured as CI measures today.
+- **SC-006**: Zero draft pages are reachable by a visitor, listed in a menu or in the sitemap.
+- **SC-007**: Every response from a preview carries a no-index signal, and every published page on
+  production carries none.
+- **SC-008**: After the merge the repository holds zero page or landing files and none of the
+  files and components named in FR-026, and the release gate passes.
+- **SC-009**: The monthly running cost added by this slice is $0.
+
+## Assumptions
+
+- The seven live pages and the draft Work with me page are the eight page files the slice 6 dry run
+  counted; the landing files are menu settings only.
+- Today's menus are: header Home, Writing, Projects, About, Contact (Work with me is in the header
+  settings but hidden); footer Privacy policy, Terms of use, Technology. The migration writes them in
+  that order with today's labels, and leaves Work with me out.
+- The old sitemap addresses forward to `/sitemap.xml` rather than answering not-found, so search
+  consoles that know them follow the move.
+- A menu link to an unpublished page is left out rather than shown, so Don can prepare a link
+  before he publishes its page.
+- The contact note is plain text in a text field; blank lines separate paragraphs. Its three short
+  paragraphs need no other formatting.
+- The page migration extends the slice 6 migration tool and slice 8's `migrate-posts.sh` pattern
+  rather than adding a second tool.
+- An agent may run read-only checks against public production addresses (the reference capture
+  and comparison); it needs no token.
+- The site stays on Workers Free (decision 6).
+
+## Follow-up work (out of scope)
+
+- Project stories (slice 10, #223); career steps, reading paths, Now and the assessment definition
+  (slice 11, #224); removal of `@astrojs/sitemap` and the rest of the file content system (slice
+  11).
+- Test suite consolidation and the full visual baseline regeneration (slice 12, #225).
+- `docs/writing.md`, retiring the `/content` skill, and the pipeline skill and `CLAUDE.md` rewrite
+  (slice 13, #226); closing #122, publishing Work with me.
+- The constitution wording about when a page stops being prerendered (issue #243); this slice does
+  not amend the constitution.
+- A way to bring back the picture beside each Recognition entry, if Don wants it ("custom
+  functionality is revisited in a later update", decision 15).
+- A field rule or check that refuses a page address equal to an old redirect source; for now Don
+  avoids them by the list in `docs/content-model.md`.
