@@ -242,7 +242,9 @@ scripts/migrate-content/menus.ts     # NEW: menu items from nav and landing sett
 scripts/migrate-content/write.ts, cli.ts  # menus after pages for --collection pages
 scripts/operations/page-model.ts     # NEW: the path rule via the field API
 scripts/operations/migrate-pages.sh  # NEW: Don's round script on lib/migrate-round.sh
-scripts/site-check/reference.ts, cli.ts   # --accept sitemap-move; --redirects source becomes the reference
+scripts/site-check/reference.ts, cli.ts   # --accept sitemap-move; capture requires --redirects <file> (the
+                                     #   default public/_redirects is deleted; the capture passes origin/main's copy)
+tests/fixtures/redirect-lines.ts     # NEW: today's 24 _redirects lines as test data (module test, seeded rows)
 scripts/build-fixture-site.ts        # no page files copied; no FIXTURE_PAGES
 scripts/ci/changed-paths.ts          # drop src/content/pages and docs/pages.md
 ```
@@ -275,7 +277,7 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 | Entry → `PageView`: intro links only as complete pairs, contact note paragraphs, empty `content` detection, unknown template → default, missing alt → decorative | Unit | `tests/unit/cms/pages.test.ts` (new) |
 | Menu mapping: `/pages/<slug>` → path, unmatched page link left out, custom and outside links as written, order kept, child items, a failed page-list read throws | Unit | `tests/unit/cms/navigation.test.ts` (new) |
 | Sitemap address list: pages (minus reserved first segments and redirect sources, slash and no-slash), posts, listings with page numbers (base, then `<base><n>/` from 2 to the last), projects, assessment; failed read throws | Unit | `tests/unit/site/sitemap.test.ts` (rewritten from `sitemap-writing.test.ts` and `sitemap.test.ts`) |
-| Redirects module equals every line of the reference's redirect list; 301 only; no loops; slash pairs collapsed | Unit (config) | `tests/unit/site/redirects.test.ts` (rewritten) |
+| Redirects module equals every line of `tests/fixtures/redirect-lines.ts` (copied from today's `public/_redirects` before it is deleted); 301 only; no loops; slash pairs collapsed | Unit (config) | `tests/unit/site/redirects.test.ts` (rewritten) |
 | `wrangler.jsonc` GW1, GW2; `CACHE_ROUTES` GC1 | Unit (config) | `tests/unit/site/config-files.test.ts`, `astro-config.test.ts` |
 | Middleware: `X-Robots-Tag: noindex` for `preview` and for any other non-empty value (fail safe, FR-019), none for unset or empty, `/_emdash/` untouched; `Seo.astro` default; `wrangler.jsonc` sets `preview` for every preview | Unit | `tests/unit/site/middleware.test.ts`, `tests/unit/site/site-environment.test.ts` (new; replaces `build-env.test.ts`) |
 | On-request route list (no public page prerendered); EmDash importer allow-list | Unit | `tests/unit/site/prerender.test.ts`, `no-content-reads.test.ts` |
@@ -283,9 +285,10 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 | Migration: home body empty, About split with image-then-text entries, Work with me plain, contact note, menus from nav and landing settings, every `draft`/`visible` combination, each picture's alt text kept (FR-013), per-page counts in the report, skip existing (pages by slug, menu items by label and target), no token printed | Unit | `tests/unit/migrate-content/{entries,menus,write}.test.ts` |
 | Model step: whole `validation` sent, read back, refuses an unknown stored rule, safe to re-run | Unit | `tests/unit/scripts/page-model.test.ts` (injected fetch) |
 | Round script: guards, archive of pages and the home photo, model then CLI per round, pause, production only after a clean preview round and `yes` in the same run, a commit without page files refused, no token, Access value or preview address in output or log | Unit | `tests/unit/scripts/migrate-pages-round.test.ts` (stubs); posts and projects round tests unchanged |
-| Compare with `--accept sitemap-move` | Unit | `tests/unit/site-check/compare.test.ts` (extended) |
+| Compare with `--accept sitemap-move`; capture needs an explicit `--redirects` file | Unit | `tests/unit/site-check/compare.test.ts`, `capture.test.ts` (extended) |
 | Header and footer with `MenuLink[]`, empty menu, current marking, `target`/title/class of a menu item ignored; contact note drawn as escaped `<p>` per paragraph; 500 with empty menus when the menu read fails; templates' markup (home intro pairs, contact note, About parts); 404 and 500 with the new navigation | Component | `SiteHeader`, `SiteFooter`, `HomeIntro`, `NotFound`, `ServerError`, `assessment/WayfinderPage`, `PageLayout` tests rewritten on the new props (no `getNavigation` mock); new `templates/*.test.ts` |
-| Not-found bound (FR-006a): an address the `path` pattern could never hold skips the page lookup; the not-found render calls only the navigation reads | Unit | `tests/unit/cms/pages.test.ts`, `tests/unit/cms/not-found.test.ts` (new) |
+| Not-found bound (FR-006a): an address the `path` pattern could never hold skips the page lookup; `answerNotFound` rewrites to the on-request `/404`, uncached; the navigation read makes only the menu and page-list reads (the 404 page calling nothing else is in its component test) | Unit | `tests/unit/cms/pages.test.ts`, `tests/unit/cms/not-found.test.ts` (new) |
+| Home page read failure answers the error page before anything is drawn (slice 10's rows, moved off `index.astro`) | Component | `tests/component/cms/home-page-failure.test.ts` (rewritten on the catch-all and home template; readers mocked, not `locals.emdash`) |
 | Catch-all, 404, 500, assessment, sitemap and robots chunks: no Sätteri, one allowed `fs`; no `.html` in `dist/client`; fixture-only routes absent | Build | `tests/build/on-demand-routes.test.ts` (extended; first task) |
 | G1–G13, GC2–GC6, GM1–GM5, GI2, T1–T15 with cookie-less requests | Integration on the seeded server | `tests/e2e/pages-seeded.spec.ts` (new), `pages-preview-seeded.spec.ts` (new), `chrome-seeded.spec.ts` (new: menus, sitemap, robots, redirects, not-found, indexing) |
 | Journeys and browser-only behaviour: mobile menu, contact form submit, no-JS reading, reflow at 320 px | E2E on 4322 | `menu.spec.ts`, `contact.spec.ts`, `no-js.spec.ts`, `shell.spec.ts` (moved to 4322) |
@@ -318,6 +321,11 @@ has its named replacement; none is dropped.
 | `tests/build/navigation.test.ts` (built menus equal the page files) | `chrome-seeded.spec.ts` GM1 (every page kind's menus equal the seeded menus) |
 | `tests/build/indexing.test.ts` (main vs branch build) | `middleware.test.ts` GI1 and `chrome-seeded.spec.ts` GI2 (request-time rule) |
 | `tests/build/drafts.test.ts` page parts | `pages-preview-seeded.spec.ts` and G9 (no draft in the sitemap) |
+| `posts-seeded.spec.ts` R10, R11, `posts-preview-seeded.spec.ts` R10, `projects-seeded.spec.ts` PR4, `projects-preview-seeded.spec.ts` (the `/sitemap-writing.xml` and `/sitemap-index.xml` rows) | the same rows re-pointed at `/sitemap.xml`, no address dropped, each with a comment naming FR-016 |
+| `projects-seeded.spec.ts` PR7 (reads `public/_redirects`) | the same rows reading `tests/fixtures/redirect-lines.ts`, moved before the file is deleted |
+| `tests/component/cms/home-page-failure.test.ts` (mocks `src/lib/pages` and `PageEntry` on `index.astro`) | the same three rows on the catch-all with the home template |
+| `home.spec.ts`, `career-timeline.spec.ts`, `career-timeline.a11y.spec.ts`, `built-in-blocks.spec.ts`, `self-assessment.spec.ts`, `self-assessment.a11y.spec.ts`, `blog.a11y.spec.ts` (4322, pages from copied files) | unchanged specs; the pages now come from the seed at the same addresses |
+| `shell.spec.ts`, `theme-tokens.spec.ts` (`homeCtaHref` from the home file); `no-content-reads.spec.ts` (`sitemapPaths`) | the fixture home's button address from the seed; the addresses from the served `/sitemap.xml` |
 
 No existing green check is loosened to make a new one pass; where an expectation changes (the sitemap
 address, robots' line, `not_found_handling`), the spec row that changes it is named in the test comment.
@@ -332,7 +340,7 @@ in `docs/content-model.md`.
 
 **Trimmed:** `tests/unit/content/{addresses,images,content-helper,no-real-content-in-tests}.test.ts`,
 `tests/unit/content/collections/boundaries.test.ts`, `tests/unit/ci/{changed-paths,content-tier}.test.ts`,
-`tests/unit/site/{fixture-site-content,prune-unreferenced-assets}.test.ts`; `tests/helpers/content.ts` loses
+`tests/unit/site/{fixture-site-content,prune-unreferenced-assets,navigation,header-contract}.test.ts` (`landingPages`; the `/sitemap-writing.xml` address), `tests/build/fixture-site.test.ts` (page-file rows), `tests/unit/content/blog-config.test.ts` (the job-title row, which reads `about.mdx`) and `career-launch.test.ts` (the About placement row, now the migration's split and the About template rows); `tests/helpers/content.ts` loses
 `pages`, `landingPages`, `inBuild`, `sitemapPaths`, `menusOf` and the home CTA helpers. After this slice the
 4321 server serves no page (FR-024); a 4321-only spec that still needs it is moved, not kept.
 
@@ -351,8 +359,10 @@ in `docs/content-model.md`.
   status" (FR-025a: Don's cache check passed on 2026-12-06), and, in a docs-only follow-up PR after the
   merge, the comparison result.
 - `docs/design-source.md` "Content structure": drop the page-file paths its guard test listed.
-- `CLAUDE.md` and `.claude/skills/content/SKILL.md`: only the wording this slice makes false (pages, landing
-  files, the section components, `docs/pages.md`, the shell-baseline note about `nav` changes).
+- `CLAUDE.md`, `.claude/skills/content/SKILL.md` and `.claude/skills/_shared/visual-baselines.md`: only the
+  wording this slice makes false (pages, landing files, the section components, `docs/pages.md`, the
+  shell-baseline note about `nav` changes, and visual-baselines' "a menu change moves the shell and not-found
+  shots taken on the real site").
 - `docs/pages.md`: deleted.
 
 ## Risks and open points

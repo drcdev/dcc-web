@@ -772,10 +772,13 @@ run the full release gate.
   its file test; `docs/setup.md`'s Search Console step names `/sitemap.xml` (FR-016a); and
   `docs/emdash-roadmap.md` gains a "What slice 9 found" section with the measured query counts
   (FR-006). The address comparison result is added after the merge in a docs-only follow-up pull
-  request, as slice 10's was (PR #248). `CLAUDE.md` and the `/content` skill lose only the wording
-  this slice makes false: the passages that describe pages or landing files as files under
-  `src/content/`, the section components, `docs/pages.md`, and the note that a `nav` change in a
-  page file moves the shell baselines. Any passage that stays true is left for slice 13.
+  request, as slice 10's was (PR #248). `CLAUDE.md`, the `/content` skill and the shared
+  visual-baselines guide (`.claude/skills/_shared/visual-baselines.md`) lose only the wording this
+  slice makes false: the passages that describe pages or landing files as files under
+  `src/content/`, the section components, `docs/pages.md`, the note that a `nav` change in a page
+  file moves the shell baselines, and the guide's statement that a menu change moves the shell and
+  not-found shots taken on the real site (after this slice every shot is taken on the seeded fixture
+  site). Any passage that stays true is left for slice 13.
 - **FR-025a**: This slice's pull request corrects the roadmap's "Slice 10 status": Don's cache check
   on production after slice 10's merge (its task T076) passed on 2026-12-06, as recorded in a
   comment on PR #247, so it is no longer listed as open. The six diagrams stay listed as open.

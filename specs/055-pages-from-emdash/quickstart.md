@@ -76,8 +76,9 @@ approves. The scripts write their own logs under `.cache/operations/`; Don recor
    production from the same commit. Page and menu edits are frozen from here until step 8 passes.
 5. **Read and publish.** Don reads each production draft against its live page and publishes it.
 6. **Reference and backup.** The agent captures the reference from production
-   (`scripts/site-check` `capture --out specs/055-pages-from-emdash/reference`), commits it with the `main`
-   commit it was taken against, and arms auto-merge. Don runs the backup script again (backup B).
+   (`scripts/site-check` `capture --out specs/055-pages-from-emdash/reference --redirects <file>`, where
+   `<file>` is `git show <that main commit>:public/_redirects` written under `.cache/`, since the branch
+   no longer holds the file), commits it with the `main` commit it was taken against, and arms auto-merge. Don runs the backup script again (backup B).
 7. **Merge.** Don ticks the three `[PREVIEW-CHECK]` items (FR-022) and approves:
    - the contact form sends a message from the preview;
    - a draft page opens through its signed preview link from the admin;

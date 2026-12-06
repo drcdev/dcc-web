@@ -297,8 +297,10 @@ roadmap's "Slice 8 status" says the live databases still lack `interactive`.
 both, because `trailingSlash: "ignore"` makes Astro match either. The two topic lines that keep the rest
 of the address become `"/writing/topics/drift/[...rest]": "/writing/drift/[...rest]"` and the same for
 convergence (the exact sources and destinations come from the file, tasks phase). `public/_redirects`
-is deleted, and a unit test holds the module equal, line for line, to the reference captured from
-production (FR-021).
+is deleted, and a unit test holds the module equal, line for line, to `tests/fixtures/redirect-lines.ts`,
+a test-data copy of today's file made before it is deleted (the production reference is captured only at
+the end, FR-021, so it cannot be the test's input). `scripts/site-check` `capture` then takes its redirect
+sources from `origin/main`'s `public/_redirects`, passed with `--redirects`.
 
 **Evidence.**
 - Astro config reference, `redirects` (https://docs.astro.build/en/reference/configuration-reference/#redirects):
@@ -424,10 +426,13 @@ six-link header. After this slice the 4321 server has no pages, and every shot i
 
 To keep every baseline byte-identical, the fixture seed's menus reproduce today's shell exactly: the
 header holds those six labels in that order and the footer Privacy policy, Terms of use and Technology,
-each a page link to a published fixture page at the same address (neutral fixture text; menu labels and
+Writing and Projects as custom links and every other one a page link to a published fixture page at the
+same address (neutral fixture text; menu labels and
 addresses are not page copy, so the real-content guard allows them, which the guard test states). The
-fixture seed's menu edge cases (a link to the draft fixture page, an outside link) are tested on
-separate fixture menus or by a seeded request that edits nothing, never on the menus the shots use.
+header also holds a seventh link, to the draft fixture page: EmDash leaves it out, so the pixels do not
+change, and a seeded request proves it absent (`data-model.md` section 5). An outside link and an empty
+menu would change the pixels, so they are not seeded; unit tests of the mapping and component tests of
+the header and footer cover them.
 
 Expected to stay byte-identical: `header-*`, `footer-*`, `menu-open-*`, `not-found-*`,
 `home-now-start-here-*`, `career-timeline-*`, `contact-form-*`, `built-in-blocks-*` (the page fixture,

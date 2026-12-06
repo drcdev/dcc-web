@@ -97,19 +97,20 @@ interface PageRead { page: PageView | null; cacheHint: CmsCacheHint }
 - An item EmDash returns as `/pages/<slug>` (with or without a trailing slash) becomes the `path` of the
   published page with that slug; if no published page has it, the item is left out.
 - Any other item keeps its address; an `https://` address is external.
-- Order and labels are EmDash's. Child items are ignored (the menus are flat today); if one exists it is
-  drawn flat after its parent (tasks decide; no real menu has one).
+- Order and labels are EmDash's. The menus are flat today; a child item, if one exists, is drawn flat
+  after its parent (no real menu has one).
 - A page path a code route owns (R8 list) or a redirect source (`src/config/redirects.ts`) is unreachable:
-  such a page is left out of the sitemap and menus.
+  such a page is left out of the sitemap (spec FR-016). A menu link to it is drawn as EmDash resolves it.
 
 ## 4. Redirect (site configuration)
 
 `src/config/redirects.ts`: `Record<string, string | { status: 301; destination: string }>`, one entry per
 source of today's `public/_redirects` with the slash pair collapsed (R9): 9 Ghost and section addresses,
 `/contact-thank-you`, `/cookie-policy`, `/writing/topics/drift` and `/writing/topics/convergence` with
-their `[...rest]` forms, and `/projects/tempo/privacy`. A unit test reads the reference's redirect list
-(captured from production, FR-021) and checks every source line answers the same destination through the
-module, so the module cannot drift from today's file.
+their `[...rest]` forms, and `/projects/tempo/privacy`. A unit test reads `tests/fixtures/redirect-lines.ts`
+(a test-data copy of today's `public/_redirects`, made before the file is deleted) and checks every source
+line answers the same destination through the module, so the module cannot drift from today's file. The
+production reference (FR-021) is captured later, from `origin/main`'s copy of the file.
 
 ## 5. Fixture seed additions (`seed/fixtures.json`)
 
