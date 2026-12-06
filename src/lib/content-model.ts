@@ -21,6 +21,12 @@ export const PAGE_PATH = new RegExp(`^/(?!(?:${PAGE_RESERVED_SEGMENTS.join("|")}
 /** A link target: an address on this site (one slash, not `//` or `/\`) or an https:// address. */
 export const LINK_TARGET = /^(\/(?![/\\])|https:\/\/)/;
 
+/** The longest problem line a project story may have, in characters. */
+export const PROBLEM_MAX = 140;
+
+/** The words a project's status takes (the `project_status` field's options). */
+export const projectStatuses = ["shipped", "experiment", "in-progress", "retired"] as const;
+
 /** One sentence that ends in . ? or !, with no further sentence after a full stop, ? or !. */
 export const ONE_SENTENCE = /^(?![\s\S]*[.?!]\s+\S)[\s\S]*\S[.?!]$/;
 

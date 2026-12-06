@@ -220,7 +220,7 @@
         },
         {
           "slug": "problem",
-          "label": "Problem",
+          "label": "Problem: one sentence, at most 140 characters, ending in . ? or !",
           "type": "string",
           "required": true,
           "validation": {
@@ -3093,6 +3093,16 @@
               ]
             },
             {
+              "_type": "image",
+              "_key": "fp1",
+              "alt": "A plain blue-grey rectangle standing in for a photo of the problem",
+              "asset": {
+                "url": "/fixture-media/projects/every-part/sample.png"
+              },
+              "width": 1200,
+              "height": 675
+            },
+            {
               "_type": "block",
               "_key": "k6y",
               "style": "normal",
@@ -3392,6 +3402,17 @@
               ]
             },
             {
+              "_type": "image",
+              "_key": "fp2",
+              "alt": "Two boxes labelled Problem and Build, joined by an arrow",
+              "asset": {
+                "url": "/fixture-media/projects/every-part/diagram.svg"
+              },
+              "width": 480,
+              "height": 240,
+              "caption": "From the problem to the build."
+            },
+            {
               "_type": "block",
               "_key": "k84",
               "style": "normal",
@@ -3585,6 +3606,16 @@
                   "marks": []
                 }
               ]
+            },
+            {
+              "_type": "image",
+              "_key": "fs1",
+              "alt": "",
+              "asset": {
+                "url": "/fixture-media/projects/every-setting/sample.png"
+              },
+              "width": 1200,
+              "height": 675
             },
             {
               "_type": "block",
@@ -3911,7 +3942,9 @@
             "id": "fixture-media-projects-every-setting-sample-png",
             "src": "/fixture-media/projects/every-setting/sample.png",
             "alt": "A sharing image"
-          }
+          },
+          "stand_in_url": "https://example.com/every-setting",
+          "stand_in_label": "Every setting stand-in"
         },
         "taxonomies": {
           "tag": [
@@ -4199,7 +4232,8 @@
             "id": "fixture-media-projects-minimal-sample-png",
             "src": "/fixture-media/projects/minimal/sample.png",
             "alt": "A sample picture"
-          }
+          },
+          "replaced_by_name": "A project that is not on this site"
         },
         "taxonomies": {
           "tag": [
@@ -4487,6 +4521,577 @@
             "alt": "A sample picture"
           },
           "replaced_by": "$ref:projects:minimal"
+        },
+        "taxonomies": {
+          "tag": [
+            "automation"
+          ]
+        }
+      },
+      {
+        "id": "projects:retired-named",
+        "slug": "retired-named",
+        "status": "published",
+        "data": {
+          "title": "Retired with a named replacement",
+          "problem": "A tool that gave way to one that is not on this site.",
+          "description": "A retired project that names a replacement outside the site.",
+          "date": "2024-12-01T00:00:00.000Z",
+          "project_status": "retired",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "kb1",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb0",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kb3",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb2",
+                  "text": "Who had the problem and what it was.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kb5",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb4",
+                  "text": "Options",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kb7",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb6",
+                  "text": "The routes that were considered.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kba",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb8",
+                  "text": "Simple to run:",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kb9",
+                  "text": " Whether one person can run it.",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "table",
+              "_key": "kbb",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "kbc",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbe",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbd",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbg",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbf",
+                          "text": "Simple to run",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kbh",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbj",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbi",
+                          "text": "A script",
+                          "marks": [
+                            "strong"
+                          ]
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbl",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbk",
+                          "text": "yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kbm",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbo",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbn",
+                          "text": "A service",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbq",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbp",
+                          "text": "no",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kbs",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbr",
+                  "text": "Why a script: it is the simplest thing that works.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kbu",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbt",
+                  "text": "Build",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kbw",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbv",
+                  "text": "What was built.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kby",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbx",
+                  "text": "Lessons",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kc0",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbz",
+                  "text": "What was learned.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-retired-named-sample-png",
+            "src": "/fixture-media/projects/retired-named/sample.png",
+            "alt": "A sample picture"
+          },
+          "replaced_by_name": "A much longer name for the project that took over from this retired one, to wrap on a narrow screen",
+          "replaced_by_url": "https://example.com/the-project-that-took-over"
+        },
+        "taxonomies": {}
+      },
+      {
+        "id": "projects:retired-to-draft",
+        "slug": "retired-to-draft",
+        "status": "published",
+        "data": {
+          "title": "Retired, replacement still a draft",
+          "problem": "A tool whose chosen replacement has not been published.",
+          "description": "A retired project whose picked replacement is a draft.",
+          "date": "2024-06-01T00:00:00.000Z",
+          "project_status": "retired",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "kb1",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb0",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kb3",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb2",
+                  "text": "Who had the problem and what it was.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kb5",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb4",
+                  "text": "Options",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kb7",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb6",
+                  "text": "The routes that were considered.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kba",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kb8",
+                  "text": "Simple to run:",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kb9",
+                  "text": " Whether one person can run it.",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "table",
+              "_key": "kbb",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "kbc",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbe",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbd",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbg",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbf",
+                          "text": "Simple to run",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kbh",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbj",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbi",
+                          "text": "A script",
+                          "marks": [
+                            "strong"
+                          ]
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbl",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbk",
+                          "text": "yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kbm",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbo",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbn",
+                          "text": "A service",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kbq",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kbp",
+                          "text": "no",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kbs",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbr",
+                  "text": "Why a script: it is the simplest thing that works.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kbu",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbt",
+                  "text": "Build",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kbw",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbv",
+                  "text": "What was built.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kby",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbx",
+                  "text": "Lessons",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kc0",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kbz",
+                  "text": "What was learned.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-retired-to-draft-sample-png",
+            "src": "/fixture-media/projects/retired-to-draft/sample.png",
+            "alt": "A sample picture"
+          },
+          "replaced_by": "$ref:projects:draft"
         },
         "taxonomies": {
           "tag": [
@@ -4921,7 +5526,7 @@
             },
             {
               "kind": "project",
-              "entry": "minimal"
+              "entry": "fixture-old-project"
             },
             {
               "kind": "post",
@@ -4973,6 +5578,268 @@
       "source": "/writing/fixture-loop-d/",
       "destination": "/writing/text-only/",
       "type": 301
+    },
+    {
+      "source": "/projects/fixture-old-project/",
+      "destination": "/projects/minimal/",
+      "type": 301
+    }
+  ],
+  "sections": [
+    {
+      "slug": "project-story",
+      "title": "Project story",
+      "description": "The four parts of a project story and an empty comparison table.",
+      "keywords": [
+        "project",
+        "story",
+        "options"
+      ],
+      "content": [
+        {
+          "_type": "block",
+          "_key": "ps1",
+          "style": "h2",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps1s",
+              "text": "Problem",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps2",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps2s",
+              "text": "",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps3",
+          "style": "h2",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps3s",
+              "text": "Options",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps4",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps4s",
+              "text": "",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "table",
+          "_key": "ps5",
+          "hasHeaderRow": true,
+          "rows": [
+            {
+              "_type": "tableRow",
+              "_key": "ps5r0",
+              "cells": [
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r0c0",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r0c0s",
+                      "text": "Option",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": true
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r0c1",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r0c1s",
+                      "text": "Criterion 1",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": true
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r0c2",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r0c2s",
+                      "text": "Criterion 2",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": true
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r0c3",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r0c3s",
+                      "text": "Criterion 3",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": true
+                }
+              ]
+            },
+            {
+              "_type": "tableRow",
+              "_key": "ps5r1",
+              "cells": [
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r1c0",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r1c0s",
+                      "text": "",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": false
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r1c1",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r1c1s",
+                      "text": "",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": false
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r1c2",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r1c2s",
+                      "text": "",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": false
+                },
+                {
+                  "_type": "tableCell",
+                  "_key": "ps5r1c3",
+                  "content": [
+                    {
+                      "_type": "span",
+                      "_key": "ps5r1c3s",
+                      "text": "",
+                      "marks": []
+                    }
+                  ],
+                  "markDefs": [],
+                  "isHeader": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps6",
+          "style": "h2",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps6s",
+              "text": "Build",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps7",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps7s",
+              "text": "",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps8",
+          "style": "h2",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps8s",
+              "text": "Lessons",
+              "marks": []
+            }
+          ]
+        },
+        {
+          "_type": "block",
+          "_key": "ps9",
+          "style": "normal",
+          "markDefs": [],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "ps9s",
+              "text": "",
+              "marks": []
+            }
+          ]
+        }
+      ]
     }
   ]
 }

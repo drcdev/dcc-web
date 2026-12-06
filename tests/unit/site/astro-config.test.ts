@@ -116,6 +116,20 @@ describe("astro.config.mjs site resolution", () => {
     expect(names).toContain("reading-time");
   });
 
+  // Slice 10 (FR-027, T029): project stories come from EmDash, so the file-based parts plugin and the
+  // draft-project wording around pruneDraftAssets go from the config.
+  it("registers no project-parts plugin and names no project in the config", async () => {
+    const config = (await importFreshConfig()) as unknown as {
+      markdown?: { processor?: { options?: { mdastPlugins?: Array<{ name?: string }> } } };
+    };
+    const names = (config.markdown?.processor?.options?.mdastPlugins ?? []).map((plugin) => plugin?.name);
+    expect(names).not.toContain("project-parts");
+    const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
+    expect(source).not.toMatch(/projectPartsPlugin|project-parts/);
+    expect(source).not.toMatch(/draft project/i);
+    expect(source).toMatch(/pruneDraftAssets\(/);
+  });
+
   it("FR-027: sets no Shiki configuration and turns Markdown syntax highlighting off", async () => {
     const config = (await importFreshConfig()) as unknown as {
       markdown?: { syntaxHighlight?: unknown; shikiConfig?: unknown };
@@ -340,6 +354,8 @@ describe("astro.config.mjs on-demand platform settings", () => {
       [
         "/",
         "/about",
+        "/projects",
+        "/projects/[slug]",
         "/sitemap-writing.xml",
         "/writing",
         "/writing/[slug]",

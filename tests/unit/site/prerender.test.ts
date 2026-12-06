@@ -33,10 +33,17 @@ describe("src/pages", () => {
     "writing/drift/[...page]",
     "writing/topics/[topic]/[...page]",
     "sitemap-writing.xml",
+    // Slice 10: the Projects page and each project story are drawn on request from EmDash.
+    "projects/index",
+    "projects/[slug]",
     "500",
   ]);
   const stem = (file: string) => file.replace(/\.(astro|ts|js|md|mdx)$/, "");
   const mayBeOnRequest = (file: string) => ALLOW_ON_REQUEST.has(stem(file));
+
+  it("adds no route file under src/pages/_emdash (the admin's routes come from the integration, FR-019)", () => {
+    expect(pageFiles.filter((file) => file.startsWith("_emdash/"))).toEqual([]);
+  });
 
   it("names only route files that exist", () => {
     const stems = new Set(pageFiles.map(stem));

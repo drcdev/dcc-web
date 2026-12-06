@@ -25,7 +25,7 @@ Every project address and `/projects/` in the last sitemap built from files, eve
 
 | Id | Rule |
 |---|---|
-| PW1 | `assets.run_worker_first` gains `/projects`, `/projects/`, `/projects/*`, `!/projects/tempo/privacy`, `!/projects/tempo/privacy/`; slice 8's entries stay |
+| PW1 | `assets.run_worker_first` gains `/projects`, `/projects/*`, `!/projects/tempo/privacy`, `!/projects/tempo/privacy/`; slice 8's entries stay |
 | PW2 | `not_found_handling` stays `404-page` |
 
 ## Caching

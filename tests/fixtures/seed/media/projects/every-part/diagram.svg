@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240" role="img" aria-labelledby="t">
+  <title id="t">Two boxes joined by an arrow</title>
+  <rect x="20" y="80" width="160" height="80" rx="8" fill="#e6eefc" stroke="#1d4ed8" stroke-width="3"/>
+  <text x="100" y="127" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#0f172a">Problem</text>
+  <path d="M180 120 H290" stroke="#1d4ed8" stroke-width="3" fill="none"/>
+  <path d="M290 108 L312 120 L290 132 Z" fill="#1d4ed8"/>
+  <rect x="300" y="80" width="160" height="80" rx="8" fill="#e6f6ec" stroke="#15803d" stroke-width="3"/>
+  <text x="380" y="127" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#0f172a">Build</text>
+</svg>

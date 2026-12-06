@@ -107,9 +107,10 @@ the old page carried `projects`, which the publish purges (slice 8 R4).
 
 ## R4. Which addresses run the Worker
 
-**Decision.** `wrangler.jsonc` `assets.run_worker_first` gains `/projects`, `/projects/`, `/projects/*`
+**Decision.** `wrangler.jsonc` `assets.run_worker_first` gains `/projects` and `/projects/*`
 and the negations `!/projects/tempo/privacy` and `!/projects/tempo/privacy/`. `not_found_handling:
-"404-page"` stays.
+"404-page"` stays. `/projects/` is not listed: Wrangler refuses it as redundant beside `/projects/*`
+(found in Phase 1 by `astro check`).
 
 **Evidence.** `public/_redirects` holds exactly two lines under `/projects/`: `/projects/tempo/privacy` and
 `/projects/tempo/privacy/`, both 301 to `/privacy/tempo/` (grep on this branch). Redirects in `_redirects`

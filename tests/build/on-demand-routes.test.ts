@@ -58,11 +58,12 @@ function reach(entry: string): { files: Set<string>; bare: Set<string> } {
  * The built entry module of a route. The server entry lists every route as
  * `["src/pages/index.astro", _page12]` with `var _page12 = () => import("./index_abc.mjs")`.
  */
-function routeEntry(name: "index" | "about"): string {
+function routeEntry(name: string): string {
   const chunks = join(server, "chunks");
   for (const file of filesUnder(chunks).filter((path) => path.endsWith(".mjs"))) {
     const text = readFileSync(file, "utf-8");
-    const slot = new RegExp(`\\["src/pages/${name}\\.astro",\\s*(_page\\d+)\\]`).exec(text)?.[1];
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const slot = new RegExp(`\\["src/pages/${escaped}\\.astro",\\s*(_page\\d+)\\]`).exec(text)?.[1];
     if (!slot) continue;
     const target = new RegExp(`var ${slot} = \\(\\) => import\\("([^"]+)"\\)`).exec(text)?.[1];
     if (target) return resolve(dirname(file), target);
@@ -141,6 +142,24 @@ describe("home and About on request (R10)", () => {
   it("(c) dist holds no prerendered home or About page", () => {
     expect(existsSync(join(site.dist, "index.html"))).toBe(false);
     expect(existsSync(join(site.dist, "about/index.html"))).toBe(false);
+  });
+});
+
+// The Projects page and each project story are drawn on request from EmDash (slice 10, research R12).
+describe("Projects page and project stories on request (slice 10, R12)", () => {
+  it.each(["projects/index", "projects/[slug]"])("the Worker chunks for %s import no node:fs and no Sätteri module", (name) => {
+    const { files, bare } = reach(routeEntry(name));
+    expect(files.size).toBeGreaterThan(1);
+    const offenders = [...bare].filter((spec) => /^(node:)?fs(\/|$)/.test(spec) || /satteri/i.test(spec));
+    expect(offenders, `bare imports reached from ${name}`).toEqual([]);
+  });
+
+  it("dist holds no prerendered Projects page and no prerendered story", () => {
+    expect(existsSync(join(site.dist, "projects/index.html"))).toBe(false);
+    const stories = existsSync(join(site.dist, "projects"))
+      ? readdirSync(join(site.dist, "projects"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+      : [];
+    expect(stories, "prerendered project story folders").toEqual([]);
   });
 });
 

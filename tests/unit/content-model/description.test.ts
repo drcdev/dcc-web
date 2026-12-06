@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { z } from "astro/zod";
 import { pageSchema } from "../../../src/content/collections/page-rules.ts";
-import { projectSchema } from "../../../src/content/collections/project-rules.ts";
 import { careerSchema } from "../../../src/content/collections/career-rules.ts";
 import { readingPathSchema } from "../../../src/content/collections/reading-path-rules.ts";
 import { nowSchema } from "../../../src/content/collections/now-rules.ts";
@@ -63,13 +62,17 @@ const names = (lines: string[]) => lines.flatMap((l) => (/^\|\s*`([^`]+)`\s*\|/.
 const image = () => z.any();
 const fileSchemas: Record<string, { shape: Record<string, unknown> }> = {
   pages: pageSchema({ image: image as never }) as never,
-  projects: projectSchema({ image: image as never }) as never,
   career: careerSchema() as never,
   readingPaths: readingPathSchema() as never,
   now: nowSchema() as never,
   landing: landingSchema as never,
   assessments: assessmentSchema as never,
 };
+
+// The file schema of the projects collection is gone from the test's imports (slice 10, plan.md): its
+// keys are the record of what the From files table accounts for, written out here until slice 11 drops
+// the table's projects rows with the rest of the file-based history.
+const projectKeys = ["title", "problem", "description", "themes", "status", "replacedBy", "date", "visual", "visuals", "demo", "standIn", "source", "image", "invitation", "draft"];
 
 describe("docs/content-model.md", () => {
   for (const c of seed.collections) {
@@ -82,6 +85,16 @@ describe("docs/content-model.md", () => {
       for (const f of c.fields) expect(types, `${c.slug}.${f.slug}`).toMatch(new RegExp(`\\b${f.slug}\\??:`));
     });
   }
+
+  // The label is where the rule is stated for the person writing (slice 10, FR-007): one sentence, at most
+  // 140 characters, ending in . ? or !. The stored rule is checked in seed.test.ts and is unchanged.
+  it.each(["seed/seed.json", "seed/fixtures.json"])("%s: the problem label states the rule", (path) => {
+    const file = JSON.parse(readFileSync(root(path), "utf-8")) as { collections: { slug: string; fields: { slug: string; label?: string }[] }[] };
+    const problem = file.collections.find((c) => c.slug === "projects")!.fields.find((f) => f.slug === "problem")!;
+    expect(problem.label).toMatch(/one sentence/i);
+    expect(problem.label).toMatch(/140 characters/);
+    expect(problem.label).toMatch(/\. \? or !/);
+  });
 
   it("emdash-env.d.ts holds the collections and fields of the seed and nothing else", () => {
     expect(generatedShape(types)).toEqual(seedShape());
@@ -115,7 +128,10 @@ describe("docs/content-model.md", () => {
 
   it("accounts for every top-level key of today's file schemas in the From files table", () => {
     const rows = names(section(/^## From files/));
-    const expected = Object.entries(fileSchemas).flatMap(([name, schema]) => Object.keys(schema.shape).map((key) => `${name}.${key}`));
+    const expected = [
+      ...Object.entries(fileSchemas).flatMap(([name, schema]) => Object.keys(schema.shape).map((key) => `${name}.${key}`)),
+      ...projectKeys.map((key) => `projects.${key}`),
+    ];
     expect(rows.sort()).toEqual(expected.sort());
   });
 

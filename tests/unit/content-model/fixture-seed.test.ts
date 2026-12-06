@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { validateSeed } from "emdash/seed";
+import { expectProjectStorySection } from "./project-story-section.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
 
@@ -29,6 +30,7 @@ interface Seed {
   relations: Array<{ slug: string; parentCollection: string; childCollection: string }>;
   taxonomies: Array<{ name: string; collections: string[]; terms?: Array<{ slug: string; label: string }> }>;
   content?: Record<string, Entry[]>;
+  redirects?: Array<{ source: string; destination: string; type?: number }>;
   [key: string]: unknown;
 }
 
@@ -77,7 +79,7 @@ describe("seed/fixtures.json", () => {
     expect(slugs("posts")).toEqual(expect.arrayContaining(["fixture-draft", "fixture-both-series", "fixture-no-alt", "all"]));
     expect(content.posts).toHaveLength(21);
     expect(slugs("posts").filter((slug) => slug?.startsWith("fixture-post-"))).toHaveLength(13);
-    expect(content.projects).toHaveLength(5);
+    expect(content.projects).toHaveLength(7);
     expect(slugs("pages").sort()).toEqual(["contact-form", "sections"]);
     expect(content.career_steps).toHaveLength(3);
     expect(content.reading_paths).toHaveLength(2);
@@ -189,11 +191,15 @@ describe("seed/fixtures.json", () => {
     for (const path of content.reading_paths ?? []) {
       const items = path.data.items as Array<{ kind: string; entry: string }>;
       expect(items.length).toBeGreaterThan(0);
-      for (const item of items) expect((item.kind === "post" ? posts : projects).has(item.entry), `${path.slug} ${item.entry}`).toBe(true);
+      for (const item of items) {
+        // A renamed project is named by its old slug; the redirect resolves it (data-model.md section 7).
+        const renamed = (fixtures.redirects ?? []).some((r) => r.source === `/projects/${item.entry}/`);
+        expect((item.kind === "post" ? posts : projects).has(item.entry) || (item.kind === "project" && renamed), `${path.slug} ${item.entry}`).toBe(true);
+      }
     }
   });
 
-  it("publishes every entry except the one the file marked as a draft and the fixture draft post", () => {
+  it("publishes every entry except the two drafts (the fixture draft post and the draft project)", () => {
     const statuses = Object.values(content).flat().map((entry) => entry.status);
     expect(statuses.length).toBeGreaterThan(0);
     expect(statuses.filter((status) => status === "draft").length).toBeLessThanOrEqual(2);
@@ -244,6 +250,92 @@ describe("seed/fixtures.json", () => {
       const blocks = (post("built-in-blocks")?.data.content ?? []) as Array<{ _type: string; code?: string }>;
       const longest = Math.max(0, ...blocks.filter((b) => b._type === "code").flatMap((b) => (b.code ?? "").split("\n").map((l) => l.length)));
       expect(longest).toBeGreaterThan(40);
+    });
+  });
+
+
+  // data-model.md sections 3, 4 and 7: what the project story tests need (slice 10, FR-028).
+  describe("project additions (data-model.md sections 3, 4 and 7)", () => {
+    const project = (slug: string) => (content.projects ?? []).find((entry) => entry.slug === slug);
+    const blocksOf = (slug: string) => (project(slug)?.data.content ?? []) as Array<Record<string, unknown>>;
+    const redirects = (fixtures.redirects ?? []) as Array<{ source: string; destination: string; type?: number }>;
+    const headingText = (block: Record<string, unknown>) => ((block.children as Array<{ text?: string }>) ?? []).map((c) => c.text ?? "").join("");
+    /** The images of a body with the heading (h2) each one sits under. */
+    const imagesByPart = (slug: string) => {
+      let part = "";
+      const found: Array<{ part: string; block: Record<string, unknown> }> = [];
+      for (const block of blocksOf(slug)) {
+        if (block._type === "block" && block.style === "h2") part = headingText(block);
+        if (block._type === "image") found.push({ part, block });
+      }
+      return found;
+    };
+
+    it("has six published projects and one draft", () => {
+      const projects = content.projects ?? [];
+      expect(projects.filter((entry) => entry.status !== "draft").map((entry) => entry.slug).sort()).toEqual(
+        ["every-part", "every-setting", "minimal", "retired", "retired-named", "retired-to-draft"],
+      );
+      expect(projects.filter((entry) => entry.status === "draft").map((entry) => entry.slug)).toEqual(["draft"]);
+    });
+
+    it("states the problem rule in the label and keeps the stored rule", () => {
+      const problem = fixtures.collections.find((c) => c.slug === "projects")!.fields.find((f) => f.slug === "problem") as unknown as { label: string; validation: { maxLength: number } };
+      expect(problem.label).toBe("Problem: one sentence, at most 140 characters, ending in . ? or !");
+      expect(problem.validation.maxLength).toBe(140);
+    });
+
+    it("holds the project-story section", () => {
+      expectProjectStorySection(fixtures);
+    });
+
+    it("every-part: an alt-text picture with no caption after Problem, and a captioned SVG diagram in Build, both sized", () => {
+      const images = imagesByPart("every-part");
+      const picture = images.find((i) => i.part === "Problem")?.block as { alt?: string; caption?: string; width?: number; height?: number } | undefined;
+      expect(picture?.alt).toEqual(expect.any(String));
+      expect(picture?.alt).not.toBe("");
+      expect(picture?.caption ?? "").toBe("");
+      expect(picture?.width).toBeGreaterThan(0);
+      expect(picture?.height).toBeGreaterThan(0);
+      const diagram = images.find((i) => i.part === "Build")?.block as { alt?: string; caption?: string; width?: number; height?: number; asset?: { url?: string } } | undefined;
+      expect(diagram?.asset?.url).toBe("/fixture-media/projects/every-part/diagram.svg");
+      expect(diagram?.caption).toEqual(expect.any(String));
+      expect(diagram?.caption).not.toBe("");
+      expect(diagram?.width).toBeGreaterThan(0);
+      expect(diagram?.height).toBeGreaterThan(0);
+    });
+
+    it("every-setting: a stand-in address beside the demo, and one body picture with empty alt text", () => {
+      expect(project("every-setting")?.data.demo_url).toEqual(expect.any(String));
+      expect(project("every-setting")?.data.stand_in_url).toEqual(expect.any(String));
+      const images = imagesByPart("every-setting");
+      expect(images).toHaveLength(1);
+      expect(images[0]!.block.alt ?? "").toBe("");
+    });
+
+    it("minimal: an ignored replacement name, and it is not retired", () => {
+      expect(project("minimal")?.data.project_status).not.toBe("retired");
+      expect(project("minimal")?.data.replaced_by_name).toEqual(expect.any(String));
+    });
+
+    it("retired-named: retired, a long replacement name, an https address, no relation and no tags", () => {
+      const entry = project("retired-named");
+      expect(entry?.data.project_status).toBe("retired");
+      expect(String(entry?.data.replaced_by_name).length).toBeGreaterThan(60);
+      expect(entry?.data.replaced_by_url).toMatch(/^https:\/\//);
+      expect(entry?.data.replaced_by).toBeUndefined();
+      expect(Object.values(entry?.taxonomies ?? {}).flat()).toEqual([]);
+    });
+
+    it("retired-to-draft: retired, its picked replacement is the draft project", () => {
+      expect(project("retired-to-draft")?.data.project_status).toBe("retired");
+      expect(project("retired-to-draft")?.data.replaced_by).toBe("$ref:projects:draft");
+    });
+
+    it("forwards the renamed project and names it in the second reading path", () => {
+      expect(redirects.find((r) => r.source === "/projects/fixture-old-project/")).toMatchObject({ destination: "/projects/minimal/", type: 301 });
+      const two = (content.reading_paths ?? []).find((entry) => entry.slug === "fixture-path-two");
+      expect(JSON.stringify(two?.data.items)).toContain("fixture-old-project");
     });
   });
 
