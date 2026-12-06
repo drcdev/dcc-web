@@ -5,7 +5,6 @@ const FIXTURE_SITE_SPECS = [
   /sections\.spec\.ts$/,
   /blog-pagination\.spec\.ts$/,
   /blog-cards-seeded\.spec\.ts$/,
-  /projects-fixtures\.spec\.ts$/,
   /projects-seeded\.spec\.ts$/,
   /projects-preview-seeded\.spec\.ts$/,
   /projects-no-js\.spec\.ts$/,

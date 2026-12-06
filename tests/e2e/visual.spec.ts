@@ -196,7 +196,7 @@ for (const size of WIDTHS) {
 
 // The fixture-site template subjects (V3). Layer: visual, because pixel identity
 // of a template on frozen content is what only a snapshot shows. What these
-// pages do is asserted elsewhere (blog-cards-seeded, projects-fixtures, contact,
+// pages do is asserted elsewhere (blog-cards-seeded, projects-seeded, contact,
 // projects and theme-tokens specs); this block adds only the pixels. Each shot
 // is the element, not the page, so the shell stays out of it. Reduced motion puts the story in its
 // resting state (chapters final, no reading-progress bar).

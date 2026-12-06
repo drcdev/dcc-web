@@ -10,13 +10,13 @@
 // seo-seeded.spec.ts) and by tests/unit/site/feed.test.ts and sitemap-writing.test.ts (FR-028).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { isProductionBuild } from "../../src/lib/build-mode.ts";
 import { resolveSiteOrigin } from "../../src/lib/site-origin.ts";
-import { inBuild, pages, projects, sitemapPaths } from "../helpers/content.ts";
+import { pages, sitemapPaths } from "../helpers/content.ts";
 import { filesUnder } from "../helpers/files.ts";
 
 const run = promisify(execFile);
@@ -106,11 +106,11 @@ describe.each(environments)("astro build with the $label environment", ({ env })
   });
 
   it("uses the resolved origin for a built page's canonical and og:url", () => {
-    const html = readFileSync(join(outDir, "projects/index.html"), "utf-8");
+    const html = readFileSync(join(outDir, "terms-of-use/index.html"), "utf-8");
     const canonical = /<link\s+rel="canonical"\s+href="([^"]+)"/.exec(html)?.[1];
     const ogUrl = /<meta\s+property="og:url"\s+content="([^"]+)"/.exec(html)?.[1];
-    expect(canonical).toBe(`${expectedOrigin}/projects/`);
-    expect(ogUrl).toBe(`${expectedOrigin}/projects/`);
+    expect(canonical).toBe(`${expectedOrigin}/terms-of-use/`);
+    expect(ogUrl).toBe(`${expectedOrigin}/terms-of-use/`);
   });
 
   it("uses that one origin for every site address in the build", () => {
@@ -172,34 +172,8 @@ describe.each(environments)("astro build with the $label environment", ({ env })
     }
   });
 
-  const drafts = projects.filter((entry) => entry.draft);
-  const pageFile = (address: string) => join(outDir, address, "index.html");
-  const listingOf = () => readFileSync(join(outDir, "projects", "index.html"), "utf-8");
-
-  it.each(drafts.map((entry) => [entry.address, entry] as const))(
-    "leaves the draft %s out of production and builds it, labelled, elsewhere (FR-032, FR-046)",
-    (_address, entry) => {
-      if (production) {
-        expect(existsSync(pageFile(entry.address)), entry.address).toBe(false);
-        expect(listingOf()).not.toContain(`href="${entry.address}"`);
-        expect(listingOf()).not.toContain("data-draft-mark");
-      } else {
-        const html = readFileSync(pageFile(entry.address), "utf-8");
-        expect(html).toContain("data-draft-notice");
-        expect(html).toMatch(/<meta\s+name="robots"\s+content="noindex"\s*\/?>/);
-        expect(listingOf()).toContain(`href="${entry.address}"`);
-        expect(listingOf()).toContain("data-draft-mark");
-      }
-    },
-  );
-
-  it("lists every project the build contains on its listing", () => {
-    const listing = readFileSync(join(outDir, "projects/index.html"), "utf-8");
-    for (const project of inBuild(projects, { production })) expect(listing, project.address).toContain(`href="${project.address}"`);
-  });
-
   it("places the pre-paint theme script before the stylesheet in a built page", () => {
-    const html = readFileSync(join(outDir, "projects/index.html"), "utf-8");
+    const html = readFileSync(join(outDir, "terms-of-use/index.html"), "utf-8");
     const head = html.slice(0, html.indexOf("</head>"));
     const scriptAt = head.indexOf(themeInitSource);
     expect(scriptAt).toBeGreaterThan(-1);

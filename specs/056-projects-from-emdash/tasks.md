@@ -103,9 +103,9 @@ No check is skipped, disabled or weakened at any point. The last implementation 
 
 **Purpose**: the specs the seeded ones replace are deleted or trimmed, so the browser and build layers are green again.
 
-- [ ] T035 [US1] Delete the old specs the new ones replace: `tests/e2e/projects-fixtures.spec.ts` and `tests/build/project-template.test.ts` (with its `test:build:content` entry; it covered the file-based template removed in T025 and T026), and trim the project parts of `tests/e2e/{projects,pages,seo,home}.spec.ts` (keep every non-project assertion). `docs/testing.md` is updated in Phase 8.
-- [ ] T036 [US1] Trim the project parts, keeping the rest, from `tests/build/{local-site,indexing,fixture-site,home-sections,navigation,page-validation}.test.ts` and `tests/build/fixture-site.ts`.
-- [ ] T037 [US1] Run, under the guard against 4322, the project pages of the T021 a11y spec and the trimmed specs of T035 and T036, and fix. Whole-suite a11y and visual runs are the orchestrator's (Phase 9).
+- [x] T035 [US1] Delete the old specs the new ones replace: `tests/e2e/projects-fixtures.spec.ts` and `tests/build/project-template.test.ts` (with its `test:build:content` entry; it covered the file-based template removed in T025 and T026), and trim the project parts of `tests/e2e/{projects,pages,seo,home}.spec.ts` (keep every non-project assertion). `docs/testing.md` is updated in Phase 8.
+- [x] T036 [US1] Trim the project parts, keeping the rest, from `tests/build/{local-site,indexing,fixture-site,home-sections,navigation,page-validation}.test.ts` and `tests/build/fixture-site.ts`.
+- [x] T037 [US1] Run, under the guard against 4322, the project pages of the T021 a11y spec and the trimmed specs of T035 and T036, and fix. Whole-suite a11y and visual runs are the orchestrator's (Phase 9).
 
 **Checkpoint**: all new project tests green on 4322 apart from the moved visual shots; `verify:quick` green.
 

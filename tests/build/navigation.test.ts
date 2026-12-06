@@ -59,7 +59,7 @@ describe("production menus", () => {
 
   // The home page and About are drawn on request (slice 8), so a built page stands in for them here.
   it("leave the not-visible fixture out of the footer", () => {
-    const found = shellMenus(builds.production.read("projects/index.html"))!;
+    const found = shellMenus(builds.production.read("terms-of-use/index.html"))!;
     expect(found.footer.map((link) => link.href)).not.toContain("/hidden-page/");
   });
 });
@@ -70,7 +70,7 @@ describe("preview menus", () => {
   it("link the not-visible fixture in the footer, in position order", () => {
     const expected = menusOf({ production: false }, hidden);
     expect(expected.footer.at(-1)?.href).toBe("/hidden-page/");
-    for (const path of ["projects/index.html", "contact/index.html", "404.html"]) {
+    for (const path of ["terms-of-use/index.html", "contact/index.html", "404.html"]) {
       const found = shellMenus(builds.preview.read(path))!;
       expect(found.footer, path).toEqual(expected.footer);
       expect(found.header, path).toEqual(expected.header);
@@ -96,7 +96,7 @@ describe("pages that belong in no menu", () => {
 
   it("have an HTML file and no link in either menu", () => {
     const files = real.htmlFiles();
-    const home = shellMenus(real.read("projects/index.html"))!;
+    const home = shellMenus(real.read("terms-of-use/index.html"))!;
     const menuHrefs = [...home.header, ...home.footer].map((link) => link.href);
     for (const page of inBuild(unlisted, { production: true })) {
       const path = `${page.address.replace(/^\//, "")}index.html`;

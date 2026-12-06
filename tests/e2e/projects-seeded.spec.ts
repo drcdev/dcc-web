@@ -507,3 +507,120 @@ test.describe("caching and headers for a visitor (PC2 to PC5, PH1 to PH3)", () =
     expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toBe(`${ORIGIN}${INDEX}`);
   });
 });
+
+// Behaviour the old production-build spec (`projects.spec.ts`, removed in slice 10, T035) covered and the switch keeps:
+// it now runs on the seeded server, against the six published projects.
+test.describe("kept from the old project spec (T035)", () => {
+  test("the Projects page opens a story from its row, and the header Projects link is current on both", async ({ page }) => {
+    for (const [path, value] of [
+      [INDEX, "page"],
+      [story("every-part"), "true"],
+    ] as const) {
+      await page.goto(path);
+      const current = page.locator("#primary-nav-list a[aria-current]");
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveText("Projects");
+      await expect(current).toHaveAttribute("aria-current", value);
+      await expect(current).toHaveClass(/underline/);
+    }
+    await page.goto(INDEX);
+    await page.locator('[data-project="every-part"] h2 a').click();
+    await expect(page).toHaveURL(new RegExp(`${story("every-part")}$`));
+    await expect(page.locator("h1")).toHaveText("Every part");
+  });
+
+  test("a row's visual opens the story and dims on hover without moving anything", async ({ page }) => {
+    await page.goto(INDEX);
+    const row = page.locator("[data-project]").first();
+    const href = await row.locator("h2 a").getAttribute("href");
+    const visual = row.locator("[data-project-visual]");
+    const image = visual.locator("img");
+    const boxes = async () => ({ text: await row.locator("[data-project-text]").boundingBox(), visual: await visual.boundingBox() });
+    const before = await boxes();
+    await image.hover();
+    await expect.poll(() => image.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeLessThan(1);
+    expect(await boxes()).toEqual(before);
+    await image.click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+  });
+
+  test("a row is two columns at 1280px and one column at 390px", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(INDEX);
+    const text = await page.locator("[data-project-text]").first().boundingBox();
+    const visual = await page.locator("[data-project-visual]").first().boundingBox();
+    expect(visual!.x).toBeGreaterThan(text!.x + text!.width - 1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const textNarrow = await page.locator("[data-project-text]").first().boundingBox();
+    const visualNarrow = await page.locator("[data-project-visual]").first().boundingBox();
+    expect(visualNarrow!.y).toBeGreaterThanOrEqual(textNarrow!.y + textNarrow!.height - 1);
+  });
+
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`a part heading is the same size as a post heading at ${size.width}px (FR-003)`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto("/writing/every-part/");
+      const postSize = await page.locator("main .prose h2").first().evaluate((el) => getComputedStyle(el).fontSize);
+      await page.goto(story("every-part"));
+      for (const name of ["Problem", "Options", "Build", "Lessons"]) {
+        await expect(page.getByRole("heading", { level: 2, name, exact: true })).toHaveCSS("font-size", postSize);
+      }
+    });
+
+    test(`keyboard focus on a Build link, a table region and the invitation link is outlined, visible and uncovered at ${size.width}px (FR-027)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.goto(story("every-part"));
+      const targets = [
+        ["a Build link", page.locator("[data-build-links] a").first()],
+        ["the table region", page.getByRole("region", { name: "Table 1", exact: true })],
+        ["the invitation link", page.locator("[data-invitation]")],
+      ] as const;
+      for (const [name, target] of targets) {
+        await target.focus();
+        await expect(target, name).toBeFocused();
+        // The page scrolls smoothly when motion is allowed, so wait for the scroll to settle before measuring.
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) => {
+              let last = -1;
+              let still = 0;
+              const tick = () => {
+                still = window.scrollY === last ? still + 1 : 0;
+                last = window.scrollY;
+                if (still >= 10) resolve();
+                else requestAnimationFrame(tick);
+              };
+              requestAnimationFrame(tick);
+            }),
+        );
+        const result = await target.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const bar = document.querySelector("[data-progress]");
+          const barBottom = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().bottom : 0;
+          const hit = document.elementFromPoint(rect.left + Math.min(rect.width / 2, 40), rect.top + Math.min(rect.height / 2, 10));
+          const covered = !hit || !(hit === el || el.contains(hit) || hit.contains(el));
+          return { top: rect.top, bottom: rect.bottom, barBottom, innerHeight: window.innerHeight, covered, outline: getComputedStyle(el).outlineStyle };
+        });
+        expect(result.top >= result.barBottom && result.bottom <= result.innerHeight && !result.covered, `${name}: ${JSON.stringify(result)}`).toBe(true);
+        expect(result.outline, `${name} shows a focus outline`).not.toBe("none");
+      }
+    });
+  }
+
+  test("the invitation opens the contact form about the project, with no cookie and no new origin", async ({ page, context }) => {
+    const origins = new Set<string>();
+    page.on("request", (request) => origins.add(new URL(request.url()).origin));
+    await page.goto(story("every-part"));
+    const beforeCookies = await context.cookies();
+    await page.locator("[data-invitation]").click();
+    await expect(page).toHaveURL(/\/contact\/\?project=every-part$/);
+    await expect(page.locator("#contact-project")).toHaveText("About: every-part");
+    expect(await context.cookies()).toEqual(beforeCookies);
+    expect([...origins]).toEqual(["http://localhost:4322"]);
+  });
+});
