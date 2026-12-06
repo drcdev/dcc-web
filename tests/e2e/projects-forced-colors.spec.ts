@@ -1,10 +1,11 @@
-// The projects pages in forced-colours mode (US5; FR-024). Author colours are
-// replaced by the system palette, so what must survive is structure: borders, the
-// chosen mark (a word plus a row edge), the status, the progress bar and focus.
+// The projects pages in forced-colours mode, on the seeded fixture server (port 4322, project `sections`;
+// slice 10, task T020; US5; FR-024; contracts/project-rendering.md PB3). Author colours are replaced by the
+// system palette, so what must survive is structure: borders, the chosen option (bold, which forced colours
+// leave alone, and no longer a word or a row edge: PB3 and FR-011), the status, the progress bar and focus.
+// Only a browser shows this.
 import { expect, test, type Page } from "@playwright/test";
-import { pickedStory } from "../helpers/content";
 
-const STORY = pickedStory.address;
+const STORY = "/projects/every-part/";
 
 test.use({ forcedColors: "active", reducedMotion: "no-preference", viewport: { width: 1280, height: 800 } });
 
@@ -22,33 +23,27 @@ const systemColor = (page: Page, keyword: string) =>
 test("the comparison table keeps visible borders", async ({ page }) => {
   await page.goto(STORY);
   const canvasText = await systemColor(page, "CanvasText");
-  const cell = page.locator("[data-options-table] td").first();
+  const region = page.getByRole("region", { name: "Table 1", exact: true });
+  const cell = region.locator("td").first();
   await expect(cell).toHaveCSS("border-top-color", canvasText);
   expect(parseFloat(await cell.evaluate((el) => getComputedStyle(el).borderTopWidth))).toBeGreaterThan(0);
-  const header = page.locator("[data-options-table] th").first();
-  await expect(header).toHaveCSS("border-top-color", canvasText);
+  await expect(region.locator("th").first()).toHaveCSS("border-top-color", canvasText);
 });
 
 test("every answer is in words, so no answer depends on its tint", async ({ page }) => {
   await page.goto(STORY);
-  const cells = page.locator("[data-options-table] td[data-fit]");
-  expect(await cells.count()).toBeGreaterThan(0);
-  for (const cell of await cells.all()) await expect(cell).toHaveText(/Yes|Partly|No/);
+  const answers = page.getByRole("region", { name: "Table 1", exact: true }).locator("tbody tr td:not(:first-child)");
+  expect(await answers.count()).toBeGreaterThan(0);
+  for (const cell of await answers.all()) await expect(cell).toHaveText(/yes|partly|no/i);
 });
 
-test("the chosen option is marked in words and by a row edge", async ({ page }) => {
+test("PB3 the chosen option stays bold, heavier than its neighbours, without any colour", async ({ page }) => {
   await page.goto(STORY);
-  const label = page.locator("[data-chosen-label]");
-  await expect(label).toBeVisible();
-  await expect(label).toHaveText(/Chosen/);
-  const highlight = await systemColor(page, "Highlight");
-  const edge = await page.locator("[data-options-table] tr[data-chosen] th").evaluate((el) => {
-    const style = getComputedStyle(el);
-    return { left: style.borderLeftColor, leftWidth: parseFloat(style.borderLeftWidth), top: style.borderTopColor, topWidth: parseFloat(style.borderTopWidth) };
-  });
-  // The heavier edge may be on the row's left or top; either is drawn in the system highlight colour.
-  const marked = (edge.left === highlight && edge.leftWidth >= 2) || (edge.top === highlight && edge.topWidth >= 2);
-  expect(marked, JSON.stringify({ edge, highlight })).toBe(true);
+  const region = page.getByRole("region", { name: "Table 1", exact: true });
+  const weight = (name: string) =>
+    region.getByRole("cell", { name }).evaluate((el) => Number(getComputedStyle(el.querySelector("strong") ?? el).fontWeight));
+  expect(await weight("A service")).toBeGreaterThanOrEqual(600);
+  expect(await weight("A script")).toBeLessThan(600);
 });
 
 test("the status pill keeps a border", async ({ page }) => {

@@ -5529,6 +5529,10 @@
               "entry": "fixture-old-project"
             },
             {
+              "kind": "project",
+              "entry": "draft"
+            },
+            {
               "kind": "post",
               "entry": "long-title"
             }

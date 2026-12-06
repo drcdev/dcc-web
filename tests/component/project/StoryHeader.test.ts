@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import StoryHeader from "../../../src/components/project/StoryHeader.astro";
 import { byName, textOf } from "../html.ts";
 import { render } from "../sections/helpers.ts";
+import { allLinks } from "./helpers.ts";
 
 const props = {
   title: "Focus Pocus",
@@ -23,16 +24,52 @@ describe("StoryHeader", () => {
     expect(html).toContain("AI integration");
   });
 
+  describe("the build links (PS2, PS3)", () => {
+    const header = (buildLinks: Record<string, unknown>) => render(StoryHeader, { ...props, title: "Focus Pocus", buildLinks });
+
+    it("sit directly under the problem line and before the status and themes", async () => {
+      const html = await header(allLinks);
+      const at = (marker: string) => html.indexOf(marker);
+      expect(at("data-story-problem")).toBeGreaterThan(-1);
+      expect(at("data-build-links")).toBeGreaterThan(at("data-story-problem"));
+      expect(at("data-story-meta")).toBeGreaterThan(at("data-build-links"));
+      // Nothing but the problem line's own closing tag sits between the problem and the links.
+      const between = html.slice(html.indexOf("</p>", at("data-story-problem")), html.indexOf("<ul", at("data-story-problem")));
+      expect(between.replace(/\s+/g, "")).toBe("</p>");
+    });
+
+    it("give each link an accessible name that names the project", async () => {
+      const html = await header(allLinks);
+      const names = byName(html, "a").map((t) => html.slice(t.index, html.indexOf("</a>", t.index)).replace(/<[^>]+>/g, "").trim());
+      expect(names).toEqual(["Open the Focus Pocus live demo", "Focus Pocus stand-in", "Source code for Focus Pocus"]);
+    });
+
+    it("draw one list when only some links are set, and none when none is", async () => {
+      const one = await header({ source: allLinks.source });
+      expect(byName(one, "ul").filter((t) => "data-build-links" in t.attrs)).toHaveLength(1);
+      expect(byName(one, "a")).toHaveLength(1);
+      const none = await header({});
+      expect(byName(none, "ul").filter((t) => "data-build-links" in t.attrs)).toHaveLength(0);
+    });
+  });
+
+  it("draws no status pill when the status is unknown", async () => {
+    const html = await render(StoryHeader, { ...props, status: undefined });
+    expect(byName(html, "span").some((t) => "data-status" in t.attrs)).toBe(false);
+    expect(byName(html, "ul").some((t) => t.attrs["aria-label"] === "Themes")).toBe(true);
+  });
+
   it("names the h1 for the view transition when given a slug", async () => {
     const html = await render(StoryHeader, { ...props, slug: "focus-pocus" });
     expect(byName(html, "h1")[0]!.attrs["data-title-slug"]).toBe("focus-pocus");
   });
 
-  it("has no contents list, chapter numbers or in-page links", async () => {
+  it("has no contents list, chapter numbers or in-page links, and no link at all when the project has none", async () => {
     const html = await render(StoryHeader, props);
     expect(byName(html, "nav")).toHaveLength(0);
     expect(byName(html, "ol")).toHaveLength(0);
     expect(byName(html, "a")).toHaveLength(0);
+    expect(byName(html, "ul").some((t) => "data-build-links" in t.attrs)).toBe(false);
     expect(html).not.toContain("In this story");
     expect(html).not.toContain("data-story-contents");
     expect(html).not.toMatch(/data-chapter|Chapter \d/);

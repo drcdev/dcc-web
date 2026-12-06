@@ -12,7 +12,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { TEMPLATES } from "./templates.ts";
-import { pickedStory } from "../helpers/content";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
 import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 
@@ -430,12 +429,13 @@ test.describe("seeded post page", () => {
 // server cannot make its database fail, so the failure path (status 500, no-store) is covered by
 // tests/component/ServerError.test.ts, and this case covers the page's contrast and CSP.
 test.describe("moved post templates on the seeded server", () => {
-  const draftPreview = async (page: Page): Promise<string> => {
-    const response = await page.request.get(`${FIXTURE}/preview-link/?slug=fixture-draft`);
+  const previewOf = (collection: string, slug: string) => async (page: Page): Promise<string> => {
+    const response = await page.request.get(`${FIXTURE}/preview-link/?collection=${collection}&slug=${slug}`);
     expect(response.status(), "the fixture-only preview-link page answers").toBe(200);
     return `${FIXTURE}${((await response.json()) as { path: string }).path}`;
   };
-  const targets: { name: string; address: string | ((page: Page) => Promise<string>); axe: boolean }[] = [
+  const draftPreview = previewOf("posts", "fixture-draft");
+  const targets: { name: string; address: string | ((page: Page) => Promise<string>); axe: boolean; notice?: string; status?: number }[] = [
     { name: "post page", address: "/writing/every-part/", axe: false },
     { name: "post page without a feature image", address: "/writing/text-only/", axe: false },
     { name: "writing landing", address: "/writing/", axe: false },
@@ -446,7 +446,18 @@ test.describe("moved post templates on the seeded server", () => {
     { name: "home", address: "/", axe: false },
     { name: "About", address: "/about/", axe: false },
     { name: "not-found", address: "/no-such-address/", axe: false },
-    { name: "draft preview", address: draftPreview, axe: true },
+    { name: "draft preview", address: draftPreview, axe: true, notice: "This post is a draft and is not on the live site." },
+    // Slice 10 (T021; SC-005): every seeded published story (the retired variants included), the Projects page, a
+    // draft preview of `draft` and the not-found page under /projects/.
+    { name: "Projects page", status: 200, address: "/projects/", axe: true },
+    { name: "project story every-part", status: 200, address: "/projects/every-part/", axe: true },
+    { name: "project story every-setting", status: 200, address: "/projects/every-setting/", axe: true },
+    { name: "project story minimal", status: 200, address: "/projects/minimal/", axe: true },
+    { name: "project story retired", status: 200, address: "/projects/retired/", axe: true },
+    { name: "project story retired-named", status: 200, address: "/projects/retired-named/", axe: true },
+    { name: "project story retired-to-draft", status: 200, address: "/projects/retired-to-draft/", axe: true },
+    { name: "project draft preview", status: 200, address: previewOf("projects", "draft"), axe: true, notice: "This project is not published yet and will change." },
+    { name: "project not-found", status: 404, address: "/projects/no-such-project/", axe: true },
     { name: "error page", address: "/500/", axe: true },
     { name: "self-assessment page", address: "/interactive/wayfinder/", axe: true },
   ];
@@ -460,10 +471,12 @@ test.describe("moved post templates on the seeded server", () => {
           await page.setViewportSize({ width: size.width, height: size.height });
           await setTheme(page, theme);
           const address = typeof target.address === "string" ? `${FIXTURE}${target.address}` : await target.address(page);
-          await page.goto(address);
+          const response = await page.goto(address);
+          // A project target names its status: a story that is not drawn answers 404, and axe passes the 404 page.
+          if (target.status) expect(response?.status(), address).toBe(target.status);
           await expectThemeClass(page, theme);
           await expect(page.locator("main h1")).toHaveCount(1);
-          if (target.name === "draft preview") await expect(page.getByText("This post is a draft and is not on the live site.")).toBeVisible();
+          if (target.notice) await expect(page.getByText(target.notice)).toBeVisible();
           if (target.axe) await expectNoAxeViolations(page);
           expect(await cspViolations(page)).toEqual([]);
         });
@@ -478,6 +491,9 @@ test.describe("portfolio states", () => {
     // A live demo link cannot share a page with a stand-in link, so it has its own story (SC-006).
     { name: "the every-setting fixture story", path: "/projects/every-setting/" },
     { name: "the retired fixture story", path: "/projects/retired/" },
+    { name: "the retired fixture story with a named replacement", path: "/projects/retired-named/" },
+    { name: "the retired fixture story whose replacement is a draft", path: "/projects/retired-to-draft/" },
+    { name: "the minimal fixture story", path: "/projects/minimal/" },
     { name: "the full fixture index", path: "/projects/" },
     { name: "the filtered index", path: "/projects/?theme=tooling" },
     { name: "the empty index (unknown theme)", path: "/projects/?theme=nonsense" },
@@ -490,7 +506,8 @@ test.describe("portfolio states", () => {
         }) => {
           await page.setViewportSize({ width: size.width, height: size.height });
           await setTheme(page, theme);
-          await page.goto(`${FIXTURE}${state.path}`);
+          const response = await page.goto(`${FIXTURE}${state.path}`);
+          expect(response?.status(), state.path).toBe(200);
           await expectThemeClass(page, theme);
           if (state.path.startsWith("/projects/?")) {
             await expect(page.locator("project-filter[data-ready]")).toHaveCount(1);
@@ -517,7 +534,7 @@ test.describe("portfolio states", () => {
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     });
     await expectNoHorizontalScroll(page);
-    const headings = page.locator("section[data-part] h2");
+    const headings = page.locator("main h2");
     const count = await headings.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i += 1) {
@@ -530,7 +547,7 @@ test.describe("portfolio states", () => {
       });
       expect(fits, `heading ${i}`).toBe(true);
     }
-    const comparison = page.locator("[data-options-table]");
+    const comparison = page.getByRole("region", { name: "Table 1", exact: true });
     await comparison.scrollIntoViewIfNeeded();
     await expect(comparison).toBeVisible();
     expect(await comparison.evaluate((el) => el.getBoundingClientRect().right <= document.documentElement.clientWidth + 1)).toBe(true);
@@ -551,7 +568,7 @@ test.describe("portfolio states", () => {
   test("Tab reaches the comparison region on the every-part story", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(`${FIXTURE}/projects/every-part/`);
-    const region = page.locator("[data-options-table]");
+    const region = page.getByRole("region", { name: "Table 1", exact: true });
     for (let i = 0; i < 80; i += 1) {
       await page.keyboard.press("Tab");
       if (await region.evaluate((el) => el === document.activeElement)) break;
@@ -560,10 +577,10 @@ test.describe("portfolio states", () => {
     await expect(region).toBeInViewport();
   });
 
-  for (const path of [pickedStory.address, "/projects/"]) {
+  for (const path of ["/projects/every-part/", "/projects/"]) {
     test(`focus is never hidden under sticky or fixed content on ${path}`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
-      await page.goto(path);
+      await page.goto(`${FIXTURE}${path}`);
       const seen = new Set<string>();
       for (let i = 0; i < 120; i += 1) {
         await page.keyboard.press("Tab");
