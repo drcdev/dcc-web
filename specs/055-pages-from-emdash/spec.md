@@ -38,6 +38,15 @@ fixtures, tests and author docs are deleted in the same pull request as the swit
   submits `/sitemap.xml` in Search Console once, a step listed in the pull request and in
   `docs/setup.md`. He is not asked to record that he did it.
 
+### Session 2026-12-06
+
+- Q: After the switch is live, should Don do one short check on the live site that a page change
+  and a menu change show within about a minute? → A: One combined check, after the merge: Don
+  publishes a scratch page, adds it to the footer menu, watches both appear on the live site, then
+  unpublishes it and removes the link; an agent watches the public pages and posts the result on
+  the pull request, so Don records nothing. It does not hold back the merge and is not one of the
+  pre-approval preview checks (FR-020 step 9, FR-022).
+
 ## Context and fixed decisions
 
 This slice applies decisions already made in `docs/emdash-roadmap.md` ("Decisions", "Answers and
@@ -457,9 +466,15 @@ run the full release gate.
      backups are taken and the `[PREVIEW-CHECK]` items are ticked; auto-merge lands it.
   8. **Compare.** After the deploy the same script compares production against the reference. The
      freeze ends when it passes. Don then submits `/sitemap.xml` in Search Console (FR-016a).
+  9. **Live check.** After the deploy, Don publishes a scratch page on production, adds it to the
+     footer menu, watches the page and the menu link appear on the live site, then unpublishes the
+     page and removes the link. An agent watches the public addresses with GET requests, times how
+     long each change takes to show against FR-003 and FR-004 (1 minute when the purge works, 6
+     minutes in every case), and posts the result on the pull request. It takes about 10 minutes
+     of Don's time, runs after the merge and never holds it back; a failure is fixed forward.
   Only Don runs the scripts that write to a live database or the account, publishes, and
-  approves (decision 14); an agent runs steps 1 and 2, the capture and the comparison, which send
-  public GET requests only. The round and backup scripts write their own logs under
+  approves (decision 14); an agent runs steps 1 and 2, the capture, the comparison and the
+  watching in step 9, which send public GET requests only. The round and backup scripts write their own logs under
   `.cache/operations/`, the reference is committed as files, and the agent posts the comparison
   result; Don is not asked to copy or record anything by hand.
 - **FR-020a**: The page migration MUST be safe to run again after a partial failure: it skips any
@@ -480,7 +495,9 @@ run the full release gate.
 - **FR-022**: Before approving, Don checks on the preview only the things no automated check can
   see, and no more than three: the contact form sends a message from the preview; a draft page
   opens through its signed preview link; and a menu change made in the preview admin shows on the
-  preview. Each is listed under the pull request's `[PREVIEW-CHECK]` heading.
+  preview. Each is listed under the pull request's `[PREVIEW-CHECK]` heading. The live check after
+  the merge (FR-020, step 9) is not one of them and is listed in the pull request as a step after
+  the merge.
 - **FR-023**: Going back MUST be possible: before the merge, nothing public reads pages from
   EmDash, so a bad migration is undone by deleting the drafts or restoring the backup and running
   again. After the merge, reverting the pull request brings back the page files, the landing
