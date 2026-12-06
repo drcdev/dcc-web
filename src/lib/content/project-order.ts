@@ -1,5 +1,5 @@
 // Which projects are published, and in what order (data-model.md "Derived: published projects and
-// order"). Pure: src/lib/projects.ts passes in the collection entries.
+// order"). Pure: src/lib/project-files.ts passes in the collection entries.
 import { isProductionBuild } from "../build-mode.ts";
 
 interface Orderable {

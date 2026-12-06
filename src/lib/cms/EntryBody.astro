@@ -1,5 +1,5 @@
 ---
-// The body of a post: its Portable Text drawn by EmDash's <PortableText> with the site's BlockTable for
+// The body of a post or a project story: its Portable Text drawn by EmDash's <PortableText> with the site's BlockTable for
 // tables (slice 8, contracts/post-rendering.md P3; FR-010, FR-010a). It lives in src/lib/cms/ because that
 // is the one place that may import EmDash (tests/unit/site/no-content-reads.test.ts). The built-in table
 // failed the strict content security policy in the slice 6 spike, so the table is the site's own. Each
@@ -13,7 +13,7 @@ import { readMediaSize } from "./media-sizes.ts";
 import { numberTables } from "./tables.ts";
 
 export interface Props {
-  /** The post's Portable Text blocks. */
+  /** The entry's Portable Text blocks. */
   content: readonly unknown[];
 }
 

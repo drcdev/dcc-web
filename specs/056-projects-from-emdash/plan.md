@@ -245,7 +245,7 @@ from production. So the Phase 9 full gate runs with them gone, which is FR-026's
 between Phase 7 and the merge no project content sits on the branch beside the EmDash read path), the
 projects collection in `src/content.config.ts`, `src/content/collections/project-rules.ts`
 (`projectSchema`, `validateProjectStory`, `checkOptions`, `checkReplacements`; the constants the seed tests
-need move to `src/lib/content-model.ts`), `src/lib/projects.ts`, `src/lib/markdown/project-parts.ts`,
+need move to `src/lib/content-model.ts`), `src/lib/project-files.ts` (was `src/lib/projects.ts`), `src/lib/markdown/project-parts.ts`,
 `src/lib/content/parts.ts`, `src/lib/content/project-replacement.ts` (logic moves into
 `src/lib/cms/projects.ts`), `src/lib/markdown/markdown-reading-time.ts` (no user left once Start here reads
 Portable Text), `ProjectPart.astro`, `PartPicture.astro`, `OptionsTable.astro`, the `visuals` setting,

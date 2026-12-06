@@ -1,6 +1,6 @@
 // Unit tests (primary layer: unit) for the published-project selection and ordering (data-model.md
 // "Derived: published projects and order"): newest date first, then title, then file name. The collection
-// call itself lives in src/lib/projects.ts; the pure part is tested here.
+// call itself lives in src/lib/project-files.ts; the pure part is tested here.
 import { describe, expect, it } from "vitest";
 import { neighbours, selectPublishedProjects } from "../../../src/lib/content/project-order.ts";
 

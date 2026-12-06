@@ -346,7 +346,7 @@ import (roadmap "What slice 8 found"). Slice 4 found that an on-demand route tha
 Markdown processor fails to bundle.
 
 **Rationale.** The new project route files must not import the old project helpers that call `render()` on
-MDX (`src/lib/projects.ts`, the parts plugin). The build test is extended to the two project routes as the
+MDX (`src/lib/project-files.ts`, renamed in Phase 2 because `src/lib/cms/projects.ts` shares its file name (boundaries test), the parts plugin). The build test is extended to the two project routes as the
 first task, as slice 8 did for home and About.
 
 ## R13. Drafts and signed preview links

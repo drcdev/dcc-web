@@ -16,7 +16,7 @@ import ProjectPart from "../../components/project/ProjectPart.astro";
 import { checkReplacements, validateProjectStory, type OptionsComparison } from "../../content/collections/project-rules";
 import { resolveReplacement } from "../../lib/content/project-replacement";
 import { neighbours } from "../../lib/content/project-order";
-import { fileOfProject, getPublishedProjects } from "../../lib/projects";
+import { fileOfProject, getPublishedProjects } from "../../lib/project-files";
 import { getNavigation } from "../../lib/pages";
 
 export async function getStaticPaths() {

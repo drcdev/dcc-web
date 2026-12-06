@@ -8,7 +8,7 @@ declare namespace App {
       slug: string;
       /** Repo-relative path of the project file, for error messages. */
       file: string;
-      data: import("./lib/projects.ts").ProjectEntry["data"];
+      data: import("./lib/project-files.ts").ProjectEntry["data"];
       /** The checked Options table, parsed from the body by validateProjectStory. */
       comparison: import("./content/collections/project-rules.ts").OptionsComparison;
     };

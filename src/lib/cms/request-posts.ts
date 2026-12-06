@@ -3,13 +3,15 @@
 // writing, Start here, the career timeline) need posts. The page calls `postsForRequest()` first, so a
 // failed read reaches its error path before anything is drawn; the sections call it with the same request
 // and get the same answer, so a draw makes one posts query however many sections ask. The redirect record
-// is read at most once per draw, and only when a named post is missing.
+// is read at most once per draw, and only when a named post or project is missing.
 import { getPublishedPosts, type CmsCacheHint, type CmsPostSummary } from "./posts.ts";
+import { getPublishedProjects, type ProjectSummary } from "./projects.ts";
 import { readPostRedirects, type RedirectRow } from "./redirects.ts";
 import { resolveNamedPostMap } from "./resolve-posts.ts";
 
 interface Draw {
   read: Promise<{ posts: CmsPostSummary[]; cacheHint: CmsCacheHint }>;
+  projects?: Promise<{ projects: ProjectSummary[]; cacheHint: CmsCacheHint }>;
   rows?: Promise<readonly RedirectRow[]>;
 }
 
@@ -36,4 +38,12 @@ export async function namedPostsForRequest(request: Request, slugs: readonly str
   const draw = drawFor(request);
   const { posts } = await draw.read;
   return resolveNamedPostMap(slugs, posts, () => (draw.rows ??= readPostRedirects()));
+}
+
+/** Each named project slug mapped to its current published project: a rename under /projects/ is followed, a missing or unpublished one is left out. */
+export async function namedProjectsForRequest(request: Request, slugs: readonly string[]): Promise<Map<string, ProjectSummary>> {
+  const draw = drawFor(request);
+  draw.projects ??= getPublishedProjects();
+  const { projects } = await draw.projects;
+  return resolveNamedPostMap(slugs, projects, () => (draw.rows ??= readPostRedirects()), "/projects/");
 }

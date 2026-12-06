@@ -102,3 +102,33 @@ describe("resolveNamedPostMap", () => {
     expect(read).not.toHaveBeenCalled();
   });
 });
+
+describe("resolveNamedPostMap with an address prefix (slice 10, research R5)", () => {
+  const projects = [{ slug: "a", title: "A" }, { slug: "b", title: "B" }];
+  const projectRow = (from: string, to: string) => ({ source: `/projects/${from}/`, destination: `/projects/${to}/` });
+
+  it("follows a renamed project under /projects/ and ignores /writing/ rows", async () => {
+    const read = rows([projectRow("old", "b"), row("old", "a")]);
+    const map = await resolveNamedPostMap(["old", "a"], projects, read, "/projects/");
+    expect(map.get("old")).toEqual({ slug: "b", title: "B" });
+    expect(map.get("a")).toEqual({ slug: "a", title: "A" });
+  });
+
+  it("leaves out a loop after 3 steps, a missing target, and a destination under another prefix", async () => {
+    const loop = rows([projectRow("l1", "l2"), projectRow("l2", "l3"), projectRow("l3", "l4"), projectRow("l4", "a")]);
+    expect((await resolveNamedPostMap(["l1"], projects, loop, "/projects/")).size).toBe(0);
+    expect((await resolveNamedPostMap(["x"], projects, rows([projectRow("x", "gone")]), "/projects/")).size).toBe(0);
+    expect((await resolveNamedPostMap(["x"], projects, rows([{ source: "/projects/x/", destination: "/writing/a/" }]), "/projects/")).size).toBe(0);
+  });
+
+  it("lets a published entry at the address win over a redirect from it (the rename-back edge case)", async () => {
+    const read = rows([projectRow("a", "b")]);
+    const map = await resolveNamedPostMap(["a"], projects, read, "/projects/");
+    expect(map.get("a")).toEqual({ slug: "a", title: "A" });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("still defaults to /writing/", async () => {
+    expect((await resolveNamedPostMap(["old"], [post("a")], rows([row("old", "a")]))).get("old")).toEqual(post("a"));
+  });
+});
