@@ -899,13 +899,13 @@ which waits for slice 9.
 
 ### Slice 10 status
 
-**Built on the branch `056-projects-from-emdash`, not merged at the time of writing.** Project stories,
-the Projects page and the project part of the sitemap are drawn on request from EmDash entries, and the
+**Merged and live (2026-12-06, PR #247, merge `88a90477`).** Project stories, the Projects page and the
+project part of the sitemap are drawn on request from EmDash entries and cached at the edge, and the
 project files, their schema and validators, the story components, the project fixtures, `docs/projects.md`
-and `pnpm run fonts:diagrams` are deleted. The six real stories are not in the content databases yet.
-Moving them is Don's work, described in the pull request and in `docs/operations.md`: the preview round
-first, then production, then the merge. The address comparison after the deploy is recorded in a docs-only
-follow-up pull request, as slice 8's was.
+and `pnpm run fonts:diagrams` are deleted. Don ran the migration against the preview and production,
+published the six stories on both, and approved. The address comparison after the deploy passed (below).
+Open: the six diagrams, which Don left out of both rounds and can add in the admin without a pull
+request, and his cache check on production after the merge.
 
 **What slice 10 found**
 
@@ -949,12 +949,27 @@ follow-up pull request, as slice 8's was.
   merge rule, from the plan: this slice lands first and slice 9 rebases on it. The two lists in
   `wrangler.jsonc` and `cache.ts` are append-only, so keep both sides. In the two seed files keep both
   sides' entries. For the sitemap, whichever lands second re-applies the other's addresses.
-- **What is still Don's at the time of writing.** The backup before any run, the preview round of
-  `scripts/operations/migrate-projects.sh`, uploading the six diagrams and publishing the six stories on
-  the preview, the preview checks listed in the pull request, the production round, the same repairs and
-  publishing on production, and the merge. The reference capture is the agent's step and comes before the
-  merge (the pull request's last push); the address comparison is the agent's step after the deploy.
-  Slices 11 to 13 should not assume any of them has happened until the follow-up pull request says so.
+- **Address comparison.** Passed after the deploy on 2026-12-06: all 55 addresses in the reference set
+  (30 answering 200, the six stories and the Projects page among them, 24 forwarding with a 301, and the
+  retired sample post's 404) answer as they did before the switch, so the edit freeze on projects ended
+  that day. Also seen with public requests: a second request to the Projects page and to a story is a
+  cache hit, the writing sitemap lists the seven project addresses and the static sitemap lists none,
+  each story has its four headings, one comparison table and one photo served as a resized WebP, and
+  Tempo's retired note links to Cadence.
+- **The preview crawl passes with no project published.** Slice 8's crawl failed until its posts were
+  published on the shared preview database, because other pages linked to them. Here the first crawl
+  passed (21 pages, 23 links) with no project published: the Projects page showed its empty state and
+  nothing linked to a missing story, so the crawl had not visited one. It was run again after Don
+  published the six on the preview and then covered them (27 pages, 36 links). A green crawl does not
+  show that new content was visited; compare the page count.
+- **The stories went live without their diagrams.** Don published the six stories on the preview and on
+  production without uploading the diagrams. No test needs them, so nothing was red, and the preview
+  check that an SVG is served unchanged and draws with its text is not recorded as walked. Slices 11 to 13
+  should not assume a diagram is live until one is placed and seen.
+- **What is still Don's.** Uploading and placing the six diagrams on production, and the cache check
+  after the merge: a scratch draft project through its signed preview link, a publish that shows on the
+  story, the Projects page, a neighbour, the home page and the sitemap within a minute, and unpublishing
+  it.
 
 ### Slice 12: test suite consolidation
 
