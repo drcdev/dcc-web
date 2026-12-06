@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const scriptSource = join(repoRoot, "scripts", "operations", "migrate-posts.sh");
+const libSource = join(repoRoot, "scripts", "operations", "lib", "migrate-round.sh");
 
 const PREVIEW_TOKEN = "PREVIEW-TOKEN-MUST-NOT-APPEAR";
 const PROD_TOKEN = "PROD-TOKEN-MUST-NOT-APPEAR";
@@ -140,6 +141,8 @@ beforeEach(() => {
   mkdirSync(join(repo, "scripts", "operations"), { recursive: true });
   mkdirSync(join(repo, "scripts", "migrate-content"), { recursive: true });
   copyFileSync(scriptSource, join(repo, "scripts", "operations", "migrate-posts.sh"));
+  mkdirSync(join(repo, "scripts", "operations", "lib"), { recursive: true });
+  copyFileSync(libSource, join(repo, "scripts", "operations", "lib", "migrate-round.sh"));
   writeFileSync(join(repo, "scripts", "migrate-content", "cli.ts"), CLI_STUB);
   writeFileSync(join(repo, "package.json"), '{ "name": "dcc-web" }\n');
   writeFileSync(join(repo, ".nvmrc"), `${nodeMajor}\n`);

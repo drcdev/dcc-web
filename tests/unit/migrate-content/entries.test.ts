@@ -28,7 +28,6 @@ beforeAll(() => {
 	root = mkdtempSync(join(tmpdir(), "entries-"));
 	cpSync(join(fixtures, "migrate-content/posts/valid"), join(root, "posts"), { recursive: true });
 	cpSync(join(fixtures, "migrate-content/posts/images"), join(root, "posts/images"), { recursive: true });
-	cpSync(join(fixtures, "projects"), join(root, "projects"), { recursive: true, ...skipBroken });
 	cpSync(join(fixtures, "pages"), join(root, "pages"), { recursive: true, ...skipBroken });
 	cpSync(join(fixtures, "career/valid"), join(root, "career"), { recursive: true });
 	cpSync(join(fixtures, "reading-paths"), join(root, "reading-paths"), { recursive: true, ...skipBroken });
@@ -85,6 +84,92 @@ beforeAll(() => {
 	);
 	write("pages/contact.mdx", "---\ntitle: Contact\ndescription: Contact page.\n---\n\nWrite to me.\n");
 
+	const body = (extra = "") =>
+		`\n## Problem\n\nWhat was wrong.\n\n## Options\n\nThe routes.\n\n## Build\n\nHow it went.\n${extra}`;
+	write(
+		"projects/alpha.mdx",
+		[
+			"---",
+			"title: Alpha",
+			"problem: Say the problem in one sentence.",
+			"description: About Alpha.",
+			"themes: [AI integration, Automation, macOS]",
+			"status: experiment",
+			"date: 2025-06-01",
+			"visual:",
+			"  kind: image",
+			"  src: ./images/alpha/first.png",
+			"  alt: A screenshot of Alpha.",
+			"  description: A screenshot of Alpha.",
+			"image:",
+			"  src: ./images/alpha/share.png",
+			"  alt: A sharing image",
+			"demo:",
+			"  href: https://demo.example.com/alpha",
+			"  title: Alpha demo",
+			"source: https://github.com/example/alpha",
+			"visuals:",
+			"  first:",
+			"    kind: image",
+			"    src: ./images/alpha/first.png",
+			"    alt: The first photo",
+			"    part: problem",
+			"  second:",
+			"    kind: image",
+			"    src: ./images/alpha/second.png",
+			"    alt: The second photo",
+			"    part: problem",
+			"  noalt:",
+			"    kind: image",
+			"    src: ./images/alpha/noalt.png",
+			"    part: options",
+			"  loose:",
+			"    kind: image",
+			"    src: ./images/alpha/loose.png",
+			"    alt: Not in any part",
+			"  lessons:",
+			"    kind: image",
+			"    src: ./images/alpha/lessons.png",
+			"    alt: Lessons photo",
+			"    part: lessons",
+			"  architecture:",
+			"    kind: diagram",
+			"    src: ./images/alpha/architecture.svg",
+			"    alt: Boxes",
+			"    description: Boxes joined by arrows.",
+			"    part: build",
+			"draft: false",
+			"---",
+			body(),
+		].join("\n"),
+	);
+	write(
+		"projects/beta-old.mdx",
+		[
+			"---",
+			"title: Beta old",
+			"problem: Beta's problem.",
+			"description: About Beta.",
+			"themes: [Automation]",
+			"status: retired",
+			"date: 2024-01-01",
+			"standIn:",
+			"  href: https://example.com/beta-old",
+			"  label: Beta old stand-in",
+			"replacedBy:",
+			"  project: gamma-new",
+			"draft: false",
+			"---",
+			body(),
+		].join("\n"),
+	);
+	write(
+		"projects/gamma-new.mdx",
+		"---\ntitle: Gamma new\nproblem: Gamma's problem.\ndescription: About Gamma.\nstatus: active\ndate: 2025-01-01\ndraft: false\n---\n" + body(),
+	);
+	write("projects/_template.mdx", "---\ntitle: Template\ndraft: true\n---\n" + body());
+	write("projects/draft-one.mdx", "---\ntitle: Draft one\ndraft: true\n---\n" + body());
+
 	entries = mapEntries(root);
 });
 
@@ -134,39 +219,87 @@ describe("mapEntries", () => {
 	});
 
 	it("maps a project's status, themes, links and pictures", () => {
-		const project = find("projects", "every-setting");
+		const project = find("projects", "alpha");
 		expect(project.data).toMatchObject({
-			title: "Every setting",
+			title: "Alpha",
 			project_status: "experiment",
-			demo_url: "https://demo.drc.dev/every-setting",
-			demo_title: "Every setting",
-			source_url: "https://github.com/drcdev/every-setting",
-			list_image_description: "Boxes joined by arrows.",
+			demo_url: "https://demo.example.com/alpha",
+			demo_title: "Alpha demo",
+			source_url: "https://github.com/example/alpha",
+			list_image_description: "A screenshot of Alpha.",
 			date: "2025-06-01T00:00:00.000Z",
 		});
 		expect(project.data).not.toHaveProperty("status");
 		expect(project.data).not.toHaveProperty("themes");
+		expect(project.data).not.toHaveProperty("visuals");
 		expect(project.taxonomies).toEqual({ tag: ["AI integration", "Automation", "macOS"] });
 		expect(project.images).toEqual(
 			expect.arrayContaining([
-				expect.objectContaining({ field: "list_image", alt: "A sample diagram" }),
+				expect.objectContaining({ field: "list_image", alt: "A screenshot of Alpha." }),
 				expect.objectContaining({ field: "share_image", alt: "A sharing image" }),
 			]),
 		);
-		expect(project.report).toEqual(
-			expect.arrayContaining([expect.objectContaining({ kind: "story-visuals" })]),
-		);
 	});
 
-	it("maps a stand-in link and a replacement by slug", () => {
-		expect(find("projects", "every-part").data).toMatchObject({
-			stand_in_url: "https://example.com/every-part",
-			stand_in_label: "Every part stand-in",
-		});
-		expect(find("projects", "retired").relations).toEqual([
-			{ field: "replaced_by", relation: "project_replacement", targets: [{ collection: "projects", slug: "minimal" }] },
+	it("skips _template and draft project files", () => {
+		const slugs = entries.filter((e) => e.collection === "projects").map((e) => e.slug);
+		expect(slugs).toEqual(["alpha", "beta-old", "gamma-new"]);
+	});
+
+	it("places each photo right after its part's heading, in visuals order, with alt and no caption", () => {
+		const project = find("projects", "alpha");
+		const blocks = project.data.content as Array<{ _type: string; style?: string; children?: Array<{ text: string }>; asset?: { url: string }; alt?: string; caption?: string }>;
+		const heading = (b: (typeof blocks)[number]) => (b.style === "h2" ? b.children?.[0].text : undefined);
+		const at = blocks.findIndex((b) => heading(b) === "Problem");
+		const first = join(root, "projects/images/alpha/first.png");
+		const second = join(root, "projects/images/alpha/second.png");
+		expect(blocks[at + 1]).toMatchObject({ _type: "image", asset: { url: first }, alt: "The first photo" });
+		expect(blocks[at + 2]).toMatchObject({ _type: "image", asset: { url: second }, alt: "The second photo" });
+		expect(blocks[at + 1]).not.toHaveProperty("caption");
+		expect(blocks[at + 3]._type).toBe("block");
+		const options = blocks.findIndex((b) => heading(b) === "Options");
+		expect(blocks[options + 1]).toMatchObject({ _type: "image", asset: { url: join(root, "projects/images/alpha/noalt.png") } });
+		expect(blocks[options + 1]).not.toHaveProperty("alt");
+		expect(project.images.filter((i) => i.field === "content").slice(0, 2)).toEqual([
+			expect.objectContaining({ src: first, alt: "The first photo" }),
+			expect.objectContaining({ src: second, alt: "The second photo" }),
 		]);
-		expect(find("projects", "minimal").relations).toEqual([]);
+		expect(project.images.filter((i) => i.field === "content").every((i) => !("caption" in i))).toBe(true);
+	});
+
+	it("reports a diagram with its part and description, and does not place it", () => {
+		const project = find("projects", "alpha");
+		const line = project.report.find((r) => r.kind === "diagram");
+		expect(line?.message).toContain("architecture.svg");
+		expect(line?.message).toContain("Build");
+		expect(line?.message).toContain("Boxes joined by arrows.");
+		expect(project.images.some((i) => i.src.endsWith("architecture.svg") && i.field === "content")).toBe(false);
+	});
+
+	it("reports a visual that has no part, or whose part heading is missing, and does not place it", () => {
+		const project = find("projects", "alpha");
+		const lines = project.report.filter((r) => r.kind === "visual-unplaced");
+		expect(lines.map((l) => l.message).join("\n")).toMatch(/loose\.png[^\n]*no part/);
+		expect(lines.map((l) => l.message).join("\n")).toMatch(/lessons\.png[^\n]*Lessons/);
+		expect(project.images.some((i) => i.src.endsWith("loose.png") && i.field === "content")).toBe(false);
+	});
+
+	it("reports a placed picture that has no alt text", () => {
+		const project = find("projects", "alpha");
+		expect(project.report.some((r) => r.kind === "image-alt" && r.message.includes("noalt.png"))).toBe(true);
+	});
+
+	it("maps a stand-in link and links a replacement by slug whatever the read order", () => {
+		expect(find("projects", "beta-old").data).toMatchObject({
+			stand_in_url: "https://example.com/beta-old",
+			stand_in_label: "Beta old stand-in",
+		});
+		// beta-old is read before gamma-new, the project that replaces it.
+		expect(entries.map((e) => e.slug).indexOf("beta-old")).toBeLessThan(entries.map((e) => e.slug).indexOf("gamma-new"));
+		expect(find("projects", "beta-old").relations).toEqual([
+			{ field: "replaced_by", relation: "project_replacement", targets: [{ collection: "projects", slug: "gamma-new" }] },
+		]);
+		expect(find("projects", "gamma-new").relations).toEqual([]);
 	});
 
 	it("maps a page's address, template and share and feature pictures", () => {

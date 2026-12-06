@@ -205,6 +205,7 @@ export async function writeEntries(
 				if (!item) return [block];
 				// The upload measured the picture; EmDash does not do this for a picture inside a body field.
 				const size = item.width && item.height ? { width: item.width, height: item.height } : {};
+				if (!size.width) note(entry, "image-size", `${field}: ${basename(path)} came back with no width or height; set them in the admin`);
 				return [{ ...block, ...size, asset: { url: item.url, _ref: item.id } }];
 			});
 		}

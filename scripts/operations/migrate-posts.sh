@@ -49,131 +49,37 @@
 # The CLI is safe to run again: a post whose slug already exists is skipped.
 set -eEuo pipefail
 
-readonly PROD_URL="https://www.doncoleman.ca"
-readonly PREVIEW_PATTERN='^https://[a-z0-9-]+-dcc-web\.[a-z0-9-]+\.workers\.dev/?$'
-readonly VERSION_PATTERN='^https://[0-9a-f]{8}-dcc-web\.'
-
 here="$(cd "$(dirname "$0")" && pwd -P)"
 root="$(cd "$here/../.." && pwd -P)"
 named_commit="${1:-}"
-
-say() { printf '%s\n' "$*"; }
-refuse() {
-  printf '\nStopped: %s\n' "$*" >&2
-  exit 1
-}
+mr_name="post"
+mr_title="Post"
+# shellcheck source=lib/migrate-round.sh
+. "$here/lib/migrate-round.sh"
 
 # ---- Guards: nothing below this block runs unless every one passes ----------------------------
 
-[ "$(pwd -P)" = "$root" ] || refuse "run this from the repository root ($root), not from $(pwd -P)."
-grep -q '"name": *"dcc-web"' "$root/package.json" 2>/dev/null || refuse "this is not the dcc-web repository."
-
-want_node="$(tr -d '[:space:]' < "$root/.nvmrc")"
-have_node="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true)"
-[ "$have_node" = "$want_node" ] || refuse "Node $want_node is required (.nvmrc) and this shell has Node ${have_node:-none}. Run: source ~/.nvm/nvm.sh && nvm use"
-
-[ -n "${EMDASH_PREVIEW_TOKEN:-}" ] || refuse "EMDASH_PREVIEW_TOKEN is not set in this shell. It is the preview site's Admin token (docs/operations.md). Nothing was called."
-[ -n "${EMDASH_TOKEN:-}" ] || refuse "EMDASH_TOKEN is not set in this shell. It is production's Admin token (docs/operations.md). Nothing was called."
-preview_url="${EMDASH_PREVIEW_URL:-}"
-preview_url="${preview_url%/}"
-[ -n "$preview_url" ] || refuse "EMDASH_PREVIEW_URL is not set. Use this branch's preview address, https://<alias>-dcc-web.<subdomain>.workers.dev."
-if printf '%s' "$preview_url" | grep -Eq "$VERSION_PATTERN"; then
-  refuse "EMDASH_PREVIEW_URL ($preview_url) is a production version address (<8 hex>-dcc-web), which runs with production's bindings. Use a branch preview alias."
-fi
-printf '%s' "$preview_url" | grep -Eq "$PREVIEW_PATTERN" || refuse "EMDASH_PREVIEW_URL must be a preview alias like https://<alias>-dcc-web.<subdomain>.workers.dev."
+mr_guards
 
 # ---- The source: one commit of main, unpacked into a temporary folder -------------------------
 
-tmp=""
-cleanup() { [ -z "$tmp" ] || rm -rf "$tmp"; }
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-
-git fetch --quiet origin "+refs/heads/main:refs/remotes/origin/main" || refuse "could not fetch origin main."
-if [ -n "$named_commit" ]; then
-  commit="$(git rev-parse --verify --quiet "$named_commit^{commit}")" || refuse "\"$named_commit\" is not a commit this repository knows."
-else
-  commit="$(git rev-parse --verify --quiet "origin/main^{commit}")" || refuse "origin/main did not resolve to a commit."
-fi
-if [ -z "$(git ls-tree --name-only "$commit" -- src/content/posts)" ]; then
-  refuse "commit $commit holds no src/content/posts, so there are no post files to move. After the switch merges, main holds none: name a commit that does (the merge's first parent) as the argument, for example: bash scripts/operations/migrate-posts.sh <merge>^1"
-fi
-
-tmp="$(mktemp -d "${TMPDIR:-/tmp}/migrate-posts.XXXXXX")"
-git archive "$commit" src/content/posts | tar -x -C "$tmp"
-content_root="$tmp/src/content"
-
-say "Post files read from commit: $commit"
-say "(unpacked into a temporary folder that is removed when this script ends; both rounds read that one copy)"
+mr_source "$named_commit" "migrate-posts.sh" "posts"
 
 # ---- Rounds -----------------------------------------------------------------------------------
-
-pause() {
-  printf '%s Type yes to continue: ' "$1" >&2
-  local answer=""
-  read -r answer || answer=""
-  [ "$answer" = "yes" ] || refuse "you did not type yes."
-}
-
-# Says whether a headers variable holds anything, never what it holds.
-headers_state() {
-  if [ -n "$1" ]; then printf 'set'; else printf 'not set (the round fails at the sign-in page if the site is behind Access)'; fi
-}
-
-errors_in_report() {
-  node -e 'const fs=require("node:fs");const f=".cache/migrate-content/report.json";const r=fs.existsSync(f)?(JSON.parse(fs.readFileSync(f,"utf8")).report||[]):[];console.log(r.filter((x)=>x.kind==="image-missing").length)'
-}
-
-# redact_headers <text> <headers>: prints the text with every header value replaced.
-redact_headers() {
-  local text="$1" headers="$2" line value
-  while IFS= read -r line; do
-    case "$line" in *:*) ;; *) continue ;; esac
-    value="${line#*:}"
-    value="${value#"${value%%[![:space:]]*}"}"
-    value="${value%"${value##*[![:space:]]}"}"
-    [ -z "$value" ] || text="${text//$value/[redacted]}"
-  done <<< "$headers"
-  printf '%s' "$text"
-}
-
-# round <label> <url> <token> <access headers, may be empty>
-round() {
-  local label="$1" url="$2" token="$3" headers="$4" out rc=0 summary errors
-  rm -f "$root/.cache/migrate-content/report.json"
-  # The token and the headers are exported inside this subshell only; neither is ever an argument of
-  # a command. The other site's token and headers are removed from it first.
-  out="$( (
-    unset EMDASH_PREVIEW_TOKEN EMDASH_PREVIEW_HEADERS EMDASH_HEADERS
-    export EMDASH_URL="$url" EMDASH_TOKEN="$token"
-    [ -z "$headers" ] || export EMDASH_HEADERS="$headers"
-    exec node scripts/migrate-content/cli.ts --collection posts --content-root "$content_root"
-  ) 2>&1 )" || rc=$?
-  out="${out//$token/[redacted]}"
-  out="$(redact_headers "$out" "$headers")"
-  printf '%s\n' "$out" | sed 's/^/  /'
-  [ "$rc" -eq 0 ] || refuse "the $label round failed (exit $rc). Nothing was published. Fix the cause shown above and run this script again: posts already created are skipped."
-  summary="$(printf '%s\n' "$out" | grep '^Created ' | tail -n 1 || true)"
-  [ -n "$summary" ] || refuse "the $label round printed no summary line, so it is not known what it did. Do not continue."
-  errors="$(errors_in_report)"
-  say "$label round: $summary Errors: $errors."
-  [ "$errors" = "0" ] || refuse "the $label round reported $errors error(s) (a picture that could not be uploaded). Read .cache/migrate-content/report.json, fix the cause and run this script again; posts already created are skipped."
-}
 
 say ""
 say "Round 1 will create the posts as DRAFTS on the preview site $preview_url, using EMDASH_PREVIEW_TOKEN."
 say "Nothing is published. A post that already exists there is left alone."
 say "Cloudflare Access headers for the preview (EMDASH_PREVIEW_HEADERS): $(headers_state "${EMDASH_PREVIEW_HEADERS:-}")."
 pause "Run round 1 (preview)?"
-round "Preview" "$preview_url" "$EMDASH_PREVIEW_TOKEN" "${EMDASH_PREVIEW_HEADERS:-}"
+mr_round "Preview" "$preview_url" "$EMDASH_PREVIEW_TOKEN" "${EMDASH_PREVIEW_HEADERS:-}" posts
 
 say ""
 say "Now read each draft on this branch's preview: $preview_url/_emdash/admin (Content, Posts)."
 say "Check the title, the pictures, the tables, the categories and the dropped components named in the report."
 say "Cloudflare Access headers for production (EMDASH_HEADERS): $(headers_state "${EMDASH_HEADERS:-}")."
-pause "Production comes next, using EMDASH_TOKEN, and creates the same drafts on $PROD_URL. Have you read each draft and want to run round 2?"
-round "Production" "$PROD_URL" "$EMDASH_TOKEN" "${EMDASH_HEADERS:-}"
+pause "Production comes next, using EMDASH_TOKEN, and creates the same drafts on $MR_PROD_URL. Have you read each draft and want to run round 2?"
+mr_round "Production" "$MR_PROD_URL" "$EMDASH_TOKEN" "${EMDASH_HEADERS:-}" posts
 
 say ""
 say "Done. The drafts exist on the preview and on production; none is published."

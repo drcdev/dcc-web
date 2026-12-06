@@ -27,13 +27,17 @@ spec FR-024; this page is the working version.
 5. Migration CLI dry run against `astro dev` with an empty local database, twice:
    `node scripts/migrate-content/cli.ts --collection projects --dev-bypass --content-root <dir>`, where
    `<dir>` is `src/content` of `git archive origin/main src/content/projects` unpacked into a temporary
-   folder. Expected first run: 6 drafts (no `_template`), 6 list pictures and 6 body photos uploaded, each
+   folder. Expected first run: 6 drafts (no `_template`), 7 media files uploaded (the 6 list pictures; each story's placed photo is its list picture, except Cadence's, which is a second file), each
    photo placed after its part's heading with width and height, themes as Tags, `tempo` linked to `cadence`,
    and a report listing 6 diagrams to upload (each with its part and description) and Focus Pocus's
    unplaced `packing-list.png`. Second run: nothing created.
 6. Model step against the same local database: `node scripts/operations/project-model.ts --dev-bypass`
-   (or through the round script's test stub). Expected: the label changes and the pattern and limit read
-   back unchanged; the section is created; a second run changes nothing.
+   (or through the round script's test stub). A fresh local database already carries the new label and the
+   section from the seed (the section as a theme-provided one, which the API refuses to delete), so first
+   put the old label "Problem" back with a `PUT` that sends the stored validation. Expected: the label
+   changes and the pattern and limit read back unchanged; the section is reported present; a second run
+   reports the label already set and changes nothing. The section's creation path is checked by the unit
+   test, and its `POST` body by a one-off create and delete of a scratch section.
 
 ## Scenarios (what each proves)
 

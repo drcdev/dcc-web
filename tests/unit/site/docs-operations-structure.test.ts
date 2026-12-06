@@ -66,6 +66,19 @@ describe("docs/operations.md structure", () => {
     expect(text).toMatch(/first parent/i);
   });
 
+  it("tells Don how to write, publish and move project stories, and how to go back (spec 056, FR-024b)", () => {
+    const text = section(doc(), "Writing and publishing a project story");
+    expect(text).toMatch(/Project story/);
+    expect(text).toMatch(/migrate-projects\.sh/);
+    expect(text).toMatch(/project-model\.ts/);
+    expect(text).toMatch(/`diagram`/);
+    expect(text).toMatch(/Yes, Partly or No/);
+    expect(text).toMatch(/alt text/i);
+    expect(text).toMatch(/Time Travel/);
+    expect(text).toMatch(/first parent/i);
+    expect(section(doc(), "After a publish")).toMatch(/`projects` tag/);
+  });
+
   it("names only pnpm scripts that exist", () => {
     const names = [...doc().matchAll(/pnpm (?:run )?([a-z][\w:-]*)/g)].map((m) => m[1]);
     const known = scripts();
