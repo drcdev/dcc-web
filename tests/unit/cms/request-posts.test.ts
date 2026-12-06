@@ -10,7 +10,7 @@ vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
 vi.mock("../../../src/lib/cms/redirects.ts", () => ({ readPostRedirects }));
 
-const { postsForRequest, namedPostsForRequest, namedProjectsForRequest } = await import("../../../src/lib/cms/request-posts.ts");
+const { postsForRequest, projectsForRequest, namedPostsForRequest, namedProjectsForRequest } = await import("../../../src/lib/cms/request-posts.ts");
 
 const post = (slug: string) => ({ slug, title: `Title ${slug}` });
 const request = () => new Request("https://example.test/");
@@ -81,5 +81,27 @@ describe("namedProjectsForRequest (slice 10, research R5)", () => {
   it("throws when the projects read fails", async () => {
     getPublishedProjects.mockReset().mockRejectedValue(new Error("database unavailable"));
     await expect(namedProjectsForRequest(request(), ["a"])).rejects.toThrow("database unavailable");
+  });
+});
+
+describe("projectsForRequest (slice 10, T080, FR-002a)", () => {
+  it("is the one project read for the request, the same one namedProjectsForRequest reuses", async () => {
+    getPublishedPosts.mockReset().mockResolvedValue({ posts: [], cacheHint: {} });
+    getPublishedProjects.mockReset().mockResolvedValue({ projects: [post("b")], cacheHint: { tags: ["projects"] } });
+    readPostRedirects.mockReset().mockResolvedValue([]);
+    const req = request();
+    const first = await projectsForRequest(req);
+    expect(first.projects).toEqual([post("b")]);
+    expect(await projectsForRequest(req)).toBe(first);
+    expect((await namedProjectsForRequest(req, ["b"])).get("b")).toEqual(post("b"));
+    expect(getPublishedProjects).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects when the read fails, for every asker", async () => {
+    getPublishedPosts.mockReset().mockResolvedValue({ posts: [], cacheHint: {} });
+    getPublishedProjects.mockReset().mockRejectedValue(new Error("database unavailable"));
+    const req = request();
+    await expect(projectsForRequest(req)).rejects.toThrow("database unavailable");
+    await expect(namedProjectsForRequest(req, ["a"])).rejects.toThrow("database unavailable");
   });
 });

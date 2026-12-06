@@ -1,8 +1,6 @@
 // The projects pages without script, on the seeded fixture server (port 4322, project `sections`; slice 10,
 // task T020; US5; contracts/project-rendering.md PS8, PB). The story needs no script of its own, and the index
-// lists every project with the filter controls, status and empty message all hidden, never dead. Written first
-// (Constitution I): until Phase 4 the pages are drawn from the old project files, so the new body shape is not
-// there. Only a browser shows these, which is why they are not seeded request tests.
+// lists every project with the filter controls, status and empty message all hidden, never dead. Only a browser shows these, which is why they are not seeded request tests.
 import { expect, test } from "@playwright/test";
 
 const STORY = "/projects/every-part/";

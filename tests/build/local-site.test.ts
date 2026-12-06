@@ -194,6 +194,16 @@ describe("the page policy", () => {
   });
 });
 
+// About, which renders the career timeline, is drawn on request, so it is not a built file: the script is
+// checked on the seeded server (career-timeline.spec.ts). Here, no built page carries it (slice 10, T079).
+describe("the career filter script", () => {
+  it("ships the career filter script on no built page", () => {
+    const pages = [...l1.htmlFiles()];
+    expect(pages.length).toBeGreaterThan(0);
+    for (const [path, html] of pages) expect(html, path).not.toContain("career-timeline");
+  });
+});
+
 // The CMS admin is built with the public pages (specs/053-emdash-install contracts/configuration.md
 // P1, P2; FR-016). Astro keeps one style-hash list for the whole build and puts it in every page's
 // policy, and the admin's client code sits in the same `_astro/` folder, so only the real build shows

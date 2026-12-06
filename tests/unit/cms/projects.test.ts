@@ -205,6 +205,33 @@ describe("getPublishedProjects", () => {
     expect((await getPublishedProjects()).projects.map((project) => project.slug)).toEqual(["z", "a", "b", "old"]);
   });
 
+  it("orders two projects with the same date and title by slug (T083)", async () => {
+    getEmDashCollection.mockResolvedValue({
+      entries: [entry("b-slug", { title: "Same", date: "2026-02-01T00:00:00.000Z" }), entry("a-slug", { title: "Same", date: "2026-02-01T00:00:00.000Z" })],
+      cacheHint: {},
+    });
+    expect((await getPublishedProjects()).projects.map((project) => project.slug)).toEqual(["a-slug", "b-slug"]);
+  });
+
+  it("sorts a retired project by date like any other status (T083, FR-002)", async () => {
+    getEmDashCollection.mockResolvedValue({
+      entries: [
+        entry("older", { date: "2026-01-01T00:00:00.000Z" }),
+        entry("retired", { date: "2026-02-01T00:00:00.000Z", project_status: "retired" }),
+        entry("newer", { date: "2026-03-01T00:00:00.000Z" }),
+      ],
+      cacheHint: {},
+    });
+    expect((await getPublishedProjects()).projects.map((project) => project.slug)).toEqual(["newer", "retired", "older"]);
+  });
+
+  it("does not change the list it was given (T083)", async () => {
+    const entries = [entry("old", { date: "2026-01-01T00:00:00.000Z" }), entry("new", { date: "2026-03-01T00:00:00.000Z" })];
+    getEmDashCollection.mockResolvedValue({ entries, cacheHint: {} });
+    await getPublishedProjects();
+    expect(entries.map((e) => e.id)).toEqual(["old", "new"]);
+  });
+
   it("leaves unusable entries out of the list", async () => {
     getEmDashCollection.mockResolvedValue({ entries: [entry("ok"), entry("", {}), entry("bad", { title: "" })], cacheHint: {} });
     expect((await getPublishedProjects()).projects.map((project) => project.slug)).toEqual(["ok"]);

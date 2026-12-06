@@ -210,7 +210,7 @@ and any reference to the old projects collection; run the full release gate.
   reveals nothing about an unpublished entry.
 - A list picture or body picture has no alt text: it is drawn with `alt=""`, as decorative, so the page
   still passes the accessibility check (lost rules 19 and 33). A sharing picture is never drawn on the
-  page; with no alt text its `og:image:alt` is left out. Every migrated picture carries alt text, so an
+  page; with no alt text its `og:image:alt` is the project's title (`Seo.astro` requires one, as for posts). Every migrated picture carries alt text, so an
   empty alt on a migrated picture is a migration fault Don repairs before publishing.
 - A list picture is missing from the media library: the row is drawn without a picture.
 - A body uses a level-1 heading, skips a heading level, has no comparison table, or bolds two options:

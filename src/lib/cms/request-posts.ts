@@ -33,6 +33,20 @@ export function postsForRequest(request: Request): Promise<{ posts: CmsPostSumma
   return drawFor(request).read;
 }
 
+/** The one project read this draw makes, started on the first ask. The early catch keeps a rejection nobody awaits yet from going unhandled. */
+function projectsRead(draw: Draw): NonNullable<Draw["projects"]> {
+  if (!draw.projects) {
+    draw.projects = getPublishedProjects();
+    draw.projects.catch(() => undefined);
+  }
+  return draw.projects;
+}
+
+/** The published projects for this request, newest first, with the cache hint. Throws when the read fails. */
+export function projectsForRequest(request: Request): Promise<{ projects: ProjectSummary[]; cacheHint: CmsCacheHint }> {
+  return projectsRead(drawFor(request));
+}
+
 /** Each named slug mapped to its current published post: a rename is followed, a missing or unpublished post is left out. */
 export async function namedPostsForRequest(request: Request, slugs: readonly string[]): Promise<Map<string, CmsPostSummary>> {
   const draw = drawFor(request);
@@ -43,7 +57,6 @@ export async function namedPostsForRequest(request: Request, slugs: readonly str
 /** Each named project slug mapped to its current published project: a rename under /projects/ is followed, a missing or unpublished one is left out. */
 export async function namedProjectsForRequest(request: Request, slugs: readonly string[]): Promise<Map<string, ProjectSummary>> {
   const draw = drawFor(request);
-  draw.projects ??= getPublishedProjects();
-  const { projects } = await draw.projects;
+  const { projects } = await projectsRead(draw);
   return resolveNamedPostMap(slugs, projects, () => (draw.rows ??= readPostRedirects()), "/projects/");
 }

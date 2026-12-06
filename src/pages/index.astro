@@ -6,14 +6,15 @@ export const prerender = false;
 import PageEntry from "../components/page/PageEntry.astro";
 import { cacheForCollections } from "../lib/cms/cache.ts";
 import { answerReadFailure } from "../lib/cms/failure.ts";
-import { postsForRequest } from "../lib/cms/request-posts.ts";
+import { postsForRequest, projectsForRequest } from "../lib/cms/request-posts.ts";
 import { getPages } from "../lib/pages";
 
-// The sections in the page text share this one read. A failed read is the error page, never a page drawn
-// without posts (FR-024e); a good one tags the response for the edge cache (C2).
+// The sections in the page text share these reads: Start here names projects as well as posts, so both are
+// read before anything is drawn. A failed read is the error page, never a page drawn without them
+// (FR-024e) or cut short inside a section after the response is tagged; a good one tags it for the edge cache (C2).
 let read: Awaited<ReturnType<typeof postsForRequest>>;
 try {
-  read = await postsForRequest(Astro.request);
+  [read] = await Promise.all([postsForRequest(Astro.request), projectsForRequest(Astro.request)]);
 } catch (error) {
   return answerReadFailure(Astro, error);
 }

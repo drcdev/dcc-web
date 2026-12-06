@@ -297,7 +297,10 @@ also carries its entry's own id. Publishing, editing or unpublishing a project p
 and the entry's id, so the change shows on the next request. Nothing is purged by hand.
 
 - A change that purges nothing still shows: a picture's alt text or caption edited in the media library
-  shows within 6 minutes (the 5-minute lifetime plus the 1-minute stale window).
+  shows within 6 minutes (the 5-minute lifetime plus the 1-minute stale window). So does renaming a
+  Tag's label in the admin: it purges only EmDash's `emdash:taxonomy:tag` tag, which no page carries, so
+  the pills and the Projects filter show the new label within 6 minutes. (Assigning a Tag to an entry or
+  removing it does purge the `projects` tag.)
 - A change in code or files (topic settings, career steps, reading paths, page files, templates)
   arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
 - A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
@@ -423,9 +426,9 @@ projects, and every preview reads the shared preview database. A project that a 
 links to must be published there as well as on production. The six migrated stories are published in the
 preview admin at the end of the preview round and stay published so later pull requests' previews pass.
 
-**Where the migrated stories came from, and the model change.** The six stories were moved from files by
-`scripts/operations/migrate-projects.sh`, which Don runs in a real terminal (it pauses twice for a typed
-answer). It shares its guards, its read of one commit of `main` and its redaction with
+**Where the migrated stories came from, and the model change.** The six stories are moved from files by
+`scripts/operations/migrate-projects.sh`, which Don runs in a real terminal (it asks for a typed `yes`
+before each round). It shares its guards, its read of one commit of `main` and its redaction with
 `scripts/operations/migrate-posts.sh`, and works the same way: it prints the one commit it read, creates
 drafts only, and is safe to run again. Each round has three steps, and the script prints one line for each
 under "Preview round:" or "Production round:" and writes the same lines to a log under `.cache/operations/`

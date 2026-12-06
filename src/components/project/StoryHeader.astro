@@ -1,7 +1,8 @@
 ---
 // The top of a project story: the title as the page's one h1, the problem line,
-// build links, status and themes (contracts/pages-dom.md; slice 10 PS1 to PS4). A draft shows a notice in plain text.
+// build links, status and themes (contracts/pages-dom.md; slice 10 PS1 to PS4). A draft shows the site's DraftNotice.
 import type { ProjectStatus, ProjectView } from "../../lib/cms/projects.ts";
+import DraftNotice from "../page/DraftNotice.astro";
 import BuildLinks from "./BuildLinks.astro";
 import StatusPill from "./StatusPill.astro";
 import ThemePills from "./ThemePills.astro";
@@ -28,9 +29,7 @@ const { title, problem, status, themes, buildLinks = {}, draft = false, slug, re
 
 {
   draft && (
-    <p data-draft-notice class="not-prose">
-      <strong>Draft.</strong> This project is not published yet and will change.
-    </p>
+    <DraftNotice message="This project is not published yet and will change." />
   )
 }
 <header data-story-header>

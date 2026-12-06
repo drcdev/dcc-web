@@ -1,8 +1,6 @@
 // The project stories and the Projects page drawn on request from the seeded fixture server (port 4322,
 // project `sections`; slice 10, task T015; contracts/public-routes.md PR1 to PR7, PC2 to PC5, PH1 to PH3;
-// contracts/project-rendering.md PS, PB, PI; spec FR-002, FR-011, FR-012, FR-017, FR-025, SC-003). Written first
-// and failing (Constitution I): until Phase 4 the project pages are still drawn from the old project files,
-// not from EmDash. Every visitor request sends no cookies (research R2). Fixed values and fixture slugs are
+// contracts/project-rendering.md PS, PB, PI; spec FR-002, FR-011, FR-012, FR-017, FR-025, SC-003). Every visitor request sends no cookies (research R2). Fixed values and fixture slugs are
 // literals on purpose (test-owned seed content, docs/testing.md "Real content in tests").
 //
 // Seed data these cases name (seed/fixtures.json, data-model.md section 7). Published, newest first:
@@ -216,6 +214,81 @@ test.describe("the invitation and story navigation (PS6, PS7)", () => {
     await expect(nav.locator('a[rel="next"]')).toHaveCount(0);
     await expect(nav.locator('a[rel="prev"]')).toHaveAttribute("href", "/projects/retired-named/");
     await expect(nav).not.toContainText(DRAFT_TITLE);
+  });
+});
+
+test.describe("story navigation in a browser (T078; FR-001, FR-007)", () => {
+  const nav = (page: Page) => page.locator("[data-story-nav]");
+  const noSidewaysScroll = async (page: Page) => {
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  };
+
+  test("the navigation sits after the invitation, outside the story article", async ({ page }) => {
+    await page.goto(story("every-part"));
+    const placed = await page.evaluate(() => {
+      const invitation = document.querySelector("[data-invitation-block]")!;
+      const navigation = document.querySelector("[data-story-nav]")!;
+      return { after: !!(invitation.compareDocumentPosition(navigation) & Node.DOCUMENT_POSITION_FOLLOWING), inArticle: !!navigation.closest("article") };
+    });
+    expect(placed).toEqual({ after: true, inArticle: false });
+  });
+
+  test("All projects goes to the index", async ({ page }) => {
+    await page.goto(story("every-part"));
+    await nav(page).getByRole("link", { name: "All projects" }).click();
+    await expect(page).toHaveURL(/\/projects\/$/);
+  });
+
+  test("Tab order is previous, all projects, next, each with a visible focus outline", async ({ page }) => {
+    await page.goto(story("every-part"));
+    const links = nav(page).locator("a");
+    await expect(links).toHaveCount(3);
+    await expect(links.nth(0)).toHaveAttribute("rel", "prev");
+    await expect(links.nth(2)).toHaveAttribute("rel", "next");
+    await links.first().focus();
+    for (let i = 0; i < 3; i++) {
+      await expect(links.nth(i)).toBeFocused();
+      const outline = await links.nth(i).evaluate((el) => getComputedStyle(el).outlineStyle);
+      expect(outline).not.toBe("none");
+      if (i < 2) await page.keyboard.press("Tab");
+    }
+  });
+
+  test("at 390 px the links stack, each at least 44 by 44, with no sideways scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(story("every-part"));
+    const boxes = [];
+    for (const link of await nav(page).locator("a").all()) {
+      await link.scrollIntoViewIfNeeded();
+      const box = (await link.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      boxes.push(box);
+    }
+    expect(boxes).toHaveLength(3);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
+    await noSidewaysScroll(page);
+  });
+});
+
+test.describe("page-level markup rules (T078; FR-010)", () => {
+  test("no element on the Projects page carries a style attribute", async ({ page }) => {
+    await page.goto(INDEX);
+    await expect(page.locator("project-filter[data-ready]")).toHaveCount(1);
+    await page.locator('button[data-theme="tooling"]').click();
+    await expect(page.locator("[style]")).toHaveCount(0);
+  });
+
+  test("no story page has an iframe or a video", async ({ page }) => {
+    for (const slug of PUBLISHED) {
+      await page.goto(story(slug));
+      await expect(page.locator("iframe"), slug).toHaveCount(0);
+      await expect(page.locator("video"), slug).toHaveCount(0);
+    }
   });
 });
 

@@ -73,9 +73,14 @@ Agents never run a content script against a deployed site and hold no token (dec
    through each story's `diagram` field and places each in its Build part with its description as the
    caption (the report lists them), corrects theme labels, and publishes the six stories. The agent then
    re-runs the PR's failed `verify` job until the preview crawl passes (`gh run rerun <run id> --failed`). The stories
-   stay published there. The script pauses before production.
+   stay published there. The script asks for a typed `yes` before each round and pauses before production,
+   and writes its lines to `.cache/operations/migrate-projects-<time>.log`. If Don answers anything but
+   `yes` at that pause, or `main` has moved, he runs `bash scripts/operations/migrate-projects.sh
+   --production-only` later (naming the preview round's commit if `main` moved), as `docs/operations.md`
+   says.
 4. **Don, production round (round 2 of the same run):** the same label, section and migration on
-   `https://www.doncoleman.ca`, from the same commit. **Project edits are frozen from here until step 8
+   `https://www.doncoleman.ca`, from the same commit, after its own typed `yes`. If it did not run in the
+   same sitting, `--production-only` runs it (step 3). **Project edits are frozen from here until step 8
    passes (FR-024a).**
 5. **Don, repair, read and publish:** the same diagram uploads and label fixes in the production admin;
    reads each draft side by side with the live file version (SC-002) through its signed preview link,

@@ -67,10 +67,10 @@ html .emdash-image img {
   font-weight: 700;
 }
 
-/* ---- A story's comparison table keeps cell borders (slice 10, FR-024) ------------------------------------- */
+/* ---- A story's comparison table keeps cell borders (slice 10, FR-012) ------------------------------------- */
 /* The site's table rules draw only a rule under each row, and forced colours turn a background tint into
    nothing, so a story's cells carry their own hairline borders. Forced colours repaint them in the system
-   border colour; they are scoped to the story so a post's tables are unchanged. */
+   border colour (FR-012's 3:1 meaningful borders); they are scoped to the story so a post's tables are unchanged. */
 [data-story] .table-wrapper th,
 [data-story] .table-wrapper td {
   border: 1px solid var(--color-dusk-200);

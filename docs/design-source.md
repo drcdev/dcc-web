@@ -65,7 +65,7 @@ siblings to these paths instead of new conventions.
 | `src/layouts/PageLayout.astro` | Standard page layout inside `BaseLayout` | `PostLayout`, `ProjectLayout` |
 | `src/lib/content/` | Checks shared by several collections (`addresses.ts`, `body.ts`, `navigation.ts`, `images.ts`, `errors.ts`, `file-format.ts`, `dates.ts`), which raise `PageContentError`, plus view and display helpers | Reused for posts and projects |
 | `src/pages/[...slug].astro` | The one route that renders every page file | `src/pages/writing/` and `src/pages/projects/` routes; the address check reserves their addresses |
-| `docs/pages.md` | Don's authoring guide for pages. Posts and projects are written in the EmDash admin, so their guide is `docs/content-model.md` "Posts" and `docs/operations.md` "Writing and publishing a post" | Nothing; add a guide beside them |
+| `docs/pages.md` | Don's authoring guide for pages. Posts and projects are written in the EmDash admin, so their guide is `docs/content-model.md` "Posts" and "Projects", and `docs/operations.md` "Writing and publishing a post" and "Writing and publishing a project story" | Nothing; add a guide beside them |
 
 Test support for this structure:
 

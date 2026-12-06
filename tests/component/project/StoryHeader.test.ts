@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import DraftNotice from "../../../src/components/page/DraftNotice.astro";
 import StoryHeader from "../../../src/components/project/StoryHeader.astro";
 import { byName, textOf } from "../html.ts";
 import { render } from "../sections/helpers.ts";
@@ -73,6 +74,16 @@ describe("StoryHeader", () => {
     expect(html).not.toContain("In this story");
     expect(html).not.toContain("data-story-contents");
     expect(html).not.toMatch(/data-chapter|Chapter \d/);
+  });
+
+  it("draws a draft's notice with the site's DraftNotice, before the h1 (FR-018, T086)", async () => {
+    const html = await render(StoryHeader, { ...props, draft: true });
+    const shared = await render(DraftNotice, { message: "This project is not published yet and will change." });
+    // The notice is exactly the shared component's markup, with its shared classes.
+    expect(html).toContain(shared.trim());
+    const notice = byName(html, "p").find((t) => "data-draft-notice" in t.attrs)!;
+    expect(notice.attrs.class).toContain("rounded-lg");
+    expect(html.indexOf("data-draft-notice")).toBeLessThan(html.indexOf("<h1"));
   });
 
   it("shows the draft notice only for a draft", async () => {

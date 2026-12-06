@@ -952,7 +952,8 @@ follow-up pull request, as slice 8's was.
 - **What is still Don's at the time of writing.** The backup before any run, the preview round of
   `scripts/operations/migrate-projects.sh`, uploading the six diagrams and publishing the six stories on
   the preview, the preview checks listed in the pull request, the production round, the same repairs and
-  publishing on production, the merge, and the reference commit and address comparison that follow it.
+  publishing on production, and the merge. The reference capture is the agent's step and comes before the
+  merge (the pull request's last push); the address comparison is the agent's step after the deploy.
   Slices 11 to 13 should not assume any of them has happened until the follow-up pull request says so.
 
 ### Slice 12: test suite consolidation
