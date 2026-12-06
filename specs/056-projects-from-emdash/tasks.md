@@ -180,8 +180,8 @@ No check is skipped, disabled or weakened at any point. The last implementation 
 - [ ] T066 [US1] On the preview signed out, a story's photo is a `/_image` WebP `srcset` with `width` and `height`, and a diagram draws with its text visible from its SVG (the SVG is served unchanged; the image fallback proven). `[PREVIEW-CHECK]`
 - [ ] T067 [US2] In the preview admin, inserting the `project-story` section into a new project's body gives the four headings and the empty table; the Problem field's label states the rule (SC-003). `[PREVIEW-CHECK]`
 - [ ] T068 [US2] A signed preview link for a draft project shows the draft notice; publishing and unpublishing it shows and hides it on the story, the Projects page and its neighbours (on the preview, edge caching cannot run). `[PREVIEW-CHECK]`
-- [ ] T069 [US2] Don's step: production round (round 2 of the same run, same `main` commit): label, section and migration on `https://www.doncoleman.ca`. Project edits are frozen from here until T075's comparison passes (FR-024a).
-- [ ] T070 [US2] Don's step: in the production admin, the same diagram uploads and label fixes; read each draft side by side with the live file version through its signed preview link against the accepted differences in the PR body, including its shape (FR-022); confirm `tempo`'s retired note links to `cadence`; publish the six stories.
+- [x] T069 [US2] Don's step: production round (round 2 of the same run, same `main` commit): label, section and migration on `https://www.doncoleman.ca`. Project edits are frozen from here until T075's comparison passes (FR-024a).
+- [x] T070 [US2] Don's step: in the production admin, the same diagram uploads and label fixes; read each draft side by side with the live file version through its signed preview link against the accepted differences in the PR body, including its shape (FR-022); confirm `tempo`'s retired note links to `cadence`; publish the six stories.
 
 **Checkpoint**: six stories published on the preview and production; nothing public has changed yet because production's pages still serve the files until the merge.
 
@@ -189,7 +189,7 @@ No check is skipped, disabled or weakened at any point. The last implementation 
 
 ## Phase 11: Reference, auto-merge, comparison and close
 
-- [ ] T071 [US1] Agent: capture the reference with public GETs only: `scripts/site-check` `capture` into `specs/056-projects-from-emdash/reference/` (`sitemap-index.xml`, each child sitemap, `answers-before.tsv` for every project address and `/projects/`, every `public/_redirects` line, `robots.txt` and `/`), committed with the `main` commit it was taken against (FR-025), and pushed. This is the PR's final push.
+- [x] T071 [US1] Agent: capture the reference with public GETs only: `scripts/site-check` `capture` into `specs/056-projects-from-emdash/reference/` (`sitemap-index.xml`, each child sitemap, `answers-before.tsv` for every project address and `/projects/`, every `public/_redirects` line, `robots.txt` and `/`), committed with the `main` commit it was taken against (FR-025), and pushed. This is the PR's final push.
 - [ ] T072 Agent: after T071's push, and once its CI run is green (preview crawl included), arm auto-merge with `gh pr merge --auto --merge` (if the classifier blocks it, hand Don the `! gh pr merge --auto --merge <PR>` command). Before Don approves, compare the reference's `main` commit with `main`'s head; if `main` moved, recapture (T071), push before Don approves, and confirm auto-merge is still armed.
 - [ ] T073 Don's step: backup B (`bash scripts/operations/backup-content.sh`) once the six are published and the reference is committed.
 - [ ] T074 Don's step: approve the PR once the stories are published on production, the reference is committed and current, both backups are taken and the `[PREVIEW-CHECK]` items are ticked; auto-merge lands it.
