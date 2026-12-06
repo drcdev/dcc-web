@@ -48,8 +48,9 @@ behind Access.
 
 **Performance Goals**: home, About, contact and default pages meet the mobile budget (SC-005) on the seeded
 server; a cache hit runs no Worker code; a page or menu change shows within 1 minute when the purge works and
-6 minutes in every case; an uncached page makes a fixed number of D1 queries, target at most 15, measured
-once (quickstart step 4), hard limit 50.
+6 minutes in every case; an uncached page makes a fixed number of D1 queries, at most 15 (FR-006), measured
+once (quickstart step 4), hard limit 50; the not-found render reads only the menus and the page list
+(FR-006a).
 
 **Constraints**: hash-based CSP; WCAG 2.2 AA; readable with JavaScript off; Workers Free (10 ms CPU, 50
 queries, 100,000 requests a day); no plugin, custom block or new site renderer; no `locals.emdash` reads
@@ -139,8 +140,10 @@ keys and tags hold no visitor data (GC6). Preview links carry a signed entry id 
 One Worker. The `wrangler.jsonc` change (`not_found_handling` removed, `run_worker_first` shortened) is
 committed and applied by CI. The model change is Don's, by committed script, preview first, baseline in the
 PR. Previews bind only preview resources. No account change, binding, Access application or resource is
-needed. The site stays on Workers Free; the uncached 404 render is the one new CPU exposure (R6), covered by
-the accepted risk and the Workers Paid fallback. D1 reads are EmDash's indexed queries in a fixed count
+needed. The site stays on Workers Free; the uncached 404 render is the one new CPU exposure (R6), bounded
+as FR-006a sets (never cached, no page lookup for an address the `path` rule could never hold, only the
+menu and page-list reads, its query count measured with the others) and otherwise covered by the accepted
+risk and the Workers Paid fallback. D1 reads are EmDash's indexed queries in a fixed count
 (`path` is a unique field).
 
 ### IX. Cost Ceiling — PASS, USD 0 a month added
@@ -233,7 +236,8 @@ src/components/SiteHeader.astro, SiteFooter.astro  # MenuLink[] props
 src/components/Seo.astro             # noindex default from site-environment; sitemap link → /sitemap.xml
 seed/seed.json, seed/fixtures.json   # path rule; fixture pages and menus (data-model section 5)
 tests/fixtures/server/preview-link.ts# collection=pages → /pages/<id>/?_preview=
-scripts/migrate-content/entries.ts   # mapPages new shapes (FR-012)
+scripts/migrate-content/entries.ts   # mapPages new shapes (FR-012); per-page counts of paragraphs, headings,
+                                     #   list items, links and pictures, file vs entry, in the report (FR-012, SC-002)
 scripts/migrate-content/menus.ts     # NEW: menu items from nav and landing settings
 scripts/migrate-content/write.ts, cli.ts  # menus after pages for --collection pages
 scripts/operations/page-model.ts     # NEW: the path rule via the field API
@@ -270,21 +274,22 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 |---|---|---|
 | Entry → `PageView`: intro links only as complete pairs, contact note paragraphs, empty `content` detection, unknown template → default, missing alt → decorative | Unit | `tests/unit/cms/pages.test.ts` (new) |
 | Menu mapping: `/pages/<slug>` → path, unmatched page link left out, custom and outside links as written, order kept, child items, a failed page-list read throws | Unit | `tests/unit/cms/navigation.test.ts` (new) |
-| Sitemap address list: pages (minus reserved and redirect-source paths), posts, listings with page numbers, projects, assessment; failed read throws | Unit | `tests/unit/site/sitemap.test.ts` (rewritten from `sitemap-writing.test.ts` and `sitemap.test.ts`) |
+| Sitemap address list: pages (minus reserved first segments and redirect sources, slash and no-slash), posts, listings with page numbers (base, then `<base><n>/` from 2 to the last), projects, assessment; failed read throws | Unit | `tests/unit/site/sitemap.test.ts` (rewritten from `sitemap-writing.test.ts` and `sitemap.test.ts`) |
 | Redirects module equals every line of the reference's redirect list; 301 only; no loops; slash pairs collapsed | Unit (config) | `tests/unit/site/redirects.test.ts` (rewritten) |
 | `wrangler.jsonc` GW1, GW2; `CACHE_ROUTES` GC1 | Unit (config) | `tests/unit/site/config-files.test.ts`, `astro-config.test.ts` |
-| Middleware: `X-Robots-Tag: noindex` for `preview`, none for unset, `/_emdash/` untouched; `Seo.astro` default | Unit | `tests/unit/site/middleware.test.ts`, `tests/unit/site/site-environment.test.ts` (new; replaces `build-env.test.ts`) |
+| Middleware: `X-Robots-Tag: noindex` for `preview` and for any other non-empty value (fail safe, FR-019), none for unset or empty, `/_emdash/` untouched; `Seo.astro` default; `wrangler.jsonc` sets `preview` for every preview | Unit | `tests/unit/site/middleware.test.ts`, `tests/unit/site/site-environment.test.ts` (new; replaces `build-env.test.ts`) |
 | On-request route list (no public page prerendered); EmDash importer allow-list | Unit | `tests/unit/site/prerender.test.ts`, `no-content-reads.test.ts` |
 | Model baseline: path rule, reserved list covers every route segment, fixture pages and menus | Unit (seed) | `tests/unit/content-model/{seed,fixture-seed,description}.test.ts` |
-| Migration: home body empty, About split with image-then-text entries, Work with me plain, contact note, menus from nav and landing settings, skip existing, no token printed | Unit | `tests/unit/migrate-content/{entries,menus,write}.test.ts` |
+| Migration: home body empty, About split with image-then-text entries, Work with me plain, contact note, menus from nav and landing settings, every `draft`/`visible` combination, each picture's alt text kept (FR-013), per-page counts in the report, skip existing (pages by slug, menu items by label and target), no token printed | Unit | `tests/unit/migrate-content/{entries,menus,write}.test.ts` |
 | Model step: whole `validation` sent, read back, refuses an unknown stored rule, safe to re-run | Unit | `tests/unit/scripts/page-model.test.ts` (injected fetch) |
-| Round script: guards, archive of pages and the home photo, model then CLI per round, pause, production refused without the preview record | Unit | `tests/unit/scripts/migrate-pages-round.test.ts` (stubs); posts and projects round tests unchanged |
+| Round script: guards, archive of pages and the home photo, model then CLI per round, pause, production only after a clean preview round and `yes` in the same run, a commit without page files refused, no token, Access value or preview address in output or log | Unit | `tests/unit/scripts/migrate-pages-round.test.ts` (stubs); posts and projects round tests unchanged |
 | Compare with `--accept sitemap-move` | Unit | `tests/unit/site-check/compare.test.ts` (extended) |
-| Header and footer with `MenuLink[]`, empty menu, current marking; templates' markup (home intro pairs, contact note, About parts); 404 and 500 with the new navigation | Component | `SiteHeader`, `SiteFooter`, `HomeIntro`, `NotFound`, `ServerError`, `assessment/WayfinderPage`, `PageLayout` tests rewritten on the new props (no `getNavigation` mock); new `templates/*.test.ts` |
+| Header and footer with `MenuLink[]`, empty menu, current marking, `target`/title/class of a menu item ignored; contact note drawn as escaped `<p>` per paragraph; 500 with empty menus when the menu read fails; templates' markup (home intro pairs, contact note, About parts); 404 and 500 with the new navigation | Component | `SiteHeader`, `SiteFooter`, `HomeIntro`, `NotFound`, `ServerError`, `assessment/WayfinderPage`, `PageLayout` tests rewritten on the new props (no `getNavigation` mock); new `templates/*.test.ts` |
+| Not-found bound (FR-006a): an address the `path` pattern could never hold skips the page lookup; the not-found render calls only the navigation reads | Unit | `tests/unit/cms/pages.test.ts`, `tests/unit/cms/not-found.test.ts` (new) |
 | Catch-all, 404, 500, assessment, sitemap and robots chunks: no Sätteri, one allowed `fs`; no `.html` in `dist/client`; fixture-only routes absent | Build | `tests/build/on-demand-routes.test.ts` (extended; first task) |
 | G1–G13, GC2–GC6, GM1–GM5, GI2, T1–T15 with cookie-less requests | Integration on the seeded server | `tests/e2e/pages-seeded.spec.ts` (new), `pages-preview-seeded.spec.ts` (new), `chrome-seeded.spec.ts` (new: menus, sitemap, robots, redirects, not-found, indexing) |
 | Journeys and browser-only behaviour: mobile menu, contact form submit, no-JS reading, reflow at 320 px | E2E on 4322 | `menu.spec.ts`, `contact.spec.ts`, `no-js.spec.ts`, `shell.spec.ts` (moved to 4322) |
-| Every template, the 404 and the assessment page, both themes, 390 and 1280 px | A11y | `a11y.spec.ts` with `templates.ts` pointing every page row at 4322 |
+| Every template, the 404 and the assessment page, both themes, 390 and 1280 px, on the SC-004 page list (draft preview and the seeded edge-case pages included) | A11y | `a11y.spec.ts` with `templates.ts` pointing every page row at 4322 |
 | Shell and template pixels | Visual | `visual.spec.ts`: shell shots move to 4322, all byte-identical; `sections-*` deleted (R14) |
 | Home, About, contact, default page | Budget | `budget.spec.ts` on 4322 |
 | Uncached query count | Measurement, once | quickstart step 4 |
@@ -334,7 +339,9 @@ in `docs/content-model.md`.
 ## Documentation
 
 - `docs/content-model.md`: pages and menus filled; lost rules 7, 8, 9, 32 for pages; the reserved page
-  addresses; the redirect sources to avoid; the job-title convention (FR-025).
+  addresses; the addresses Don keeps (`/`, `/contact/`, `/privacy-policy/`); the redirect sources to avoid;
+  the block types a page body uses (FR-007b) and the heading advice (FR-007a); the job-title convention
+  (FR-025).
 - `docs/operations.md`: "Writing and publishing a page" (template choice, fields each template reads, the
   admin's preview link at `/pages/<id>`, adding a page to a menu), "After a publish" names the `pages` and
   menu tags, the model change done by `migrate-pages.sh`, rollback per stage.
@@ -354,7 +361,7 @@ in `docs/content-model.md`.
 |---|---|
 | EmDash changes the address it resolves for a page menu link | the seeded spec checks a page link lands on the page's `path`, so an upgrade that changes it fails a test |
 | A static redirect loses to the catch-all or a topic route by priority | each redirect source is a seeded request row (G12); Astro's priority rules (R9) predict the redirect wins |
-| 404s now run Worker code (bots probing addresses) | uncached by FR-005; CPU risk accepted (decision 6), Workers Paid fallback; Cloudflare's edge protections in front |
+| 404s now run Worker code (bots probing addresses) | FR-006a: uncached (a cache would not absorb probes of many addresses and would hold a later page as missing); an address the `path` rule could never hold skips the page lookup; the render reads only the menus and the page list, measured in quickstart step 4; CPU risk accepted (decision 6), Workers Paid fallback; no rate limit or firewall rule (an account change); Cloudflare's edge protections in front |
 | Every page publish purges every cached page | one purge call; a few dozen uncached renders after a publish; accepted for menus that are right within a minute (R1) |
 | The admin's preview link for a page is `/pages/<id>` | handled by G4; `[PREVIEW-CHECK]` 2 walks it from the admin |
 | The live databases hold a third, unexpected `path` rule | the model step stops and names it; Don reports it, nothing is written |

@@ -14,8 +14,8 @@ applied. Every row about a visitor is tested with a request that sends **no cook
 | G2 | `/` | G1 | the home template; replaces slice 8's `index.astro` route |
 | G3 | `/about/` | G1 | the About template; replaces slice 8's `about.astro` route |
 | G4 | `/pages/<id>/?_preview=<token>` | G1 | a valid token for that page entry: the draft drawn by its template, draft notice, `noindex`, canonical to the page's `path`; anything else: G6 |
-| G5 | `/about/nothing/`, `/contact` (no slash) | G1 | 404; 200 (the no-slash form answers the page, as today, `trailingSlash: "ignore"`) |
-| G6 | `/404` and every not-found answer | on request | the not-found page with the current menus, status 404, `noindex`, no canonical; replaces slice 8's built-404 read in `answerNotFound` |
+| G5 | `/about/nothing/`, `/contact` (no slash), `/about/?x=1` | G1 | 404; 200 (the no-slash form answers the page, as today, `trailingSlash: "ignore"`); 200 with the canonical link and no query string |
+| G6 | `/404` and every not-found answer | on request | the not-found page with the current menus, status 404, `noindex`, no canonical, never cached; replaces slice 8's built-404 read in `answerNotFound`. Bounded (spec FR-006a): an address the `path` pattern could never hold skips the page lookup; the render reads only the menus and the page list |
 | G7 | a page whose read throws | on request | the error page, status 500 (slice 8 C8) |
 | G8 | `/interactive/wayfinder/` | on request (was prerendered) | 200, unchanged markup, current menus |
 | G9 | `/sitemap.xml` | on request | one `urlset` (R3): published pages by `path` (minus a path a code route or redirect owns), published posts, `/writing/` and every listing, series and topic page with its page numbers, `/projects/` and published projects, `/interactive/wayfinder/`; no draft, 404, 500, preview or redirect source; addresses only, absolute on `https://www.doncoleman.ca` on production and on the served host elsewhere; any failed read: uncached 503 |
@@ -54,14 +54,15 @@ Removed routes: `src/pages/index.astro`, `src/pages/about.astro`, the built `[..
 | GM2 | a page link resolves to the page's `path`; a link to a draft, trashed or missing page is left out |
 | GM3 | a custom link is drawn as written; current-page and current-section marking as today (`src/lib/nav.ts`) |
 | GM4 | an empty menu draws no list; the page passes the accessibility checks |
-| GM5 | a menu read that throws answers the error page (G7), never a page with a short menu |
+| GM5 | a menu read that throws answers the error page (G7), never a page with a short menu; the error page then draws its header and footer with no menu links, keeping the site name linked home |
+| GM6 | a menu item's `target`, title and class settings are ignored; every menu link opens in the same tab |
 
 ## Indexing
 
 | Id | Rule |
 |---|---|
-| GI1 | `SITE_ENVIRONMENT=preview`: every response outside `/_emdash/` carries `X-Robots-Tag: noindex`, and every HTML page carries `<meta name="robots" content="noindex">` |
-| GI2 | production (unset): published pages, listings, posts, projects, the assessment page, the sitemap and robots carry neither; the 404, the 500 and draft previews carry the meta tag |
+| GI1 | `SITE_ENVIRONMENT` set to any non-empty value (`preview` on previews; a misspelling fails safe): every response outside `/_emdash/` carries `X-Robots-Tag: noindex`, and every HTML page carries `<meta name="robots" content="noindex">` |
+| GI2 | production (unset or empty): published pages, listings, posts, projects, the assessment page, the sitemap and robots carry neither; the 404, the 500 and draft previews carry the meta tag |
 | GI3 | decided per request from the Worker's environment, never from build variables (`WORKERS_CI`) |
 
 ## Address comparison (FR-021)

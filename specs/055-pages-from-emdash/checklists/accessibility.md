@@ -8,31 +8,31 @@
 
 ## Menus and landmarks
 
-- [ ] CHK001 - Are landmark and heading-structure requirements (one `h1`, header/nav/main/footer landmarks, distinct labels for the header and footer navigation) stated for every template, not only "as today"? [Completeness, Spec §FR-007, FR-002]
-- [ ] CHK002 - Is "current-page and current-section marking works as today" specified in terms a reader can verify (attribute, visible style, contrast) rather than by reference to existing behaviour? [Clarity, Spec §FR-010]
-- [ ] CHK003 - Are requirements defined for how a menu link to an outside address is presented and announced, and is that consistent with in-site links? [Gap, Spec Edge Cases]
-- [ ] CHK004 - Is the accessible result of an empty header or footer menu defined beyond "passes the checks" (is an empty nav landmark drawn or omitted)? [Ambiguity, Spec Edge Cases]
-- [ ] CHK005 - Are keyboard and focus-order requirements for the menus defined, including a skip link, at both 390 px and 1280 px? [Gap]
-- [ ] CHK006 - Are menu label requirements (non-empty, unique, meaningful text) stated for labels Don types in the admin, and what happens when a label is empty? [Gap, Spec §FR-009]
+- [x] CHK001 - Are landmark and heading-structure requirements (one `h1`, header/nav/main/footer landmarks, distinct labels for the header and footer navigation) stated for every template, not only "as today"? [Completeness, Spec §FR-007, FR-002]
+- [x] CHK002 - Is "current-page and current-section marking works as today" specified in terms a reader can verify (attribute, visible style, contrast) rather than by reference to existing behaviour? [Clarity, Spec §FR-010]
+- [x] CHK003 - Are requirements defined for how a menu link to an outside address is presented and announced, and is that consistent with in-site links? [Gap, Spec Edge Cases]
+- [x] CHK004 - Is the accessible result of an empty header or footer menu defined beyond "passes the checks" (is an empty nav landmark drawn or omitted)? [Ambiguity, Spec Edge Cases]
+- [x] CHK005 - Are keyboard and focus-order requirements for the menus defined, including a skip link, at both 390 px and 1280 px? [Gap]
+- [x] CHK006 - Are menu label requirements (non-empty, unique, meaningful text) stated for labels Don types in the admin, and what happens when a label is empty? [Gap, Spec §FR-009]
 
 ## Templates and page bodies
 
-- [ ] CHK007 - Are heading-level requirements defined for body content that starts with a level-1 heading or skips levels, beyond "drawn as written"? [Clarity, Spec Edge Cases, lost rule 32]
-- [ ] CHK008 - Is "drawn as decorative" for a picture with no alt text defined measurably (empty `alt`, no accessible name), and is it clear whether this applies to body pictures as well as share, feature and introduction pictures? [Ambiguity, Spec Edge Cases]
-- [ ] CHK009 - Is the requirement that the migration preserves alt text for About's Recognition pictures and the introduction photo traceable to a check that fails when alt is lost? [Traceability, Spec §FR-013]
-- [ ] CHK010 - Are accessibility requirements for EmDash's built-in blocks (lists, quotes, code, tables, embeds) listed, or is the set of blocks a page body may contain bounded? [Gap, Spec §FR-002]
-- [ ] CHK011 - Are the contact form's accessibility requirements (labels, error messages, Turnstile focus handling, status announcements) retained explicitly after the form moves into a template? [Completeness, Spec §FR-002]
-- [ ] CHK012 - Does the spec say how the contact note's "blank-line-separated paragraphs" are drawn (paragraph elements, not line breaks) so assistive technology reads them as paragraphs? [Clarity, Spec §FR-002]
-- [ ] CHK013 - Are link-text requirements defined for the migrated "Get in touch" link and the Recognition links, which lose their component wrappers? [Gap, Spec §FR-012]
-- [ ] CHK014 - Is the loss of the small picture beside each Recognition entry checked against any text-alternative or meaning it carried? [Assumption, Spec §FR-012]
+- [x] CHK007 - Are heading-level requirements defined for body content that starts with a level-1 heading or skips levels, beyond "drawn as written"? [Clarity, Spec Edge Cases, lost rule 32]
+- [x] CHK008 - Is "drawn as decorative" for a picture with no alt text defined measurably (empty `alt`, no accessible name), and is it clear whether this applies to body pictures as well as share, feature and introduction pictures? [Ambiguity, Spec Edge Cases]
+- [x] CHK009 - Is the requirement that the migration preserves alt text for About's Recognition pictures and the introduction photo traceable to a check that fails when alt is lost? [Traceability, Spec §FR-013]
+- [x] CHK010 - Are accessibility requirements for EmDash's built-in blocks (lists, quotes, code, tables, embeds) listed, or is the set of blocks a page body may contain bounded? [Gap, Spec §FR-002]
+- [x] CHK011 - Are the contact form's accessibility requirements (labels, error messages, Turnstile focus handling, status announcements) retained explicitly after the form moves into a template? [Completeness, Spec §FR-002]
+- [x] CHK012 - Does the spec say how the contact note's "blank-line-separated paragraphs" are drawn (paragraph elements, not line breaks) so assistive technology reads them as paragraphs? [Clarity, Spec §FR-002]
+- [x] CHK013 - Are link-text requirements defined for the migrated "Get in touch" link and the Recognition links, which lose their component wrappers? [Gap, Spec §FR-012]
+- [x] CHK014 - Is the loss of the small picture beside each Recognition entry checked against any text-alternative or meaning it carried? [Assumption, Spec §FR-012]
 
 ## 404 page and cross-cutting
 
-- [ ] CHK015 - Are the not-found page's accessibility requirements (title, `h1`, landmarks, menus, a way back) defined now that it is drawn on request with live menus? [Completeness, Spec §FR-011, story 5]
-- [ ] CHK016 - Is the not-found page's behaviour defined when the menus cannot be read (error path), so it still offers navigation? [Gap, Exception Flow]
-- [ ] CHK017 - Are the "automated accessibility checks" named, with their rule set and the exact page/viewport/theme matrix, so SC-004 is objectively measurable? [Measurability, Spec §SC-004]
-- [ ] CHK018 - Does SC-004's matrix (390 px, 1280 px, both themes) cover every state it claims, including the draft-preview rendering and pages with each seeded edge case? [Coverage, Spec §SC-004, FR-024]
-- [ ] CHK019 - Are reflow and text-resize requirements (WCAG 1.4.10, 1.4.4) and target-size requirements (WCAG 2.2, 2.5.8) stated for menus and the form, not only implied by "WCAG 2.2 AA"? [Gap, Spec §FR-007]
-- [ ] CHK020 - Is readability with JavaScript off defined for each template, including which menu and form behaviours must work without script? [Clarity, Spec §FR-007]
-- [ ] CHK021 - Is colour contrast required in both themes for the elements new to this slice, with the measuring tool and threshold given? [Measurability, Gap]
-- [ ] CHK022 - Is the document language, and page title uniqueness across pages and templates, specified? [Gap]
+- [x] CHK015 - Are the not-found page's accessibility requirements (title, `h1`, landmarks, menus, a way back) defined now that it is drawn on request with live menus? [Completeness, Spec §FR-011, story 5]
+- [x] CHK016 - Is the not-found page's behaviour defined when the menus cannot be read (error path), so it still offers navigation? [Gap, Exception Flow]
+- [x] CHK017 - Are the "automated accessibility checks" named, with their rule set and the exact page/viewport/theme matrix, so SC-004 is objectively measurable? [Measurability, Spec §SC-004]
+- [x] CHK018 - Does SC-004's matrix (390 px, 1280 px, both themes) cover every state it claims, including the draft-preview rendering and pages with each seeded edge case? [Coverage, Spec §SC-004, FR-024]
+- [x] CHK019 - Are reflow and text-resize requirements (WCAG 1.4.10, 1.4.4) and target-size requirements (WCAG 2.2, 2.5.8) stated for menus and the form, not only implied by "WCAG 2.2 AA"? [Gap, Spec §FR-007]
+- [x] CHK020 - Is readability with JavaScript off defined for each template, including which menu and form behaviours must work without script? [Clarity, Spec §FR-007]
+- [x] CHK021 - Is colour contrast required in both themes for the elements new to this slice, with the measuring tool and threshold given? [Measurability, Gap]
+- [x] CHK022 - Is the document language, and page title uniqueness across pages and templates, specified? [Gap]

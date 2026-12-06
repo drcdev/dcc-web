@@ -235,6 +235,16 @@ accepts). The assessment page moves from a free static file to a cached page: a 
 USD 0 a month; the Workers Paid fallback ($5) is unchanged. A flood of 404s is the one new exposure; it
 is listed under risks with Cloudflare's own edge protections as the mitigation.
 
+**Bounds on the not-found answer (spec FR-006a, added at the checklist phase).** The 404 stays out of the
+shared cache: a cached not-found would hold a page Don publishes later as missing until a purge, and probes
+use many different addresses, which a cache keyed by address would not absorb. What bounds its cost instead:
+an address the `path` pattern could never hold (an upper-case letter, a dot, an underscore or an empty
+segment, as in `/wp-login.php` or `/.env`) is answered without the page lookup; the render reads only the
+two menus and the published-page list they map against (about 5 queries, no post or project read), measured
+once with the other routes (quickstart step 4); and no rate limit or firewall rule is added, because that
+would be an account change. If Cloudflare refuses such requests for CPU, decision 6's Workers Paid fallback
+applies.
+
 **Alternatives.** `run_worker_first: true`: invokes the Worker for every static file too. Listing every
 page address in `run_worker_first`: Don creates pages without a deploy, so the list cannot be known.
 Keeping a static 404 for unknown addresses: shows menus from the build (FR-011 forbids it).
@@ -337,6 +347,13 @@ table: content, not reviewed code, and editable in the admin.
    temporary folder, then per round: model step, CLI `--collection pages` (pages and menus), the report
    of what is left for Don's hands; preview round, pause, production round refused unless the preview
    round completed on that commit. Logs under `.cache/operations/`, tokens and Access values redacted.
+   "Completed on that commit" is the round library's existing behaviour: the production round runs in the
+   same run, from the commit already read, only after the preview round printed a summary with no error and
+   Don typed `yes` at the pause (`lib/migrate-round.sh`).
+5. **Report counts (spec FR-012, SC-002).** For each page the report gives the number of paragraphs,
+   headings, list items, links and pictures in the file and in the mapped entry, and names each difference
+   with the FR-012 change that accounts for it. Pages are matched for skipping by entry slug (the file
+   name), menu items by label and target.
 
 **Evidence.** `scripts/migrate-content/entries.ts:264-313` (`mapPages`, the `<CareerTimeline />` split,
 the `nav` report "slice 9 writes the menus"); `scripts/operations/migrate-projects.sh` and
@@ -352,11 +369,12 @@ Pictures: the CLI records width and height since PR #246 (spec, "Pictures may be
 `previews.vars` and `env.preview.vars`). Two places use it:
 
 - `src/lib/header-middleware.ts` adds `X-Robots-Tag: noindex` to every response it handles when the
-  environment is `preview` (pages, sitemap, robots, feed, redirects, the 404 and the error page).
+  environment is not production. The helper fails safe (spec FR-019): only an unset or empty
+  `SITE_ENVIRONMENT` reads as production, so `preview` or any misspelled value means no-index (pages, sitemap, robots, feed, redirects, the 404 and the error page).
   Responses under `/_emdash/` pass unchanged as today (they are behind Access). Static files on a
   preview address already get the header from `public/_headers`' `https://:worker.:subdomain.workers.dev/*`
   rule.
-- `Seo.astro`'s default `noindex` becomes "the environment is `preview`" in place of the build-time
+- `Seo.astro`'s default `noindex` becomes "the environment is not production" (the same fail-safe helper) in place of the build-time
   `isIndexableBuild(WORKERS_CI, WORKERS_CI_BRANCH)`; the not-found page, the error page and draft
   previews still pass `noindex` themselves. With no page prerendered, `src/lib/build-mode.ts` keeps only
   what other code still imports (checked in tasks; deleted if nothing does).

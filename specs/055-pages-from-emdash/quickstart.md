@@ -35,7 +35,9 @@ Shapes: `data-model.md`. The binding order is spec FR-020; this page is the work
    First run: 8 page drafts (7 live pages and Work with me), 5 pictures uploaded with width and height
    (About's feature picture and three Recognition pictures, the home photo), header 5 items and footer 3
    items, the home body empty, About in two parts with three image-then-text entries, Work with me with no
-   component, Contact's note in `contact_note`. Second run: nothing created.
+   component, Contact's note in `contact_note`; the report gives each page's counts of paragraphs, headings,
+   list items, links and pictures, file against entry, with every difference named by its FR-012 change.
+   Second run: nothing created.
 6. Model step against the same local database, after putting the old rule back with a `PUT` that sends the
    whole stored `validation`: `node scripts/operations/page-model.ts --dev-bypass`. Expected: the rule
    changes, reads back equal to `seed/seed.json`; a second run reports it already set.
@@ -85,8 +87,12 @@ approves. The scripts write their own logs under `.cache/operations/`; Don recor
    once (FR-016a).
 9. **Live check** (after the merge, does not hold it): Don publishes a scratch page, adds it to the footer
    menu, then unpublishes it and removes the link. The agent watches the public addresses with GET
-   requests and posts how long each change took against 1 and 6 minutes.
+   requests and posts how long each of the four changes took. Pass: every change within 6 minutes; one
+   slower than 1 minute is named as a purge that did not work. A failure is fixed forward in a new issue;
+   if the check stops midway Don still unpublishes the page and removes the link, and the watch confirms
+   both are gone.
 
 **Rollback.** Before the merge: delete the drafts or restore backup A, and run again. After the merge:
-revert the PR (page files, landing files, `public/_redirects` and the sitemap routes come back); a page or
-menu changed in the admin after the switch is copied back into files in the revert.
+revert the PR (page files, landing files, `public/_redirects` and the sitemap routes come back); during
+the freeze nothing changed in the admin, and a later revert is made the same day as the failure, so an agent
+copies at most that day's published page or menu changes from the public site into the files (spec FR-023).

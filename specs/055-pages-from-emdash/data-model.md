@@ -19,7 +19,7 @@ menus, and defines the view shapes the templates read. Research items are `resea
 | `intro_bio` | text | none | home template |
 | `intro_link_label`, `intro_second_link_label` | string | none | home template |
 | `intro_link_url`, `intro_second_link_url` | string | `^(\/(?![/\\])|https:\/\/)` | home template |
-| `contact_note` | text | none | contact template (paragraphs split on blank lines) |
+| `contact_note` | text | none | contact template (split on blank lines, each part an escaped `<p>`; markup shows as text) |
 | `content` | portableText | none | every template (the home template draws it only when it has a block with text) |
 | `content_after` | portableText | none | About template |
 
@@ -28,6 +28,9 @@ menus, and defines the view shapes the templates read. Research items are `resea
 ```
 ^\/(?!(?:writing|projects|interactive|api|files|404|500|pages)(?:\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*$
 ```
+
+An address that fails the segment part of this pattern (upper case, a dot, an underscore, an empty segment)
+can never be a page, so the catch-all answers it not-found without the page lookup (spec FR-006a).
 
 Today's committed rule lacks `500` and `pages`; the two live databases may also lack `interactive`
 (R8). The source of truth is `PAGE_RESERVED_SEGMENTS` and `PAGE_PATH` in `src/lib/content-model.ts`;
@@ -55,7 +58,8 @@ published (served at `path`), trashed (gone). Today's `draft` and `visible` flag
 | `type` | `page` (a page entry) or `custom` (an address) |
 | `referenceCollection`, `referenceId` | `pages` and the entry's translation group, for `page` |
 | `customUrl` | `/writing/`, `/projects/` or an outside `https://` link, for `custom` |
-| `label` | the link text, as written |
+| `label` | the link text, as written (EmDash refuses an empty label) |
+| `target`, `titleAttr`, `cssClasses` | ignored by the site: every menu link opens in the same tab with the same markup (spec FR-007a) |
 | `sort_order` | the menu's order |
 
 Real menus written by the migration (spec Assumptions): header Home (`/`), Writing (custom `/writing/`),
@@ -120,6 +124,9 @@ module, so the module cannot drift from today's file.
 | Draft page `/fixture-draft-page/` | 404 to visitors, preview link, left out of menus and sitemap |
 | Page with a feature picture without alt text | decorative picture (rule 9) |
 | Page whose body starts with an `h1` | rule 32 |
+| About-template page `/fixture-about-short/` with an empty `content_after` | nothing after the timeline |
+| Contact-template page `/fixture-contact-plain/` with no `contact_note` | no note; a second contact page (T15) |
+| Page `/fixture-missing-picture/` whose feature picture names a media id not in the library | the picture is left out and the page draws (T6) |
 | Header menu: Home, Work with me, Writing (custom), Projects (custom), About, Contact, then a link to the draft page | today's six-link shell; the seventh link is left out by EmDash, so the pixels do not change and a seeded request proves the draft link is absent |
 | Footer menu: Privacy policy, Terms of use, Technology | today's footer |
 

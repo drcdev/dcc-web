@@ -8,26 +8,26 @@
 
 ## Deletion scope
 
-- [ ] CHK001 - Is the FR-026 deletion list exhaustive and verifiable by a stated check (for example a grep for named symbols and paths), so SC-008's "none of the files" is measurable? [Measurability, Spec §FR-026, SC-008]
-- [ ] CHK002 - Are "page validators and address checks that only pages used" and "a shared helper loses only its page parts" defined by a decision rule for who else uses them? [Ambiguity, Spec §FR-026]
-- [ ] CHK003 - Are the kept items (`Now`, `StartHere`, `RecentWriting`, `CareerTimeline`, `ContactForm`, career steps, reading paths, assessment files) named against each deleted item they could share code with? [Completeness, Spec §FR-026]
-- [ ] CHK004 - Is the slice 11 boundary (file content system, `@astrojs/sitemap`) stated so nothing is deleted early or left needlessly? [Consistency, Spec Follow-up, FR-026]
-- [ ] CHK005 - Are deletions of the page and landing collection schemas and `docs/pages.md` with its guard tests required to land with the code that stops using them, in one pull request, and is the intermediate state defined? [Coverage, Spec §FR-026]
-- [ ] CHK006 - Is the removal of `public/_redirects`, the sitemap and `robots.txt` routes sequenced with their replacements so there is no commit or deploy where an address loses its answer? [Gap, Spec §FR-018, FR-026]
+- [x] CHK001 - Is the FR-026 deletion list exhaustive and verifiable by a stated check (for example a grep for named symbols and paths), so SC-008's "none of the files" is measurable? [Measurability, Spec §FR-026, SC-008]
+- [x] CHK002 - Are "page validators and address checks that only pages used" and "a shared helper loses only its page parts" defined by a decision rule for who else uses them? [Ambiguity, Spec §FR-026]
+- [x] CHK003 - Are the kept items (`Now`, `StartHere`, `RecentWriting`, `CareerTimeline`, `ContactForm`, career steps, reading paths, assessment files) named against each deleted item they could share code with? [Completeness, Spec §FR-026]
+- [x] CHK004 - Is the slice 11 boundary (file content system, `@astrojs/sitemap`) stated so nothing is deleted early or left needlessly? [Consistency, Spec Follow-up, FR-026]
+- [x] CHK005 - Are deletions of the page and landing collection schemas and `docs/pages.md` with its guard tests required to land with the code that stops using them, in one pull request, and is the intermediate state defined? [Coverage, Spec §FR-026]
+- [x] CHK006 - Is the removal of `public/_redirects`, the sitemap and `robots.txt` routes sequenced with their replacements so there is no commit or deploy where an address loses its answer? [Gap, Spec §FR-018, FR-026]
 
 ## Behaviour carried forward
 
-- [ ] CHK007 - Does each still-shipping behaviour covered by a deleted test (current-page marking, home widgets, one `h1`, canonical, no-JS, reflow) have a named replacement requirement and check? [Traceability, Spec §FR-024]
-- [ ] CHK008 - Are the "lost rules" 7, 8, 9 and 32 each given a stated replacement for pages and a place they are recorded? [Completeness, Spec §FR-025]
-- [ ] CHK009 - Is the requirement that the plan map each old test to a replacement or a named deletion measurable (every old test file accounted for)? [Measurability, Spec §FR-024]
-- [ ] CHK010 - Are the seed additions (draft, nested, draft-linked menu, partial intro, body/no body, no-alt picture) sufficient to exercise every edge case listed in the spec? [Coverage, Spec §FR-024, Edge Cases]
-- [ ] CHK011 - Is "visual baselines are refreshed only for what this slice moves" decidable, with a check that other baselines are unchanged? [Clarity, Spec §FR-024]
-- [ ] CHK012 - Are the drift-guard and literal guard tests' treatment (which are deleted, which ported) stated for content-derived values tied to deleted files? [Gap, Spec §FR-026]
+- [x] CHK007 - Does each still-shipping behaviour covered by a deleted test (current-page marking, home widgets, one `h1`, canonical, no-JS, reflow) have a named replacement requirement and check? [Traceability, Spec §FR-024]
+- [x] CHK008 - Are the "lost rules" 7, 8, 9 and 32 each given a stated replacement for pages and a place they are recorded? [Completeness, Spec §FR-025]
+- [x] CHK009 - Is the requirement that the plan map each old test to a replacement or a named deletion measurable (every old test file accounted for)? [Measurability, Spec §FR-024]
+- [x] CHK010 - Are the seed additions (draft, nested, draft-linked menu, partial intro, body/no body, no-alt picture) sufficient to exercise every edge case listed in the spec? [Coverage, Spec §FR-024, Edge Cases]
+- [x] CHK011 - Is "visual baselines are refreshed only for what this slice moves" decidable, with a check that other baselines are unchanged? [Clarity, Spec §FR-024]
+- [x] CHK012 - Are the drift-guard and literal guard tests' treatment (which are deleted, which ported) stated for content-derived values tied to deleted files? [Gap, Spec §FR-026]
 
 ## Documentation and scope boundaries
 
-- [ ] CHK013 - Are the wording changes to `CLAUDE.md` and the `/content` skill limited by a testable rule ("only wording this slice makes false") with the passages identified? [Clarity, Spec §FR-025]
-- [ ] CHK014 - Are the docs updates (`content-model.md`, `setup.md`, roadmap section, slice 10 status correction) each tied to when they land, including the post-merge follow-up PR? [Consistency, Spec §FR-025, FR-025a]
-- [ ] CHK015 - Is the claim that none of the FR-026 files was deleted by slice 10 verifiable against the recorded merge commit and kept consistent with the Assumptions? [Assumption, Spec §FR-026]
-- [ ] CHK016 - Do the round scripts and `scripts/migrate-content/` that stay until slice 12 have a stated reason and not-run-after-merge expectation, avoiding dead-code guards failing? [Gap, Spec §FR-026]
-- [ ] CHK017 - Is SC-009's $0 added cost supported by stated assumptions about request, CPU and transform limits, rather than asserted? [Assumption, Spec §SC-009]
+- [x] CHK013 - Are the wording changes to `CLAUDE.md` and the `/content` skill limited by a testable rule ("only wording this slice makes false") with the passages identified? [Clarity, Spec §FR-025]
+- [x] CHK014 - Are the docs updates (`content-model.md`, `setup.md`, roadmap section, slice 10 status correction) each tied to when they land, including the post-merge follow-up PR? [Consistency, Spec §FR-025, FR-025a]
+- [x] CHK015 - Is the claim that none of the FR-026 files was deleted by slice 10 verifiable against the recorded merge commit and kept consistent with the Assumptions? [Assumption, Spec §FR-026]
+- [x] CHK016 - Do the round scripts and `scripts/migrate-content/` that stay until slice 12 have a stated reason and not-run-after-merge expectation, avoiding dead-code guards failing? [Gap, Spec §FR-026]
+- [x] CHK017 - Is SC-009's $0 added cost supported by stated assumptions about request, CPU and transform limits, rather than asserted? [Assumption, Spec §SC-009]

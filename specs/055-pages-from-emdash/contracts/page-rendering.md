@@ -14,6 +14,8 @@ seeded server with a cookie-less request unless its layer says otherwise.
 | T5 | pictures drawn with stored width and height; body pictures at EmDash's widths with `sizes` naming the page column, lazy; feature picture and intro photo at today's widths, eager; no alt text means `alt=""` |
 | T6 | a missing media record leaves the picture out and draws the rest |
 | T7 | a preview shows the draft notice; a published page does not |
+| T8 | one `h1` first in `<main>`, `lang="en"`, the skip link first, landmarks banner (with `nav` "Main"), main and contentinfo; current marking with `aria-current` (spec FR-007a) |
+| T9 | a body holds only the block types in spec FR-007b; no `style` attribute, inline script or inline event handler reaches the page from a body |
 
 ## Templates
 
@@ -22,7 +24,7 @@ seeded server with a cookie-less request unless its layer says otherwise.
 | T10 | `default` | title, description, feature picture, `content` (EmDash's `<PortableText>` through `EntryBody.astro`) |
 | T11 | `home` | intro card (photo, name, tagline, bio, 0 to 2 buttons, each only with label and address), then `content` only when it holds text, then Now, Start here, Recent writing |
 | T12 | `about` | title, feature picture, `content`, career timeline, `content_after` (nothing when empty) |
-| T13 | `contact` | title, `contact_note` paragraphs (none when empty), the contact form, the privacy sentence and link owned by the template, laid out as today |
+| T13 | `contact` | title, `contact_note` paragraphs, each an escaped `<p>` (none when empty), the unchanged `ContactForm`, the contact form, the privacy sentence and link owned by the template, laid out as today |
 | T14 | unknown `template` value | `default` |
 | T15 | two pages with one template | both draw it; two contact pages both submit |
 
