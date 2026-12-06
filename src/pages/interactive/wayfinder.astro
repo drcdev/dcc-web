@@ -10,19 +10,30 @@ export const prerender = true;
 import PageLayout from "../../layouts/PageLayout.astro";
 import SelfAssessment from "../../components/assessment/SelfAssessment.astro";
 import { resolveAssessment } from "../../lib/assessment/lookup.ts";
+import type { PageView } from "../../lib/cms/pages.ts";
 import { getNavigation } from "../../lib/pages";
 
 const file = "src/pages/interactive/wayfinder.astro";
 const assessment = await resolveAssessment(file, "wayfinder");
 Astro.locals.pageFile = file;
 const navigation = await getNavigation();
+// PageLayout draws a `PageView` (slice 9, T036); this page has no EmDash entry, so it makes the one it needs.
+const page: PageView = {
+  id: "wayfinder",
+  path: "/interactive/wayfinder/",
+  template: "default",
+  title: "Systems leadership self-assessment",
+  description:
+    "Fifteen statements about the five mindset shifts in the Systems Leadership Wayfinder post. Answer them to see where you sit on each shift.",
+  intro: { links: [] },
+  contactNote: [],
+  content: [],
+  contentAfter: [],
+  isPreview: false,
+};
 ---
 
-<PageLayout
-  title="Systems leadership self-assessment"
-  description="Fifteen statements about the five mindset shifts in the Systems Leadership Wayfinder post. Answer them to see where you sit on each shift."
-  navigation={navigation}
->
+<PageLayout page={page} navigation={navigation}>
   <p>This self-assessment goes with the Systems Leadership Wayfinder post. It asks about the five mindset shifts the post describes.</p>
   <p><a href={assessment.post}>Read the Wayfinder post</a></p>
   <SelfAssessment assessment="wayfinder" data={assessment} />

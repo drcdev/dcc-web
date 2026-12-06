@@ -1,12 +1,20 @@
 ---
-// STUB (slice 9, T030): so that tests/component/templates/DefaultPage.test.ts fails on what it expects to see and not on a
-// missing module. Phase 5 (T036 to T040) replaces it with the real template, drawn from a `PageView`
-// (data-model.md section 3). It draws nothing yet.
-import type { PageView } from "../../lib/cms/pages.ts";
+// The default page template: title, feature picture, then the body (slice 9, contracts/page-rendering.md T10).
+// It reads a `PageView` and the menus and nothing else. The body is EmDash's Portable Text drawn by EntryBody;
+// a component never sits inside it (Principle VI). An unknown `template` value draws this one (T14).
+import PageLayout from "../PageLayout.astro";
+import EntryBody from "../../lib/cms/EntryBody.astro";
 import type { SiteNavigation } from "../../lib/cms/navigation.ts";
+import type { PageView } from "../../lib/cms/pages.ts";
 
 export interface Props {
   page: PageView;
   navigation: SiteNavigation;
 }
+
+const { page, navigation } = Astro.props;
 ---
+
+<PageLayout page={page} navigation={navigation}>
+  <EntryBody content={page.content} />
+</PageLayout>

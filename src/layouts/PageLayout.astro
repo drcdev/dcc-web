@@ -1,41 +1,51 @@
 ---
-// Standard page: title, optional feature image, draft notice and the page body,
-// inside BaseLayout (port of Flux page.hbs + content-section.hbs;
-// contracts/page-dom.md). No share bar: that belongs to the Blog feature.
-import type { ImageMetadata } from "astro";
-import type { ComponentProps } from "astro/types";
+// Standard page: title (or the home introduction card), optional feature picture, draft notice and the page
+// body slot, inside BaseLayout (port of Flux page.hbs + content-section.hbs; contracts/page-dom.md; slice 9,
+// contracts/page-rendering.md T1, T2, T3, T5, T7, T8). It reads a `PageView` and the two menus, and nothing
+// else: the four templates in src/layouts/templates/ choose what goes in the slot. No share bar: that belongs
+// to the Blog feature.
+import { getImage } from "astro:assets";
 import BaseLayout from "./BaseLayout.astro";
 import DraftNotice from "../components/page/DraftNotice.astro";
 import ContentCard from "../components/page/ContentCard.astro";
 import HomeIntro from "../components/page/HomeIntro.astro";
-import FeatureImage from "../components/page/FeatureImage.astro";
-import type { SiteNavigation } from "../config/navigation";
+import PostPicture from "../components/post/PostPicture.astro";
+import { mediaSource, pixels } from "../lib/cms/media.ts";
+import type { SiteNavigation } from "../lib/cms/navigation.ts";
+import type { PageView } from "../lib/cms/pages.ts";
 
 export interface Props {
-  title: string;
-  description: string;
+  page: PageView;
   navigation: SiteNavigation;
-  /** Sharing image path and its alt text; the site default when omitted. */
-  image?: string;
-  imageAlt?: string;
-  featureImage?: { src: ImageMetadata; alt: string; caption?: string };
-  /** Home introduction card; when set it replaces the title heading. */
-  intro?: ComponentProps<typeof HomeIntro>["intro"];
-  draft?: boolean;
-  /** The home page's document title is the site name alone. */
-  home?: boolean;
 }
 
-const { title, description, navigation, image, imageAlt, featureImage, intro, draft = false, home = false } = Astro.props;
+const { page, navigation } = Astro.props;
+const home = page.template === "home";
+// The home page draws the intro card in place of the title heading; the card needs a name for its one h1, so a
+// page with none uses its title.
+const intro = home ? { ...page.intro, name: page.intro.name ?? page.title } : undefined;
+
+// The sharing image is the page's own picture as a 1200 px wide JPEG through the image endpoint, as a post's is;
+// a picture with no stored size cannot be resized and leaves the site default (T3).
+let share: string | undefined;
+const picture = page.shareImage;
+const shareWidth = pixels(picture?.width);
+const shareHeight = pixels(picture?.height);
+if (picture && shareWidth && shareHeight) {
+  share = (await getImage({ src: mediaSource(picture, Astro.url.origin), width: 1200, height: Math.round((1200 * shareHeight) / shareWidth), format: "jpeg" })).src;
+}
+const feature = page.featureImage;
+const featureCaption = (feature as { caption?: string } | undefined)?.caption;
 ---
 
 <BaseLayout
-  title={home ? undefined : title}
-  description={description}
-  image={image}
-  imageAlt={imageAlt}
+  title={home ? undefined : page.title}
+  description={page.description || undefined}
+  image={share}
+  imageAlt={share ? picture?.alt || page.title : undefined}
+  canonicalPath={page.path}
   navigation={navigation}
-  {...(draft ? { noindex: true } : {})}
+  {...(page.isPreview ? { noindex: true } : {})}
 >
   <article class="mx-auto">
     {
@@ -43,19 +53,29 @@ const { title, description, navigation, image, imageAlt, featureImage, intro, dr
         <HomeIntro intro={intro} />
       ) : (
         <section class="mx-auto mb-8 max-w-screen-lg">
-          <h1 class="my-4 text-5xl font-bold break-words text-dusk-900 dark:text-white">{title}</h1>
+          <h1 class="my-4 text-5xl font-bold break-words text-dusk-900 dark:text-white">{page.title}</h1>
         </section>
       )
     }
     {
-      featureImage && (
+      feature && (
         <section class="mx-auto mb-8 max-w-screen-lg">
-          <FeatureImage src={featureImage.src} alt={featureImage.alt} caption={featureImage.caption} />
+          <figure class="m-0">
+            <PostPicture
+              value={feature}
+              alt={feature.alt ?? ""}
+              widths={[480, 800, 1024]}
+              sizes="(min-width: 1024px) 1024px, 100vw"
+              loading="eager"
+              class="h-auto w-full rounded-xl"
+            />
+            {featureCaption && <figcaption class="mt-2 text-sm text-dusk-600 dark:text-dusk-400">{featureCaption}</figcaption>}
+          </figure>
         </section>
       )
     }
     <ContentCard>
-      {draft && <DraftNotice />}
+      {page.isPreview && <DraftNotice />}
       <slot />
     </ContentCard>
   </article>

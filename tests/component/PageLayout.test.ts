@@ -36,7 +36,7 @@ describe("PageLayout title and body", () => {
 
   it("puts the slot content inside the content section", () => {
     const start = html.indexOf('id="content-section"');
-    expect(html.indexOf("Body text.", start)).toBeGreaterThan(start);
+    expect(html.indexOf("Slot body.", start)).toBeGreaterThan(start);
   });
 
   it("adds no share bar", () => {

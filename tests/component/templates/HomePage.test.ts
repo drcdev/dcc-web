@@ -43,7 +43,9 @@ describe("HomePage", () => {
   it("draws the intro name as the one h1, then the two buttons", () => {
     expect(byName(empty, "h1")).toHaveLength(1);
     expect(empty).toMatch(/<h1[^>]*>\s*Fixture Name\s*<\/h1>/);
-    expect(byName(empty, "a").filter((a) => ["/writing/", "/contact/"].includes(a.attrs.href ?? "")).map((a) => a.attrs.href)).toEqual(["/writing/", "/contact/"]);
+    // Only the card's buttons: the header menu also links /writing/.
+    const main = empty.slice(empty.indexOf("<main"), empty.indexOf("</main>"));
+    expect(byName(main, "a").filter((a) => ["/writing/", "/contact/"].includes(a.attrs.href ?? "")).map((a) => a.attrs.href)).toEqual(["/writing/", "/contact/"]);
   });
 
   it("draws Now, Start here and Recent writing after the card, in that order", () => {
@@ -60,9 +62,11 @@ describe("HomePage", () => {
 
   it("draws nothing between the card and Now when the body is empty or holds no text", () => {
     for (const html of [empty, noText]) {
-      const between = html.slice(html.indexOf("A fixture biography."), html.indexOf("data-now"));
+      // From the start of the content card (which carries the prose classes itself) to Now.
+      const between = html.slice(html.indexOf('id="content-section"'), html.indexOf("data-now"));
+      expect(between).toContain("content-section");
       expect(between).not.toContain("<p>A body");
-      expect(between).not.toMatch(/prose/);
+      expect(between.replace(/^[^>]*>/, "")).not.toMatch(/prose/);
     }
   });
 });

@@ -34,7 +34,9 @@ describe("ContactPage", () => {
 
   it("draws no note paragraph and no empty note when there is no note", () => {
     expect(noteParagraphs(withoutNote)).toEqual([]);
-    expect(withoutNote).not.toMatch(/<p[^>]*>\s*<\/p>/);
+    // The form's own hidden "About:" line (`#contact-project`) is empty on purpose; no other paragraph is.
+    expect(withoutNote).not.toMatch(/<p(?![^>]*\bid="contact-project")[^>]*>\s*<\/p>/);
+    expect(withoutNote).not.toContain("data-contact-note");
   });
 
   it("draws the contact form once", () => {

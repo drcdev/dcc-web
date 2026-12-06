@@ -18,10 +18,10 @@ import Seo, { type Props as SeoProps } from "../components/Seo.astro";
 import SkipLink from "../components/SkipLink.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
-import type { SiteNavigation } from "../config/navigation";
+import type { SiteNavigation } from "../lib/cms/navigation.ts";
 
 export type Props = SeoProps & {
-  /** Header and footer links, from getNavigation() (src/lib/pages.ts). */
+  /** Header and footer links, from getSiteNavigation() (src/lib/cms/navigation.ts). */
   navigation: SiteNavigation;
 };
 

@@ -1,12 +1,23 @@
 ---
-// STUB (slice 9, T030): so that tests/component/templates/AboutPage.test.ts fails on what it expects to see and not on a
-// missing module. Phase 5 (T036 to T040) replaces it with the real template, drawn from a `PageView`
-// (data-model.md section 3). It draws nothing yet.
+// The About template: title, feature picture, the body, the career timeline, then the text after it, and nothing
+// after the timeline when that text is empty (slice 9, contracts/page-rendering.md T12). The timeline sits
+// beside the two bodies, never inside one.
+import PageLayout from "../PageLayout.astro";
+import EntryBody from "../../lib/cms/EntryBody.astro";
 import type { PageView } from "../../lib/cms/pages.ts";
 import type { SiteNavigation } from "../../lib/cms/navigation.ts";
+import CareerTimeline from "../../components/sections/CareerTimeline.astro";
 
 export interface Props {
   page: PageView;
   navigation: SiteNavigation;
 }
+
+const { page, navigation } = Astro.props;
 ---
+
+<PageLayout page={page} navigation={navigation}>
+  <EntryBody content={page.content} />
+  <CareerTimeline />
+  {page.contentAfter.length > 0 && <EntryBody content={page.contentAfter} />}
+</PageLayout>
