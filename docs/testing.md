@@ -143,7 +143,7 @@ output, `tier`. A pull request is diffed against its first parent; a push is dif
 |---|---|---|---|
 | Skip-safe | Every changed file is `CLAUDE.md`, `VOICE.md`, any file under `.claude/` or `.specify/` that is not a code file (`.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.astro`, which `eslint .` and the type check read) and not under `.claude/skills/`, or a `.md`, `.yml`, `.yaml`, `.json`, `.sh`, `.py` or `.ps1` file under `specs/`. The constitution, agent settings and Spec Kit files run the skip-safe tier. `tier=skip-safe`. | secretlint only (`static`) and `verify` | `build-tests` and `e2e`, and the lint, type-check, unit and worker test steps of `static` |
 | Docs | Every changed file is skip-safe, a `.md` file under `docs/` (lower-case `.md` only; images, `.mdx` and other files under `docs/` are not documentation), or a non-code file under `.claude/skills/` (the pipeline skills and `_shared/`, which a unit test reads), with at least one such file. `tier=docs`. | secretlint and the unit and component tests (`static`) and `verify` | lint, type check and worker tests, `build-tests` and `e2e` |
-| Content-only | Every changed file is skip-safe, documentation or an `.mdx` file or an image or video file under `src/content/pages` or `src/content/projects`, or a data file: a `.yaml` file directly under `src/content/career`, `src/content/reading-paths` or `src/content/assessments`, or `src/content/now/now.mdx`. `.md` files, schemas, `src/content.config.ts` and `public/` are not content-only. `tier=content-only`. | The whole gate, except that `build-tests` runs `pnpm run test:build:content` (`indexing.test.ts`, `local-site.test.ts`, `navigation.test.ts`, `on-demand-routes.test.ts` and `project-template.test.ts`, the build files that read real content by name) | The other build files (listed below) |
+| Content-only | Every changed file is skip-safe, documentation or an `.mdx` file or an image or video file under `src/content/pages`, or a data file: a `.yaml` file directly under `src/content/career`, `src/content/reading-paths` or `src/content/assessments`, or `src/content/now/now.mdx`. `.md` files, schemas, `src/content.config.ts` and `public/` are not content-only. `tier=content-only`. | The whole gate, except that `build-tests` runs `pnpm run test:build:content` (`indexing.test.ts`, `local-site.test.ts`, `navigation.test.ts`, and `on-demand-routes.test.ts`, the build files that read real content by name) | The other build files (listed below) |
 | Full | Everything else, an empty diff, and any failure to compute the diff. `tier=full`. | Every job and the whole `test:build` project | Nothing |
 
 Runs on `main` are never cancelled: each push gets its own concurrency group (by commit SHA), while a newer pull request run still cancels the older one for the same ref. Accepted risk: runs on `main` can queue for a runner behind other runs.
@@ -168,9 +168,9 @@ move that directory out of the docs tier.
 
 | Skipped on content-only | Why the guarantee holds |
 |---|---|
-| `drafts.test.ts`, `page-validation.test.ts`, `project-validation.test.ts` | They test the schema, loader, route and render machinery with fixture files. That machinery lives in `src/content/collections/**`, `src/content.config.ts`, `src/lib/**`, components and pages. None of those is content-only, so a change to them runs the full gate. That the real content still builds is proven by `pnpm run build` in `e2e`, and the unit tests that read the real content files still run in `test:unit`. |
-| `fixture-site.test.ts` | Harness tests (`tests/build/fixture-site.ts`, not content-only). Its sync of the real pages and projects is covered by the real `pnpm run build` in `e2e`. |
-| `career-timeline.test.ts`, `home-sections.test.ts`, `assessment-scripts.test.ts` | They test the career timeline, home sections and assessment scripts with fixture files. Their machinery (schemas, `src/content.config.ts`, `src/lib/**`, components) is not content-only. The real data files are parsed by `indexing.test.ts` (it runs `astro build`) and by `pnpm run build` in `e2e`, and the unit tests under `tests/unit/content/` that read the real data still run in `test:unit`. A future build test that reads a real data entry by name outside `test:build:content` would be skipped on a data edit, and `content-tier.test.ts` walks pages and projects only; the rule against naming real entries in tests covers it. |
+| `drafts.test.ts`, `page-validation.test.ts` | They test the schema, loader, route and render machinery with fixture files. That machinery lives in `src/content/collections/**`, `src/content.config.ts`, `src/lib/**`, components and pages. None of those is content-only, so a change to them runs the full gate. That the real content still builds is proven by `pnpm run build` in `e2e`, and the unit tests that read the real content files still run in `test:unit`. |
+| `fixture-site.test.ts` | Harness tests (`tests/build/fixture-site.ts`, not content-only). Its sync of the real pages is covered by the real `pnpm run build` in `e2e`. |
+| `career-timeline.test.ts`, `home-sections.test.ts`, `assessment-scripts.test.ts` | They test the career timeline, home sections and assessment scripts with fixture files. Their machinery (schemas, `src/content.config.ts`, `src/lib/**`, components) is not content-only. The real data files are parsed by `indexing.test.ts` (it runs `astro build`) and by `pnpm run build` in `e2e`, and the unit tests under `tests/unit/content/` that read the real data still run in `test:unit`. A future build test that reads a real data entry by name outside `test:build:content` would be skipped on a data edit, and `content-tier.test.ts` walks pages only; the rule against naming real entries in tests covers it. |
 
 `focus-pocus.test.ts` moved from `tests/build/` to `tests/unit/content/` in phase 4. It never
 ran a build, so it runs in `test:unit` on every non-skip-safe change.
@@ -181,7 +181,7 @@ when a build test outside that list names a real content entry. A dynamic read i
 (`fixture-site.test.ts`) escapes the guard; it is harness-only. A real-content
 build assertion belongs in a file listed in `test:build:content`.
 
-Residual risk: fixture builds copy the real `src/`, so the real pages and projects are present
+Residual risk: fixture builds copy the real `src/`, so the real pages are present
 in them. A content edit whose text collides with a fixture assertion's string would show only
 on the push run on `main`, which runs the full gate only when the merge is not content-only or docs-only. A content-only merge therefore loses its full `main` backstop. That is a test-isolation flaw to
 fix, not a gap in the gate. One known case: `drafts.test.ts` reads the home page built from the
@@ -221,26 +221,27 @@ configuration value, because Don reviews every pull request (#97).
 
 ### Real content in tests
 
-Tests never name a real project or page. They read `src/content/**` through
-`tests/helpers/content.ts`, so publishing a story, flipping a `draft` flag or rewriting a title
-never needs a test edit. Posts are not in `src/content/` for tests: they are in EmDash, and every test
-that needs a post runs on the seeded 4322 server (or in a unit test with inline data).
+Tests never name a real project or page. They read the page files in `src/content/**` through
+`tests/helpers/content.ts`, so flipping a `draft` flag or rewriting a title never needs a test edit.
+Posts and projects are not in `src/content/`: they are in EmDash, and every test that needs one runs on
+the seeded 4322 server (or in a unit test with inline data). Project behaviour is tested there: see
+"Projects (slice 10)" below.
 
 - An expectation is computed from the frontmatter and the build mode (for example the sitemap
-  and the project listings), or written as a rule that runs over every entry of a kind (for example
+  and the page listings), or written as a rule that runs over every entry of a kind (for example
   "every draft shows the review notice").
-- A fixed literal is allowed only for content the test owns: the fixture site and fixture
-  projects under `tests/fixtures/`, the seed's posts, and inline strings in a unit test (use neutral
+- A fixed literal is allowed only for content the test owns: the fixture site, the fixture
+  seed's posts and projects, and inline strings in a unit test (use neutral
   example data).
-- The Playwright fixture site (`scripts/build-fixture-site.ts`, port 4322) holds its posts in the
-  seed, not in files. `seed/fixtures.json` holds 21 posts (20 published and the draft
+- The Playwright fixture site (`scripts/build-fixture-site.ts`, port 4322) holds its posts and
+  projects in the seed, not in files. `seed/fixtures.json` holds 21 posts (20 published and the draft
   `fixture-draft`; among them `every-part`, `long-title`, `text-only`, `built-in-blocks`, the
   generated `fixture-post-01` to `-13`, one with both series, one with no picture alt text and one
-  at the reserved address `all`), 5 projects, 2 pages, 3 career steps, 2 reading paths and 1 Now
+  at the reserved address `all`), 7 projects (6 published and the draft `draft`), 2 pages, 3 career steps, 2 reading paths and 1 Now
   entry. No real post, project or the retired sample post is in it. The real pages are kept so the
   shell and the home page are unchanged. Its specs expect fixed counts and an exact order.
 - `tests/unit/content/no-real-content-in-tests.test.ts` enforces this. It builds its needles from
-  the content (every real project address, entry file name and quoted title) and fails
+  the content (every real page address, entry file name and quoted title) and fails
   when a file under `tests/e2e/`, `tests/build/` or `tests/unit/content/` contains one. It needs
   no upkeep when the content changes. It also builds needles from the pages (each external link
   in a page body and each heading of two or more words, quoted). Page addresses, file names and
@@ -288,7 +289,7 @@ element on fixture content, so a content edit still cannot fail the project. #48
 and in-progress projects index rows, making four. The retired status (feature 015) added two
 more fixture subjects, `project-row-retired` (the retired index row, making five) and
 `retired-story-header` (the story header with the retired pill and note), on the fixture
-project `retired`.
+project `retired`. Since slice 10 these are taken on the seeded 4322 server, from EmDash entries.
 Feature 041 added four more fixture subjects, `career-timeline-{phone,desktop}-{light,dark}`: the
 fixture About page timeline with Leadership chosen, so an open step with highlighted items and a
 muted step are in frame.
@@ -322,8 +323,8 @@ proves the mono faces and that a page without code fetches no mono file, and the
 waits for the code faces. Only the `post-template` baselines show code. They also show the questions panel (feature 022),
 as a closed bar above the body, or beside it from 1280 px.
 
-Sharing-image fonts (feature 020): the project diagrams now live in the media library with their own
-embedded fonts, and the site has no script or test for them (slice 10). The unit test
+Sharing-image fonts (feature 020): project diagrams live in the media library with their own
+embedded fonts, and the site has no script or test for them. The unit test
 `tests/unit/site/og-image.test.ts` checks the sharing image script, not
 the PNG: whenever `scripts/og-image/render.ts` changes, re-run `node scripts/og-image/render.ts`
 and commit `public/og-default.png`.
@@ -338,8 +339,8 @@ and commit `public/og-default.png`.
 | `writing-topic` | As `writing-landing`, including the card snapshot. |
 | `writing-post` | Shell snapshots; geometry test (includes the code block and table scroll containers); `a11y` (`blog.a11y.spec.ts`, `blog-fixture.a11y.spec.ts`); table region: `blog-seeded.spec.ts` and `posts-seeded.spec.ts` (the copy button was removed in slice 8); forced colours: `blog-forced-colors.spec.ts`. Post template pixels: `post-template`, the article of the fixture post `/writing/every-part/`. Related posts are left out because they are chosen from all posts; their cards are the `listing-cards` component. |
 | `writing-series` | Shell snapshots; geometry test; `a11y`; series intro and links: `posts-seeded.spec.ts`. Series banner pixels: `series-banner` on the fixture `/writing/drift/` (banner element only). |
-| `projects` | Shell snapshots; geometry test; `a11y`; two-column and one-column rows: `projects.spec.ts`; fixture listings: `projects-fixtures.spec.ts`. Projects index row pixels: `project-row-minimal`, `project-row-every-setting`, `project-row-draft` and `project-row-in-progress` (row elements only; the fixture index lists exactly the five fixture projects, and the test waits for those five rows). |
-| `project-story` | Shell snapshots; geometry test (reduced motion, final state); `a11y`; part layout at 390 and 1280, comparison region and invitation: `projects.spec.ts`; motion: `projects-motion.spec.ts`; forced colours: `projects-forced-colors.spec.ts`; no-JS: `projects-no-js.spec.ts`. Story template pixels: `story-template`, the article of the fixture story `/projects/every-part/`, with reduced motion. |
+| `projects` | Shell snapshots; geometry test; `a11y`; the Projects page on the seeded server: `projects-seeded.spec.ts`. Projects index row pixels: `project-row-minimal`, `project-row-every-setting`, `project-row-in-progress` and `project-row-retired` (row elements only; the seeded index lists exactly the six published fixture projects). |
+| `project-story` | Shell snapshots; geometry test (reduced motion, final state); `a11y`; story body, retired note, comparison region and invitation: `projects-seeded.spec.ts`; reflow at narrow widths: `projects-reflow.spec.ts`; motion: `projects-motion.spec.ts`; forced colours: `projects-forced-colors.spec.ts`; no-JS: `projects-no-js.spec.ts`; draft and preview links: `projects-preview-seeded.spec.ts`. Story template pixels: `story-template`, the article of the fixture story `/projects/every-part/`, with reduced motion. |
 
 Every phase-1 gap now has a fixture snapshot, except the home intro card, which is review-only
 by decision. Every phase-2 subject is an element shot, which keeps the shell out of it, and the post's
@@ -375,11 +376,9 @@ A validation rule has two parts, and each is proven once.
    the build output with the file name? One failing run per distinct call site:
    - **`sync`** for call sites in `src/content.config.ts`: the collection schema and the glob
      loader's `generateId`. `sync` runs `generateId`.
-   - **`build`** for call sites in route `getStaticPaths()` (`src/pages/[...slug].astro`,
-     `src/pages/projects/[slug].astro`), in render-time
+   - **`build`** for call sites in route `getStaticPaths()` (`src/pages/[...slug].astro`), in render-time
      component checks, and for errors raised by Astro itself (an MDX body image that does not
-     exist). Some checks pass `sync` and fail only a build (project row 09), so
-     they need a build.
+     exist). Some checks pass `sync` and fail only a build, so they need a build.
 
 A row whose function is wired at a call site that another row's run already proves maps to that
 run: the run proves the call site, the unit test proves the row. The build stops at the first
@@ -466,46 +465,29 @@ the seeded server:
 Syntax highlighting is gone with Shiki, so no test asserts a colour class; `local-site.test.ts` asserts
 that a build emits none.
 
-### Project files: `specs/014-project-four-part-story/contracts/build-errors.md`
+### Projects (slice 10)
 
-Every run in `build/project-validation.test.ts` sets `env: { PROJECT_VALIDATION_CANARY }` and
-asserts that the message does not contain it (no environment value or secret in a message).
-Call-site runs:
+Projects are EmDash entries, not files, so the file rules (the schema, the story validators, the
+`_template` file and the file-format check for `.md` projects) were deleted with the project machinery.
+EmDash's field rules replace the required fields and the problem line's rule, and `docs/content-model.md`
+"Lost rules" says who covers each rule it cannot hold. A project that breaks one of those rules no longer
+fails a build. The page copes, and a test proves it on the seeded 4322 server (`sections` project):
 
-- **sync**: "validates drafts too: the projects schema is wired and Astro names the file (row 03,
-  FR-073)" (production environment); "row 17: generateId runs assertImagesExist (and the clip check of row 19)";
-  "row 27: generateId runs slugFromPath (and rejects a nested file the same way)"; "R01: a
-  removed setting in a draft fails at sync under production"; "a .md project fails, naming
-  the file and saying to rename it to .mdx" (S11).
-- **build**: "a malformed options table in a
-  draft fails a production build" (T06) and "an MDX element in a draft fails a production
-  build" (R05): `validateProjectStory` runs on every entry, drafts included.
-- **template**: `build/project-template.test.ts` "X01: _template.mdx is excluded" and "X02: a renamed copy
-  of the template builds with four parts, links and the invitation" (in `test:build:content`).
+| Rule that was a build error | Where it is proven now |
+|---|---|
+| Required fields, status, problem line (one sentence, at most 140 characters), https links | The stored rules in `seed/seed.json`: `tests/unit/content-model/seed.test.ts`; the label that states the problem rule: `description.test.ts` in the same folder |
+| Themes, demo against stand-in, replacement only when retired, picked project against name (11, 13 to 17) | `tests/unit/cms/projects.test.ts` for the mapping; `tests/component/project/StoryHeader.test.ts` and `tests/e2e/projects-seeded.spec.ts` for the pages, on fixture projects `every-setting`, `retired`, `retired-named` and `retired-to-draft` |
+| A picture with no alt text (19, 33) | Drawn as decorative: `projects-seeded.spec.ts`; the `a11y` project's story pages |
+| Story shape (20), heading levels (32) | Accepted: nothing checks it. The `project-story` section is in `seed/seed.json`, covered by `tests/unit/content-model/` |
+| Draft never public | `projects-preview-seeded.spec.ts` |
+| The six stories migrated as drafts, photos placed, diagrams reported | `tests/unit/migrate-content/` and `tests/unit/scripts/migrate-projects-round.test.ts`, with a temporary copy of project files as input |
 
-Schema rows are asserted in `unit/content/collections/project-schema.test.ts` (the row id is in each title). Body
-rows are asserted in `unit/content/collections/project-story.test.ts`, one `it` per row id. The template itself
-is checked by `unit/project-template.test.ts`, and the guide by `unit/projects-guide.test.ts`.
-
-| Rows (contract ids) | Rule | Primary assertion | Call-site run |
-|---|---|---|---|
-| S01 to S08 | Required settings, status, themes, pictures, unknown setting, problem length, addresses, picture name. S02 changed in `specs/015-project-retired-status/contracts/build-errors.md`: its message now lists `retired` too | `unit/content/collections/project-schema.test.ts` "S01" to "S08" | schema sync (row 03 run) |
-| S09 | Missing picture file | `unit/images.test.ts` "names the project file, with the project wording, when a visual is missing (S09)" | sync, row 17 |
-| S10 | Bad file name, nested file | `unit/addresses.test.ts` "slugFromPath (projects)" rejects table and "rejects a nested file" | sync, row 27 |
-| S11 | A `.md` project file (two files with one slug can no longer happen) | `unit/content/file-format.test.ts` (`assertFileFormat`) | sync, "a .md project fails, naming the file and saying to rename it to .mdx" |
-| R01 to R04 | Removed settings: `order`, `demo.embed`, a clip picture, `comparison` | `unit/content/collections/project-schema.test.ts` "R01" to "R04" | sync, "R01" run |
-| R05, R06 | MDX element, import or export in the body | `unit/content/collections/project-story.test.ts` "R05", "R06" | build, "an MDX element in a draft" |
-| N01 to N03 | `part` value, one picture per part, `invitation` text | `unit/content/collections/project-schema.test.ts` "N01" to "N03" | schema sync |
-| P01 to P07 | The four parts, heading level, body images, text before the first part | `unit/content/collections/project-story.test.ts` "P01" to "P07" | build, "a malformed options table in a draft" run (same call) |
-| T01 to T13 | The Options constraint list, table, bold option and "Why" line | `unit/content/collections/project-story.test.ts` "T01" to "T13" | build, "a malformed options table in a draft" |
-| X01, X02 | The template is excluded; a renamed copy builds | `unit/project-template.test.ts`; `build/project-template.test.ts` "X01", "X02" | build |
-| RP01 to RP03 | Retired status and `replacedBy` (`specs/015-project-retired-status/contracts/build-errors.md`): replacement on a non-retired project, `project` and `name` both or neither or `href` beside `project`, bad `href`, unknown key, empty `name`, null | `unit/content/collections/project-schema.test.ts` "RP01" to "RP03" | schema sync (row 03 run) |
-| RP04, RP05 | `replacedBy.project` names no project file, or the project itself | `unit/content/collections/project-replaced-by.test.ts` "RP04", "RP05" | build, "RP04: a retired draft naming a missing project fails a production build" (RP05 shares the `checkReplacements` call) |
-
-A page file under `/projects/...` fails through the page address check:
-`unit/addresses.test.ts` "fails for a page file under the projects story route's prefix" and
+A page file under `/projects/...` still fails through the page address check:
+`unit/content/addresses.test.ts` "fails for a page file under the projects story route's prefix" and
 "row 14: page addresses against the real route files (/projects/ prefix)", with the call site
 proven by the page build run for row 14.
+
+The model step Don runs is tested in `tests/unit/scripts/project-model.test.ts`.
 
 ### Now and reading paths: `specs/040-home-now-start-here/contracts/build-errors.md`
 
@@ -535,7 +517,6 @@ the check can fail it, and a sync run per collection proves the loader calls the
 |---|---|
 | pages | `build/page-validation.test.ts` "a .md page fails, naming the file and saying to rename it to .mdx" |
 | landing | `build/page-validation.test.ts` "a .md landing file fails, naming the file and saying to rename it to .mdx" |
-| projects | `build/project-validation.test.ts` "a .md project fails, naming the file and saying to rename it to .mdx" |
 | now | `build/home-sections.test.ts` "a now.md fails, naming the file and saying to rename it to .mdx" |
 | reading paths | `build/home-sections.test.ts` "a .yml reading path fails, naming the file and saying to rename it to .yaml" |
 | career | `build/career-timeline.test.ts` "a .yml career step fails, naming the file and saying to rename it to .yaml" |
@@ -582,9 +563,8 @@ Counted on 2026-10-01 after phase 2:
 | `drafts.test.ts` | 2 (production, preview) | 0 |
 | `indexing.test.ts` | 2 (real `astro build`, main-branch and preview environments) | 0 |
 | `page-validation.test.ts` | 5 | 3 |
-| `project-validation.test.ts` | 2 | 3 |
 | `fixture-site.test.ts` | 0 | 2 |
-| **Total** | **14** | **8** |
+| **Total** | **12** | **5** |
 
 Feature 041 (career timeline) adds `career-timeline.test.ts`: 1 build (T09, the About page) and
 2 syncs (T01 and a site with no step files). The T10 and T11 rows reach the build through the same
@@ -596,7 +576,7 @@ table above. The table is not recounted here.
 Before phase 2 the project ran 144 runs: 132 full builds and 12 syncs.
 
 On a content-only change the project runs only `indexing.test.ts` (2), `local-site.test.ts`
-(5) and `project-template.test.ts` (2): 9 builds and 0 syncs. `focus-pocus.test.ts` (0 and 0) moved to `tests/unit/content/` in
+(5), `navigation.test.ts` and `on-demand-routes.test.ts`. `focus-pocus.test.ts` (0 and 0) moved to `tests/unit/content/` in
 phase 4.
 
 ## Measured gate times

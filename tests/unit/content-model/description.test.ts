@@ -69,11 +69,6 @@ const fileSchemas: Record<string, { shape: Record<string, unknown> }> = {
   assessments: assessmentSchema as never,
 };
 
-// The file schema of the projects collection is gone from the test's imports (slice 10, plan.md): its
-// keys are the record of what the From files table accounts for, written out here until slice 11 drops
-// the table's projects rows with the rest of the file-based history.
-const projectKeys = ["title", "problem", "description", "themes", "status", "replacedBy", "date", "visual", "visuals", "demo", "standIn", "source", "image", "invitation", "draft"];
-
 describe("docs/content-model.md", () => {
   for (const c of seed.collections) {
     it(`${c.slug}: lists each field of the seed and no other`, () => {
@@ -130,7 +125,6 @@ describe("docs/content-model.md", () => {
     const rows = names(section(/^## From files/));
     const expected = [
       ...Object.entries(fileSchemas).flatMap(([name, schema]) => Object.keys(schema.shape).map((key) => `${name}.${key}`)),
-      ...projectKeys.map((key) => `projects.${key}`),
     ];
     expect(rows.sort()).toEqual(expected.sort());
   });
@@ -147,6 +141,29 @@ describe("docs/content-model.md", () => {
       if (field) expect(fields.get(field[2]!)?.has(field[1]!), line).toBe(true);
       const taxonomy = /^Taxonomy `([a-z]+)`/.exec(becomes);
       if (taxonomy) expect(seed.taxonomies.map((t) => t.name), line).toContain(taxonomy[1]!);
+    }
+  });
+
+  // Projects are in EmDash (slice 10): the From files table lists only collections still in files, and the
+  // project rules that named slice 10 are settled, not deferred (FR-013, FR-029).
+  it("lists no project key in the From files table, because projects are no longer files", () => {
+    expect(names(section(/^## From files/)).filter((n) => n.startsWith("projects."))).toEqual([]);
+  });
+
+  it("says projects are filled, names the reusable section and the problem label", () => {
+    expect(doc).toMatch(/Project stories are filled \(slice 10/);
+    const text = section(/\(`projects`\)/).join("\n");
+    expect(text).toMatch(/Filled in slice 10/);
+    expect(text).toMatch(/`project-story`/);
+    expect(text).toMatch(/written in the field's label/);
+  });
+
+  it("settles each lost rule that named slice 10 (11 to 20, 32 and 33), saying who covers it now", () => {
+    const rows = section(/^## Lost rules/).filter((l) => /^\|\s*\d+\s*\|/.test(l));
+    for (const n of [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 32, 33]) {
+      const covered = (rows[n - 1]!.split("|")[5] ?? "").trim();
+      expect(covered, `rule ${n}`).toMatch(/^(Editor|Template|Replaced|Relation|Accepted)/);
+      expect(covered, `rule ${n}`).not.toMatch(/decides|, slice 10/i);
     }
   });
 

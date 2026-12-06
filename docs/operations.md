@@ -402,6 +402,15 @@ and an empty comparison table to fill in. Then write.
   caption that says in words what it shows. A new diagram carries its own fonts, or is a PNG instead,
   because an SVG drawn as a picture cannot use the page's fonts.
 
+**A retired project.** Set the status to retired, then name what replaced it in one of two ways. Pick a
+project on the site in the form's Replaced by picker: the note links to that story once it is published. If
+the picked project is a draft, missing or the story itself, the note names no replacement at all, and the
+name field is not used in its place. Or, for a replacement that is not on the site, type the replacement name
+(Replaced by (name)), with an https address if it has one; without an address the name is shown unlinked.
+If both are set, the picked project wins. The note reads "Retired. I no longer use or maintain this project.
+It was replaced by ..." and, with no replacement, is the first sentence alone. A replacement is ignored
+unless the status is retired.
+
 **Preview.** Before publishing, open the signed preview link the admin gives for the draft. It shows the
 story as the site draws it, with a notice that it is a draft. The link lasts 1 hour unless Don asks for
 longer (at most 7 days). A draft's own address answers not-found to everyone else.
@@ -452,4 +461,4 @@ and run the round again. After the merge: revert it in a normal pull request. Th
 content database but nothing reads or serves them while reverted, and Don leaves project entries alone
 until the switch is made again. A story changed in the admin since the switch is copied back into a file
 by hand in the revert. The label change and the section can stay in both databases after a revert: the old
-code does not read them.
+code does not read them. Once slice 9 has merged, reverting this slice alone is no longer supported.

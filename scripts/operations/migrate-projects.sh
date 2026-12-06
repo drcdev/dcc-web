@@ -17,7 +17,7 @@
 #
 # Where the stories come from (spec 056, FR-021, "Migration source"): the project files as they
 # stand on `main` in git, never this working tree. The script fetches origin/main, resolves it to ONE
-# commit, prints that commit, unpacks src/content/projects from it into a temporary folder with
+# commit, prints that commit, unpacks the project files folder from it into a temporary folder with
 # `git archive`, and gives the CLI that folder's src/content as its content root, for both rounds.
 # The temporary folder is removed on exit, on failure and on interrupt. After the switch merges,
 # `main` holds no project files, so the script then refuses; name a commit that does (the merge's

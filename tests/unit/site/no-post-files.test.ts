@@ -73,7 +73,7 @@ describe("no post files, validators or body components remain (SC-008)", () => {
     expect(violations("<PracticalApplication>")).toHaveLength(1);
     expect(violations("<AssessmentLink />")).toHaveLength(1);
     expect(violations("shikiConfig: {}")).toHaveLength(1);
-    expect(violations("a figure of speech, PostPicture, getCollection('projects')")).toEqual([]);
+    expect(violations("a figure of speech, PostPicture, getCollection('pages')")).toEqual([]);
   });
 
   it("finds none of them in the code or configuration", () => {

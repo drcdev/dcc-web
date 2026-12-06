@@ -138,7 +138,7 @@ No check is skipped, disabled or weakened at any point. The last implementation 
 - [x] T049 [US3] Delete `tests/fixtures/projects/**` (with `broken/`), `docs/projects.md`, the `fonts:diagrams` script entry in `package.json`, `scripts/fonts/embed-diagram-fonts.ts`, `scripts/fonts/diagram-fonts.ts`, `tests/unit/site/diagram-fonts.test.ts` and `tests/e2e/diagram-fonts.spec.ts` (keep `subset-inter.ts`, used by the sharing images). Remove the `fonts:diagrams` mentions from `docs/` and `CLAUDE.md`.
 - [x] T050 [US3] Fix every remaining reference (source, tests, `astro.config.mjs`, `wrangler.jsonc`, `tsconfig`, workflows, `package.json`, doc links). For each file FR-027's catch-all touches, record the search (who imports or names it) and the keep or delete result in the commit message.
 - [x] T051 [US3] Delete `src/content/projects/**` (the seven files, their image folders, the `_template` file and its diagram), last, once no code reads them (FR-026, FR-027).
-- [ ] T052 [US3] Run `bash scripts/run-guarded.sh 600 pnpm run verify:quick`, `bash scripts/run-guarded.sh 900 pnpm run test:build -- tests/build/on-demand-routes.test.ts` and `tests/unit/content/no-real-content-in-tests.test.ts`; run the SC-008 search over every tracked file outside `specs/`, `.specify/`, the roadmap's history, `docs/content-model.md`'s lost-rules record and `scripts/migrate-content/` (with the round scripts and their tests) and confirm no hit for any SC-008 term; fix to green.
+- [x] T052 [US3] Run `bash scripts/run-guarded.sh 600 pnpm run verify:quick`, `bash scripts/run-guarded.sh 900 pnpm run test:build -- tests/build/on-demand-routes.test.ts` and `tests/unit/content/no-real-content-in-tests.test.ts`; run the SC-008 search over every tracked file outside `specs/`, `.specify/`, the roadmap's history, `docs/content-model.md`'s lost-rules record and `scripts/migrate-content/` (with the round scripts and their tests) and confirm no hit for any SC-008 term; fix to green.
 
 **Checkpoint**: `verify:quick` green; no project content or code that read it is left on the branch.
 
@@ -146,10 +146,10 @@ No check is skipped, disabled or weakened at any point. The last implementation 
 
 ## Phase 8: Documentation
 
-- [ ] T053 [P] [US3] `docs/content-model.md`: projects filled; each lost rule (11 to 20, 32, 33) with how it is covered; the problem rule written in the label; the `project-story` section (FR-029).
-- [ ] T054 [P] [US3] `docs/testing.md`: drop "Project files" from the tier mapping, the `fonts:diagrams` note and the project fixture rows; add the new seeded specs to "Where a test goes".
-- [ ] T055 [P] [US3] `CLAUDE.md` and `.claude/skills/content/SKILL.md`: only the wording this slice makes false (project stories are no longer files). The constitution is not touched.
-- [ ] T056 [US3] `docs/emdash-roadmap.md`: add "What slice 10 found" (it ran before slice 9; the measured query counts from T034; findings from the plan and research). The comparison result is added after the merge in a docs-only follow-up PR (T075, FR-030).
+- [x] T053 [P] [US3] `docs/content-model.md`: projects filled; each lost rule (11 to 20, 32, 33) with how it is covered; the problem rule written in the label; the `project-story` section (FR-029).
+- [x] T054 [P] [US3] `docs/testing.md`: drop "Project files" from the tier mapping, the `fonts:diagrams` note and the project fixture rows; add the new seeded specs to "Where a test goes".
+- [x] T055 [P] [US3] `CLAUDE.md` and `.claude/skills/content/SKILL.md`: only the wording this slice makes false (project stories are no longer files). The constitution is not touched.
+- [x] T056 [US3] `docs/emdash-roadmap.md`: add "What slice 10 found" (it ran before slice 9; the measured query counts from T034; findings from the plan and research). The comparison result is added after the merge in a docs-only follow-up PR (T075, FR-030).
 
 **Checkpoint**: docs lint (if any) green; `verify:quick` green.
 

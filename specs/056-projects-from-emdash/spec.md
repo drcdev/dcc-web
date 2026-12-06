@@ -778,9 +778,15 @@ and any reference to the old projects collection; run the full release gate.
   `PartPicture`, `OptionsTable`, `validateProjectStory`, `checkOptions`, `checkReplacements`,
   `project-parts`, `tests/fixtures/projects`, `embed-diagram-fonts` or `fonts:diagrams`, and the
   release gate passes. The search covers every tracked file (source, tests, configuration, CI
-  workflows, `package.json` and docs). Also outside it: `docs/content-model.md`'s record of the lost
-  rules, which may name the removed rules, and `scripts/migrate-content/` with the round scripts and
-  their tests, which read the project files from `main` until slice 12 deletes them. `visuals` is not a
+  workflows, `package.json` and docs). Also outside it, and only these: `docs/emdash-roadmap.md` (the
+  whole file, which records the plan and what each slice found); `docs/content-model.md`'s record of the
+  lost rules, which may name the removed rules; **tests that assert the old thing is absent** (they must
+  name what they look for, for example `tests/unit/site/file-based-projects-removed.test.ts`, and the
+  absence checks in the `astro-config`, `fixture-site*` and `changed-paths` tests); and **migration
+  tooling that must name the old paths to read them from `main`**: `scripts/migrate-content/` with the
+  round scripts and their tests, and `slugFromPath` in `src/lib/content/addresses.ts`, which only that
+  tooling calls, all until slice 12 deletes them. No other file is exempt: documentation, skills, source,
+  configuration and other tests carry none of the terms. `visuals` is not a
   search term, because the migration still reads that frontmatter key.
 - **SC-009**: The monthly running cost added by this slice is $0 (the site stays on Workers Free,
   decision 6). That holds with the image transformations of FR-009 (under 100 once, inside 5,000 a month)
@@ -834,3 +840,9 @@ and any reference to the old projects collection; run the full release gate.
   (decision 15, "custom functionality is revisited in a later update").
 - A check on a new diagram's size or fonts, now that the script and the cap are gone.
 - A scheduled crawl of production to check real content, which CI no longer sees (roadmap row 30).
+- Checked in Phase 8: the constitution's "Transition to the CMS" section and the rest of the constitution
+  read correctly after this slice (they speak of collections that have not moved, not of projects by
+  name), so no amendment is needed. `.claude/skills/content/SKILL.md` now says project stories are
+  admin entries and not a `/content` edit; the full rewrite of the pipeline skills stays with slice 13.
+- Test-name and comment wording in older docs that still says "project files" for history (the roadmap)
+  is left as a record and is exempt from SC-008.
