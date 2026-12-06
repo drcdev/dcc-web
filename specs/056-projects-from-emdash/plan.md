@@ -254,7 +254,7 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 
 | Behaviour | Layer | Files (new or rewritten) |
 |---|---|---|
-| Entry → `ProjectSummary`/`ProjectView`: lost rules 11, 13–16, 19 (missing alt), self-replacement dropped, bad date, missing list picture; one list query for 100 projects; a failed query throws | Unit | `tests/unit/cms/projects.test.ts` (new) |
+| Entry → `ProjectSummary`/`ProjectView`: lost rules 11, 13–16, 19 (missing alt), self-replacement dropped, bad date, missing list picture; a build link or replacement address that is not https left out (FR-005, FR-014); a slug a code route owns left out of every list (Edge Cases; cannot be seeded); one list query for 100 projects; a failed query throws | Unit | `tests/unit/cms/projects.test.ts` (new) |
 | Prefix-aware resolver (posts and projects, rename, loop, missing) | Unit | `tests/unit/cms/redirects.test.ts` (extended) |
 | Order and neighbours, status labels, theme filter logic | Unit | `project-order.test.ts`, `project-status.test.ts`, `filter-logic.test.ts` (kept, inputs from the new shapes) |
 | `run_worker_first` entries and negations; `CACHE_ROUTES` | Unit (config) | `tests/unit/site/config-files.test.ts`, `astro-config.test.ts` |

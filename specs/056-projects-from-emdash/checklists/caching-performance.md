@@ -8,27 +8,27 @@
 
 ## Cache and purge
 
-- [ ] CHK001 Are the cache lifetime, stale window and the single shared project tag stated once and consistently across §FR-002, §SC-004 and the Assumptions? [Consistency, Spec §FR-002, §SC-004]
-- [ ] CHK002 Is the claim that EmDash purges on each listed event (publish, edit, unpublish, delete, restore, rename, tag change) backed by a stated source or assumption, with the behaviour for any event it does not cover? [Assumption, Spec §FR-002]
-- [ ] CHK003 Is the home page's carrying of both the posts tag and the project tag specified for every way the page can be cached or revalidated? [Clarity, Spec §FR-002]
-- [ ] CHK004 Is the effect of a purge call that exceeds the free purge allowance on a publish (about 9 pages) quantified? [Gap, Spec §Assumptions]
-- [ ] CHK005 Are the responses never cached (draft, 404, 5xx, signed-in, admin, `/api/*`) defined by header or rule consistently across §FR-002a, §FR-017 and §FR-018? [Consistency, Spec §FR-002a]
-- [ ] CHK006 Is the failure path defined when the database is unavailable after the cache lifetime ends, including whether a stale page may be served longer? [Coverage, Spec §Edge Cases]
-- [ ] CHK007 Is the cached sitemap part's freshness and error status defined consistently with the other cached routes? [Consistency, Spec §FR-020]
+- [x] CHK001 Are the cache lifetime, stale window and the single shared project tag stated once and consistently across §FR-002, §SC-004 and the Assumptions? [Consistency, Spec §FR-002, §SC-004]
+- [x] CHK002 Is the claim that EmDash purges on each listed event (publish, edit, unpublish, delete, restore, rename, tag change) backed by a stated source or assumption, with the behaviour for any event it does not cover? [Assumption, Spec §FR-002]
+- [x] CHK003 Is the home page's carrying of both the posts tag and the project tag specified for every way the page can be cached or revalidated? [Clarity, Spec §FR-002]
+- [x] CHK004 Is the effect of a purge call that exceeds the free purge allowance on a publish (about 9 pages) quantified? [Gap, Spec §Assumptions]
+- [x] CHK005 Are the responses never cached (draft, 404, 5xx, signed-in, admin, `/api/*`) defined by header or rule consistently across §FR-002a, §FR-017 and §FR-018? [Consistency, Spec §FR-002a]
+- [x] CHK006 Is the failure path defined when the database is unavailable after the cache lifetime ends, including whether a stale page may be served longer? [Coverage, Spec §Edge Cases]
+- [x] CHK007 Is the cached sitemap part's freshness and error status defined consistently with the other cached routes? [Consistency, Spec §FR-020]
 
 ## Query and CPU budget
 
-- [ ] CHK008 Is "a fixed number of database queries" stated as a number or upper bound per page type, and how it is measured? [Measurability, Spec §FR-002b]
-- [ ] CHK009 Is the Workers Free CPU limit (10 ms) addressed for an uncached project page, given the constitution accepts the risk and names a fallback, and is the trigger for the fallback stated? [Gap, Spec §SC-009, Constitution VIII]
-- [ ] CHK010 Is the sizing for 100 published projects tied to the Projects page rows, list pictures and navigation read, with the expected response weight? [Clarity, Spec §FR-002b]
-- [ ] CHK011 Is the cost requirement (SC-009, $0) consistent with the image-transform allowance claim (6 + 13 pictures, 5,000 a month) and with request counts after cache misses? [Consistency, Spec §FR-009, §SC-009]
+- [x] CHK008 Is "a fixed number of database queries" stated as a number or upper bound per page type, and how it is measured? [Measurability, Spec §FR-002b]
+- [x] CHK009 Is the Workers Free CPU limit (10 ms) addressed for an uncached project page, given the constitution accepts the risk and names a fallback, and is the trigger for the fallback stated? [Gap, Spec §SC-009, Constitution VIII]
+- [x] CHK010 Is the sizing for 100 published projects tied to the Projects page rows, list pictures and navigation read, with the expected response weight? [Clarity, Spec §FR-002b]
+- [x] CHK011 Is the cost requirement (SC-009, $0) consistent with the image-transform allowance claim (6 + 13 pictures, 5,000 a month) and with request counts after cache misses? [Consistency, Spec §FR-009, §SC-009]
 
 ## Images and budget
 
-- [ ] CHK012 Are the list-picture widths "as today" listed so the requirement is testable without reading old code? [Ambiguity, Spec §FR-009]
-- [ ] CHK013 Is the sharing picture requirement (1200 px JPEG, default when none) complete about dimensions, quality and what happens if transformation fails? [Completeness, Spec §FR-009]
-- [ ] CHK014 Is the diagram requirement ("does not depend on the image service resizing them") stated with a layout-shift rule when stored width and height are missing? [Edge Case, Spec §FR-009, §Edge Cases]
-- [ ] CHK015 Are the budget figures (LCP 2.5 s, CLS 0.1, 10 KB JS, 150 KB total) defined for each page, including a story with six body pictures and a diagram? [Coverage, Spec §SC-006]
-- [ ] CHK016 Is the performance impact of the header's new links, the removed font script and unsized SVG fonts addressed in requirements? [Gap, Spec §FR-005, §FR-027]
-- [ ] CHK017 Is the lazy-loading and priority rule for the first list row and the first body picture consistent between FR-009 and the Core Web Vitals goal? [Consistency, Spec §FR-009, §SC-006]
-- [ ] CHK018 Is the measurement environment (seeded server, mobile profile) said to represent real-content stories, given real content is no longer in CI? [Assumption, Spec §SC-006, §Follow-up]
+- [x] CHK012 Are the list-picture widths "as today" listed so the requirement is testable without reading old code? [Ambiguity, Spec §FR-009]
+- [x] CHK013 Is the sharing picture requirement (1200 px JPEG, default when none) complete about dimensions, quality and what happens if transformation fails? [Completeness, Spec §FR-009]
+- [x] CHK014 Is the diagram requirement ("does not depend on the image service resizing them") stated with a layout-shift rule when stored width and height are missing? [Edge Case, Spec §FR-009, §Edge Cases]
+- [x] CHK015 Are the budget figures (LCP 2.5 s, CLS 0.1, 10 KB JS, 150 KB total) defined for each page, including a story with six body pictures and a diagram? [Coverage, Spec §SC-006]
+- [x] CHK016 Is the performance impact of the header's new links, the removed font script and unsized SVG fonts addressed in requirements? [Gap, Spec §FR-005, §FR-027]
+- [x] CHK017 Is the lazy-loading and priority rule for the first list row and the first body picture consistent between FR-009 and the Core Web Vitals goal? [Consistency, Spec §FR-009, §SC-006]
+- [x] CHK018 Is the measurement environment (seeded server, mobile profile) said to represent real-content stories, given real content is no longer in CI? [Assumption, Spec §SC-006, §Follow-up]

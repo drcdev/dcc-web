@@ -112,9 +112,12 @@ address on production against the stored reference set.
    published project newest first by its date, each row with its title, problem line, status, themes and
    list picture, and shows the theme filter only when more projects are listed than the site's filter
    threshold, as today.
-3. **Given** a story body with the four part headings, a comparison table with the chosen option in
-   bold, a picture with alt text and a captioned diagram, **When** a visitor reads it in light and dark
-   themes and with JavaScript off, **Then** the headings sit at level 2, the table can be reached and
+3. **Given** a story body written with the four part headings at level 2 (as the migration writes them
+   and the reusable section starts them; this is how the seeded `every-part` body is written, an
+   authoring convention and not a rule anything checks, see Edge Cases), a comparison table with the
+   chosen option in bold, a picture with alt text and a captioned diagram, **When** a visitor reads it
+   in light and dark themes and with JavaScript off, **Then** the headings are drawn at level 2 as
+   written, the table can be reached and
    scrolled sideways by keyboard and is labelled, the chosen option is bold, the picture carries its alt
    text and shows no caption, the diagram shows its caption and draws its own text, and the page has no
    content-security-policy violation and no accessibility failure.
@@ -183,7 +186,9 @@ and any reference to the old projects collection; run the full release gate.
 **Acceptance Scenarios**:
 
 1. **Given** the merged switch, **When** the repository is searched, **Then** nothing in FR-027
-   remains and nothing refers to it (SC-008).
+   remains and nothing refers to it (SC-008). "Refers" covers every tracked file: source, tests,
+   configuration (`astro.config.mjs`, `wrangler.jsonc`, `tsconfig`), CI workflows, `package.json`
+   scripts and documentation links.
 2. **Given** the release gate, **When** it runs, **Then** every check passes, with project behaviour
    tested against the fixture seed.
 
@@ -200,28 +205,43 @@ and any reference to the old projects collection; run the full release gate.
   retired project has both a picked replacement and a replacement name: the picked project wins (lost
   rule 15). A replacement address is set with no replacement name: the address is ignored (lost rule 16).
 - A retired project's picked replacement is a draft, missing, in the trash, or the project itself: the
-  retired note is drawn without a replacement, and the page draws (lost rule 17).
-- A list picture, sharing picture or body picture has no alt text: the picture is drawn as decorative,
-  so the page still passes the accessibility check (lost rules 19 and 33). Every migrated picture
-  carries alt text, so an empty alt on a migrated picture is a migration fault Don repairs before
-  publishing.
+  retired note is drawn without a replacement, and the page draws (lost rule 17). The note then neither
+  names nor links the draft, and the replacement name field is not used in its place, so the note
+  reveals nothing about an unpublished entry.
+- A list picture or body picture has no alt text: it is drawn with `alt=""`, as decorative, so the page
+  still passes the accessibility check (lost rules 19 and 33). A sharing picture is never drawn on the
+  page; with no alt text its `og:image:alt` is left out. Every migrated picture carries alt text, so an
+  empty alt on a migrated picture is a migration fault Don repairs before publishing.
 - A list picture is missing from the media library: the row is drawn without a picture.
 - A body uses a level-1 heading, skips a heading level, has no comparison table, or bolds two options:
-  the body is drawn as written (lost rules 20 and 32). Don checks shape in the side-by-side read.
+  the body is drawn as written (lost rules 20 and 32). "Four headings at level 2, in order" is what the
+  migration writes and what the reusable section starts with, a convention for writing and not a rule:
+  nothing checks it on save or at render. The accessibility consequence (a second level-1 heading or a
+  skipped level fails the heading checks on that real story, which CI does not see) is accepted with
+  lost rule 20. Don checks shape once for each of the six stories in the side-by-side read (SC-002),
+  and for a new story in its preview before publishing.
 - A project's address collides with a code route under `/projects/` (none exists today besides the
-  index): the code route wins and the project is left out of every list.
+  index): the code route wins and the project is left out of every list: the Projects page, story
+  navigation, Start here paths and the sitemap part.
 - Don changes the address of a published project: the old address forwards permanently to the new one
   through the redirect EmDash records, and a Start here path or a retired note that names the old
-  address follows it (FR-003).
+  address follows it (FR-003). Story navigation and a picked replacement point at the entry, not its
+  address, so they show the new address on the next draw (the rename purges the `projects` tag). A
+  rename back to an earlier address: the address that now holds a published entry draws it, and the
+  Start here resolver looks for a published entry before it reads the redirect table, so it never
+  follows a forward away from a live story; a loop is left out after 3 steps.
 - The Projects page has no published project: it shows the empty state it shows today.
 - A purge fails, is rate-limited or misses a page: the page corrects itself within 6 minutes (FR-002).
 - Don views a public page while signed in: EmDash adds its editing toolbar and marks the response
   private, so it is never cached for visitors.
-- The content database is unavailable: cached pages keep serving until their lifetime ends; after that
-  a page that shows projects answers with the site's error page and a 5xx status, which is never
-  cached.
+- The content database is unavailable: cached pages keep serving until their lifetime ends, and a stale
+  copy may be served only within the 1-minute stale window, never longer; after that a page that shows
+  projects answers with the site's error page and a 5xx status, which is never cached.
 - A diagram is placed in a body: it is drawn at its stored size as a picture with its fonts, whether or
-  not the image service can resize it, and does not shift the layout.
+  not the image service can resize it, and does not shift the layout. A diagram block stored without a
+  size gets it from its media record (EmDash reads an SVG's size on upload); if neither holds a size,
+  it is drawn at the column's width with no reserved height, which can shift the layout, and Don sees
+  that in the preview before publishing.
 
 ## Requirements *(mandatory)*
 
@@ -233,20 +253,54 @@ and any reference to the old projects collection; run the full release gate.
   published projects from EmDash and keep their current addresses, order (newest date first), content
   and markup outside the body: the index rows, the theme filter and its threshold, the story header
   (apart from the build links it gains, FR-005), the reading-progress bar, the title transition between
-  the index and a story, the invitation and the story navigation.
+  the index and a story, the invitation and the story navigation. The reading-progress bar, the title
+  transition and the story navigation are carried over unchanged, with today's keyboard behaviour and
+  today's reduced-motion handling (the transition and the bar do not animate when the reader asks for
+  reduced motion).
 - **FR-002**: These pages MUST be rendered on request and served from the edge cache by the same rule
   slice 8 set for posts: each page that shows project content (the Projects page, every story page, the
   home page, and the part of the sitemap that lists projects) carries one shared project cache tag that
   EmDash purges whenever a project is published, edited, unpublished, deleted, restored, renamed or given
   different tags; each is kept at most 5 minutes and may be served stale for 1 more minute. The home page
-  keeps the posts tag it already carries. The site writes no purge code of its own.
+  keeps the posts tag it already carries, so a purge of either tag clears it; the route cache is the
+  only way any of these pages is stored. The site writes no purge code of its own.
+  - **Source for the purge.** EmDash calls its route-cache purge with the collection tag and the entry id
+    from its publish, unpublish, update, delete, restore and discard-draft routes and from its term
+    routes (research R3, citing `emdash/src/cache/route-cache.ts` and slice 8's research R2), and the
+    spike saw a publish purge a cached page at once on Workers Cache (roadmap, spike question 13). A
+    rename is an update, and the old address's page carried the `projects` tag, so it is purged too.
+  - **What purges nothing** (roadmap, decision 2 notes and row 20): restoring an earlier revision,
+    changing a picture's alt text or caption in the media library, and a purge refused by Cloudflare's
+    purge rate limit (5 a minute, burst 25, per account, on any plan), which fails silently and is not
+    retried. Each of these shows within the 6-minute lifetime fallback, as slice 8's FR-002b says for
+    posts.
+  - **Not provable before production**: caching does not run locally or on a preview (previews are never
+    edge-cached). The seeded tests check the cache headers and tags; Don's step 9 check (FR-024) confirms
+    on production that a publish and an unpublish purge the story, the Projects page, a neighbour, the
+    home page and the sitemap.
 - **FR-002a**: A draft preview, a not-found or error response from these routes, a page drawn for a
-  signed-in editor, the admin and `/api/*` MUST never be stored in the shared cache. Cache keys, tags and
-  purge calls hold addresses, entry ids and fixed names only, never anything about a visitor.
+  signed-in editor, the admin and `/api/*` MUST never be stored in the shared cache. The rule is carried
+  by headers: a not-found or error response carries `Cloudflare-CDN-Cache-Control: no-store` and no
+  `Cache-Tag`; a draft preview carries `Cache-Control: private, no-store, no-transform` (FR-018) and no
+  `Cache-Tag`; a page for a signed-in editor is marked private by EmDash; the admin and `/api/*` are
+  outside the route cache. Cache keys, tags and purge calls hold addresses, entry ids and fixed names
+  only, never anything about a visitor, and no visitor response varies on a cookie or request header or
+  carries `Set-Cookie`; the seeded tests check the `Cache-Tag`, `Vary` and `Set-Cookie` headers of every
+  visitor response from these routes.
 - **FR-002b**: Drawing an uncached Projects page or story MUST use a fixed number of database queries
-  that does not grow with the number of projects, under the Workers Free limit of 50 a request (the
-  index and the story navigation read all published projects in one query). Sized for up to 100
-  published projects.
+  that does not grow with the number of projects: at most 10 for a story or the Projects page (research
+  R1 counts them), under the Workers Free limit of 50 a request. The index and the story navigation read
+  all published projects in one query, and the unit test of the project reader checks that 100 projects
+  are read in one list query. Sized for up to 100 published projects; the sizing is about queries only.
+  The page weight is held by the performance budget (SC-006): the first row's list picture loads early
+  and the rest load lazily, so added rows add markup but no picture bytes at load.
+  - **CPU.** CPU time over Free's 10 ms on a cache miss is the risk Don accepted (decision 6), and no new
+    limit is set here. The roadmap's spike measured an uncached post page at 17 to 34 ms of CPU on first
+    hits and 6 to 8 ms warm, and Cloudflare refused none ("Slice 0 results", question 3); a story is drawn
+    the same way, with one list read and one entry read. The trigger for Workers Paid is slice 8's
+    (its SC-009, Principle VIII): Don moves the Worker when Cloudflare refuses requests for CPU or
+    queries, or when the daily request count stays near the Free allowance of 100,000, and that pull
+    request states the new cost.
 - **FR-003**: The home page's Start here paths (still files until slice 11) MUST show each named
   project's current published title from EmDash, follow a renamed project through the redirect EmDash
   records (at most 3 steps, as slice 8's FR-003b does for posts), and leave out a project that is
@@ -256,13 +310,25 @@ and any reference to the old projects collection; run the full release gate.
   `public/_redirects` keeps being served by the static layer as today.
 - **FR-004**: The story header MUST show the title, problem line, the build links under the problem line
   (FR-005), status label, theme pills from the project's Tags only (categories ignored), a draft notice on a draft preview only, and for a retired
-  project the retired note with its replacement by FR-014.
+  project the retired note with its replacement by FR-014. The markup follows that order, so the reading
+  order matches the visual order. The title is the page's only level-1 heading, and nothing else in the
+  header is a heading.
 - **FR-005**: The build links MUST be drawn by the template from the form's demo, stand-in and source
   fields, with today's wording (the open-demo link, the stand-in link with its "not a live demo" note,
   the source-code link), and nothing when none is set. They can no longer sit inside the Build part of
   the body, so they sit in the story header, directly under the problem line. The header changes, so its
   tests and its visual baselines (the story page at each size and theme) change with it in this pull
   request, and the header stays within FR-008's accessibility and performance rules.
+  - **Names.** Each link's visible text is its accessible name and names the project: "Open the {demo
+    title or title} demo", "{stand-in label or "{title} on drc.dev"}" and "Source code for {title}"
+    (contract PS3). The stand-in's "This is not a live demo." is visible text in the same list item,
+    straight after its link, so it is read with it; it is not hidden in an attribute.
+  - **Focus and size.** The links come after the problem line in focus order, show the site's focus
+    outline, and meet WCAG 2.2's target size (at least 24 by 24 CSS px, or the spacing exception) at 320
+    and 1280 CSS px wide; today's link style already sets a 44 px minimum height.
+  - **Address scheme.** The model's field rules already refuse a demo address outside https on drc.dev
+    and a stand-in or source address that is not https. The template also leaves out a link whose
+    address is not an absolute https address, so no other scheme (such as `javascript:`) is ever drawn.
 - **FR-006**: The invitation MUST show the project's own sentence, or today's standard sentence when the
   field is empty.
 - **FR-007**: The story navigation MUST link the previous and next published story in the order the
@@ -272,19 +338,30 @@ and any reference to the old projects collection; run the full release gate.
   (hashes, no `'unsafe-inline'`), the header contract, a canonical link to its own address on
   `www.doncoleman.ca` with no query string (a draft preview's canonical is the story's public address),
   the performance budget (SC-006) and WCAG 2.2 AA (SC-005), and stay readable with JavaScript off. The
-  theme filter keeps working as the island it is today.
+  theme filter keeps working as the island it is today: with JavaScript off its controls stay hidden and
+  every row is listed. The table region scrolls by keyboard with no script (a focusable region that
+  overflows), so it works with JavaScript off too.
 - **FR-009**: Pictures MUST be resized on request within the free image-transform allowance, drawn
   with their stored width and height:
-  - The list picture on the Projects page at the widths it uses today, the first row's loaded early.
+  - The list picture on the Projects page at the widths it uses today (480 and 800 px, `sizes`
+    `(min-width: 64rem) 32rem, 100vw`), the first row's loaded early and the rest lazily.
   - Body pictures at EmDash's widths with `sizes` naming the story column, loaded lazily, as slice 8
-    and the #244 fix set for post bodies.
+    and the #244 fix set for post bodies. No body picture is loaded early: a story's largest paint is
+    its header text, and the first body picture sits below the header.
   - The sharing picture: a 1200 px wide JPEG of the sharing picture, requested as `jpeg` (the #244
-    finding); a project with none uses the site's default sharing image, as today.
-  - Diagrams (SVG) are drawn at their stored size as pictures that scale with the column, and the page
-    does not depend on the image service resizing them.
+    finding), its height following the picture's shape and its quality the image service's default,
+    as for posts; a project with none uses the site's default sharing image, as today. The page does
+    not depend on it: if the transformation fails, only a shared link's preview card loses its picture.
+  - Diagrams (SVG) are drawn at their stored size as pictures (`<img>` from their media address) that
+    scale with the column, and the page does not depend on the image service resizing them. A diagram
+    is never inlined into the page as SVG markup, so a script or style inside the file never runs in the
+    page; opened directly from the media route it is a sandboxed download (spike question 9).
 
-  The six stories hold 6 list pictures and 13 body pictures (7 photos or screenshots and 6 diagrams),
-  well inside 5,000 transformations a month.
+  The six stories hold 6 list pictures and 12 body pictures (6 photos or screenshots placed by the
+  migration and 6 diagrams). Focus Pocus's `packing-list.png` names no part and is never shown today,
+  so it is reported by the migration and not placed. Only the list pictures and photos are transformed
+  (about 7 widths each, under 100 transformations once); a diagram is never transformed (research R7).
+  This is well inside 5,000 transformations a month.
 
 **Bodies**
 
@@ -292,11 +369,28 @@ and any reference to the old projects collection; run the full release gate.
   site's existing table renderer. No other site renderer, custom block or plugin is added. If another
   built-in block fails the content security policy or the accessibility check, it is fixed in site CSS
   where CSS can fix it; otherwise that block alone gets a site renderer and the plan records why.
+  - **What the policy requires of a drawn body.** The body's markup carries no `style` attribute, no
+    inline script and no `on*` attribute (contract PB7); that is why the built-in table, which writes an
+    inline `min-width` style, is drawn by the site's table renderer. The only inline style or script on
+    a story page is what the site already has (the title transition's style and the filter island), each
+    allowed by a hash the build produces, as on today's pages.
+  - **Who decides on a failing block.** The agent implementing the slice finds it (the seeded CSP and
+    accessibility tests fail), tries site CSS first, and records a new site renderer in the plan's
+    Complexity Tracking with the failure it fixes; Don accepts or refuses it in the pull request review.
 - **FR-011**: The comparison table MUST be drawn inside a region that can be reached and scrolled
-  sideways by keyboard and is labelled, with header cells marked, as post tables are. The chosen option
-  is the row whose option name is bold; each answer is a word (Yes, Partly, No). Site CSS styles bold
-  text in a table so the chosen row is distinguishable in both themes and in forced colours without
-  relying on colour.
+  sideways by keyboard and is labelled, with header cells marked, as post tables are: the region's name
+  is "Table 1", "Table 2" and so on in body order (the site's table renderer numbers them), and header
+  cells are `th`. The chosen option is the row whose option name is bold; each answer is a word (Yes,
+  Partly, No). Site CSS styles bold text in a table so the chosen row is distinguishable in both themes
+  and in forced colours without relying on colour: by font weight, which forced colours keep.
+  - **For a screen reader**, the bold is a `strong` element, so the emphasis is in the markup (WCAG
+    1.3.1), but screen readers do not announce it by default. The spoken "Chosen" label went with the
+    comparison's own component, part of the accepted loss of its marks and label (roadmap row 35); a
+    story's prose may name its choice, and nothing requires it.
+  - **Answer words.** With the tick, tilde and cross marks gone, the words carry the meaning on their
+    own, as text. The words are the writing convention the migration keeps from the files and the
+    writing section in `docs/operations.md` describes; nothing checks them (lost rule 20). The
+    reusable section's table has empty cells, so it holds no answer words until Don writes them.
 - **FR-012**: Site CSS MUST style the story body's headings, paragraphs, lists, table, pictures,
   captioned diagrams and links in both themes to the same contrast rules slice 8 set for posts (4.5:1
   text, 3:1 large text and meaningful borders, the dark-theme caption fix included), and at 320 CSS px
@@ -304,6 +398,22 @@ and any reference to the old projects collection; run the full release gate.
   text and show no visible caption, as today. A diagram carries alt text and a caption that holds the
   words saying what the diagram shows (today's diagram description), so the diagram's meaning is
   available as text.
+  - **Contrast, element by element, in both themes.** 4.5:1 for body text, links, captions, the problem
+    line, the build links and their note, the status label, theme pills and the retired note; 3:1 for
+    large text, table borders, the table region's focus outline and other focus outlines. The chosen row
+    is told apart by weight, not colour.
+  - **Reflow.** The 320 px rule covers the story header too: the build links and a retired note with a
+    long replacement name wrap rather than push the page sideways.
+  - **Diagram semantics.** A diagram is a `figure` holding its `img` and a visible `figcaption`. The alt
+    text is short and names what the picture is (as the files' diagram alt text does today); the caption
+    carries the description. The alt does not repeat the caption, so a screen reader does not read the
+    same words twice.
+  - **Text inside a diagram.** The six diagrams are uploaded as the SVG files they are, each with the Inter
+    subset `pnpm run fonts:diagrams` already embedded in it (PR #80), so their text draws with no font
+    from the page and looks as it does today. A diagram draws with its own colours and background in
+    both themes, as today; text inside it is part of the picture, which forced colours do not change.
+    Its meaning does not depend on that text, because the caption carries it as page text that meets
+    the 4.5:1 rule above.
 
 **Form, defensive templates and lost rules**
 
@@ -314,12 +424,21 @@ and any reference to the old projects collection; run the full release gate.
 - **FR-014**: A retired project's replacement MUST come from the form's replacement picker (a relation
   to one other project) or, for a replacement not on the site, from the replacement name with an
   optional https address. The retired note links the picked project's story when it is published, and
-  is drawn without a replacement otherwise (lost rule 17).
+  is drawn without a replacement otherwise (lost rule 17). The note is one plain paragraph with no role
+  or live region, read in place after the theme pills, in four forms (contract PS4): "Retired. I no
+  longer use or maintain this project." followed by " It was replaced by {name}." with the name linked
+  to the picked story; the same with the name linked to the https address; the same with the name
+  unlinked when there is no address; or the first sentence alone when no replacement resolves. A link's
+  text is the replacement's name. A replacement address that is not https is left out, as in lost rule
+  16 (the model's field rule already refuses one).
 - **FR-015**: A reusable section in EmDash's section library MUST hold the four level-2 headings
   (Problem, Options, Build, Lessons) and an empty comparison table (an "Option" column, criterion
   columns and one empty row), so a new story starts from the usual shape. It MUST exist on production
   and on the shared preview database, and in the committed seed so a new database and the fixture
   server get it. The `_template` project file and its diagram are retired; the section replaces them.
+  Don creates it on the two live databases by running the committed round script (FR-021), which
+  creates it only when it is absent and never changes an existing one; no agent creates or changes it
+  (Principles III and VIII).
 - **FR-016**: The problem line keeps its rule (required, one sentence, at most 140 characters, ending in
   `.`, `?` or `!`), and the writer MUST be able to see the rule beside the field before saving, since the
   admin's refusal says only "Problem does not match the required format". EmDash 1.7.0 offers no help
@@ -328,21 +447,45 @@ and any reference to the old projects collection; run the full release gate.
   characters, ending in . ? or !"). This is a model change: Don applies it (Principle VIII) to the shared
   preview database first, then production, and this pull request updates the committed baseline and the
   fixture seed to match. The field rule itself is unchanged.
+  - **How it is applied and checked.** Don's round script (FR-021) makes the change, never an agent. In
+    each round it reads the field, sends the new label with the stored rule unchanged, reads the field
+    back, and stops with a clear message unless the label is the committed one and the 140-character
+    limit and the pattern are exactly as before (research R8). It does nothing when the label is already
+    set, so a round can be run again. If the two databases ever differ from the committed baseline (a
+    round stopped, or the label was edited by hand), Don runs that database's round again before he
+    approves the merge (FR-024 step 7); the committed baseline is the reference both must match.
+  - The label is admin interface, outside Principle X like the rest of EmDash's admin; the accessibility
+    standard and its checks apply to public pages only.
 
 **Drafts and previews**
 
 - **FR-017**: A visitor MUST never see an unpublished project, or learn that one exists: not at its
   address, on the Projects page, in story navigation, on a Start here path, in a retired note or in the
   sitemap. A draft's address, an unknown address and an expired or altered preview link answer 404 with
-  the same not-found page.
+  the same not-found page: the same status, the same body and the same set of headers, cache headers
+  included, which the seeded tests compare. Response time is not required to match; at most it hints
+  that a guessed address belongs to a draft, which is accepted. The other places a draft could show are
+  closed too: renaming a draft records no forward (EmDash records one only for a published entry), a
+  draft's id never appears in a visitor response's `Cache-Tag`, and the not-found and error pages name
+  no entry.
 - **FR-018**: Don MUST be able to open a signed preview link for a draft project and see it drawn by
   the site's story template, by the same rules slice 8's FR-015 sets for posts: EmDash makes and checks
-  the link; the response carries a `noindex` robots meta tag and `Cache-Control: private, no-store,
-  no-transform` with the header contract; site code never logs a preview address. The draft notice
-  meets WCAG 2.2 AA.
+  the link (it names one entry, lasts 1 hour unless Don asks for longer, at most 7 days, and is
+  withdrawn only by changing EmDash's preview signing secret); the response carries a `noindex` robots
+  meta tag and `Cache-Control: private, no-store, no-transform` with the header contract, whose
+  `Referrer-Policy: strict-origin-when-cross-origin` keeps the token out of links followed to other
+  sites, and `no-transform` keeps Cloudflare's analytics beacon off the page; site code never logs a
+  preview address. A project page has no questions panel, so slice 8's rule about it has nothing to
+  apply to. The draft notice is the site's existing one (`DraftNotice`, as pages and posts use): visible
+  text starting with "Draft.", so the state is given in words and not by colour alone, with text and
+  border colours that meet 4.5:1 and 3:1 in both themes, drawn in the header before the body so it is
+  read first.
 - **FR-019**: Every branch preview stays not indexed and shows the shared preview copy of content,
   behind Cloudflare Access. This slice adds public routes only outside `/_emdash/` and changes no Access
-  application.
+  application. That is checked by the route tests (the on-request route list names only the project
+  routes, and no file is added under `/_emdash/`) and by the plan, which lists no Cloudflare account
+  change. The slice collects, stores and logs nothing about visitors and adds no personal data, so the
+  privacy policy does not change (Principle VII).
 
 **Sitemap**
 
@@ -368,10 +511,69 @@ and any reference to the old projects collection; run the full release gate.
   The six SVG diagrams
   are uploaded by Don through the `diagram` field and placed in the body in the repair step, each with
   its description as its caption. Theme labels are corrected in the admin to today's theme names.
+  - **Field map.** Every frontmatter field has a target or a stated end: `title`, `problem`,
+    `description`, `status` (to `project_status`), `date`, `visual` (to `list_image` with its alt text,
+    and `list_image_description` when it has a description), `demo` (`demo_url`, `demo_title`),
+    `standIn` (`stand_in_url`, `stand_in_label`), `source` (`source_url`), `invitation`, `replacedBy`
+    (the `replaced_by` relation for a project on the site, or `replaced_by_name` and `replaced_by_url`),
+    `themes` (Tags), `visuals` (photos placed in the body, diagrams reported for Don), and `draft` (a
+    draft file, which is only `_template`, is skipped). None of the six has a sharing picture.
+  - **Placing photos.** Each raster picture in `visuals` goes straight after the `##` heading of the part
+    it names, before that part's text. Several photos for one part go in the order `visuals` lists them.
+    A photo whose part has no heading in the body, or that names no part (Focus Pocus's
+    `packing-list.png`, which the file version never shows), is not placed and is a report line. An SVG
+    is never placed; it is a report line with its part and description, Don's repair list.
+  - **Tables.** The Markdown table becomes one table block with its first row as the header row, every
+    row and cell kept, bold and links inside cells kept, and empty cells kept empty. Column alignment is
+    not carried; none of the six tables sets one.
+  - **Tags.** Each theme becomes a Tag by its name as the file writes it; a Tag with the same slug is
+    reused, so a theme shared by two stories is one Tag. "Today's theme names" are the labels the live
+    site shows on pills and in the filter today; where a created Tag's label differs from that, Don
+    corrects the label in the admin, never the slug.
+  - **Replacement.** The relation is written to the picked entry's id, found by slug in the same run. An
+    entry waits for the entries it points at, so `tempo` resolves to `cadence` whatever order the files
+    are read in; a target that is not found is a report line and the relation is left out for Don to
+    pick in the admin.
+  - **Pictures, measured.** Each of the 6 list pictures and 6 placed photos is uploaded with its alt
+    text, width and height; one that lacks any of the three is a report line, and the unit test checks
+    each for a placed photo. A diagram gets its size from EmDash on upload, and Don sets its alt text and
+    caption. Alt text comes from the files' `alt` as it is today, already reviewed in earlier pull
+    requests; Don reads it again in the side-by-side read, and nothing checks its quality automatically.
+  - **Failures and re-runs.** A failed upload, Tag or entry is a report line naming the project and the
+    step, and the summary line's error count is not zero; the run carries on with the other projects. A
+    round is done when the error count is zero or each line is repaired. A re-run skips a project whose
+    address exists, so a partly migrated project (entry made, picture missing) is repaired by hand in
+    the admin from its report line, or its draft is deleted and the round run again. A picture already
+    in the library is reused, so a re-run uploads no duplicate.
+  - **Tokens.** Don's round script uses the same tokens slice 8 settled (`docs/operations.md`): each
+    site's own Admin token, `EMDASH_PREVIEW_TOKEN` for the preview round and `EMDASH_TOKEN` for
+    production, with each round's Access headers (`EMDASH_PREVIEW_HEADERS`, `EMDASH_HEADERS`). Admin
+    is needed because the label change and the section use EmDash's schema and sections permissions.
+    Each round is given only its own token and headers, which are sent to that site and nowhere else.
+    They live only in Don's shell for the run, are redacted from everything the script prints or logs,
+    and are never committed. This slice creates no token. They stay Don's standing tokens for later
+    rounds (slices 9 and 11), and he may revoke either in its admin at any time; no agent holds or sees
+    one (decision 14).
+  - **Target guards.** The script uses the guards it shares with `migrate-posts.sh`: the preview round's
+    address must be a branch preview alias and is refused if it looks like a version address (8 hex
+    characters before `-dcc-web`), the production round's address is `https://www.doncoleman.ca` only,
+    and the script pauses for Don's typed answer before production.
+  - **What it prints.** The summary lines (commit read, label read back, section result, migration
+    totals and report) hold no token, header value, preview link or preview address beyond the branch
+    alias, so they can be pasted into the pull request as they are.
 - **FR-022**: Don MUST be able to read each migrated draft through its signed preview link, repair it
-  and publish it before the switch merges, and nothing public changes until the merge.
+  and publish it before the switch merges, and nothing public changes until the merge. The read checks
+  each story's shape once, since nothing else will: four part headings at level 2 in order, one
+  comparison table, one bold option, every placed photo and diagram (SC-002).
 - **FR-023**: Don MUST take a full backup (`docs/operations.md`, "Backups") before the first migration
   run and again after the six stories are published on production and before he approves the merge.
+  Both backups (A and B, as slice 8 names them) are of **production**: its content database (a dump to
+  Don's machine and a Time Travel bookmark) and its media bucket (a copy into the backup bucket). The
+  shared preview database is not backed up by them; it is undone by D1 Time Travel or refilled from
+  production with `pnpm content:pull`. A restore before the production run needs nothing; after the
+  production run and before the six are published it uses A; after they are published it uses B.
+  `backup-content.sh` records each backup's time and bookmark itself, and the pull request carries what
+  the script printed; restorability was proven by slice 7's drill and is not proven again here.
 - **FR-024**: The switch MUST follow these steps in order, each starting only when the one before has
   ended:
   1. **Tests first.** The tests against the fixture seed are written and seen to fail.
@@ -388,7 +590,9 @@ and any reference to the old projects collection; run the full release gate.
      file version (SC-002), and publishes the six stories on production.
   6. **Reference and backup.** The reference set (FR-025) is captured from production and committed,
      and Don takes the second backup. If anything else deploys to production before the merge, the
-     reference is captured again.
+     reference is captured again. The capture records the `main` commit it was taken against; before
+     Don approves, the agent compares that with `main`'s current head, and any newer commit on `main`
+     (each merge to `main` deploys) means a fresh capture.
   7. **Merge.** Don approves once the stories are published, the reference is committed, both backups
      are taken and the `[PREVIEW-CHECK]` items are ticked; auto-merge lands it.
   8. **Comparison.** After the deploy, the reference set is compared against production (FR-025); the
@@ -396,32 +600,58 @@ and any reference to the old projects collection; run the full release gate.
   9. **Don's production check.** Don checks a signed preview link and a publish on production and
      reports any failure as a comment or an issue.
 
-  Only Don runs steps 3, 4, 5, the backups, the approval and step 9. Scripts record what the pull
-  request needs (migration summary lines, the reference set, the comparison result); Don is not asked to
-  write records by hand.
+  Only Don runs steps 3, 4, 5, the backups, the approval and step 9, and that includes the problem-line
+  label change and the section creation, which are part of his rounds. An agent runs steps 1 and 2, the
+  step 6 capture and the step 8 comparison, which send public GET requests only. No agent runs anything
+  against a deployed database, holds a content token, changes the model or publishes. Scripts record
+  what the pull request needs (migration summary lines, the reference set, the comparison result); Don
+  is not asked to write records by hand.
 - **FR-024a**: Project stories are frozen from step 4 until the comparison passes: no project file
   changes on `main` and no project entry changes in the admin apart from the step 5 repairs. A change
-  that cannot wait is made in both places the same day and that story is read again.
-- **FR-024b**: Going back MUST be possible as slice 8's FR-024d describes: before the merge, delete the
-  drafts or restore to the first backup; after the merge, revert it with a normal pull request (the
-  revert restores files, components and built pages, and the entries stay unread in EmDash), copying
-  back by hand any story changed in the admin since; after slice 9 merges, reverting this slice alone is
-  no longer supported.
+  that cannot wait is made in both places the same day and that story is read again. Neither copy wins:
+  both carry the same change, and the read confirms they match. The freeze is a rule Don keeps as the
+  only author; no tool locks the files or the entries.
+- **FR-024b**: Going back MUST be possible as slice 8's FR-024d describes, at each stage:
+  - **After the preview run.** Nothing public depends on the preview. Delete the preview drafts and run
+    the round again, or roll the preview database back with Time Travel.
+  - **After the production run, before the merge.** Nothing public depends on EmDash. Delete the drafts
+    in the admin, or restore production to backup A (B once the six are published) for a wider mistake,
+    and run the round again. Holding the pull request back changes nothing public.
+  - **After the merge.** Revert it with a normal pull request through the release gate. The revert
+    restores the project files, schema, validators, components and built pages, and the site stops
+    reading projects from EmDash. The entries stay in the content database, but no page, list, sitemap
+    or route reads or serves them, so the files are again the collection's one home and the
+    Transition section's rule ("No collection is served from both places") holds. While reverted, Don
+    does not edit or publish project entries, because nothing would show them. Any story created or
+    changed in the admin since the switch is copied back into files by hand in the revert pull request.
+    Switching again later treats the files as the source: a story changed in files while reverted is
+    brought into its entry (edited, or deleted and migrated again) and read again before that merge.
+  - **After slice 9 merges.** Reverting this slice alone is no longer supported.
 - **FR-025**: After the merge, every address in the last sitemap built from files that is a project
   address or `/projects/`, every line of `public/_redirects`, the sitemap index, `robots.txt` and the
   home page MUST answer as before: the same status, the same `Location` for a redirect, and the same
-  kind of content. The reference is captured from production in step 6 and stored as files in
+  kind of content. "Kind of content" is as slice 8's FR-025a defines it: a page stays a page (an HTML
+  response), the sitemap stays a sitemap, `robots.txt` stays text; each address is requested exactly as
+  listed, and cache headers, markup and picture addresses may differ by design. The reference is
+  captured from production in step 6 and stored as files in
   `specs/056-projects-from-emdash/reference/`. The comparison is run against production after the deploy
-  and its result recorded in the pull request; it passes only when every address matches, and a mismatch
-  is fixed forward the same day or the merge is reverted.
+  and its result recorded in the pull request; it passes only when every address matches. On a mismatch
+  Don decides: the agent proposes a fix-forward pull request the same day, and if no fix has merged by
+  the end of that day, or a story address answers not-found and cannot be fixed that day, the merge is
+  reverted (FR-024b).
 
 **Removal**
 
 - **FR-026**: Before the switch can merge, nothing that remains may need a project file: the build
   steps that read project files (the sitemap's built part, the fixture site build, the asset-pruning
   step, the CI changed-paths check, the draft-pages helper and the content-derived test helpers) lose
-  their project parts, and the cross-file checks that named projects (a reading path naming a project
-  file, a replacement naming a project file) are removed.
+  their project parts, as do `astro.config.mjs` (the parts plugin and the draft-asset pruning's project
+  part) and the reading-path rule, and the cross-file checks that named projects (a reading path naming
+  a project file, a replacement naming a project file) are removed. The Start here paths stay in files
+  until slice 11: their rule takes a project as a plain address, and a project that is missing or not
+  published is left out when the page is drawn (FR-003). The list is shown to be complete
+  mechanically: the project files are deleted last (FR-027), so any remaining reader fails the build or
+  a test in the release gate, and the SC-008 search finds no remaining reference.
 - **FR-027**: The same pull request MUST delete the project files and their pictures (the `_template`
   file and its diagram included), the projects collection schema and project rules
   (`validateProjectStory`, `checkOptions`, `checkReplacements`), the `project-parts` Markdown plugin
@@ -429,22 +659,50 @@ and any reference to the old projects collection; run the full release gate.
   file-based project fixtures (`tests/fixtures/projects/`), the tests that only covered them,
   `docs/projects.md` and its guard tests, `pnpm run fonts:diagrams` with its script and the diagram
   size-cap tests. A file not named here is deleted when everything that uses it is deleted in this pull
-  request, and kept when a page, post, reading path or remaining test still uses it. The project files
-  are deleted last, once the code that read them is gone.
+  request, and kept when a page, post, reading path or remaining test still uses it. The procedure is a
+  search: once the named files are gone, a file is deleted when no remaining tracked file outside
+  `specs/` and `.specify/` imports it or names its path, and kept otherwise; the task records the search
+  for each such file. The project files are deleted last, once the code that read them is gone.
+  - **Kept, though the removal touches them**: the site's table renderer (`BlockTable`), `contentError`
+    and the content error helpers, the address and image validators (they lose only their project
+    parts), `scripts/fonts/subset-inter.ts` and the Inter subsets it makes for pages and sharing images,
+    the components the new pages still draw (index rows, filter, header, pills, status, navigation,
+    invitation), and `scripts/migrate-content/` with the round scripts, which read the project files
+    from `main` and stay until slice 12.
+  - **Diagram text and fonts after `fonts:diagrams` goes.** The script only embedded Inter glyphs into
+    SVG diagrams under `src/content/`, and the seven it touches are all project diagrams (the six stories'
+    and `_template`'s); no post or page diagram uses it, since posts left the files in slice 8. The six
+    story diagrams keep the subsets already embedded in them (each file is 10 to 11 KB, under the 16 KB
+    cap the earlier fonts work set) and are uploaded unchanged, so their text draws as today (FR-012).
+    The size cap and its tests (`tests/unit/site/diagram-fonts.test.ts`, `tests/e2e/diagram-fonts.spec.ts`)
+    go with the script, because no diagram file is left in the repository for them to check; the cap
+    and the embedding rule of the earlier fonts work (PR #80) stop applying to new diagrams, the accepted
+    loss in Context, with a follow-up listed. The site's own Inter subsets and their budget are
+    unchanged.
 - **FR-028**: Content-coupled project tests MUST be rewritten against the fixture seed on the seeded
   test server (port 4322), with fixed expectations; the plan's test plan maps each old test to its
   replacement or names it as deleted with the code it covered. The seed gains only what a test needs
   and lacks: at least the reusable section, a story body with the four headings, a comparison table, a
-  picture with alt text and no caption and a captioned diagram, build links in the header, the
-  problem-line field with the rule in its label, a retired project with a picked replacement and one with a
-  named replacement, a renamed project with its forward, a project with no tags, and a picture with no
-  alt text. The real-content server (port 4321) no longer opens a project address. Visual baselines are
-  refreshed only for what this slice moves (the Projects page, the story page with its changed header,
-  the home page if it moves); every other baseline waits for slice 12.
+  picture with alt text and no caption and a captioned diagram, build links in the header, a project
+  with both a demo and a stand-in address, the problem-line field with the rule in its label, a retired
+  project with a picked replacement, one with a named replacement and one whose picked replacement is
+  a draft, a project that is not retired with a replacement name set, a renamed project with its
+  forward, a project with no tags, and a picture with no alt text (`data-model.md` section 7). A
+  collision with a code route under `/projects/` cannot be seeded, since no such route exists; the
+  reader's rule that leaves out a slug a code route owns is covered by its unit test. The real-content
+  server (port 4321) no longer opens a project address: a 4321 test that follows links from posts or the
+  home page skips `/projects/` addresses, which the seeded server and the preview crawl cover. Visual
+  baselines are refreshed only for what this slice moves: `story-template-*`, `retired-story-header-*`
+  and `project-row-*`, and `home-now-start-here-*` only if its visual test fails after the change (its
+  diff passes the threshold); every other baseline waits for slice 12.
 - **FR-029**: `docs/content-model.md` MUST record that projects are filled, how each lost rule in FR-013
   is covered, and that the problem-line rule is shown in the field's label (FR-016). Until slice 13 writes the writing guide,
   `docs/operations.md` gains "Writing and publishing a project story" (the form, the reusable section,
-  uploading a diagram through the `diagram` field, publishing). This slice corrects only the wording in
+  uploading a diagram through the `diagram` field, publishing). It carries over what still applies from
+  `docs/projects.md`, which is deleted: the four parts at level 2 in order, the comparison table with
+  words (Yes, Partly, No) and the chosen option in bold, alt text on every picture, a caption on every
+  diagram, and that a new diagram must carry its own fonts or be a PNG. These are conventions for
+  writing, not checks. This slice corrects only the wording in
   `CLAUDE.md` and the `/content` skill that it makes false (project stories are no longer files under
   `src/content/`).
 - **FR-030**: `docs/emdash-roadmap.md` MUST gain a "What slice 10 found" section recording the slice's
@@ -475,7 +733,10 @@ and any reference to the old projects collection; run the full release gate.
   against its file version finds no lost paragraph, heading, list, link, table row or picture, apart
   from the accepted losses (the picture beside each part, the comparison's marks, label and caption)
   and the build links' move from the Build part to the header.
-  The accepted differences for each story are written in the pull request before the read.
+  The accepted differences for each story are written in the pull request before the read. A thing is
+  lost when a paragraph, heading, list item, link, table row or picture on the file version's page is
+  missing from the draft or worded differently; any difference not on the written list is repaired
+  before publishing. The read also confirms the shape FR-022 lists.
 - **SC-003**: Don can take a new project story from an empty entry, through the reusable section, to
   live in under 15 minutes of admin work, with no pull request, and see it on a signed preview link
   before publishing.
@@ -484,18 +745,34 @@ and any reference to the old projects collection; run the full release gate.
   within 6 minutes in every case.
 - **SC-005**: The Projects page, every seeded story page and the not-found page pass the automated
   accessibility checks (WCAG 2.2 AA) at 390 px and 1280 px wide, in both themes, with zero content
-  security policy violations, on the seeded server.
+  security policy violations, on the seeded server. The checker is axe through the site's `a11y`
+  Playwright project with the WCAG 2.0, 2.1 and 2.2 A and AA rule tags, as for every template today; the
+  pages are the Projects page, every seeded published story (the retired variants included), a draft
+  preview of the seeded draft, and the not-found page; a CSP violation is any `securitypolicyviolation`
+  event the page raises while loading.
 - **SC-006**: The Projects page and the story page each meet the performance budget on mobile: largest
   contentful paint at most 2.5 s, layout shift under 0.1, at most 10 KB of JavaScript and at most 150 KB
-  in total, measured in CI on the seeded server as today.
+  in total, measured in CI on the seeded server as today. The story page is measured on the seeded
+  `every-part`, which has the shape of a real story (one photo, one comparison table, one diagram with
+  its embedded fonts); every real story has one photo and one diagram, so it stands in for them. The
+  header's build links are text and add no request. Real stories are no longer in CI; Don's preview
+  checks look at them, and a scheduled production crawl is follow-up work.
 - **SC-007**: No draft project is reachable by a visitor: zero drafts on the Projects page, in story
   navigation, on Start here paths, in retired notes or in the sitemap.
 - **SC-008**: After the merge a search outside `specs/`, `.specify/` and the roadmap's history finds no
   `src/content/projects`, `getCollection("projects")`, `docs/projects.md`, `ProjectPart`,
-  `PartPicture`, `OptionsTable`, `validateProjectStory`, `checkOptions`, `project-parts` or
-  `fonts:diagrams`, and the release gate passes.
+  `PartPicture`, `OptionsTable`, `validateProjectStory`, `checkOptions`, `checkReplacements`,
+  `project-parts`, `tests/fixtures/projects`, `embed-diagram-fonts` or `fonts:diagrams`, and the
+  release gate passes. The search covers every tracked file (source, tests, configuration, CI
+  workflows, `package.json` and docs). Also outside it: `docs/content-model.md`'s record of the lost
+  rules, which may name the removed rules, and `scripts/migrate-content/` with the round scripts and
+  their tests, which read the project files from `main` until slice 12 deletes them. `visuals` is not a
+  search term, because the migration still reads that frontmatter key.
 - **SC-009**: The monthly running cost added by this slice is $0 (the site stays on Workers Free,
-  decision 6).
+  decision 6). That holds with the image transformations of FR-009 (under 100 once, inside 5,000 a month)
+  and the requests after cache misses (research R16: a few hundred project page views a month, against
+  100,000 requests a day). It stops being true only if the Worker moves to Workers Paid ($5 a month,
+  inside the $13 ceiling) by the trigger in FR-002b.
 
 ## Assumptions
 
@@ -509,9 +786,11 @@ and any reference to the old projects collection; run the full release gate.
   `tempo`; all are published today, two are retired (`tempo` names `cadence` as its replacement), and
   none has its own sharing picture. `_template` is never published.
 - Each story's Markdown already uses `##` headings for the four parts and a Markdown table with words
-  (Yes, Partly, No) and the chosen option in bold, so the body converts as written. Each photo in `visuals`
-  names the part it sits beside, so the migration places it; the hand repairs are uploading and placing
-  the six diagrams, the migration report's lines, and correcting theme labels.
+  (Yes, Partly, No) and the chosen option in bold, so the body converts as written. Each story has one
+  photo in `visuals` naming its part (all six in Problem), so the migration places 6 photos; Focus
+  Pocus's `packing-list.png` names no part, is never shown today, and is reported, not placed (research
+  R11). The hand repairs are uploading and placing the six diagrams (all in Build), the migration
+  report's lines, and correcting theme labels.
 - The migration CLI from slice 6, with the #244 fix that records picture sizes, is used, plus a script
   for Don like `migrate-posts.sh` that reads the files from `main`. It reports SVGs and does not upload
   them, so diagrams are uploaded by hand through the `diagram` field (spike question 9).
@@ -526,7 +805,8 @@ and any reference to the old projects collection; run the full release gate.
   once the stories are published on the shared preview database (slice 8's finding).
 - The cache lifetime (5 minutes, 1 minute stale) and request-count notes are slice 8's; each publish of
   a project purges about 9 pages (the six stories, the Projects page, the home page and the sitemap
-  part).
+  part). That is one purge call by tag, not one per page, so a publish uses one of the account's 5
+  purges a minute (burst 25); a refused purge is covered by the lifetime (FR-002).
 
 ## Follow-up work (out of scope)
 

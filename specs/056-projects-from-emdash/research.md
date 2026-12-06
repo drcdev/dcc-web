@@ -296,8 +296,9 @@ round pattern. Three changes to the tool, one new script:
    `doncoleman-ca` (index.png → problem, pipeline.svg → build), `drcdev-github-io`, `flux` and `tempo`
    (screenshot → problem, architecture.svg → build), `focus-pocus` (tools.png → problem, packing-list.png
    with no part, architecture.svg → build). So the migration places 6 photos (one per story, all in
-   Problem) and reports 6 diagrams, all for Build. The spec's count of 7 photos includes
-   `packing-list.png`, which is not shown today and is not placed.
+   Problem) and reports 6 diagrams, all for Build. The spec's first count of 7 photos included
+   `packing-list.png`, which is not shown today and is not placed; the spec now says 6 placed photos
+   and 12 body pictures (FR-009).
 2. **Picture sizes** are already written on body blocks (PR #246); the project test asserts it for a
    placed visual.
 3. **Tags**: themes become Tags by name (already: `entry.taxonomies.tag`); labels are corrected in the
@@ -375,7 +376,7 @@ wording follow-up from slice 8 (#243) is not touched here.
 | Image transforms | 5,000 unique a month | 6 list pictures and 6 body photos at about 7 widths each, under 100 once; diagrams 0 | USD 0 |
 | Purges | Free-tier purge limits | one per publish | USD 0 |
 | D1 reads and writes | 5 million rows read a day | a few hundred rows per uncached render | USD 0 |
-| R2 storage | 10 GB | 19 pictures, a few MB | USD 0 |
+| R2 storage | 10 GB | 18 pictures (6 list, 6 photos, 6 diagrams), a few MB | USD 0 |
 
 The site stays on Workers Free (decision 6); nothing in this slice changes that.
 

@@ -79,8 +79,9 @@ Agents never run a content script against a deployed site and hold no token (dec
 6. **Agent, reference (public GETs only):** `scripts/site-check` `capture` into
    `specs/056-projects-from-emdash/reference/` (`sitemap-index.xml`, each child sitemap, and
    `answers-before.tsv` for every project address and `/projects/` in the sitemap, every
-   `public/_redirects` line, the sitemap index, `robots.txt` and `/`); committed to the PR. Recaptured if
-   anything else deploys first. **Don, backup B.**
+   `public/_redirects` line, the sitemap index, `robots.txt` and `/`); committed to the PR with the `main`
+   commit it was taken against. Before Don approves, the agent compares that commit with `main`'s head
+   and recaptures if `main` has moved (each merge deploys). **Don, backup B.**
 7. **Don:** approves once the stories are published on production, the reference is committed, both
    backups are taken and the `[PREVIEW-CHECK]` items are ticked; auto-merge lands it.
 8. **Agent, after the deploy:** `scripts/site-check` `compare` against production; the result goes in the
@@ -104,8 +105,11 @@ Agents never run a content script against a deployed site and hold no token (dec
 
 ## Rollback
 
-Spec FR-024b. Before the merge: delete the drafts, or restore backup A with Time Travel. After the merge:
-revert the merge in a normal PR (files, components and built pages come back; the EmDash entries stay,
-unread), copying back by hand any story changed in the admin since. After slice 9 merges, slice 10 cannot
+Spec FR-024b. After the preview run: delete the preview drafts or roll the preview database back with
+Time Travel. Before the merge: delete the drafts, or restore production to backup A (B once the six are
+published) with Time Travel. After the merge: revert the merge in a normal PR (files, components and
+built pages come back; the entries stay in the content database but nothing reads or serves them, so the
+files are the collection's one home again, and Don leaves project entries alone while reverted), copying
+back by hand any story changed in the admin since. After slice 9 merges, slice 10 cannot
 be reverted alone. The label change and the section can stay in both databases after a revert: the old
 code does not read them.
