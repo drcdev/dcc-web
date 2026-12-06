@@ -118,14 +118,21 @@ describe("seed/seed.json", () => {
     // same addresses, so they are not reserved: the page will be that address.
     const fromPages = entries("src/pages")
       .map((n) => n.replace(/\.(astro|ts|md|mdx)$/, ""))
-      // `500` is the site's error page for on-request routes (slice 8, src/pages/500.astro), not a page
-      // address; it is left out of the reserved list because adding it would change the content model
-      // the production database already holds. Slice 9 (page addresses in the CMS) reserves it.
-      .filter((n) => isSegment(n) && !ON_DEMAND_PAGES.has(n) && n !== "500");
+      .filter((n) => isSegment(n) && !ON_DEMAND_PAGES.has(n));
     const fromPublic = entries("public").filter((n) => statSync(root(`public/${n}`)).isDirectory() && isSegment(n));
 
-    it("reserves the top-level routes of src/pages and public, plus the Worker's own api route", () => {
-      expect([...PAGE_RESERVED_SEGMENTS].sort()).toEqual([...new Set([...fromPages, ...fromPublic, "api"])].sort());
+    // Slice 9 (FR-015): the list is stated, not derived, because `pages` is EmDash's preview address and
+    // has no route of its own; the route check below keeps it complete.
+    it("reserves exactly writing, projects, interactive, api, files, 404, 500 and pages", () => {
+      expect([...PAGE_RESERVED_SEGMENTS]).toEqual(["writing", "projects", "interactive", "api", "files", "404", "500", "pages"]);
+    });
+
+    it("reserves the first segment of every route under src/pages and directory under public, plus api", () => {
+      for (const segment of [...fromPages, ...fromPublic, "api"]) expect(PAGE_RESERVED_SEGMENTS as readonly string[], segment).toContain(segment);
+    });
+
+    it("holds the rule of data-model.md section 1 as PAGE_PATH", () => {
+      expect(PAGE_PATH.source).toBe(String.raw`^\/(?!(?:writing|projects|interactive|api|files|404|500|pages)(?:\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*$`);
     });
 
     it("refuses every reserved segment, with and without a path below it", () => {
