@@ -18,7 +18,8 @@
 |---|---|---|
 | PB1 | production (`WORKERS_CI=1`, branch `main`) and preview (other branch) | both build |
 | PB2 | production | no fetchable unused asset: every file under `dist/client/_astro/` is named by a file under `dist/client/` or by the server code, and no server-code name of it is only a `createSvgComponent` declaration (an inlined SVG whose file no page requests, R9) |
-| PB3 | production | every `"/_astro/<name>"` the server code names exists under `dist/client/_astro/` (nothing the server needs is missing) |
+| PB3 | production | every `"/_astro/<name>"` the server code names exists under `dist/client/_astro/` (nothing the server needs is missing), the font faces and the EmDash admin's entry scripts and styles named as regression cases (spec FR-024a) |
+| PB6 | component (`tests/component/icons.test.ts`) | each of the six icon components renders the `<svg>` captured from the pre-change build, attributes and children identical after collapsing whitespace between tags, `aria-hidden="true"` kept (spec FR-024b) |
 | PB4 | production | the eight font faces present (kept in `local-site.test.ts`) |
 | PB5 | production | the on-request routes reach no `node:fs` and no Sätteri import (`on-demand-routes.test.ts`, kept) |
 

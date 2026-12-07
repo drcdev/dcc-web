@@ -37,7 +37,9 @@ spec FR-021; this page is the working version.
    or project; the Now entry with `open_to` "I'm open to … leaders." and label "Get in touch". Second run:
    nothing created.
 8. Absence (SC-007, SC-011): the RM rows run in the unit suite; also
-   `git grep -n "4322" -- ':!specs' ':!.specify' ':!docs/emdash-roadmap.md'` prints nothing but binaries.
+   `git grep -n "4322" -- ':!specs' ':!.specify' ':!docs/emdash-roadmap.md'` prints nothing but binaries,
+   and `git grep -n "4322" -- docs/emdash-roadmap.md` prints only lines inside its "Slice 0 results" and
+   "Slice N status" sections (spec FR-027).
 
 ## Scenarios
 
@@ -102,9 +104,11 @@ listed in the PR body under their own heading, not as preview checks.
 
 ## Rollback
 
-As slice 10's FR-024b. After the preview round: delete the preview drafts or roll the preview database back
+Spec FR-021b. After the preview round: delete the preview drafts or roll the preview database back
 with Time Travel. Before the merge: delete the drafts, or restore production to backup A (B once published).
-After the merge: revert the merge in a normal PR (files, readers, packages and the 4322 server come back;
-the entries stay in the content database but nothing reads them), copying back by hand any Now, path or step
-changed in the admin since, and the constitution amendment reverts with it. Slices 8 to 10 do not depend on
-this slice.
+After the merge: revert the merge in a normal PR (files, readers, packages and lockfile, pruning, harness,
+tests and the 4322 server come back from Git; the entries stay in the content database but nothing reads
+them), copying back by hand any Now, path or step changed in the admin since, and the constitution amendment
+reverts with it (5.0.0 again). After slice 12 merges, reverting this slice alone is not supported. Slices 8
+to 10 do not depend on this slice. The freeze and its exceptions (an urgent Now edit, a broken freeze) are
+spec FR-021a.

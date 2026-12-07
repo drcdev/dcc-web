@@ -82,7 +82,8 @@ amendment (R14) the principle no longer speaks of schema tests for content in fi
 `pnpm run build` step as the production build check. The content-only tier classifies nothing (FR-028); the
 tier itself stays for slice 12. The ten entries reach production by Don's publish, without CI. The branch
 preview reads the shared preview content; its crawl passes once the entries are published there (FR-021
-step 3). The gate time is measured once before and after (SC-010, R15).
+step 3). The gate time is measured from CI runs, the median of `main`'s last three green `verify` runs
+against the PR's last green run, within 10% (SC-010, R15).
 
 ### III. Human Review of Every Change — PASS
 
@@ -240,7 +241,8 @@ importers and kept or deleted by FR-024's rule; the task records each search. Ke
 
 The order FR-021 makes binding, with the two mechanical steps placed so nothing is half-moved:
 
-1. **Tests first** (seen to fail): reader unit tests, component tests on the new props, the seeded specs
+1. **Tests first** (seen to fail; committed before the code they cover, the guarded failing run's
+   `RUN_EXIT=` line and failing test names recorded in the task notes, FR-021): reader unit tests, component tests on the new props, the seeded specs
    with the fixture-seed additions, the assessment module test, the production-build test, the round-script
    test, the `site-check` tests, the absence test (RM rows fail until the end; marked as the last to pass).
 2. **Data path**: readers, catch-all reads and tags, templates and sections, the assessment module, the
@@ -253,7 +255,8 @@ The order FR-021 makes binding, with the two mechanical steps placed so nothing 
 4. **Removals**: the build harness and its tests, the fixture-site copy steps, the packages and config, the
    pruning step, the CI pattern, the content helper and file fixtures, the rules modules; the content files
    last (FR-023). Visual baselines refreshed only where they move (R19).
-5. **Constitution amendment** with the `speckit-constitution` skill (R14), then the documentation.
+5. **Constitution amendment** with the `speckit-constitution` skill (R14), after the content files are
+   gone on the branch: PATCH, 5.0.0 → 5.0.1, for the reason spec FR-030 gives; then the documentation.
 6. **Gate**: the changed-paths tier is `full`; ask Don before a local full `verify`, or let CI run it.
 7. **Don's rounds, reference, approval, comparison** (quickstart "Order of work").
 
@@ -338,7 +341,9 @@ import); `tests/helpers/assessment.ts` builds its sample from the new type.
   `.claude/skills/_shared/visual-baselines.md`: one server.
 - `docs/emdash-roadmap.md`: "Slice 11 status" with results and the measured counts; the comparison result in
   a docs-only follow-up PR (FR-031).
-- `.specify/memory/constitution.md`: by the `speckit-constitution` skill only (R14); the PR closes #243 as moot.
+- `.specify/memory/constitution.md`: by the `speckit-constitution` skill only (R14), version 5.0.1 (PATCH,
+  spec FR-030); the PR body carries `Closes #243` as moot.
+- `docs/design-source.md`: its `src/content.config.ts` and `src/content/collections/` rows go (FR-029).
 
 ## Risks and open points
 
@@ -346,7 +351,7 @@ import); `tests/helpers/assessment.ts` builds its sample from the new type.
 |---|---|
 | The link-table select depends on EmDash internals | Seeded HC3 and unit tests; checked at every EmDash upgrade (R2) |
 | The newest-first ordering of seeded steps changes many existing timeline assertions | Rewritten once with fixed values in the same task (R17) |
-| The six icon components drift from Astro's SVG output (an attribute lost) | Component test against the markup captured from the current build; no visual baseline may move (R9). **Open point for Don** (not blocking): if he prefers to keep Astro's SVG components and accept six public icon files in the build, FR-024a needs his amendment; the plan follows the spec as written |
+| The six icon components drift from Astro's SVG output (an attribute lost) | Component test against the markup captured from the current build, exact per spec FR-024b; no visual baseline may move (R9). Settled: the spec (FR-024b) requires the `.astro` components and rejects keeping six unused SVG files |
 | Seeded admin spec behaves differently after setup | PW3 rows adjusted; the first-time-setup redirect is not reachable on a seeded database (R11) |
 | Empty-listing a11y targets need an empty seeded listing | The task checks the seed; adds a category term with no post only if none exists (R11) |
 | `capture` cannot read production today | `--sitemap` and `--redirects-config` added and unit-tested before step 6 (R13) |

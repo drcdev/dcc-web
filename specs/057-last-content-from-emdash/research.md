@@ -256,8 +256,8 @@ it in a component test; no visual baseline may move.
 
 **Alternatives considered.** Keeping a narrow prune step for SVGs: FR-024 deletes the step. Moving the icons
 to `public/`: they would still be fetchable and unused. `?raw` imports with `set:html`: loses the attribute
-passing the components use. Accepting the six files: contradicts FR-024a (open point for Don only if he
-prefers the first-party SVG component; plan "Risks").
+passing the components use. Accepting the six files: contradicts FR-024a; rejected, and the spec now
+requires the components with exact markup parity (FR-024b).
 
 ## R10. Build tests without the file harness
 
@@ -362,9 +362,11 @@ section; in Principle I remove "the schemas of content still in files" and ", an
 still in files"; in Principle III remove "Content still in files changes by pull request, as above."; in
 Principle IV remove "and, for content still in files, content collections with schemas and the official MDX
 and sitemap integrations" from the examples; remove the follow-up TODO that asked for this; record issue
-#243 as moot. Recommended bump: **PATCH (5.0.1)**: every removed sentence names content in files or a stage
-the roadmap has finished, so no plan that met 5.0.0 fails 5.0.1 and none that failed passes. The skill
-decides the final number and writes the Sync Impact Report.
+#243 as moot. Bump: **PATCH (5.0.1)**, settled in spec FR-030 under the constitution's Governance rule
+(MAJOR is removing or redefining a principle; none is): every removed sentence names content in files or
+a stage the roadmap has finished, so no plan that met 5.0.0 fails 5.0.1 and none that failed passes. The
+skill is given 5.0.1 as input and writes the Sync Impact Report; if its analysis reaches another category
+it stops and the PR asks Don.
 
 **Evidence.** Constitution 5.0.0, Sync Impact Report follow-up ("Remove the Transition section … when no
 content is left in files (roadmap slice 11)"); the Transition section's own last line.
@@ -378,8 +380,9 @@ step that calls it stay for slice 12. `verify` keeps every step (`lint:secrets`,
 
 **Gate time (SC-010).** Removing the second server takes one Worker start (about 2 s) and one D1 migration
 run off every Playwright run, and the deleted build tests remove four harness builds (sync mode) from
-`test:build`; no new suite is added. The implementer measures the local gate once before and after (one run
-each, with Don's go-ahead, per `CLAUDE.md`) and records both in this file and the PR.
+`test:build`; no new suite is added. The measure is taken from CI, with no local full gate (SC-010): the
+median wall time of the last three green `verify` runs on `main` before the branch's first push, against
+the PR's last green `verify` run; it passes within 10%. Both figures are recorded in this file and the PR.
 
 ## R16. Cost (Principle IX)
 

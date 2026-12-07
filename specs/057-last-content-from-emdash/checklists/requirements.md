@@ -31,9 +31,10 @@
 
 ## Notes
 
-- Two [NEEDS CLARIFICATION] markers are left for the clarify phase: FR-027 (retire the 4321
-  Playwright server here or in slice 12) and FR-030 (the constitution amendment that removes the
-  "Transition to the CMS" section: in this pull request or a separate one right after).
+- The two [NEEDS CLARIFICATION] markers the first draft carried were resolved in the clarify session
+  of 2026-12-06 (spec "Clarifications"): FR-027 retires the empty Playwright server in this slice and
+  moves the seeded server to port 4321; FR-030 makes the constitution amendment in this pull request.
+  None remains.
 - Like specs 054 to 056, this is a removal and migration slice, so the spec names the files, packages
   and paths that must go (FR-023 to FR-025, SC-007) and the repository's own tools; that is the
   slice's scope, not a design choice, and is accepted as the series' convention. SC-007 is a

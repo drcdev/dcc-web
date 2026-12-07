@@ -57,6 +57,9 @@ This slice applies decisions Don has already made in `docs/emdash-roadmap.md` ("
   `src/content/` go. The fixture-site builder this slice removes is the file-based harness the `build`
   Vitest project uses (`tests/build/fixture-site.ts`). This slice retires the other server and moves
   the seeded server to port 4321 (FR-027).
+- **Nothing new to sign in with or write through.** This slice adds no admin role, account, token,
+  route, binding, Access application or write path. The only writes to a content database are Don's
+  migration rounds and his own repairs and publishing in the admin (FR-018 to FR-021).
 
 ## Clarifications
 
@@ -213,7 +216,8 @@ modules and any reference to them; run the full release gate.
 - **The newest step does not end `present`, or has a next move** (lost rule 25): the page is drawn;
   the newest step is still the current role and its next move is left out. No error.
 - **A step whose end is before its start** (lost rule 21): drawn as written.
-- **An award link that is not `https://`** (lost rule 23): the award is shown without a link.
+- **An award link that is not `https://`** (lost rule 23): the award is shown without a link: its name
+  and year are plain text, with no `<a>` element and nothing styled or announced as a link.
 - **A related post that is a draft, missing, or picked twice** (lost rule 24): it is left out, or
   shown once.
 - **An achievement, leadership item or award name over 200 characters** (lost rule 22): drawn as
@@ -224,7 +228,8 @@ modules and any reference to them; run the full release gate.
   that the home and About pages answer with the site's error page and a 5xx status, never cached, as
   slices 8 to 10 set.
 - **A signed-in editor views the home or About page**: EmDash marks the response private and it is
-  never cached for visitors.
+  never cached for visitors. A cached response a visitor receives is always one drawn for a request
+  with no session, so it never holds a draft or anything shown only to a signed-in editor (FR-003).
 
 ## Requirements *(mandatory)*
 
@@ -235,6 +240,35 @@ modules and any reference to them; run the full release gate.
 - **FR-001**: The home page's Now and Start here sections and the About page's career timeline MUST
   read published entries from EmDash and keep their current markup, wording, labels, order, styles
   and behaviour (the timeline's category filter and its JavaScript-off fallback included).
+- **FR-001a**: Accessibility (WCAG 2.2 AA, Principle X). Changing the source MUST NOT change what
+  assistive technology meets in the Now, Start here and career timeline sections (the category filter,
+  related posts and awards included) or on the assessment page (its form, result, result link and
+  printable sheet):
+  - **Structure.** The heading levels, landmarks, lists, `<time>` elements and link text of each
+    section stay as today. A section that is left out (no Now, no path, no step) is left out whole,
+    heading included, so the page has no empty heading or landmark and the remaining heading levels
+    are unchanged.
+  - **Keyboard and focus.** The category filter, every reading path item link, related post link and
+    award link, and the assessment's answers, result link, copy and print controls stay reachable and
+    operable by keyboard in today's focus order, with today's visible focus style.
+  - **Contrast, forced colours, motion, reflow and target size.** This slice changes no CSS of these
+    sections or of the assessment page, so contrast in both themes, forced-colours rendering, the
+    reduced-motion behaviour and reflow at 320 px stay as today. Editor-authored text of any length
+    (lost rule 22) wraps inside its column with no horizontal scrolling at 320 px. Filter controls and
+    assessment answers keep a target of at least 24 by 24 CSS pixels (WCAG 2.5.8).
+  - **How it is checked.** Automatically: axe (the site's Playwright integration) with the tags
+    `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22a` and `wcag22aa`, on `/`, `/about/` and
+    `/interactive/wayfinder/` at 390 px and 1280 px in light and dark themes on the seeded server; a
+    content-security-policy violation on any of the three pages fails the same run (SC-005). Markup
+    parity is held by component tests of the three sections on the new inputs. The empty cases (no
+    Now, no path, no step) cannot occur on the seeded server, which always has published entries, so
+    they are held by component tests that check the section and its heading are absent. What axe
+    cannot judge (reading order, link text in context, focus order, forced colours, reflow) is held
+    by the unchanged markup and CSS and by the existing forced-colours, reflow and motion specs where
+    they cover these pages; for real entries, which no test reads, Don judges it in his side-by-side
+    read (SC-002) and on the preview (`[PREVIEW-CHECK]`).
+  - **Seeded and real content.** The checks run on fixture entries, never on Don's real entries. The
+    gap is accepted: real entries use the same fields and templates, and Don's read covers them.
 - **FR-002**: The pages that show these entries MUST stay rendered on request and cached at the edge by
   the rule slices 8 to 10 set: each carries the cache tag EmDash purges when an entry of the collection
   it shows is published, edited, unpublished, deleted or restored (the home page: Now and reading
@@ -254,7 +288,8 @@ modules and any reference to them; run the full release gate.
 **Now**
 
 - **FR-004**: The Now section MUST show one entry by the rule in Edge Cases, its `updated` date as
-  "Updated" with today's date format, the four topics with today's labels and order, and the "open to"
+  "Updated" with today's date format inside a `<time>` element whose `datetime` attribute is the
+  machine-readable `YYYY-MM-DD` day (as today), the four topics with today's labels and order, and the "open to"
   sentence followed by a link to `/contact/` with the entry's link label as its text. The link address
   is fixed in the template, never taken from content.
 - **FR-005**: With no published Now entry, the home page MUST leave out the Now section and draw the
@@ -313,10 +348,24 @@ modules and any reference to them; run the full release gate.
   to copy anything into the pull request.
 - **FR-018a**: The migration MUST split the Now body into the "open to" sentence and the link label,
   keep each reading path's item order and kinds, link each career step's posts through the
-  `career_posts` relation, and report any item, post or award link it cannot carry over.
+  `career_posts` relation, and report any item, post or award link it cannot carry over. The Now split
+  takes a body whose last sentence ends in one Markdown link to `/contact/`: the text before the link
+  becomes the sentence and the link text the label. A body of any other shape (no link, a link
+  elsewhere, more than one link, text after the link) is reported (`now-link`), the whole body is kept
+  as the sentence with the label left empty, and Don fills the two fields in the admin before he
+  publishes. Reading path items and related posts are resolved against the posts and projects already
+  on the target database (slices 8 and 10 moved and published them on both); a target that is missing
+  there is reported, never silently dropped, and Don repairs or removes it before he publishes.
 - **FR-019**: Don MUST be able to read each migrated draft through the admin, repair it and publish it
   before the switch merges; nothing public changes until the merge. Don compares each entry with its
-  file version (SC-002).
+  file version (SC-002): the basis is the live home and About pages (still drawn from the files) beside
+  the same pages on the preview, which read the published preview entries, plus the CLI report lines.
+  The outcome is recorded by his approval of the pull request; he writes no note of the read.
+- **FR-019a**: Running a round again against the same database MUST create nothing that already
+  exists: an entry whose slug is already in the collection is skipped and listed as skipped, so a
+  second run creates nothing. If a round stops part way (a network or API error), the script exits
+  non-zero, its log lists what was created before the error, and running it again creates only the
+  rest. Neither case publishes anything.
 - **FR-020**: Don MUST take backup A of production before the first migration run and backup B after
   the entries are published on production and before he approves, as slices 8 to 10 do
   (`docs/operations.md`, "Backups"); the backup script records each itself.
@@ -328,16 +377,74 @@ modules and any reference to them; run the full release gate.
   approval and ticked `[PREVIEW-CHECK]` items, auto-merge armed after the final push; (8) address
   comparison after the deploy, freeze ends when it passes; (9) Don's production check of one Now edit
   showing on the home page. Only Don runs steps 3 to 5, the backups, the approval and step 9; an agent
-  runs 1, 2, 6 and 8, which send public GET requests only. Going back follows slice 10's FR-024b.
-- **FR-021a**: Career steps, reading paths and Now are frozen from step 4 until the comparison passes,
-  as slice 10's FR-024a.
+  runs 1, 2, the step 6 capture, the arming of auto-merge in step 7 and step 8. Steps 1 and 2 are
+  repository work; steps 6 and 8 send public GET requests only. No agent step holds a content token or
+  writes to a content database (decisions 4 and 14). Going back follows FR-021b.
+
+  Each step starts only when the one before it has ended as follows:
+
+  | Step | May start when |
+  |---|---|
+  | 1 | the plan and tasks are committed |
+  | 2 | the step 1 tests are committed in their own commit(s) before the code they cover, and a guarded run (`scripts/run-guarded.sh`) has shown them failing; the task notes record the failing run's `RUN_EXIT=` line and the failing test names |
+  | 3 | every check of the gate passes on the branch except the preview crawl, which needs the entries |
+  | 4 | the preview entries are published and the preview crawl passes |
+  | 5 | the production round has printed its summary with no unreported error |
+  | 6 | all ten entries are published on production |
+  | 7 | the reference is committed against `main`'s current head, backup B is taken, every `[PREVIEW-CHECK]` item is ticked |
+  | 8 | the merge has deployed to production |
+  | 9 | the comparison has passed |
+
+  "`main` moved" in step 6 means any commit on `main` newer than the one the capture recorded (each
+  merge to `main` deploys); before Don approves, the agent compares the two and recaptures on any
+  difference.
+- **FR-021a**: Career steps, reading paths and Now are frozen from the moment Don starts the
+  production round (step 4) until the agent posts a passing comparison (step 8). Don keeps the freeze;
+  no tool enforces it. Frozen means: no change to those three collections' files on `main`, and no
+  edit, publish, unpublish or delete of their entries in the production admin apart from the step 5
+  repairs. A change that cannot wait (an urgent Now edit) is made before the merge in both places the
+  same day, as a content pull request to the file and the same edit to the entry, and that entry is
+  read again; because `main` moved, the reference is recaptured. After the merge the file no longer
+  matters, and an urgent edit is made in the admin only. If the freeze is broken some other way (an
+  entry or file changed in one place only), the changed entry is brought back in line with its file
+  (edited, or deleted and migrated again from a named commit) and read again before the merge, and
+  the reference is recaptured if `main` moved.
+- **FR-021b**: Going back MUST be possible at each stage, as slice 10's FR-024b, for this slice's
+  content:
+  - **After the preview round (step 3).** Nothing public depends on the preview. Delete the preview
+    drafts and run the round again, or roll the preview database back with Time Travel.
+  - **After the production round, before the merge (steps 4 to 7).** Nothing public reads the three
+    collections from EmDash yet. Delete the drafts or entries in the admin, or restore production to
+    backup A (backup B once the ten are published) for a wider mistake, and run the round again.
+    Holding the pull request back changes nothing public.
+  - **After the merge (steps 8 and 9).** Revert the merge with a normal pull request through the
+    release gate. The revert restores, from Git, the content files, `src/content.config.ts`, the
+    readers, the removed packages and their lockfile entries, the pruning step, the build harness, the
+    tests, the second Playwright server and port 4322, and the constitution as it was before the
+    amendment (5.0.0, with its Transition section), because they were all removed in the one merge.
+    Nothing is restored by hand except content: any Now, path or step changed in the admin since the
+    switch is copied back into its file in the revert pull request. The entries stay in the content
+    database, but no page reads them, so the files are again the collections' one home. While
+    reverted, Don does not edit or publish these entries.
+  - **After slice 12 merges.** Reverting this slice alone is no longer supported.
 - **FR-022**: After the merge, every address in the reference set MUST answer as before. The set is
   captured from production in step 6: every address `/sitemap.xml` lists (the home page, About and the
   assessment page among them), `/sitemap.xml` itself, `robots.txt`, every redirect source in
   `src/config/redirects.ts` and the retired sample post's 404, the same shape as slice 9's set. Each
   MUST answer: the same status, the same `Location` for a redirect and the same kind
-  of content. The reference is stored in `specs/057-last-content-from-emdash/reference/`. On a mismatch
-  Don decides between a fix-forward the same day and a revert.
+  of content. "Kind of content" is as slice 8's FR-025a defines it: a page stays a page (an HTML
+  response), the sitemap stays a sitemap (XML), `robots.txt` stays plain text; each address is
+  requested exactly as listed, with no cookie; cache headers, markup and picture addresses may differ
+  by design. The reference is stored in `specs/057-last-content-from-emdash/reference/` and holds only
+  public answers (addresses, statuses, `Location` values, content kinds and the public sitemap), no
+  header that carries a token or cookie. Addresses that appear after the capture (a post Don publishes
+  meanwhile) are not compared. Don does not unpublish or rename a post, page or project between the
+  capture and the comparison; if he must, the reference is recaptured before the merge, or, after the
+  merge, the comparison result names that row as his change. The comparison passes only when every
+  other address matches (SC-001). On a mismatch Don decides: the agent proposes a fix-forward pull
+  request the same day, and if no fix has merged by the end of that day (Don's local time), or the
+  home, About or assessment page answers not-found or an error and cannot be fixed that day, the merge
+  is reverted (FR-021b).
 
 **Removal**
 
@@ -349,38 +456,119 @@ modules and any reference to them; run the full release gate.
 - **FR-024**: The same pull request MUST delete `src/content/` (the three collections' files, the
   assessment YAML and the collection rule modules), `src/content.config.ts`, the content-error helpers
   and file-format checks that only content files used, the `@astrojs/mdx`,
-  `@astrojs/markdown-satteri` (with `satteri`, unless EmDash needs it) and `@astrojs/sitemap` packages
-  and their configuration, the image-folder check, the draft-asset pruning step, the file-based
+  `@astrojs/markdown-satteri`, `satteri` and `@astrojs/sitemap` packages and every configuration entry
+  that names them (`astro.config.mjs`, `pnpm-lock.yaml` as pnpm rewrites it, workspace settings in
+  `pnpm-workspace.yaml`, and any TypeScript, ESLint or editor setting), the image-folder check, the
+  draft-asset pruning step, the file-based
   fixture harness for build tests (`tests/build/fixture-site.ts`) with the build tests that only it
   serves, `tests/helpers/content.ts`, the file fixtures under `tests/fixtures/{career,reading-paths,now,
   assessments}`, the real-content guard tests that only read content files (for example the
   job-title, launch-path and career-launch tests), and the tests that only covered what is deleted. A
   file not named here is deleted when nothing that remains imports it or names its path, and kept
   otherwise; the task records the search for each.
+  - **Sätteri.** `satteri` and `@astrojs/markdown-satteri` go because the check was made: no source
+    file imports either, `emdash` and the other kept integrations do not depend on them, and Astro
+    carries its own copy (research R7). The implementation repeats the check with `pnpm why` before
+    removing them; if a kept package then depends on one, that package stays and the pull request
+    says why.
+  - **The search for an unnamed file.** For each candidate file, a `git grep` over tracked files
+    (outside `specs/` and `.specify/`) for its path and for every import specifier that resolves to it.
+    No hit outside the files being deleted → deleted; any hit → kept. The task lists each file with its
+    result.
+  - **"Tests that only covered what is deleted".** A test file is deleted when every test in it has
+    a deleted file, module, package, configuration entry or content path as its subject (it imports
+    only deleted modules, or reads only deleted paths). A file with any test of something that remains
+    is trimmed to that test, not deleted. The plan's test plan maps every deleted test file to the
+    requirement it covered and to where that coverage now lives, or says the behaviour no longer
+    exists; that table is the coverage record, and no count of tests before and after is required.
+  - **Guards accepted as lost.** The job-title, launch-path and career-launch tests checked Don's real
+    files (the job title only on About, every launch path naming a real published post, the career
+    files ready for launch). With no content in the repository there is nothing for them to read; they
+    become conventions in `docs/operations.md`, and Don's read before publishing replaces them. A
+    production check of the job title is follow-up work.
+  - **Bodies.** Removing MDX and the Markdown processor changes no post, page or project body: bodies
+    are EmDash rich text drawn by EmDash's renderers (Principle VI), and the seeded body specs stay
+    green unchanged.
 - **FR-024a**: Removing draft-asset pruning MUST NOT put an asset in the production build that a
   visitor could fetch and that nothing uses, and MUST NOT remove anything the server code needs
-  (slice 9 found the step deleting fonts). A build test checks the production output for both.
+  (slice 9 found the step deleting fonts). A build test checks the production output for both, on a
+  build made in production mode (as Workers Builds builds `main`), not preview mode, because the
+  pruning step ran only in production mode and its earlier mistakes showed only there:
+  - **Unused.** Every file in the build's hashed client asset folder (`dist/client/_astro/`), of any
+    file type, is used: named by another client file or by the server code, where a server-code
+    mention that only declares an inlined SVG component (whose file no page requests) does not count.
+    Any other file there fails the test.
+  - **Needed.** Every hashed asset address the server code names exists in the client output. Named
+    regression cases: the eight font faces (slice 9) and the EmDash admin's entry scripts and styles
+    (the prune step once deleted them, PR #234); a request to the admin in a production-mode build
+    still loads them.
+  - No build-size target is set beyond the existing performance budget (SC-005).
+- **FR-024b**: The six icons the site draws from SVG files (GitHub, LinkedIn, mail, menu, moon, sun)
+  MUST become site components that draw the same inline `<svg>` markup, so the production build emits
+  no SVG file that nothing requests (FR-024a). Parity is exact: for every place an icon is used, the
+  rendered `<svg>` element has the same attributes and values (`viewBox`, `width`, `height`, `class`,
+  `fill`, `stroke` and the like, and `aria-hidden="true"` as today) and the same child markup,
+  character for character after collapsing whitespace between tags. The expected markup is captured
+  from the build before the change and held by a component test. All six are decorative: each is
+  `aria-hidden` inside a link, button or text that carries the accessible name, and none gains a
+  `role`, `title`, `focusable` or label. No visual baseline may move because of the icons; a moved
+  shot is a defect to fix, not to refresh. Keeping Astro's SVG components and accepting six unused
+  files was considered and rejected because it breaks FR-024a.
 - **FR-025**: The migration CLI and the round scripts (`scripts/migrate-content/`,
   `scripts/operations/migrate-*.sh`) MUST stay, since they read files from a named `main` commit, until
   slice 12 deletes them.
 - **FR-026**: Content-coupled tests MUST be rewritten against the fixture seed on the seeded server
-  (port 4321 after FR-027) with fixed expectations. The seed gains only what a test needs and lacks: at least
-  several Now entries (and the case of none, by a draft), a path with a missing, a draft and a repeated
-  item, a fifth path or a shared position, a step with a non-https award link, a draft related post,
-  and a newest step that is not `present`. Visual baselines are refreshed only for shots this slice
-  moves; every other baseline waits for slice 12.
+  (port 4321 after FR-027) with fixed expectations, never values derived from content files or real
+  entries. The seed gains only what a test needs and lacks. Every Template case in Edge Cases is
+  covered, in the seed or, where a seed cannot hold it, by a unit test of the reader:
+  - **Now:** several published entries (the older ignored) and a newer draft (never shown), in the
+    seed; no published entry, and two with the same `updated`, in unit tests.
+  - **Reading paths:** a path with a renamed, a missing, a draft and a repeated item; a path whose
+    every item is left out; a fifth path and two paths at one position; a draft path, in the seed; an
+    unknown kind and a redirect loop in unit tests (the admin cannot save an unknown kind).
+  - **Career steps:** a related post that is a draft and one picked twice; a non-https award link; a
+    newest step that is not `present` and has a next move; an older step with a next move; a draft
+    step, in the seed.
+  Seed additions change only the three collections, so no other spec's counts, order or pagination
+  of posts, pages or projects move; the counts the home, About and timeline specs assert change once
+  and are rewritten with fixed values in the same task, and the full gate is the check that nothing
+  else moved. Visual baselines are refreshed only for shots this slice moves: a shot moves when its
+  visual test fails after the change and the failing area is the Now, Start here or career timeline
+  section, whose seeded content changes. Any other failing shot (the icons, the port move, the
+  assessment page) is a defect to fix, not a refresh. When it is unclear which applies, the pull
+  request names the shot and Don decides in his review. Every other baseline waits for slice 12.
 - **FR-027**: This slice MUST retire the Playwright server that today runs on port 4321 with an
   empty database (it has held no page since slice 9) and move every spec that still uses it to the
   seeded server. The seeded server then MUST move from port 4322 to port 4321, the default and
   original port (Clarifications). Afterwards the Playwright configuration has exactly one web server
-  entry, the seeded build on port 4321, and its base address is that server. Specs that compare the
-  two servers (for example the header-contract spec, which checks a static file on 4321 against a
-  page on 4322) compare a static file and a page on the one server instead. Every reference to port
-  4322 (the Playwright configuration, package scripts, test files and helpers, `docs/testing.md`,
-  `docs/emdash-roadmap.md` outside its dated history, `CLAUDE.md` and the skill files) is changed to
-  4321 or removed (SC-011).
+  entry, the seeded build on port 4321, and its base address is that server. The server is built by
+  `pnpm run build:fixtures` (the site built with the fixture seed bundled, with no step that copies
+  files into `src/content/`) and served by `wrangler dev` on 4321. The specs that used the empty
+  server each get a replacement on the one server:
+  - the header-contract spec, which checked a static file on 4321 against a page on 4322, compares a
+    static file the asset layer answers and the probe page, both on 4321;
+  - the admin spec keeps its refusal checks (data routes refused, no admin page, unserved `/_emdash/`
+    addresses not found) on the seeded server; its "sent to first-time setup" case cannot happen on a
+    set-up database and is dropped with a comment giving the reason;
+  - the accessibility scans of empty listings move to listings that are empty on the seeded server (a
+    category or series with no published post, added to the seed if none exists), so the empty-state
+    markup is still scanned;
+  - the specs that only used the empty server's address (menu, no-JavaScript, shell, contact, theme
+    tokens) change only their address.
+  Every reference to port 4322 (the Playwright configuration, package scripts, test files and helpers,
+  `docs/testing.md`, `docs/emdash-roadmap.md` outside its dated history, `CLAUDE.md` and the skill
+  files) is changed to 4321 or removed (SC-011). The roadmap's dated history is its "Slice 0 results"
+  and "Slice N status" sections, which record what was true then and are not edited; every other
+  mention there (the slice plans, "Test simplification") is brought up to date. The CI workflow
+  (`.github/workflows/ci.yml`) names neither port today and reaches the server only through the
+  Playwright configuration; if a CI step named a port it would be changed in the same way. A sibling
+  worktree serving on 4321 makes this branch's local Playwright runs fail with refused connections;
+  when one does, the Playwright step is run in CI instead, and no port is changed to avoid it.
 - **FR-028**: The CI content-only tier MUST classify no path once `src/content/` is gone; its rules
-  that name content files go. Retiring the tier itself and simplifying the CI tiers stays with slice 12.
+  that name content files go from `scripts/ci/changed-paths.ts`, so a path under the old `src/content/`
+  is classed `full` like any other. The tier's name, the `test:build:content` script (left running the
+  kept build tests) and the CI steps that check for the tier stay. Retiring the tier itself and
+  simplifying the CI tiers stays with slice 12.
 
 **Documentation and constitution**
 
@@ -388,7 +576,19 @@ modules and any reference to them; run the full release gate.
   career step, and the conventions that are no longer checks, such as keeping Don's job title on About
   only), `docs/testing.md` where it names removed helpers, and the wording in `CLAUDE.md` and the
   `/content` skill that this slice makes false MUST be corrected. The `/content` skill has nothing left
-  to edit after this slice; it says so, and its retirement stays with slice 13.
+  to edit after this slice; it says so, and its retirement stays with slice 13. The statements that
+  become false, per document:
+  - `docs/content-model.md`: that the three collections are empty and their lost rules open (FR-013a);
+    that a renamed reading-path item is not followed; "What stays in code" without the assessment module.
+  - `docs/operations.md`: any step that edits Now, a reading path or a career step as a file; it gains
+    how to edit each in the admin and the conventions that are no longer checks (Don's job title on
+    About only, one current role, at most four paths, one Now entry, `updated` not in the future).
+  - `docs/testing.md`: two Playwright servers and port 4322; the removed harness, content helper, file
+    fixtures and image-folder check.
+  - `docs/design-source.md`: its rows for `src/content.config.ts` and `src/content/collections/`.
+  - `CLAUDE.md`: that `/content` handles edits under `src/content/`.
+  - `.claude/skills/content/SKILL.md`: that it edits files under `src/content/`.
+  - `.claude/skills/_shared/visual-baselines.md`: two servers, "the fixture site".
 - **FR-030**: This slice's pull request MUST amend the constitution through the speckit-constitution
   skill: it removes the "Transition to the CMS" section and the content-in-files wording in
   Principles I and IV ("the schemas of content still in files" and "schema tests for content still in
@@ -399,6 +599,34 @@ modules and any reference to them; run the full release gate.
   merges with the switch-over, so the constitution never describes content in files that no longer
   exist. Removing the Transition section makes open issue #243 (a wording fix to that section's
   prerendering sentence) moot; the pull request says so and closes it.
+  - **Scope boundary.** The amendment also removes the Sync Impact Report's follow-up TODO that asked
+    for it, and writes a new Sync Impact Report. No other wording of any principle or section changes;
+    anything else found wrong is noted as follow-up work, not fixed in passing.
+  - **Version: PATCH, 5.0.0 → 5.0.1.** The constitution's Governance section defines MAJOR as removing
+    or redefining a principle, MINOR as adding a principle or materially expanding one, and PATCH as
+    wording and clarifications. No principle is removed, retitled or redefined: the Transition section
+    is not a principle, and its own last line says it is removed when no content is left in files.
+    The removed principle wording names only content in files, of which none is left, so no plan that
+    met 5.0.0 fails 5.0.1 and none that failed it passes. That makes it a wording change, PATCH. (An
+    earlier phase of this slice called the amendment major; that described its weight for review, not
+    its category under Governance.) The skill is given this bump as input; if its own analysis reaches a
+    different category it stops and the pull request puts the question to Don rather than choosing.
+  - **Made by the skill, and shown to be.** The new Sync Impact Report at the top of the constitution
+    says it was made with the speckit-constitution skill, as 5.0.0's does; a hand edit is not allowed.
+    The skill's consistency pass reads `.specify/templates/{plan,spec,tasks}-template.md`, `CLAUDE.md`,
+    `.claude/skills/` and `docs/emdash-roadmap.md` ("Constitution amendment", "Slice 11") for text that
+    cites the removed wording; what FR-029 covers is fixed in this pull request, the rest is listed as
+    slice 13 follow-up in the report.
+  - **The condition, shown at amendment time.** The amendment is made after the content files are
+    deleted on the branch, so the commit that makes it already has no `src/content/` and no
+    `src/content.config.ts`, which the absence test (SC-007) checks. Each Transition rule has also
+    reached its end: previews are served from the production Worker behind Access (slice 2), the
+    adapter is in place and moved pages render on request (slices 4 and 8 to 10), the restore was done
+    (slice 7), and no collection is left in files (this slice).
+  - **Closing #243.** The agent puts `Closes #243` in the pull request body with the one-line reason,
+    so GitHub closes it when the switch merges.
+  - **Going back.** Reverting the merge reverts the amendment with it (FR-021b), so the constitution
+    describes the files again exactly when they are back.
 - **FR-031**: `docs/emdash-roadmap.md` MUST gain a "Slice 11 status" section with the results, the
   measured query counts and the address comparison; the comparison's result arrives in a docs-only
   follow-up pull request because the switch has merged by then.
@@ -440,10 +668,21 @@ modules and any reference to them; run the full release gate.
   (`getCollection`, `getEntry`, `render` from it), `@astrojs/mdx`, `@astrojs/markdown-satteri`,
   `@astrojs/sitemap`, `pruneDraftAssets`, `tests/build/fixture-site`, `tests/helpers/content` or the
   removed fixture folders, apart from tests that assert their absence and the migration tooling that
-  must name the old paths to read them from `main` (FR-025); and the release gate passes.
-- **SC-008**: Zero draft entries of the three collections reach a visitor.
-- **SC-009**: The monthly running cost added by this slice is $0 (Workers Free, decision 6).
-- **SC-010**: The release gate is no slower than before this slice, measured once and recorded.
+  must name the old paths to read them from `main` (FR-025); and the release gate passes. The search
+  covers `docs/`, `CLAUDE.md` and the skill files too: prose that records the removal speaks of
+  "content files" without naming the removed paths.
+- **SC-008**: Zero draft entries of the three collections reach a visitor, shown on the seeded server
+  with cookie-less requests to `/` and `/about/`: the draft Now entry, the draft reading path, the
+  draft career step, a draft post named as a reading path item and as a related post, and a draft
+  project named as a reading path item each appear nowhere in the HTML.
+- **SC-009**: The monthly running cost added by this slice is $0 (Workers Free, decision 6): an
+  uncached home or About render stays under 50 queries (FR-002a), a cached view runs no Worker code,
+  and the added rows and purges stay inside the D1 and Workers Free daily allowances.
+- **SC-010**: The release gate is no slower than before this slice. Baseline: the median wall time of
+  the CI `verify` workflow's last three green runs on `main` before the branch's first push. After:
+  the PR's last green `verify` run. It passes when the after time is no more than 10% above the
+  baseline (run-to-run noise); both figures are recorded in research and the pull request. No local
+  full gate is run for this measure.
 - **SC-011**: After the merge the Playwright configuration declares exactly one web server, the seeded
   build on port 4321, and a search of every tracked file outside `specs/`, `.specify/`, binary files
   and the roadmap's dated history finds no `4322`.
@@ -466,6 +705,10 @@ modules and any reference to them; run the full release gate.
   (for example the on-demand routes test); deleting the project is slice 12's.
 - Moving the seeded server from port 4322 to 4321 changes no page a visual shot shows, so it moves
   no baseline on its own; only the shots FR-026 names are refreshed.
+- The existing accessibility specs stay valid after the test rewrite, changing only their address:
+  the site-wide scan covers `/` and `/about/`, the career timeline scan covers the timeline with every
+  step opened, and the self-assessment scan covers `/interactive/wayfinder/` with its result shown.
+  The plan's test plan names the file for each.
 
 ## Follow-up work (out of scope)
 
