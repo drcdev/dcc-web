@@ -422,8 +422,9 @@ describe("seed/fixtures.json Now, reading path and career additions (data-model.
     ]);
   });
 
-  it("keeps path two as it was: a project rename and a draft project", () => {
-    expect(items("fixture-path-two")).toEqual(["post:fixture-post-03", "project:fixture-old-project", "project:draft", "post:long-title"]);
+  it("keeps path two as it was (a project rename and a draft project) and ends it with a draft post (SC-008)", () => {
+    expect(items("fixture-path-two")).toEqual(["post:fixture-post-03", "project:fixture-old-project", "project:draft", "post:long-title", "post:fixture-draft"]);
+    expect(bySlug("posts", "fixture-draft")?.status).toBe("draft");
   });
 
   it("has a path whose every item is left out, and paths three to five that need the position and title order and the cut", () => {

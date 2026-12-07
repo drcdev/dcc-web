@@ -6376,6 +6376,10 @@
             {
               "kind": "post",
               "entry": "long-title"
+            },
+            {
+              "kind": "post",
+              "entry": "fixture-draft"
             }
           ]
         }
