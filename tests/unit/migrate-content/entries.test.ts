@@ -412,3 +412,219 @@ describe("mapEntries", () => {
 		}
 	});
 });
+
+// Page shapes (spec 055, FR-012, FR-013): the files here are small stand-ins written for the test,
+// laid out like the real pages, so no real content is read.
+describe("mapEntries: page shapes", () => {
+	let pagesRoot: string;
+	let pages: MappedEntry[];
+	const page = (slug: string): MappedEntry => {
+		const found = pages.find((e) => e.collection === "pages" && e.slug === slug);
+		if (!found) throw new Error(`no page ${slug}`);
+		return found;
+	};
+	const textOf = (blocks: unknown): string[] =>
+		(blocks as Array<{ children?: Array<{ text: string }> }>).map((b) => (b.children ?? []).map((c) => c.text).join(""));
+	const front = (extra: string[] = []) => ["---", "title: T", "description: D.", ...extra, "---", ""];
+	const put = (path: string, lines: string[]) => {
+		const file = join(pagesRoot, path);
+		mkdirSync(join(file, ".."), { recursive: true });
+		writeFileSync(file, lines.join("\n"));
+	};
+
+	beforeAll(() => {
+		pagesRoot = mkdtempSync(join(tmpdir(), "page-shapes-"));
+		put("pages/index.mdx", [
+			...front(["intro:", "  photo:", "    src: ../../assets/me.jpg", "    alt: A portrait", "  name: Fixture Person", "nav:", "  location: header", "  position: 1", "  label: Home"]),
+			"<Now />",
+			"",
+			"<StartHere />",
+			"",
+			"<RecentWriting />",
+			"",
+		]);
+		put("pages/about.mdx", [
+			...front(["featureImage:", "  src: ./images/about/feature.webp", "  alt: A feature picture", "nav:", "  location: header", "  position: 6"]),
+			"Opening paragraph with a [link](/writing/).",
+			"",
+			"## About me",
+			"",
+			"- One",
+			"- Two",
+			"",
+			"<CareerTimeline />",
+			"",
+			"### Recognition",
+			"",
+			"<SideImage>",
+			"",
+			"![First award, on a forest background](./images/about/first.png)",
+			"",
+			"First award text.",
+			"",
+			"</SideImage>",
+			"",
+			"<SideImage>",
+			"",
+			"![Second award](./images/about/second.png)",
+			"",
+			"[Second award headline](https://example.com/second)",
+			"",
+			"</SideImage>",
+			"",
+			"<SideImage>",
+			"",
+			"![Third profile](./images/about/third.png)",
+			"",
+			"Third profile: [the interview](https://example.com/third)",
+			"",
+			"</SideImage>",
+			"",
+			"## About the writing",
+			"",
+			"Closing words.",
+			"",
+		]);
+		put("pages/work-with-me.mdx", [
+			...front(["nav:", "  location: header", "  position: 2", "visible: false", "draft: true"]),
+			"<Lead>",
+			"I am taking invitations now.",
+			"</Lead>",
+			"",
+			"## Speaking topics",
+			"",
+			"A topic.",
+			"",
+			'<CallToAction label="Get in touch" href="/contact/">',
+			"",
+			"Tell me about your event.",
+			"",
+			"</CallToAction>",
+			"",
+		]);
+		put("pages/contact.mdx", [
+			...front(["nav:", "  location: header", "  position: 7"]),
+			"<ContactForm>",
+			'<div slot="note">',
+			"",
+			"I welcome conversations.",
+			"",
+			"I reply within a few days.",
+			"",
+			"Vancouver Island, BC",
+			"",
+			"</div>",
+			"",
+			'What you type here is emailed to me. The <a href="/privacy-policy/" target="_blank" rel="noopener">privacy policy<span class="sr-only"> (opens in a new tab)</span></a> explains it.',
+			"",
+			"</ContactForm>",
+			"",
+		]);
+		put("pages/privacy/app.mdx", [...front(), "Nested body.", ""]);
+		put("pages/live.mdx", [...front(["draft: false", "visible: true"]), "Live.", ""]);
+		put("pages/hidden.mdx", [...front(["draft: false", "visible: false"]), "Hidden.", ""]);
+		put("pages/drafted.mdx", [...front(["draft: true"]), "Drafted.", ""]);
+		put("pages/both.mdx", [...front(["draft: true", "visible: false"]), "Both.", ""]);
+		put("pages/odd.mdx", [...front(), "Before.", "", "<Mystery kind=\"x\" />", "", "After.", ""]);
+		pages = mapEntries(pagesRoot, ["pages"]);
+	});
+
+	afterAll(() => rmSync(pagesRoot, { recursive: true, force: true }));
+
+	it("writes the home body empty and reports the three widgets as placed by the home template", () => {
+		const home = page("index");
+		expect(home.data.content).toEqual([]);
+		const placed = home.report.filter((r) => r.kind === "placed-by-template").map((r) => r.message);
+		for (const name of ["Now", "StartHere", "RecentWriting"]) {
+			expect(placed.some((m) => m.includes(name) && m.includes("home template"))).toBe(true);
+		}
+		expect(home.report.filter((r) => r.kind === "component")).toEqual([]);
+	});
+
+	it("splits About at the timeline and turns each Recognition entry into a picture, then its text and link", () => {
+		const about = page("about");
+		expect(textOf(about.data.content)).toEqual(["Opening paragraph with a link.", "About me", "One", "Two"]);
+		const after = about.data.content_after as Array<{ _type: string; style?: string; markDefs?: Array<{ href?: string }>; alt?: string }>;
+		expect(after.map((b) => (b._type === "image" ? "image" : b.style))).toEqual([
+			"h3", "image", "normal", "image", "normal", "image", "normal", "h2", "normal",
+		]);
+		expect(textOf(after).filter((t) => t)).toEqual([
+			"Recognition",
+			"First award text.",
+			"Second award headline",
+			"Third profile: the interview",
+			"About the writing",
+			"Closing words.",
+		]);
+		expect(after[4].markDefs).toEqual([expect.objectContaining({ href: "https://example.com/second" })]);
+		expect(about.report.filter((r) => r.kind === "component")).toEqual([]);
+	});
+
+	it("keeps the alt text each file gives every picture, in the entry's data and in what is uploaded (FR-013)", () => {
+		const about = page("about");
+		expect(about.images.map((i) => [i.field, i.alt])).toEqual([
+			["feature_image", "A feature picture"],
+			["content_after", "First award, on a forest background"],
+			["content_after", "Second award"],
+			["content_after", "Third profile"],
+		]);
+		const bodyAlts = (about.data.content_after as Array<{ _type: string; alt?: string }>).filter((b) => b._type === "image").map((b) => b.alt);
+		expect(bodyAlts).toEqual(["First award, on a forest background", "Second award", "Third profile"]);
+		expect(page("index").images).toEqual([expect.objectContaining({ field: "intro_photo", alt: "A portrait" })]);
+	});
+
+	it("writes Work with me's Lead as the first paragraph and its call to action as a paragraph then a Get in touch link", () => {
+		const wwm = page("work-with-me");
+		expect(wwm.status).toBe("draft");
+		const blocks = wwm.data.content as Array<{ style?: string; markDefs?: Array<{ href?: string }> }>;
+		const text = textOf(blocks);
+		expect(text[0]).toBe("I am taking invitations now.");
+		expect(text.slice(-2)).toEqual(["Tell me about your event.", "Get in touch"]);
+		expect(blocks.at(-1)?.markDefs).toEqual([expect.objectContaining({ href: "/contact/" })]);
+		expect(wwm.report.filter((r) => r.kind === "component")).toEqual([]);
+	});
+
+	it("moves Contact's note into contact_note with a blank line between paragraphs and drops the privacy sentence", () => {
+		const contact = page("contact");
+		expect(contact.data.contact_note).toBe("I welcome conversations.\n\nI reply within a few days.\n\nVancouver Island, BC");
+		expect(JSON.stringify(contact.data.content)).not.toContain("privacy");
+		expect(JSON.stringify(contact.data)).not.toContain("emailed to me");
+	});
+
+	it("maps a nested page to a joined slug and its own address", () => {
+		expect(page("privacy-app").data).toMatchObject({ path: "/privacy/app/", template: "default" });
+	});
+
+	it("writes every draft and visible combination as a draft (FR-012)", () => {
+		for (const slug of ["live", "hidden", "drafted", "both", "work-with-me"]) {
+			expect(page(slug).status).toBe("draft");
+			expect(page(slug).data).not.toHaveProperty("draft");
+			expect(page(slug).data).not.toHaveProperty("visible");
+		}
+		expect(page("live").report.filter((r) => r.kind === "draft" || r.kind === "visible")).toEqual([]);
+		expect(page("hidden").report.map((r) => r.kind)).toEqual(["visible"]);
+		expect(page("drafted").report.map((r) => r.kind)).toEqual(["draft"]);
+		expect(page("both").report.map((r) => r.kind).sort()).toEqual(["draft", "visible"]);
+	});
+
+	it("names a construct it cannot map in the report and keeps the rest", () => {
+		const odd = page("odd");
+		expect(odd.report).toEqual([expect.objectContaining({ kind: "component", message: expect.stringContaining("Mystery") })]);
+		expect(textOf(odd.data.content)).toEqual(["Before.", "After."]);
+	});
+
+	it("counts the file's paragraphs, headings, list items, links and pictures, and names the changes that make the entry differ", () => {
+		expect(page("about").pageReport?.file).toEqual({ paragraphs: 5, headings: 3, listItems: 2, links: 3, pictures: 4 });
+		expect(page("about").pageReport?.accepted).toEqual([]);
+		expect(page("index").pageReport?.file).toEqual({ paragraphs: 0, headings: 0, listItems: 0, links: 0, pictures: 1 });
+		expect(page("work-with-me").pageReport?.accepted).toEqual([
+			expect.objectContaining({ metric: "paragraphs", delta: 1, reason: expect.stringContaining("Work with me") }),
+			expect.objectContaining({ metric: "links", delta: 1, reason: expect.stringContaining("Get in touch") }),
+		]);
+		expect(page("contact").pageReport?.file).toMatchObject({ paragraphs: 4, links: 1 });
+		expect(page("contact").pageReport?.accepted).toEqual([
+			expect.objectContaining({ metric: "paragraphs", delta: -1, reason: expect.stringContaining("privacy") }),
+			expect.objectContaining({ metric: "links", delta: -1, reason: expect.stringContaining("privacy") }),
+		]);
+	});
+});

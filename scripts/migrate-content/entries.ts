@@ -52,6 +52,30 @@ export interface MappedReport {
 	message: string;
 }
 
+/** What a page holds, counted the same way in the file and in the entry (spec 055, FR-012, SC-002). */
+export interface PageCounts {
+	paragraphs: number;
+	headings: number;
+	listItems: number;
+	links: number;
+	pictures: number;
+}
+
+export const countMetrics: ReadonlyArray<keyof PageCounts> = ["paragraphs", "headings", "listItems", "links", "pictures"];
+
+/** A difference between the file and the entry that FR-012 accepts, and the change that accounts for it. */
+export interface AcceptedChange {
+	metric: keyof PageCounts;
+	/** Entry minus file. */
+	delta: number;
+	reason: string;
+}
+
+export interface PageReport {
+	file: PageCounts;
+	accepted: AcceptedChange[];
+}
+
 export interface MappedEntry {
 	collection: EmDashCollection;
 	slug: string;
@@ -62,6 +86,8 @@ export interface MappedEntry {
 	images: MappedImage[];
 	relations: MappedRelation[];
 	report: MappedReport[];
+	/** Pages only: the file's counts and the changes that make the entry differ from them. */
+	pageReport?: PageReport;
 }
 
 // Front matter is untyped YAML that the site's own schemas validate, so it is read loosely here.
@@ -79,7 +105,7 @@ function put(data: Record<string, unknown>, key: string, value: unknown): void {
 }
 
 /** Files below `dir` as paths relative to it, sorted, with `_*` files and `images/` folders left out. */
-function filesBelow(dir: string, recursive: boolean, pattern: RegExp): string[] {
+export function filesBelow(dir: string, recursive: boolean, pattern: RegExp): string[] {
 	if (!existsSync(dir)) return [];
 	const found: string[] = [];
 	const walk = (current: string) => {
@@ -145,7 +171,7 @@ function flags(entry: MappedEntry, front: Raw): void {
 	}
 }
 
-function readMarkdown(file: string): { front: Raw; body: string } {
+export function readMarkdown(file: string): { front: Raw; body: string } {
 	const { frontmatter, content } = parseFrontmatter(readFileSync(file, "utf-8"));
 	return { front: frontmatter, body: content };
 }
@@ -263,6 +289,178 @@ function mapProjects(root: string): MappedEntry[] {
 
 const TIMELINE = /^[ \t]*<CareerTimeline\s*\/>[ \t]*$/m;
 
+const emptyCounts = (): PageCounts => ({ paragraphs: 0, headings: 0, listItems: 0, links: 0, pictures: 0 });
+const TAG_LINE = /^\s*<\/?[A-Za-z][\w.]*\b[^>]*>\s*$/;
+const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s+/;
+const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
+const MD_IMAGE = /!\[[^\]]*\]\([^)]*\)/g;
+const MD_LINK = /(?<!!)\[[^\]]*\]\([^)]*\)|<a\s|<https?:\/\/[^>\s]+>/g;
+
+/**
+ * Counts the paragraphs, headings, list items, links and pictures in Markdown or MDX text, by lines
+ * and without the converter, so the count of a file does not share a mistake with the entry written
+ * from it. Component and HTML tag lines, imports, code fences, table rows and rules count for nothing; a
+ * paragraph that holds only a picture is a picture.
+ */
+export function countMarkdown(text: string): PageCounts {
+	const counts = emptyCounts();
+	let fence: string | undefined;
+	let block: string[] = [];
+	const flush = () => {
+		if (!block.length) return;
+		const joined = block.join(" ");
+		block = [];
+		if (joined.replace(MD_IMAGE, "").trim() !== "") counts.paragraphs++;
+	};
+	for (const line of text.split("\n")) {
+		const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
+		if (fence) {
+			if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) fence = undefined;
+			continue;
+		}
+		if (fenceMatch) {
+			flush();
+			fence = fenceMatch[1];
+			continue;
+		}
+		if (line.trim() === "" || TABLE_ROW.test(line) || TAG_LINE.test(line) || /^\s*import\s/.test(line) || RULE.test(line)) {
+			flush();
+			continue;
+		}
+		const bare = line.replace(/`[^`]*`/g, "");
+		counts.pictures += bare.match(MD_IMAGE)?.length ?? 0;
+		counts.links += bare.match(MD_LINK)?.length ?? 0;
+		if (/^#{1,6}\s/.test(line)) {
+			flush();
+			counts.headings++;
+		} else if (LIST_ITEM.test(line)) {
+			flush();
+			counts.listItems++;
+		} else {
+			block.push(bare.replace(/^\s*>\s?/, ""));
+		}
+	}
+	flush();
+	return counts;
+}
+
+const HOME_WIDGETS = new Set(["Now", "StartHere", "RecentWriting"]);
+
+interface ShapedBody {
+	body: string;
+	/** Contact's note, paragraphs joined by a blank line. */
+	note?: string;
+	accepted: AcceptedChange[];
+}
+
+/**
+ * Rewrites the site's page components into plain Markdown before the converter sees them (FR-012):
+ * the home widgets are dropped (the home template places them), `SideImage` and `Lead` lose their
+ * wrapper and keep their contents, `CallToAction` keeps its text and adds its link as a paragraph,
+ * and the contact form's note leaves the body for `contact_note` while its privacy sentence is
+ * dropped (the contact template owns it). Line numbers are kept as far as possible, so the
+ * converter's report still points at the file.
+ */
+function shapePageBody(body: string, entry: MappedEntry): ShapedBody {
+	const out: string[] = [];
+	const note: string[] = [];
+	const dropped: string[] = [];
+	const accepted: AcceptedChange[] = [];
+	const said = new Set<string>();
+	const tell = (key: string, kind: string, message: string) => {
+		if (said.has(key)) return;
+		said.add(key);
+		entry.report.push({ kind, message });
+	};
+	let fence: string | undefined;
+	let form = false;
+	let inNote = false;
+	let cta: { label: string; href: string } | undefined;
+
+	for (const line of body.split("\n")) {
+		const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
+		if (fence) {
+			if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) fence = undefined;
+			out.push(line);
+			continue;
+		}
+		if (fenceMatch) {
+			fence = fenceMatch[1];
+			out.push(line);
+			continue;
+		}
+		const tag = /^\s*<(\/?)([A-Z][A-Za-z0-9]*)\b([^>]*?)(\/?)>\s*$/.exec(line);
+		if (tag && HOME_WIDGETS.has(tag[2]) && tag[1] === "") {
+			tell(tag[2], "placed-by-template", `<${tag[2]} /> is placed by the home template, so it is not written into the body`);
+			out.push("");
+			continue;
+		}
+		if (tag && (tag[2] === "SideImage" || tag[2] === "Lead")) {
+			tell(
+				tag[2],
+				"component-changed",
+				tag[2] === "SideImage"
+					? "SideImage: each becomes an ordinary picture followed by its text and link (FR-012)"
+					: "Lead: its paragraph becomes the first ordinary paragraph (FR-012)",
+			);
+			out.push("");
+			continue;
+		}
+		if (tag && tag[2] === "CallToAction") {
+			if (tag[1] === "") {
+				const attrs = tag[3];
+				cta = {
+					label: /\blabel="([^"]*)"/.exec(attrs)?.[1] ?? "Get in touch",
+					href: /\bhref="([^"]*)"/.exec(attrs)?.[1] ?? "/contact/",
+				};
+				out.push("");
+			} else {
+				const link = cta ?? { label: "Get in touch", href: "/contact/" };
+				out.push("", `[${link.label}](${link.href})`, "");
+				tell("CallToAction", "component-changed", `CallToAction: its text stays a paragraph and its button becomes a "${link.label}" link to ${link.href} (FR-012)`);
+				accepted.push(
+					{ metric: "paragraphs", delta: 1, reason: `Work with me: the call to action's button becomes a paragraph holding the "${link.label}" link (FR-012)` },
+					{ metric: "links", delta: 1, reason: `Work with me: the "${link.label}" link to ${link.href} is added after the call to action's text (FR-012)` },
+				);
+				cta = undefined;
+			}
+			continue;
+		}
+		if (tag && tag[2] === "ContactForm") {
+			form = tag[1] === "";
+			out.push("");
+			continue;
+		}
+		if (form) {
+			if (/^\s*<div\b[^>]*\bslot="note"[^>]*>\s*$/.test(line)) {
+				inNote = true;
+				out.push("");
+				continue;
+			}
+			if (inNote && /^\s*<\/div>\s*$/.test(line)) {
+				inNote = false;
+				out.push("");
+				continue;
+			}
+			if (inNote) note.push(line);
+			else dropped.push(line);
+			out.push("");
+			continue;
+		}
+		out.push(line);
+	}
+
+	const gone = countMarkdown(dropped.join("\n"));
+	if (gone.paragraphs || gone.links) {
+		tell("privacy", "moved-to-template", "the privacy sentence is not written into the body: the contact template draws it (FR-012)");
+		if (gone.paragraphs) accepted.push({ metric: "paragraphs", delta: -gone.paragraphs, reason: "Contact: the privacy sentence moves into the contact template (FR-012)" });
+		if (gone.links) accepted.push({ metric: "links", delta: -gone.links, reason: "Contact: the privacy link moves into the contact template (FR-012)" });
+	}
+	const paragraphs = note.join("\n").split(/\n[ \t]*\n/).map((p) => p.split("\n").map((l) => l.trim()).filter(Boolean).join(" ")).filter(Boolean);
+	return { body: out.join("\n"), ...(paragraphs.length ? { note: paragraphs.join("\n\n") } : {}), accepted };
+}
+
 function mapPages(root: string): MappedEntry[] {
 	const dir = join(root, "pages");
 	const landing = new Set(["writing", "projects"]);
@@ -272,7 +470,7 @@ function mapPages(root: string): MappedEntry[] {
 			const file = join(dir, path);
 			const { front, body } = readMarkdown(file);
 			const address = addressFromPath(path);
-			const entry = blank("pages", idFromPath(path).replaceAll("/", "-"));
+			const entry = blank("pages", pageSlug(path));
 			put(entry.data, "title", front.title);
 			put(entry.data, "description", front.description);
 			entry.data.path = address;
@@ -295,21 +493,34 @@ function mapPages(root: string): MappedEntry[] {
 			if (nav) {
 				entry.report.push({
 					kind: "nav",
-					message: `menu ${nav.location}, position ${nav.position}${nav.label ? `, label "${nav.label}"` : ""}: slice 9 writes the menus`,
+					message: `menu ${nav.location}, position ${nav.position}${nav.label ? `, label "${nav.label}"` : ""}: written to the menu after the pages`,
 				});
 			}
 			flags(entry, front);
-			const split = address === "/about/" ? TIMELINE.exec(body) : null;
+
+			const file_ = countMarkdown(body);
+			for (const key of ["image", "featureImage"]) if (front[key]?.src) file_.pictures++;
+			if (intro?.photo?.src) file_.pictures++;
+
+			const shaped = shapePageBody(body, entry);
+			if (shaped.note) entry.data.contact_note = shaped.note;
+			const split = address === "/about/" ? TIMELINE.exec(shaped.body) : null;
 			if (split) {
-				const before = body.slice(0, split.index);
-				const after = body.slice(split.index + split[0].length);
+				const before = shaped.body.slice(0, split.index);
+				const after = shaped.body.slice(split.index + split[0].length);
 				convertInto(entry, "content", before, file);
 				convertInto(entry, "content_after", after, file, before.split("\n").length - 1);
 			} else {
-				convertInto(entry, "content", body, file);
+				convertInto(entry, "content", shaped.body, file);
 			}
+			entry.pageReport = { file: file_, accepted: shaped.accepted };
 			return entry;
 		});
+}
+
+/** The entry slug of a page file: its path without the extension, folders joined by hyphens. */
+export function pageSlug(path: string): string {
+	return idFromPath(path).replaceAll("/", "-");
 }
 
 function mapCareer(root: string): MappedEntry[] {

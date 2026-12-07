@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { isLoopbackUrl, parseCliArgs } from "../../../scripts/migrate-content/cli.ts";
+import { isLoopbackUrl, parseCliArgs, run } from "../../../scripts/migrate-content/cli.ts";
 import type { MappedEntry } from "../../../scripts/migrate-content/entries.ts";
 import { writeEntries, type WriterClient } from "../../../scripts/migrate-content/write.ts";
 
@@ -287,5 +287,195 @@ describe("isLoopbackUrl", () => {
 	});
 	it("refuses a public host", () => {
 		expect(isLoopbackUrl("http://example.com")).toBe(false);
+	});
+});
+
+// Page writing (spec 055, FR-012, FR-013, FR-020a, SC-002).
+const span = (text: string) => ({ _type: "span", text });
+const para = (text: string, href?: string) => ({
+	_type: "block",
+	style: "normal",
+	children: [span(text)],
+	...(href ? { markDefs: [{ _type: "link", _key: "k", href }] } : {}),
+});
+const heading = (text: string) => ({ _type: "block", style: "h2", children: [span(text)] });
+const item = (text: string) => ({ _type: "block", style: "normal", listItem: "bullet", children: [span(text)] });
+const counts = (c: Partial<Record<"paragraphs" | "headings" | "listItems" | "links" | "pictures", number>> = {}) => ({
+	paragraphs: 0,
+	headings: 0,
+	listItems: 0,
+	links: 0,
+	pictures: 0,
+	...c,
+});
+
+describe("writeEntries: pages", () => {
+	it("skips a page that is already there and says so, and creates only drafts", async () => {
+		const fake = fakeClient();
+		const a = entry("pages", "about", { data: { title: "About", content: [] } });
+		await writeEntries([a], fake.client);
+		const second = await writeEntries([a, entry("pages", "contact", { data: { title: "Contact" } })], fake.client);
+		expect(second.skipped).toEqual([{ collection: "pages", slug: "about" }]);
+		expect(second.report).toContainEqual(expect.objectContaining({ slug: "about", kind: "skipped", message: expect.stringContaining("left unchanged") }));
+		expect(fake.created.map((c) => c.input.status)).toEqual(["draft", "draft"]);
+		expect(second.ids["pages/about"]).toBe(fake.entries.get("pages/about")?.id);
+		expect(second.ids["pages/contact"]).toBe(fake.entries.get("pages/contact")?.id);
+	});
+
+	it("stores width and height with a picture that sits in a field", async () => {
+		const fake = fakeClient();
+		await writeEntries(
+			[entry("pages", "p", { images: [{ field: "feature_image", src: join(dir, "a.png"), alt: "An A" }] })],
+			fake.client,
+		);
+		const data = fake.created[0].input.data as Record<string, Record<string, unknown>>;
+		expect(data.feature_image).toMatchObject({ alt: "An A", width: 640, height: 480 });
+	});
+
+	it("reports an upload that fails as an error, and writes the page without that picture", async () => {
+		const fake = fakeClient();
+		fake.client.mediaUpload = async () => {
+			throw new Error("upload refused");
+		};
+		const path = join(dir, "a.png");
+		const summary = await writeEntries(
+			[
+				entry("pages", "p", {
+					data: { title: "p", content: [para("Words."), { _type: "image", asset: { url: path }, alt: "x" }] },
+					images: [{ field: "content", src: path, alt: "x" }],
+				}),
+			],
+			fake.client,
+		);
+		expect(summary.errors).toEqual([expect.objectContaining({ slug: "p", kind: "image-missing", message: expect.stringContaining("upload refused") })]);
+		expect(summary.created).toHaveLength(1);
+		const written = (fake.created[0].input.data as { content: Array<{ _type: string }> }).content;
+		expect(written.map((b) => b._type)).toEqual(["block"]);
+	});
+
+	it("gives a per-page report of the counts in the file and in the entry, with no difference when they agree", async () => {
+		const fake = fakeClient();
+		const summary = await writeEntries(
+			[
+				entry("pages", "about", {
+					data: { title: "About", content: [para("One", "/a/"), heading("H"), item("i1"), item("i2")], content_after: [para("Two")] },
+					pageReport: { file: counts({ paragraphs: 2, headings: 1, listItems: 2, links: 1 }), accepted: [] },
+				}),
+			],
+			fake.client,
+		);
+		expect(summary.pages).toEqual([
+			{
+				slug: "about",
+				file: counts({ paragraphs: 2, headings: 1, listItems: 2, links: 1 }),
+				entry: counts({ paragraphs: 2, headings: 1, listItems: 2, links: 1 }),
+				differences: [],
+			},
+		]);
+		expect(summary.errors).toEqual([]);
+		expect(summary.report).toContainEqual(expect.objectContaining({ slug: "about", kind: "counts", message: expect.stringContaining("paragraphs 2") }));
+	});
+
+	it("counts a picture in a field as well as in a body, and a contact note paragraph as a paragraph", async () => {
+		const fake = fakeClient();
+		const path = join(dir, "a.png");
+		const summary = await writeEntries(
+			[
+				entry("pages", "c", {
+					data: { title: "c", contact_note: "One.\n\nTwo.\n\nThree.", content: [{ _type: "image", asset: { url: path }, alt: "x" }] },
+					images: [{ field: "feature_image", src: path, alt: "f" }, { field: "content", src: path, alt: "x" }],
+					pageReport: { file: counts({ paragraphs: 3, pictures: 2 }), accepted: [] },
+				}),
+			],
+			fake.client,
+		);
+		expect(summary.pages[0].entry).toEqual(counts({ paragraphs: 3, pictures: 2 }));
+	});
+
+	it("names each accepted difference with the change that accounts for it", async () => {
+		const fake = fakeClient();
+		const summary = await writeEntries(
+			[
+				entry("pages", "contact", {
+					data: { title: "Contact", contact_note: "One.\n\nTwo." },
+					pageReport: {
+						file: counts({ paragraphs: 3, links: 1 }),
+						accepted: [
+							{ metric: "paragraphs", delta: -1, reason: "Contact: the privacy sentence moved into the contact template" },
+							{ metric: "links", delta: -1, reason: "Contact: the privacy link moved into the contact template" },
+						],
+					},
+				}),
+			],
+			fake.client,
+		);
+		expect(summary.pages[0].differences).toEqual([
+			{ metric: "paragraphs", file: 3, entry: 2, reason: "Contact: the privacy sentence moved into the contact template" },
+			{ metric: "links", file: 1, entry: 0, reason: "Contact: the privacy link moved into the contact template" },
+		]);
+		expect(summary.errors).toEqual([]);
+		expect(summary.report.filter((r) => r.kind === "count-difference")).toHaveLength(2);
+	});
+
+	it("makes a lost paragraph or link visible as an error that no accepted change explains", async () => {
+		const fake = fakeClient();
+		const summary = await writeEntries(
+			[entry("pages", "about", { data: { title: "About", content: [para("One")] }, pageReport: { file: counts({ paragraphs: 2, links: 1 }), accepted: [] } })],
+			fake.client,
+		);
+		expect(summary.errors.map((e) => e.kind)).toEqual(["count-mismatch", "count-mismatch"]);
+		expect(summary.errors[0].message).toMatch(/paragraphs.*2.*1/);
+		expect(summary.created).toHaveLength(1);
+	});
+});
+
+describe("run: nothing secret is printed or saved (FR-020a)", () => {
+	const secrets = ["tok-secret-12345", "id-abc-777", "sec-xyz-888", "preview-alias-dcc-web.example.workers.dev"];
+
+	it("keeps the token, the Access values and the preview address out of every line and the saved report", async () => {
+		const printed: string[] = [];
+		const saved: string[] = [];
+		const fake = fakeClient();
+		fake.client.mediaUpload = async () => {
+			throw new Error(`fetch https://${secrets[3]}/_emdash/api/media failed with token ${secrets[0]} and ${secrets[1]} ${secrets[2]}`);
+		};
+		const path = join(dir, "a.png");
+		const root = join(dir, "content");
+		mkdirSync(join(root, "pages"), { recursive: true });
+		writeFileSync(join(root, "pages", "about.mdx"), "---\ntitle: About\ndescription: D.\nfeatureImage:\n  src: ./a.png\n  alt: A\n---\n\nBody.\n");
+		writeFileSync(join(root, "pages", "a.png"), "png");
+		void path;
+		await run(["--collection", "pages", "--content-root", root], {
+			env: {
+				EMDASH_URL: `https://${secrets[3]}`,
+				EMDASH_TOKEN: secrets[0],
+				EMDASH_HEADERS: `CF-Access-Client-Id: ${secrets[1]}\nCF-Access-Client-Secret: ${secrets[2]}`,
+			},
+			print: (line) => printed.push(line),
+			save: (_file, text) => saved.push(text),
+			makeClients: () => ({ writer: fake.client, menus: undefined }),
+		});
+		const everything = [...printed, ...saved].join("\n");
+		expect(everything).toContain("pages/about");
+		expect(everything).toContain("image-missing");
+		for (const secret of secrets) expect(everything).not.toContain(secret);
+	});
+
+	it("sets a failing exit code when the run has an error", async () => {
+		const fake = fakeClient();
+		fake.client.mediaUpload = async () => {
+			throw new Error("no");
+		};
+		const root = join(dir, "content2");
+		mkdirSync(join(root, "pages"), { recursive: true });
+		writeFileSync(join(root, "pages", "about.mdx"), "---\ntitle: About\ndescription: D.\nfeatureImage:\n  src: ./a.png\n  alt: A\n---\n\nBody.\n");
+		writeFileSync(join(root, "pages", "a.png"), "png");
+		const result = await run(["--collection", "pages", "--content-root", root], {
+			env: { EMDASH_URL: "https://x.example.com", EMDASH_TOKEN: "t" },
+			print: () => {},
+			save: () => {},
+			makeClients: () => ({ writer: fake.client, menus: undefined }),
+		});
+		expect(result.failed).toBe(true);
 	});
 });
