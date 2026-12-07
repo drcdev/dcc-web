@@ -36,7 +36,7 @@ describe("SelfAssessment from the module (SA3)", () => {
     expect(wayfinder.title.trim(), "the module holds a definition").not.toBe("");
     expect(textOfHtml(/<h2\b[^>]*>([\s\S]*?)<\/h2>/.exec(fromModule)![1]!)).toBe(wayfinder.title);
     expect(fromModule).toContain(`data-version="${statementSetVersion(wayfinder.shifts)}"`);
-    expect([...fromModule.matchAll(/<fieldset\b/g)]).toHaveLength(5);
+    expect([...fromModule.matchAll(/<fieldset\b/g)]).toHaveLength(15);
     for (const shift of wayfinder.shifts) for (const statement of shift.statements) expect(textOfHtml(fromModule), statement.slice(0, 30)).toContain(statement.replace(/\s+/g, " ").trim().slice(0, 40));
   });
 });
