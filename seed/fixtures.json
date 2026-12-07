@@ -5204,6 +5204,20 @@
           "content": [
             {
               "_type": "block",
+              "_key": "p0h2",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p0h3",
+                  "text": "About me",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
               "_key": "p003",
               "style": "normal",
               "markDefs": [],
@@ -6042,7 +6056,9 @@
             "provider": "external",
             "id": "fixture-media-pages-sections-sample-png",
             "src": "/fixture-media/pages/sections/sample.png",
-            "alt": "A plain blue-grey rectangle used as a sharing image"
+            "alt": "A plain blue-grey rectangle used as a sharing image",
+            "width": 1200,
+            "height": 675
           },
           "feature_image": {
             "provider": "external",

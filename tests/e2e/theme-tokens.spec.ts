@@ -98,21 +98,6 @@ const PAGES: Page_[] = [
         first: true,
         props: { color: ["mauve-600", "mauve-400"] },
       },
-      {
-        name: "CTA button",
-        selector: "main a",
-        hasText: "Get in touch",
-        first: true,
-        props: { "background-color": ["rust-600", "rust-300"], color: ["white", "dusk-900"] },
-      },
-      {
-        name: "CTA button focus ring",
-        selector: "main a",
-        hasText: "Get in touch",
-        first: true,
-        focus: true,
-        props: { "outline-color": ["accent-500", "accent-400"] },
-      },
     ],
   },
   {
@@ -126,6 +111,16 @@ const PAGES: Page_[] = [
         selector: `main section a[href="${FIXTURE_HOME_BUTTON}"]`,
         first: true,
         props: { "background-color": ["rust-600", "rust-300"], color: ["white", "dusk-900"] },
+      },
+      // The "CTA button" and "CTA button focus ring" rows read the CallToAction section on /sections/, a
+      // component slice 9 deletes (T074) and the seeded sections page no longer draws; the same rust button is
+      // the home intro's, so both rows are read here (research R14, S2).
+      {
+        name: "CTA button focus ring",
+        selector: `main section a[href="${FIXTURE_HOME_BUTTON}"]`,
+        first: true,
+        focus: true,
+        props: { "outline-color": ["accent-500", "accent-400"] },
       },
     ],
   },

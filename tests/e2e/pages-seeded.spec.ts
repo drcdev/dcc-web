@@ -99,12 +99,13 @@ test.describe("every page (T1 to T4, T8)", () => {
       if (name === "content-security-policy") continue;
       expect(response.headers()[name], name).toBe(value);
     }
-    // The script policy is a meta tag of hashes, written as the page renders (Astro's CSP); no policy allows inline code.
-    const html = await response.text();
-    const meta = /<meta[^>]+http-equiv="content-security-policy"[^>]+content="([^"]*)"/i.exec(html)?.[1] ?? "";
-    expect(meta).toContain("'sha256-");
-    expect(meta).not.toContain("'unsafe-inline'");
-    for (const part of (response.headers()["content-security-policy"] ?? "").split(",")) expect(part).not.toContain("'unsafe-inline'");
+    // A page drawn on request carries its hash-built policy in a response header beside the contract's (the
+    // built-page meta tag is for prerendered pages; tests/e2e/projects-seeded.spec.ts PH2 reads it the same
+    // way): no policy allows inline code.
+    const policies = (response.headers()["content-security-policy"] ?? "").split(/[,\n]/).map((part) => part.trim());
+    expect(policies).toContain(contract.get("content-security-policy"));
+    expect(policies.find((part) => /script-src[^;]*'sha(256|384|512)-/.test(part))).toBeDefined();
+    for (const part of policies) expect(part).not.toContain("'unsafe-inline'");
     expect(response.headers()["set-cookie"]).toBeUndefined();
     const vary = (response.headers()["vary"] ?? "").toLowerCase();
     expect(vary).not.toMatch(/cookie|authorization|x-/);

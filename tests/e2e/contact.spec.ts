@@ -48,12 +48,14 @@ test.describe("valid send", () => {
   });
 
   test("/contact/ allows the Turnstile host in its CSP and the home page does not", async ({ request }) => {
-    const contact = await (await request.get("/contact/")).text();
-    const home = await (await request.get("/")).text();
-    const policy = (html: string) => /http-equiv="content-security-policy"\s+content="([^"]*)"/i.exec(html)?.[1] ?? "";
-    expect(policy(contact)).toContain("https://challenges.cloudflare.com");
-    expect(policy(contact)).toMatch(/frame-src[^;]*https:\/\/challenges\.cloudflare\.com/);
-    expect(policy(home)).not.toContain("challenges.cloudflare.com");
+    // A page drawn on request carries its policies in response headers (the meta tag is for prerendered pages;
+    // tests/e2e/projects-seeded.spec.ts PH2 reads them the same way).
+    const policy = async (address: string) => ((await request.get(address)).headers()["content-security-policy"] ?? "");
+    const contact = await policy("/contact/");
+    const home = await policy("/");
+    expect(contact).toContain("https://challenges.cloudflare.com");
+    expect(contact).toMatch(/frame-src[^;]*https:\/\/challenges\.cloudflare\.com/);
+    expect(home).not.toContain("challenges.cloudflare.com");
   });
 
   test("keeps the tab order Name, Email, Organization, Message, consent, privacy link, Send", async ({ page }) => {

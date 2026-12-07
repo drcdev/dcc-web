@@ -138,9 +138,12 @@ for (const size of WIDTHS) {
     });
 
     test(`footer — ${size.name} — ${theme}`, async ({ page }) => {
-      // A short seeded page: the footer sits at the viewport's foot on a whole pixel, which the tall home page's does
-      // not (its fractional height makes the element shot one pixel taller than the baseline).
-      await open(page, `${SEEDED}/privacy-policy/`, size.width, size.height, theme);
+      // The footer is a whole 189 px (phone) and 117 px (desktop) tall on every seeded page, but an element shot clips to
+      // whole pixel rows, so its height depends on whether the page above leaves the footer at a fractional offset.
+      // The baselines (taken on the old home, 190 and 117 rows) match the seeded home on a phone (offset .75) and a
+      // short seeded page on desktop (offset 0); the seeded home is at .98 on desktop (118 rows) and a short page at 0
+      // on a phone (189 rows). So each width reads the page that gives the baseline's rows; nothing differs in the footer.
+      await open(page, `${SEEDED}${size.name === "phone" ? "/" : "/privacy-policy/"}`, size.width, size.height, theme);
       await expect(page.locator("footer").first()).toHaveScreenshot(`footer-${size.name}-${theme}.png`);
     });
 

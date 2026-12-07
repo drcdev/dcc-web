@@ -305,6 +305,8 @@ for (const template of TEMPLATES) {
 
 // The contact form's interactive states (SC-009): field errors, a form-level
 // error above Send, and the success panel, in both themes and at both widths.
+// The contact page is a seeded page, so it lives on the fixture site (slice 9, T040); the API answers are stubbed.
+const CONTACT = "http://localhost:4322/contact/";
 test.describe("contact form states", () => {
   const fill = async (page: Page) => {
     await page.getByLabel("Name", { exact: true }).fill("Ada Lovelace");
@@ -318,7 +320,7 @@ test.describe("contact form states", () => {
       test(`has zero axe violations with field errors at ${size.name} width in the ${theme} theme`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height });
         await setTheme(page, theme);
-        await page.goto("/contact/");
+        await page.goto(CONTACT);
         await page.getByLabel("Email", { exact: true }).fill("not-an-email");
         await page.getByRole("button", { name: "Send" }).click();
         await expect(page.locator("#contact-name-error")).toBeVisible();
@@ -341,7 +343,7 @@ test.describe("contact form states", () => {
             body: JSON.stringify({ ok: false, error: "unavailable" }),
           }),
         );
-        await page.goto("/contact/");
+        await page.goto(CONTACT);
         await fill(page);
         await page.getByRole("button", { name: "Send" }).click();
         await expect(page.locator("#contact-status")).toContainText("the service is unavailable");
@@ -356,7 +358,7 @@ test.describe("contact form states", () => {
         await page.route("**/api/contact", (route) =>
           route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) }),
         );
-        await page.goto("/contact/");
+        await page.goto(CONTACT);
         await fill(page);
         await page.getByRole("button", { name: "Send" }).click();
         await expect(page.locator("#contact-success")).toBeVisible({ timeout: 5000 });

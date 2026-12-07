@@ -5,7 +5,7 @@
 // - mark any request that carries `_preview` (a signed draft link, or a guess at one) private and never
 //   stored: EmDash opts such a request out of the route cache and marks a draft response `private,
 //   no-store`, and this adds `no-transform` (so Cloudflare injects nothing that could carry the link to
-//   another service) and covers the not-found and listing answers a bad token gets (FR-002a, FR-015, C5);
+//   another service), carries `X-Robots-Tag: noindex` on every environment (FR-005a), and covers the not-found and listing answers a bad token gets (FR-002a, FR-015, C5);
 // - add `X-Robots-Tag: noindex` to every response it handles unless SITE_ENVIRONMENT says production (FR-019);
 // - remove `Server-Timing`, which EmDash adds with its query counts and which is not for visitors.
 // A prerendered response and everything under /_emdash/ (the admin, its API and the media route)
@@ -29,6 +29,8 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
   const isApi = context.url.pathname === "/api" || context.url.pathname.startsWith("/api/");
   if (!isApi && isPreviewEnvironment()) result.headers.set("x-robots-tag", "noindex");
   if (context.url.searchParams.has("_preview")) {
+    // A signed draft link is never indexed, in production too (FR-005a).
+    result.headers.set("x-robots-tag", "noindex");
     result.headers.set("cache-control", "private, no-store, no-transform");
     result.headers.set("cloudflare-cdn-cache-control", "no-store");
     result.headers.delete("cache-tag");
