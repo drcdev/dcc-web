@@ -39,16 +39,19 @@ The routes that read posts are drawn on request by the Worker: home, About, the 
 - **Fixture site (port 4322).** `scripts/build-fixture-site.ts` builds it with the same adapter and
   `wrangler dev --config .cache/fixture-site/dist/server/wrangler.json` serves it, so its static
   pages now carry the `public/_headers` headers. That config is the one the fixture root's
-  `wrangler.jsonc` produces, which declares only `CONTENT_DB`, `MEDIA` and the `nodejs_compat` flag
-  and has no `assets` rules, so there is no `not_found_handling` and a request that matches no
-  file reaches the Worker. The build also copies two server-rendered pages from
+  `wrangler.jsonc` produces (`FIXTURE_WRANGLER_CONFIG`), which declares production's Worker entry
+  (`src/worker.ts`, with the whole `worker/src` tree copied), `CONTENT_DB`, `MEDIA`, `IMAGES`, the
+  contact API's `send_email` binding, `TURNSTILE_SECRET_KEY` as its one required secret (so
+  `--env-file` binds it), a fixed preview-signing variable and the `nodejs_compat` flag, and has no
+  `assets` rules, so there is no `not_found_handling` and a request that matches no file reaches
+  the Worker. It declares no `DB` or `ai`: nothing only the questions API needs. The build also copies two server-rendered pages from
   `tests/fixtures/server/` into the site, `header-probe.astro` and `built-in-blocks.astro`, which
   exist only there.
 - **Fixture seed (#219).** The 4322 server is the one seeded Playwright server. `seed/fixtures.json`
   (the content model plus fixture content) is copied into the fixture build as `.emdash/seed.json`,
   the first place EmDash looks for a project's seed, so the setup call applies it there and the
   production build, which bundles `seed/seed.json`, never does. The fixture root has a generated
-  `wrangler.jsonc` that declares `CONTENT_DB`, `MEDIA` and the `nodejs_compat` flag. The Playwright
+  `wrangler.jsonc` (the item above says what it declares). The Playwright
   project `fixture-seed` (`tests/e2e/fixture-seed.setup.ts`) posts to `/_emdash/api/setup` until
   `seedComplete` is true, which takes two calls and about a second on a server that is ready in
   about 15 s. A second setup call answers 409, and the setup project accepts that only when
@@ -70,8 +73,11 @@ The routes that read posts are drawn on request by the Worker: home, About, the 
   pictures. It is not part of the gate beyond those tests.
 - **What each server holds (slice 8).** The 4321 real-content server holds no post in its local
   database until a later slice moves the real posts there, so every test that needs a post runs on
-  the seeded 4322 server. The 4322 server has no `/api/*`: the questions API is a Worker route, not a
-  site page, and the tests that need it (`worker-entry.test.ts` and the Worker project) stub the site.
+  the seeded 4322 server. Since slice 9 the 4322 server runs production's Worker entry, so `/api/*`
+  reaches the API router: `contact.spec.ts` submits the seeded contact page's form to the real
+  contact API there (spec 055, FR-024). The questions API has no `DB` or `ai` binding on 4322, so
+  the panel journeys stub `/api/questions` in the browser, and the API itself is tested by the
+  Worker project and `worker-entry.test.ts`.
   Resized image addresses (`/_image?...`) are refused on 4322 because `localhost` is not an allowed
   image host, so a seeded page draws its stored pictures at their stored size. The budget project
   therefore measures those stored pictures, and the widths a card asks for are covered by component
@@ -268,7 +274,7 @@ The "Think while you read" panel and its API are covered once each, at the cheap
   and the trigger.
 - **E2E** `tests/e2e/questions.spec.ts` (project `sections`) runs the panel journeys and layout on
   the fixture site, with `/api/questions` stubbed by `tests/e2e/questions-stub.ts`; the fixture
-  site has no Worker.
+  site's Worker has no `DB` or `ai` binding for the questions API.
 - **Accessibility:** the post templates are scanned idle in `a11y.spec.ts`. The ready, limited
   and error states are scanned again in `blog-fixture.a11y.spec.ts`, because their markup exists
   only after a press (the second layer's written reason).

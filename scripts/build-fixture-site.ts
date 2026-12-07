@@ -10,6 +10,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "astro";
+import { CONTACT_DESTINATION, CONTACT_SENDER } from "../worker/src/contact/email.ts";
 
 /**
  * The page files the fixture site used to copy from tests/fixtures/pages/. Pages come from the seed now
@@ -42,12 +43,26 @@ export function fixtureCaches(siteRoot: string): { base: string; cacheDir: strin
 }
 
 /**
- * The fixture root's Wrangler config: the two local stores EmDash needs and the Node built-ins its
- * runtime needs in workerd (as the repository's own config sets them), and nothing else, so the
- * adapter's defaults (assets, sessions, images) stay as they are. The ids are placeholders: local
- * state lives in the folder `wrangler dev --persist-to` names.
+ * The fixture root's Wrangler config: production's Worker entry, the two local stores EmDash needs, the
+ * contact API's email binding and the Node built-ins its runtime needs in workerd (as the repository's own
+ * config sets them), and nothing else, so the adapter's defaults (assets, sessions, images) stay as they
+ * are. The ids are placeholders: local state lives in the folder `wrangler dev --persist-to` names.
  */
 export const FIXTURE_WRANGLER_CONFIG = {
+  // Production's entry (Don, 2026-12-06; specs/055 FR-024): `/api/*` goes to the API router in worker/src and
+  // everything else to EmDash, so contact.spec.ts submits to the real contact API on this server. The Turnstile
+  // test secret comes from tests/fixtures/worker/e2e.env and ALLOW_TURNSTILE_TESTING from the server command's
+  // `--var`, as on the 4321 server. Nothing only the questions API needs (`DB`, `ai`) is declared: the entry
+  // loads without it, and the seeded panel tests stub /api/questions.
+  main: "./src/worker.ts",
+  // The binding wrangler.jsonc declares, restricted to the one destination. `wrangler dev` writes a sent
+  // message to a local file and sends nothing.
+  send_email: [
+    { name: "CONTACT_EMAIL", destination_address: CONTACT_DESTINATION, allowed_sender_addresses: [CONTACT_SENDER] },
+  ],
+  // `wrangler dev --env-file` binds a value from the file only when this list names it (the 4321 server gets the
+  // Turnstile test secret the same way, from wrangler.jsonc's list). Only the contact API's secret is named.
+  secrets: { required: ["TURNSTILE_SECRET_KEY"] },
   compatibility_flags: ["nodejs_compat"],
   d1_databases: [{ binding: "CONTENT_DB", database_name: "fixture-content", database_id: "fixture-content" }],
   r2_buckets: [{ binding: "MEDIA", bucket_name: "fixture-media" }],
@@ -107,12 +122,9 @@ export function prepareFixtureSite(siteRoot: string): void {
   // No node_modules link: packages resolve by walking up to the repository's own, and a link in
   // the root made the build scan every dependency's sources (fixtureCaches).
 
-  // The contact form imports the shared limits from the Worker package.
-  mkdirSync(resolve(siteRoot, "worker/src/contact"), { recursive: true });
-  cpSync(resolve(repoRoot, "worker/src/contact/rules.ts"), resolve(siteRoot, "worker/src/contact/rules.ts"));
-  // The question source builder imports the input cap from the questions config.
-  mkdirSync(resolve(siteRoot, "worker/src/questions"), { recursive: true });
-  cpSync(resolve(repoRoot, "worker/src/questions/config.ts"), resolve(siteRoot, "worker/src/questions/config.ts"));
+  // The whole Worker package source: src/worker.ts (production's entry, FIXTURE_WRANGLER_CONFIG.main) imports
+  // its API router, and the contact form and the question source builder import its limits.
+  cpSync(resolve(repoRoot, "worker/src"), resolve(siteRoot, "worker/src"), copyOptions);
 
   // The header probe is the one server-rendered page, here only: no real route is server-rendered
   // in this slice and the real build must not change (tests/e2e/header-contract.spec.ts).

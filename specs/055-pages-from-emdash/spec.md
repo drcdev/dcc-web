@@ -46,6 +46,12 @@ fixtures, tests and author docs are deleted in the same pull request as the swit
   unpublishes it and removes the link; an agent watches the public pages and posts the result on
   the pull request, so Don records nothing. It does not hold back the merge and is not one of the
   pre-approval preview checks (FR-020 step 9, FR-022).
+- Q: The contact page is now a seeded page on the seeded test server (port 4322), which has no
+  `/api/*`, so where should the 9 contact-form tests that submit to the API run? → A: "Add the API
+  to server B": the seeded test server is built with the same Worker entry as production (API
+  included) plus a local email binding and the Turnstile test secret, and the submit tests keep
+  sending to the real contact API in a real browser, as before. A test-setup change only; nothing
+  the visitor sees changes (FR-024).
 
 ## Context and fixed decisions
 
@@ -766,7 +772,13 @@ run the full release gate.
   copy; the page helpers in `tests/helpers/content.ts` that read page files go with the files.
   Visual baselines are refreshed only for what this slice moves: every baseline stays
   byte-identical except the `sections-*` images, which are deleted with the components they show
-  (research R14), and the visual run is the check.
+  (research R14), and the visual run is the check. The contact form's submit flows are tested in a
+  real browser on the seeded test server against the real contact API: that server is built with
+  production's Worker entry (`src/worker.ts`, so `/api/*` reaches the API router), a local
+  `send_email` binding restricted as on production and Cloudflare's Turnstile test secret, and
+  declares nothing only the questions API needs; a row that sends a message reaches the real API,
+  and only the rows written to fake an API answer (503, 200) stub it (Clarifications, Session
+  2026-12-06).
 - **FR-025**: In this pull request, `docs/content-model.md` MUST record that pages and menus are
   filled, how lost rules 7, 8, 9 and 32 are covered for pages (the template rules in Edge Cases),
   the reserved page addresses (FR-015), the addresses Don keeps (`/`, `/contact/`,

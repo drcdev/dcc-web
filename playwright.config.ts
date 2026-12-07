@@ -69,13 +69,15 @@ export default defineConfig({
     // Fixture site for the section-component tests (tests/e2e/sections.spec.ts):
     // the repository's site plus tests/fixtures/pages/sections.mdx, built by
     // scripts/build-fixture-site.ts and served by `wrangler dev` from the build's own generated
-    // config (its `wrangler.jsonc` declares only the two stores and the flag, with no `assets` rules,
-    // so no `not_found_handling` and the probe page reaches the Worker), so every Playwright run has
+    // config (its `wrangler.jsonc`, FIXTURE_WRANGLER_CONFIG, declares production's Worker entry, the content stores and the
+    // contact API's email binding and secret, with no `assets` rules, so no `not_found_handling` and every address reaches
+    // the Worker), so every Playwright run has
     // it without any other script or workflow change.
     // Local D1 and R2 start empty on every run (`rm -rf .cache/fixture-state`) and the `fixture-seed`
     // project loads seed/fixtures.json through EmDash's setup route before any other project runs (#219).
     // `ALLOW_TURNSTILE_TESTING` is set as it is on the 4321 server, because contact.spec.ts submits the form from the
-    // fixture contact page (slice 9, T029): Cloudflare's always-pass test keys are accepted only with it.
+    // fixture contact page (slice 9, T029) to the real contact API (T060a): Cloudflare's always-pass test keys are
+    // accepted only with it.
     // Not `astro preview`: under the adapter it sends every response uncompressed, which put the
     // budget project's fixture pages at four times what production sends (#217).
     {
