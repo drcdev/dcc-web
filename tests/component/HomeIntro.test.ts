@@ -76,6 +76,9 @@ describe("HomeIntro structure", () => {
   it("draws a photo with a stored size as an optimised WebP, eager and high priority", () => {
     const [img] = byName(sized, "img");
     expect(img!.attrs.src).toMatch(/\.webp|f=webp/);
+    // FR-008, contract T5: the stored 1200 by 1200 sets the drawn width and height (square, so equal).
+    expect(Number(img!.attrs.width), "width").toBeGreaterThan(0);
+    expect(img!.attrs.height, "height equals width for a square source").toBe(img!.attrs.width);
     expect(img!.attrs.loading).toBe("eager");
     expect(img!.attrs.fetchpriority).toBe("high");
   });

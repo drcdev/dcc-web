@@ -10,7 +10,8 @@
 //     outside the four, so the case is the unit test of `toPageView` (tests/unit/cms/pages.test.ts).
 //   - T3's 1200 px JPEG sharing image and T5's stored width and height: `localhost` is not an allowed image host
 //     on this server and the seed's pictures are external with no stored size, so the resized `/_image` address
-//     cannot show here (the same limit slice 10's PS9 and PB4 name); the sharing address is a preview check.
+//     cannot show here (the same limit slice 10's PS9 and PB4 name). Component rows prove them instead:
+//     tests/component/HomeIntro.test.ts, templates/DefaultPage.test.ts, templates/AboutPage.test.ts and Seo.test.ts (T108).
 //   - A page read that throws (G7): the seeded database cannot be made to fail (tests/component/cms/
 //     home-page-failure.test.ts).
 import { createHash } from "node:crypto";
@@ -188,6 +189,25 @@ test.describe("body blocks (T9, FR-007b)", () => {
     await expect(page.locator("main h2").filter({ hasText: "A second-level heading" })).toHaveCount(1);
     await expect(page.locator('main a[href="/contact/"]', { hasText: "Architecture reviews" })).toHaveCount(1);
     await expect(page.locator("main figure")).toHaveCount(4);
+  });
+
+  test("T9 the rich fixture page draws a block quote, a bulleted list, a numbered list, bold, italic and inline code", async ({
+    page,
+  }) => {
+    await recordCspViolations(page);
+    const response = await page.goto("/fixture-rich-page/");
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("main blockquote")).toHaveCount(1);
+    expect(await page.locator("main ul > li").count(), "bulleted items").toBeGreaterThanOrEqual(2);
+    expect(await page.locator("main ol > li").count(), "numbered items").toBeGreaterThanOrEqual(2);
+    expect(await page.locator("main strong").count(), "bold").toBeGreaterThanOrEqual(1);
+    expect(await page.locator("main em").count(), "italic").toBeGreaterThanOrEqual(1);
+    expect(await page.locator("main code:not(.emdash-code code)").count(), "inline code").toBeGreaterThanOrEqual(1);
+    const main = await page.locator("main").evaluate((el) => el.outerHTML);
+    expect(main, "no style attribute").not.toMatch(/\sstyle=/i);
+    expect(main, "no inline event handler").not.toMatch(/\son[a-z]+=/i);
+    expect(main, "no inline script").not.toMatch(/<script\b(?![^>]*\ssrc=)/i);
+    expect(await cspViolations(page)).toEqual([]);
   });
 });
 

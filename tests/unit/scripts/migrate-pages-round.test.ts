@@ -370,6 +370,17 @@ describe("migrate-pages.sh rounds", () => {
     expect(r.out).not.toMatch(/Production comes next/);
   });
 
+  it("after a picture error or a count difference the refusal says to delete each draft the report names, and its menu link, then run again (FR-020a)", () => {
+    for (const env of [{ STUB_IMAGE_MISSING: "1" }, { STUB_CLI_FAIL: "1" }]) {
+      const r = run({ env });
+      expect(r.status).not.toBe(0);
+      expect(r.out).toMatch(/delete (that|each) draft/i);
+      expect(r.out).toMatch(/menu link/i);
+      expect(r.out).toMatch(/run this script again/i);
+      expect(r.out).not.toMatch(/pages already created are skipped/i);
+    }
+  });
+
   it("calls no other tool", () => {
     expect(run().direct).toEqual([]);
   });

@@ -181,6 +181,11 @@ mr_exec() {
   fi
 }
 
+# mr_retry_advice: what to do before running again after a failed round. A caller may set it before
+# calling mr_round; the default is for rounds where re-running alone is enough.
+: "${mr_retry_advice:=}"
+mr_advice() { if [ -n "$mr_retry_advice" ]; then printf '%s' "$mr_retry_advice"; else printf 'run this script again: %ss already created are skipped.' "$mr_name"; fi; }
+
 # mr_round <label> <url> <token> <headers> <collection>: runs the CLI for one site. If the caller
 # defined mr_before_cli, it runs first with the same four arguments (the projects' model step); it
 # returns non-zero to stop. Prints the summary line and the error count; stops on any failure.
@@ -191,10 +196,10 @@ mr_round() {
     mr_before_cli "$label" "$url" "$token" "$headers" || return 1
   fi
   mr_exec "$label" "$url" "$token" "$headers" node scripts/migrate-content/cli.ts --collection "$collection" --content-root "$content_root"
-  [ "$mr_rc" -eq 0 ] || refuse "the $label round failed (exit $mr_rc). Nothing was published. Fix the cause shown above and run this script again: ${mr_name}s already created are skipped."
+  [ "$mr_rc" -eq 0 ] || refuse "the $label round failed (exit $mr_rc). Nothing was published. Fix the cause shown above, then $(mr_advice)"
   summary="$(printf '%s\n' "$mr_out" | grep '^Created ' | tail -n 1 || true)"
   [ -n "$summary" ] || refuse "the $label round printed no summary line, so it is not known what it did. Do not continue."
   errors="$(errors_in_report)"
   say "$label round: $summary Errors: $errors."
-  [ "$errors" = "0" ] || refuse "the $label round reported $errors error(s) (a picture that could not be uploaded). Read .cache/migrate-content/report.json, fix the cause and run this script again; ${mr_name}s already created are skipped."
+  [ "$errors" = "0" ] || refuse "the $label round reported $errors error(s) (a picture that could not be uploaded). Read .cache/migrate-content/report.json, fix the cause, then $(mr_advice)"
 }

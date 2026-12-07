@@ -6,7 +6,9 @@
  * to its entry, a landing page as a `custom` link to its address. A page that is a draft or not
  * visible (Work with me) is not written. An item whose label and target already exist in the menu
  * is skipped, and nothing is reordered or deleted, so a second run creates nothing. A missing menu
- * stops the step before anything is written. The menus are written after the pages, so an item
+ * stops the step before anything is written, and so does a page item whose label exists but whose
+ * page is gone from the collection (a draft deleted and recreated): the old item is Don's to delete
+ * (`menu-stale`, FR-020a). A new item takes the sort order of its place in the intended list. The menus are written after the pages, so an item
  * never names a page that is not there.
  */
 import { join } from "node:path";
@@ -94,6 +96,18 @@ export async function writeMenus(
 			);
 		}
 	}
+	const known = new Set(Object.values(pageIds));
+	for (const link of links) {
+		if (!link.page) continue;
+		const stale = (items.get(link.menu) ?? []).find(
+			(i) => i.label === link.label && i.type === "page" && i.referenceId !== undefined && !known.has(i.referenceId),
+		);
+		if (stale) {
+			throw new Error(
+				`menu-stale: the ${link.menu} menu holds a "${link.label}" link to a page that is no longer in the pages collection. Nothing was written to any menu. Delete that menu link in the admin (Menus, ${link.menu}), then run again.`,
+			);
+		}
+	}
 	for (const link of links) {
 		const existing = items.get(link.menu) ?? [];
 		const id = link.page ? pageIds[link.page] : undefined;
@@ -117,7 +131,7 @@ export async function writeMenus(
 			type: link.page ? "page" : "custom",
 			label: link.label,
 			...(link.page ? { referenceCollection: "pages", referenceId: id } : { customUrl: link.url }),
-			sortOrder: existing.length,
+			sortOrder: links.filter((l) => l.menu === link.menu).indexOf(link),
 		});
 		existing.push({
 			label: link.label,

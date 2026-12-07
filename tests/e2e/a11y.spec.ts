@@ -460,6 +460,7 @@ test.describe("moved post templates on the seeded server", () => {
     { name: "contact page", status: 200, address: "/contact/", axe: true },
     { name: "second contact page", status: 200, address: "/contact-form/", axe: true },
     { name: "contact page without a note", status: 200, address: "/fixture-contact-plain/", axe: true },
+    { name: "rich page (every body block)", status: 200, address: "/fixture-rich-page/", axe: true },
     { name: "page with a picture without alt text", status: 200, address: "/fixture-no-alt-page/", axe: true },
     { name: "page whose body starts with a level-1 heading", status: 200, address: "/fixture-h1-body/", axe: true, h1: 2 },
     { name: "page draft preview", status: 200, address: previewOf("pages", "fixture-draft-page"), axe: true, notice: "This page is a placeholder and will change." },

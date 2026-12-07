@@ -71,6 +71,19 @@ const PAGES: Page_[] = [
           "border-top-color": ["dusk-200/80", "dusk-700/80"],
         },
       },
+      // Ported from sections.spec.ts (deleted in slice 9): the design-system heading colours of a page body
+      // (FR-024, FR-007a): h2 rust, h3 sage, h4 lavender.
+      { name: "body h2 (ported from sections.spec.ts)", selector: "#content-section h2", props: { color: ["rust-600", "rust-400"] } },
+      { name: "body h3 (ported from sections.spec.ts)", selector: "#content-section h3", props: { color: ["sage-700", "sage-400"] } },
+      { name: "body h4 (ported from sections.spec.ts)", selector: "#content-section h4", props: { color: ["lavender-600", "lavender-300"] } },
+      // Ported from sections.spec.ts: an inline body link keeps the site's focus ring (solid, 2px, offset 2px).
+      {
+        name: "body inline link focus ring (ported from sections.spec.ts)",
+        selector: "#content-section a",
+        hasText: "Architecture reviews",
+        focus: true,
+        props: { "outline-color": ["accent-500", "accent-400"] },
+      },
       { name: "page background", selector: "body", props: { "background-color": ["white", "dusk-BASE"] } },
       {
         name: "header rule",
@@ -353,6 +366,14 @@ for (const { path, ready, probes } of PAGES) {
     });
   }
 }
+
+// Ported from sections.spec.ts (deleted in slice 9; FR-024, FR-007a): a link in a page body is underlined.
+test("links in a page body are underlined (ported from sections.spec.ts)", async ({ page }) => {
+  await page.goto(`${FIXTURE_SITE}/fixture-rich-page/`);
+  const link = page.locator("#content-section a", { hasText: "Architecture reviews" });
+  await expect(link).toHaveCount(1);
+  expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain("underline");
+});
 
 // Series and card outlines (spec 025 US3; FR-010, FR-011, FR-013, FR-017). Only a browser
 // resolves the computed edge per theme. Tokens come from the stylesheet, not from literals.

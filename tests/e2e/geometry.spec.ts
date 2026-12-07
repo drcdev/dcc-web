@@ -113,3 +113,17 @@ for (const template of TEMPLATES) {
     });
   }
 }
+
+// Ported from sections.spec.ts (deleted in slice 9; FR-024, FR-007a reflow): a long unbroken address in a page
+// body wraps inside the column at 320 px and the page does not scroll sideways.
+test("the long unbroken address wraps inside the text column at 320 px (ported from sections.spec.ts)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/fixture-rich-page/");
+  const box = await page.locator("p", { hasText: "long unbroken web address" }).boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth, "page scrolls horizontally").toBeLessThanOrEqual(clientWidth);
+});

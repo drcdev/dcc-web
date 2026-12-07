@@ -6025,6 +6025,140 @@
               ]
             },
             {
+              "_type": "block",
+              "_key": "kq01",
+              "style": "blockquote",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq02",
+                  "text": "A quoted line for the rich fixture page, set apart from the text around it.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kq03",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq04",
+                  "text": "First bulleted item",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "kq05",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq06",
+                  "text": "Second bulleted item",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "kq07",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq08",
+                  "text": "First numbered item",
+                  "marks": []
+                }
+              ],
+              "listItem": "number",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "kq09",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq10",
+                  "text": "Second numbered item",
+                  "marks": []
+                }
+              ],
+              "listItem": "number",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "kq11",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq12",
+                  "text": "Some ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq13",
+                  "text": "bold",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq14",
+                  "text": " and ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq15",
+                  "text": "italic",
+                  "marks": [
+                    "em"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq16",
+                  "text": " words with ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq17",
+                  "text": "inline code",
+                  "marks": [
+                    "code"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq18",
+                  "text": " in one paragraph.",
+                  "marks": []
+                }
+              ]
+            },
+            {
               "_type": "image",
               "_key": "kd0",
               "alt": "A plain blue-grey rectangle in a figure",

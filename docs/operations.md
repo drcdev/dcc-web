@@ -538,7 +538,9 @@ commit already read. Run it as
 (`EMDASH_PREVIEW_TOKEN`, `EMDASH_PREVIEW_HEADERS`, `EMDASH_TOKEN`, `EMDASH_HEADERS`); "Getting the script
 through Cloudflare Access", above, says how to get the headers. If the run stops at the pause or the preview
 round fails, nothing touches production, and the next run starts again with the preview round, which skips
-what it already wrote. After the switch merges, `main` holds no page files, so a later run names a commit
+what it already wrote. A page that exists is skipped even if its picture did not upload, so after a picture error or an unexplained
+count difference the script says to delete that draft and its menu link in the admin first and then run it again; a menu link whose
+page was deleted stops the menu step with `menu-stale` until its link is deleted too. After the switch merges, `main` holds no page files, so a later run names a commit
 that does (the merge's first parent). Page and menu edits are frozen from the production round until the
 address comparison after the deploy passes. After the pages are published on production, take backup B with
 the same backup script, before the merge.

@@ -125,6 +125,32 @@ describe("writeMenus", () => {
 		expect(fake.calls.filter((c) => c.startsWith("create"))).toEqual([]);
 	});
 
+	it("an existing page item with the same label whose page id is no longer in the collection stops the step with a menu-stale error naming the menu and label and writes nothing (FR-020a)", async () => {
+		const fake = fakeMenus({ header: [{ label: "Home", type: "page", referenceId: "p-deleted" }], footer: [] });
+		await expect(writeMenus(links, ids, fake.client)).rejects.toThrow(/menu-stale.*header.*Home|menu-stale.*Home.*header/s);
+		expect(fake.calls.filter((c) => c.startsWith("create"))).toEqual([]);
+	});
+
+	it("a new page item is created at its intended position in the menu's order, not at the end (FR-020a)", async () => {
+		const sent: Array<{ label: string; sortOrder: number }> = [];
+		const fake = fakeMenus({
+			header: [
+				{ label: "Writing", type: "custom", customUrl: "/writing/" },
+				{ label: "Projects", type: "custom", customUrl: "/projects/" },
+				{ label: "About", type: "page", referenceId: "p-about" },
+				{ label: "Contact", type: "page", referenceId: "p-contact" },
+			],
+			footer: [],
+		});
+		const original = fake.client.createMenuItem;
+		fake.client.createMenuItem = async (name, input) => {
+			if (name === "header") sent.push({ label: input.label, sortOrder: input.sortOrder });
+			return original(name, input);
+		};
+		await writeMenus(links, ids, fake.client);
+		expect(sent).toEqual([{ label: "Home", sortOrder: 0 }]);
+	});
+
 	it("reports a page link whose page is not in the collection and writes nothing for it", async () => {
 		const fake = fakeMenus();
 		const without: Record<string, string> = { ...ids };

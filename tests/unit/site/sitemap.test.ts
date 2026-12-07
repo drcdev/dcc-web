@@ -77,6 +77,12 @@ describe("getSitemap addresses (G9)", () => {
     for (const { slug } of POSTS) expect(found, slug).toContain(`/writing/${slug}/`);
   });
 
+  it("does not list a series' second page when its posts fit on one page", async () => {
+    const found = await paths();
+    expect(found).toContain("/writing/drift/");
+    expect(found).not.toContain("/writing/drift/2/");
+  });
+
   it("lists /projects/ with each published project, and /interactive/wayfinder/", async () => {
     const found = await paths();
     expect(found).toContain("/projects/");

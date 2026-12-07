@@ -71,6 +71,9 @@ here="$(cd "$(dirname "$0")" && pwd -P)"
 root="$(cd "$here/../.." && pwd -P)"
 mr_name="page"
 mr_title="Page"
+# A page already created is skipped on a re-run, so after a picture that did not upload or an
+# unexplained count difference Don deletes that draft and its menu link first (FR-020a).
+mr_retry_advice="if the report names a page whose picture did not upload or whose counts differ without a reason, delete that draft (and its menu link) in the admin first, because this script skips a page that exists, then run this script again; otherwise run this script again."
 # shellcheck source=lib/migrate-round.sh
 . "$here/lib/migrate-round.sh"
 

@@ -12,6 +12,7 @@ import { NAVIGATION, draw, pageView, paragraph, picture } from "./helpers.ts";
 
 let full = "";
 let short = "";
+let sized = "";
 
 beforeAll(async () => {
   const page = pageView({
@@ -23,6 +24,8 @@ beforeAll(async () => {
   });
   full = await draw(AboutPage as never, { page, navigation: NAVIGATION }, "/about/");
   short = await draw(AboutPage as never, { page: { ...page, contentAfter: [] }, navigation: NAVIGATION }, "/about/");
+  const stored = { ...picture("A square portrait"), src: "https://example.test/_emdash/api/media/file/portrait.png", width: 1200, height: 1200 };
+  sized = await draw(AboutPage as never, { page: { ...page, featureImage: stored as never }, navigation: NAVIGATION }, "/about/");
 });
 
 describe("AboutPage", () => {
@@ -39,5 +42,12 @@ describe("AboutPage", () => {
     const afterTimeline = short.slice(short.indexOf("data-career"), short.indexOf("</main>"));
     expect(afterTimeline).not.toContain("<p");
     expect(afterTimeline).not.toContain("After the timeline.");
+  });
+
+  it("a feature picture with a stored size draws its width and height and is eager (FR-008, T5)", () => {
+    const [img] = byName(sized, "img");
+    expect(img!.attrs.width, "width").toBe("1200");
+    expect(img!.attrs.height, "height").toBe("1200");
+    expect(img!.attrs.loading).toBe("eager");
   });
 });
