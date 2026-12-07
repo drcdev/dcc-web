@@ -90,6 +90,32 @@ describe("docs/operations.md structure", () => {
     expect(section(doc(), "After a publish")).toMatch(/`projects` tag/);
   });
 
+  // Slice 11 (T020, FR-029): Now, the reading paths and the career steps are edited in the admin, not as files.
+  it("tells Don how to edit Now, a reading path or a career step, and what is no longer checked (slice 11, FR-029)", () => {
+    const text = section(doc(), "Editing Now, a reading path or a career step");
+    // The open-to line is two fields, and the line shows only when both hold text.
+    expect(text).toMatch(/`open_to`/);
+    expect(text).toMatch(/`open_to_link_label`/);
+    expect(text).toMatch(/both/i);
+    // Conventions that used to be checks and are now Don's to keep.
+    expect(text).toMatch(/conventions, not checks/i);
+    expect(text).toMatch(/job title/i);
+    expect(text).toMatch(/About/);
+    expect(text).toMatch(/one current role/i);
+    expect(text).toMatch(/at most four/i);
+    expect(text).toMatch(/one Now entry/i);
+    expect(text).toMatch(/not in the future/i);
+    // Publishing on the preview too, the slice's script, and going back.
+    expect(text).toMatch(/preview/i);
+    expect(text).toMatch(/migrate-home-about\.sh/);
+    expect(text).toMatch(/first parent/i);
+  });
+
+  it("names the three tags a publish of Now, a path or a career step purges (slice 11, FR-029)", () => {
+    const text = section(doc(), "After a publish");
+    for (const tag of ["now", "reading_paths", "career_steps"]) expect(text).toContain(`\`${tag}\``);
+  });
+
   it("names only pnpm scripts that exist", () => {
     const names = [...doc().matchAll(/pnpm (?:run )?([a-z][\w:-]*)/g)].map((m) => m[1]);
     const known = scripts();

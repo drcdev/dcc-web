@@ -1,0 +1,8 @@
+title: Fixture path one
+description: A fixture path that points at generated fixture posts.
+position: 1
+items:
+  - post: fixture-post-02
+  - post: fixture-old-address
+  - post: fixture-missing-post
+  - post: every-part

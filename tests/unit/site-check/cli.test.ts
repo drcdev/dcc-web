@@ -98,3 +98,94 @@ describe("capture then compare against a local stub", () => {
     }
   });
 });
+
+// Slice 11 (T019, RS1): `capture --sitemap <path> --redirects-config` reads the one sitemap production serves
+// and takes the redirect sources from src/config/redirects.ts. `--redirects-config` is a switch with no value.
+describe("parseArgs for the single sitemap", () => {
+  it("reads --sitemap with its value and --redirects-config as a switch, and needs no --redirects then", () => {
+    const args = parseArgs(["capture", "--base", "https://a.test", "--sitemap", "/sitemap.xml", "--redirects-config", "--out", "dir"]);
+    expect(args).toMatchObject({ mode: "capture", base: "https://a.test", out: "dir", sitemap: "/sitemap.xml", redirectsConfig: true });
+  });
+
+  it("keeps the old defaults: the index sitemap, and --redirects still required without --redirects-config", () => {
+    expect(parseArgs(["capture", "--base", "https://a.test", "--redirects", "r.txt"])).toMatchObject({
+      sitemap: "/sitemap-index.xml",
+      redirectsConfig: false,
+    });
+    expect(() => parseArgs(["capture", "--base", "https://a.test", "--sitemap", "/sitemap.xml"])).toThrow(/--redirects/);
+  });
+
+  it("refuses --redirects together with --redirects-config, saying to give not both", () => {
+    expect(() => parseArgs(["capture", "--base", "https://a.test", "--redirects", "r.txt", "--redirects-config"])).toThrow(/not both/i);
+  });
+});
+
+describe("capture --sitemap /sitemap.xml --redirects-config then compare, against a local stub", () => {
+  let single: Server;
+  let singleBase = "";
+  const seenHeaders: IncomingMessage["headers"][] = [];
+
+  beforeAll(async () => {
+    single = createServer((req, res) => {
+      seenHeaders.push(req.headers);
+      const url = req.url ?? "";
+      if (url === "/sitemap.xml") {
+        res.setHeader("content-type", "application/xml");
+        res.end(`<urlset><url><loc>https://x.example/</loc></url><url><loc>https://x.example/about/</loc></url></urlset>`);
+      } else if (url === "/" || url === "/about/") {
+        res.setHeader("content-type", "text/html");
+        res.end("<html></html>");
+      } else if (url === "/drift") {
+        res.statusCode = 301;
+        res.setHeader("location", "/writing/drift/");
+        res.end();
+      } else if (["/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-writing.xml"].includes(url)) {
+        res.statusCode = 301;
+        res.setHeader("location", "/sitemap.xml");
+        res.end();
+      } else if (url === "/writing/rss.xml") {
+        res.setHeader("content-type", "application/rss+xml");
+        res.end("<rss></rss>");
+      } else if (url === "/robots.txt") {
+        res.setHeader("content-type", "text/plain");
+        res.end("User-agent: *");
+      } else {
+        res.statusCode = 404;
+        res.end();
+      }
+    });
+    await new Promise<void>((r) => single.listen(0, "127.0.0.1", r));
+    const address = single.address();
+    singleBase = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
+  });
+
+  afterAll(() => new Promise<void>((r) => single.close(() => r())));
+
+  it("records sitemap.xml and every source in src/config/redirects.ts, compares clean, and sends no credential", async () => {
+    const { redirects } = await import("../../../src/config/redirects.ts");
+    const dir = mkdtempSync(join(tmpdir(), "site-check-single-"));
+    const out = join(dir, "reference");
+    const log: string[] = [];
+    const io = { log: (s: string) => log.push(s) };
+
+    expect(await run(["capture", "--base", singleBase, "--sitemap", "/sitemap.xml", "--redirects-config", "--out", out], io)).toBe(0);
+    expect(readFileSync(join(out, "sitemap.xml"), "utf-8")).toContain("<urlset>");
+    const answers = readFileSync(join(out, "answers-before.tsv"), "utf-8");
+    for (const source of Object.keys(redirects)) expect(answers, source).toContain(`${source}\t`);
+    for (const address of ["/", "/about/", "/sitemap.xml", "/robots.txt", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-writing.xml"]) {
+      expect(answers, address).toContain(`${address}\t`);
+    }
+    expect(answers).toContain("/sitemap-index.xml\t301\t/sitemap.xml\t\n");
+    expect(answers).toContain("/writing/sample-everything/\t404\t\t\n");
+
+    expect(await run(["compare", "--base", singleBase, "--reference", out], io)).toBe(0);
+
+    expect(seenHeaders.length).toBeGreaterThan(0);
+    for (const headers of seenHeaders) {
+      expect(headers.authorization).toBeUndefined();
+      expect(headers.cookie).toBeUndefined();
+      expect(Object.keys(headers).filter((k) => k.startsWith("cf-access"))).toEqual([]);
+      expect(String(headers["user-agent"] ?? "")).toMatch(/^site-check/);
+    }
+  });
+});

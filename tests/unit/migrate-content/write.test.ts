@@ -250,6 +250,59 @@ describe("writeEntries", () => {
 		expect(summary.report.some((r) => /missing/.test(r.message))).toBe(true);
 	});
 
+	// FR-018a: a reading path's items are resolved against the posts and projects on the target; a missing target is
+	// reported (path-item), never dropped silently, and the item stays in the draft for Don to repair.
+	it("reports a reading-path item whose target is missing, and keeps the item", async () => {
+		const fake = fakeClient();
+		await writeEntries([entry("posts", "p"), entry("projects", "proj")], fake.client);
+		const items = [
+			{ kind: "post", entry: "p" },
+			{ kind: "post", entry: "gone-post" },
+			{ kind: "project", entry: "proj" },
+			{ kind: "project", entry: "gone-project" },
+		];
+		const summary = await writeEntries([entry("reading_paths", "start-here", { data: { title: "Start here", items } })], fake.client);
+		const lines = summary.report.filter((line) => line.kind === "path-item");
+		expect(lines.map((line) => line.slug)).toEqual(["start-here", "start-here"]);
+		expect(lines[0]!.message).toContain("gone-post");
+		expect(lines[1]!.message).toContain("gone-project");
+		expect(summary.errors).toEqual([]);
+		const created = fake.created.find((c) => c.input.slug === "start-here");
+		expect((created?.input.data as { items: unknown[] }).items).toEqual(items);
+	});
+
+	it("reports nothing for a reading path whose items all exist", async () => {
+		const fake = fakeClient();
+		await writeEntries([entry("posts", "p")], fake.client);
+		const summary = await writeEntries(
+			[entry("reading_paths", "ok", { data: { title: "Ok", items: [{ kind: "post", entry: "p" }] } })],
+			fake.client,
+		);
+		expect(summary.report.filter((line) => line.kind === "path-item")).toEqual([]);
+	});
+
+	it("a second run over career steps, reading paths and Now creates and uploads nothing (FR-019a)", async () => {
+		const fake = fakeClient();
+		const batch = [
+			entry("posts", "p"),
+			entry("career_steps", "s", {
+				images: [],
+				relations: [{ field: "related_posts", relation: "career_posts", targets: [{ collection: "posts", slug: "p" }] }],
+			}),
+			entry("reading_paths", "r", { data: { title: "R", items: [{ kind: "post", entry: "p" }] } }),
+			entry("now", "now", { data: { open_to: "Open.", open_to_link_label: "Talk" } }),
+		];
+		await writeEntries(batch, fake.client);
+		const snapshot = JSON.stringify([...fake.entries.entries()]);
+		const before = fake.calls.length;
+		const second = await writeEntries(batch, fake.client);
+		expect(second.created).toEqual([]);
+		expect(second.skipped.map((s) => `${s.collection}/${s.slug}`).sort()).toEqual(["career_steps/s", "now/now", "posts/p", "reading_paths/r"]);
+		expect(second.uploaded).toBe(0);
+		expect(fake.calls.slice(before).filter((c) => ["create", "mediaUpload", "createTerm"].includes(c))).toEqual([]);
+		expect(JSON.stringify([...fake.entries.entries()])).toBe(snapshot);
+	});
+
 	it("carries the entry's own conversion report into the summary", async () => {
 		const fake = fakeClient();
 		const summary = await writeEntries([entry("posts", "one", { report: [{ kind: "component", message: "dropped" }] })], fake.client);
