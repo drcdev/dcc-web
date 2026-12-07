@@ -937,10 +937,10 @@ run the full release gate.
   (T060b, T060c); the heading `id` stays open.
 - Ask EmDash upstream for a setting that leaves out the OAuth discovery routes when `mcp` is off (today
   `injectCoreRoutes` adds them unconditionally, research R6); the site's not-found list can then lose its two entries.
-- Found 2026-12-06 (T060a to T060c runs, not fixed there): `tests/e2e/header-contract.spec.ts` is red on 4322. Its
-  "static page" is `/sections/`, which the catch-all now draws on request, so that response carries Astro's hash-built
-  policy beside the contract's and the row expecting the contract's policy alone fails. The spec needs a static file (or
-  the comparison rewritten for two server paths) and, with Phase 11's `sections` removal, another seeded page anyway.
+- Found 2026-12-06 (T060a to T060c runs) and fixed in Phase 11: `tests/e2e/header-contract.spec.ts` used `/sections/`
+  as its "static page", which the catch-all now draws on request, so its row expecting the contract's policy alone was
+  red. It now compares a static file the asset layer answers on 4321 (`public/og-default.png`) with the probe page on
+  4322 (tasks.md, Phase 8 close port table); nothing is left open here.
 
 - Found in Phase 11: the old `privacy-policy.test.ts` row "privacy policy and terms of use both publish `mailto:<site.contactEmail>`" has no counterpart,
   because both pages are EmDash content; a check on the live pages (a post-merge read) or a field rule would restore it.

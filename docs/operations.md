@@ -491,12 +491,13 @@ The path refuses the first words `writing`, `projects`, `interactive`, `api`, `f
   the template places itself.
 - About: the feature picture, the body, the career timeline (placed by the template), then the second body
   field (`content_after`), which draws nothing when empty.
-- Contact: the body, the note (one paragraph per blank-line-separated part; markup is shown as text), then
-  the form and its privacy sentence, which the template owns.
+- Contact: the note (one paragraph per blank-line-separated part; markup is shown as text), then the form and
+  its privacy sentence, which the template owns. The contact template does not draw the body field.
 
 **Preview.** Before publishing, use the admin's preview button. It signs a link at `/pages/<id>/` that shows
 the draft by its template with a notice that it is a draft and a no-index signal. The link lasts 1 hour
-unless Don asks for longer. A draft's own address answers not-found to everyone else.
+unless Don asks for longer. A draft's own address answers not-found to everyone else. The admin's "View
+published" link for a page opens `/pages/<slug>`, which answers not-found; open the page at its own address.
 
 **Publish.** Publishing purges the `pages` tag and the entry's id, so the page, the menus and the sitemap draw
 it on the next request. Unpublishing does the same and the address answers not-found.

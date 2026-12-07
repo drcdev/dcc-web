@@ -1029,7 +1029,10 @@ change on the preview); and the preview check on the answer in the last finding 
 - **The sitemap is the site's own.** One `urlset` of addresses, with the `pages`, `posts` and `projects` tags and the
   5-minute lifetime, so a publish clears what it lists. A page at a reserved address or at an old redirect source is
   left out because the code route or redirect wins.
-- **The admin's "View published" link points at `/pages/<slug>`, which answers 404.** The site's pages answer at their
+- **The admin's "View published" link points at `/pages/<slug>`, which answers 404.** Checked in the installed
+  `@emdash-cms/admin` 1.7.0: its `contentUrl()` builds `/<collection>/<slug>` for a collection with no URL pattern, and
+  `pages` has none (a pattern cannot hold a nested address). The catch-all answers `/pages/<slug>` with the shared
+  not-found page without a page query, because `pages` is a reserved first segment. The site's pages answer at their
   `path`. The link is EmDash's; a friendlier answer is a follow-up (plan.md lists it). Draft preview links are at
   `/pages/<id>/` and work, because the site draws them.
 - **The migration report counts five things, and table rows are not among them.** Paragraphs, headings, list items,
