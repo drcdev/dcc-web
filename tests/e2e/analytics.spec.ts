@@ -15,7 +15,7 @@ const SWITCH = "button[data-theme-toggle]";
 /** Adds a beacon tag before </body> of every HTML page, the way the edge does. */
 async function injectBeaconTag(page: Page) {
   await page.route(
-    (url) => url.origin === "http://127.0.0.1:4321",
+    (url) => url.origin === "http://localhost:4322",
     async (route) => {
       if (route.request().resourceType() !== "document") return route.continue();
       const response = await route.fetch();
@@ -48,12 +48,11 @@ function sources(policy: string) {
   return { script: directive("script-src"), connect: directive("connect-src") };
 }
 
-// A built page carries its policy in a meta tag; a page drawn on request (the home page, About, every post)
-// carries it in a response header (slice 8). Both must allow the beacon.
-test("the built policy allows both Web Analytics hosts", async ({ page }) => {
-  await page.goto("/contact/");
-  const content = (await page.locator('meta[http-equiv="content-security-policy"]').getAttribute("content")) ?? "";
-  const { script, connect } = sources(content);
+// Every page is drawn on request since slice 9 (FR-024), so its policy is in a response header, where a built page had
+// a meta tag. Both a page and the home page must allow the beacon.
+test("the policy of a page allows both Web Analytics hosts", async ({ request }) => {
+  const response = await request.get("/contact/");
+  const { script, connect } = sources(response.headers()["content-security-policy"] ?? "");
   expect(script).toContain(BEACON_ORIGIN);
   expect(connect).toContain("https://cloudflareinsights.com");
 });

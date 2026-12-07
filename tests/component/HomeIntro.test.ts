@@ -25,6 +25,7 @@ const secondaryLink = { label: "Read my writing", href: "/writing/" };
 let html = "";
 let both = "";
 let bare = "";
+let sized = "";
 let footer = "";
 
 beforeAll(async () => {
@@ -35,6 +36,8 @@ beforeAll(async () => {
   html = await draw({ intro });
   both = await draw({ intro: { ...intro, links: [...intro.links, secondaryLink] } });
   bare = await draw({ intro: { name: "Only a name", links: [] } });
+  // A photo with a stored size goes through Astro's image endpoint (the seeded fixture photo has none).
+  sized = await draw({ intro: { ...intro, photo: { ...photo, src: "https://example.test/_emdash/api/media/file/photo.png", width: 1200, height: 1200 } } });
   footer = await container.renderToString(SiteFooter, { props: { navigation: [] }, request: new Request("https://example.test/") });
 });
 
@@ -64,6 +67,15 @@ describe("HomeIntro structure", () => {
   it("renders the photo with its alt text, eager and high priority", () => {
     const [img] = byName(html, "img");
     expect(img!.attrs.alt).toBe(photo.alt);
+    expect(img!.attrs.loading).toBe("eager");
+    expect(img!.attrs.fetchpriority).toBe("high");
+  });
+
+  // Ported from the removed pages.spec.ts "the photo is an optimised WebP loaded with high priority" (slice 9, T053):
+  // the 4322 server refuses resized addresses (localhost is no allowed image host), so only the component shows it.
+  it("draws a photo with a stored size as an optimised WebP, eager and high priority", () => {
+    const [img] = byName(sized, "img");
+    expect(img!.attrs.src).toMatch(/\.webp|f=webp/);
     expect(img!.attrs.loading).toBe("eager");
     expect(img!.attrs.fetchpriority).toBe("high");
   });

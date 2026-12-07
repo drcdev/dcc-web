@@ -9,14 +9,14 @@ afterEach(() => result?.cleanup());
 
 describe("career timeline wiring", () => {
   it("T01: sync fails on a step with no scope, naming the file and the field", async () => {
-    result = await buildFixtureSite([], { mode: "sync", career: ["broken/missing-scope.yaml"] });
+    result = await buildFixtureSite({ mode: "sync", career: ["broken/missing-scope.yaml"] });
     expect(result.ok).toBe(false);
     expect(result.message).toContain("missing-scope.yaml");
     expect(result.message).toContain("scope");
   });
 
   it("a .yml career step fails, naming the file and saying to rename it to .yaml", async () => {
-    result = await buildFixtureSite([], { mode: "sync", career: [{ from: "valid/01-first-role.yaml", to: "01-first-role.yml" }] });
+    result = await buildFixtureSite({ mode: "sync", career: [{ from: "valid/01-first-role.yaml", to: "01-first-role.yml" }] });
     expect(result.ok).toBe(false);
     expect(result.message).toContain("01-first-role.yml");
     expect(result.message).toContain("rename it to .yaml");
@@ -25,7 +25,7 @@ describe("career timeline wiring", () => {
   // T09 (the About page build fails on a latest step that does not end present) is checkCareer's C2 rule,
   // unit-tested in tests/unit/content/collections/career.test.ts; About is drawn on request since slice 8.
   it("a site with no step files syncs", async () => {
-    result = await buildFixtureSite([], { mode: "sync" });
+    result = await buildFixtureSite({ mode: "sync" });
     expect(result.ok, result.message).toBe(true);
   });
 });

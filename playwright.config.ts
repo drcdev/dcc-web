@@ -27,6 +27,15 @@ const FIXTURE_SITE_SPECS = [
   /pages-seeded\.spec\.ts$/,
   /pages-preview-seeded\.spec\.ts$/,
   /chrome-seeded\.spec\.ts$/,
+  // Slice 9 (T057, T056): the 4321 server serves no page (FR-024), so every spec that opens a page runs here.
+  /headers\.spec\.ts$/,
+  /geometry\.spec\.ts$/,
+  /content-card\.spec\.ts$/,
+  /theme\.spec\.ts$/,
+  /fonts\.spec\.ts$/,
+  /analytics\.spec\.ts$/,
+  /site-links\.spec\.ts$/,
+  /no-content-reads\.spec\.ts$/,
 ];
 
 // E2E always runs against the production build served by Cloudflare's own

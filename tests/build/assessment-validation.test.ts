@@ -13,7 +13,7 @@ const sample = "valid/sample.yaml";
 
 describe("assessment data files (sync)", () => {
   it("A1: the collection schema is wired and Astro names the data file and the field", async () => {
-    result = await buildFixtureSite([], {
+    result = await buildFixtureSite({
       mode: "sync",
       assessments: [sample, { from: "broken/a01-short-scale.yaml", to: "bad-scale.yaml" }],
     });
@@ -23,7 +23,7 @@ describe("assessment data files (sync)", () => {
   });
 
   it("a .yml assessment fails, naming the file and saying to rename it to .yaml", async () => {
-    result = await buildFixtureSite([], { mode: "sync", assessments: [{ from: sample, to: "sample.yml" }] });
+    result = await buildFixtureSite({ mode: "sync", assessments: [{ from: sample, to: "sample.yml" }] });
     expect(result.ok).toBe(false);
     expect(result.message).toContain("sample.yml");
     expect(result.message).toContain("rename it to .yaml");

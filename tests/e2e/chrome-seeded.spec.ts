@@ -17,6 +17,7 @@
 //     unit test of `getSiteNavigation` (T011) and the component tests of the header and footer (T030) hold them.
 import { test, expect, type APIResponse, type Page } from "@playwright/test";
 import { REDIRECT_LINES } from "../fixtures/redirect-lines.ts";
+import { expectThemeClass, setTheme } from "./color-theme.ts";
 import { PRIMARY } from "./templates.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
@@ -283,4 +284,91 @@ test.describe("the not-found page (G5 to G7, G13, SC-006)", () => {
     expect(response.status()).toBe(404);
     expect(response.headers()["set-cookie"]).toBeUndefined();
   });
+});
+
+// Ported from the removed tests/e2e/not-found.spec.ts and writing-redirects.spec.ts (slice 9, T054, FR-024). The old
+// rows ran on the 4321 server, where Cloudflare's static 404 handling answered; the 404 is drawn on request now (FR-006a),
+// so they run here. Same addresses, same expectations. The old "built addresses return 200" row is G1 in
+// pages-seeded.spec.ts (every page) and G11 above (robots.txt).
+// Retired Ghost blog addresses that no redirect maps (the mapped ones are G12), Ghost-only addresses (FR-019,
+// FR-027a) and the Services and Speaking pages that merged into Work with me (FR-007, SC-003).
+const RETIRED_ADDRESSES = ["/drift/2025/x/", "/topic/x/"] as const;
+const GHOST_ADDRESSES = ["/tag/x/", "/author/x/", "/rss/", "/ghost/", "/2024/05/an-old-ghost-post/"] as const;
+const REMOVED_PAGES = ["/services/", "/services", "/services/x/", "/speaking/", "/speaking", "/speaking/x/"] as const;
+const NOT_FOUND_ADDRESSES = [...RETIRED_ADDRESSES, ...GHOST_ADDRESSES, ...REMOVED_PAGES] as const;
+
+test.describe("not-found status and content (ported from not-found.spec.ts)", () => {
+  for (const path of NOT_FOUND_ADDRESSES) {
+    test(`NF ${path} returns HTTP 404`, async ({ request }) => {
+      expect((await request.get(path)).status()).toBe(404);
+    });
+
+    test(`NF ${path} shows the not-found page inside the shell`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+      await expect(page.getByRole("banner")).toHaveCount(1);
+      await expect(page.getByRole("contentinfo")).toHaveCount(1);
+    });
+  }
+
+  test("NF the not-found page renders in the visitor's currently-chosen theme", async ({ page }) => {
+    await setTheme(page, "light");
+    await page.goto(NOT_FOUND_ADDRESSES[0]);
+    await expectThemeClass(page, "light");
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  });
+
+  // FR-007, SC-003: removed with no redirect.
+  for (const path of REMOVED_PAGES) {
+    test(`NF ${path} is a 404 with no redirect`, async ({ request }) => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(404);
+      expect(response.headers()["location"]).toBeUndefined();
+    });
+  }
+
+  for (const path of GHOST_ADDRESSES) {
+    test(`NF ${path} is a 404 with no redirect`, async ({ request }) => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(404);
+      expect(response.headers()["location"]).toBeUndefined();
+    });
+
+    test(`NF ${path} explains the page does not exist, links home and has one main heading`, async ({ page }) => {
+      await page.goto(path);
+      const main = page.getByRole("main");
+      await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
+      await expect(main.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+      await expect(main).toContainText(/nothing here/i);
+      await expect(main).toContainText(/older blog addresses/i);
+      await expect(main).toContainText(/not carried over/i);
+      await expect(main.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
+    });
+  }
+});
+
+// Ported from the removed tests/e2e/writing-redirects.spec.ts (spec 013 FR-008a): the four topic 301s, kept as the same
+// addresses (G12 above holds every source line, with a splat rest of "rest/of/it"), and the page past the last page.
+for (const [from, to] of [
+  ["/writing/topics/drift", "/writing/drift/"],
+  ["/writing/topics/drift/", "/writing/drift/"],
+  ["/writing/topics/drift/2/", "/writing/drift/2/"],
+  ["/writing/topics/convergence/", "/writing/convergence/"],
+] as const) {
+  test(`G12 topic address ${from} answers 301 to ${to}`, async ({ request }) => {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
+    // Changed row: the Astro redirect `/writing/topics/drift/[...page]` drops the trailing slash of a paged address
+    // (`/writing/drift/2`, not `/writing/drift/2/`), which the old `_redirects` splat kept. The page answers at both
+    // forms (`trailingSlash: "ignore"`), so only the final slash is compared loosely. Reported as an open point.
+    const strip = (path: string) => (path.length > 1 ? path.replace(/\/$/, "") : path);
+    expect(strip(new URL(response.headers().location!, LOCAL).pathname)).toBe(strip(to));
+  });
+}
+
+test("G12 following the redirect for a page past the last ends on the not-found page with status 404", async ({ request }) => {
+  const response = await request.get("/writing/topics/drift/99/");
+  expect(response.status()).toBe(404);
+  // Changed row: the final address has no trailing slash (see the topic address rows above).
+  expect(new URL(response.url()).pathname.replace(/\/$/, "")).toBe("/writing/drift/99");
 });

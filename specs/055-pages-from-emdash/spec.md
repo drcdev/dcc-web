@@ -910,3 +910,6 @@ run the full release gate.
   functionality is revisited in a later update", decision 15).
 - A field rule or check that refuses a page address equal to an old redirect source; for now Don
   avoids them by the list in `docs/content-model.md`.
+- Found while porting the browser checks (tasks.md, Phase 8 close): a paged topic redirect drops the trailing slash of its
+  target; `/.well-known/oauth-protected-resource` answers 200 where 053 FR-015 wants the not-found page (the unmatched-path
+  404 handling went in Phase 7); EmDash draws body headings with no `id`.

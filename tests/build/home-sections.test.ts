@@ -19,14 +19,14 @@ afterEach(() => result?.cleanup());
 
 describe("Now wiring", () => {
   it("N03: the build fails on a future-dated Now", async () => {
-    result = await buildFixtureSite([], { mode: "build", now: "../reading-paths/broken/future-now/now.mdx" });
+    result = await buildFixtureSite({ mode: "build", now: "../reading-paths/broken/future-now/now.mdx" });
     expect(result.ok).toBe(false);
     expect(result.message).toContain("is in the future");
     expect(result.message).toContain("now.mdx");
   });
 
   it("a now.md fails, naming the file and saying to rename it to .mdx", async () => {
-    result = await buildFixtureSite([], {
+    result = await buildFixtureSite({
       mode: "sync",
       now: false,
       write: { "src/content/now/now.md": readFileSync(new URL("../fixtures/now/now.mdx", import.meta.url), "utf-8") },
@@ -42,7 +42,7 @@ const base = { mode: "build" } as const;
 
 describe("Start here wiring", () => {
   it("a .yml reading path fails, naming the file and saying to rename it to .yaml", async () => {
-    result = await buildFixtureSite([], {
+    result = await buildFixtureSite({
       mode: "sync",
       readingPaths: [{ from: "harness/minimal-path.yaml", to: "minimal-path.yml" }],
     });
@@ -52,7 +52,7 @@ describe("Start here wiring", () => {
   });
 
   it("R09: the build fails on YAML that does not parse, naming the file", async () => {
-    result = await buildFixtureSite([], { ...base, readingPaths: ["broken/bad-yaml/path.yaml"] });
+    result = await buildFixtureSite({ ...base, readingPaths: ["broken/bad-yaml/path.yaml"] });
     expect(result.ok).toBe(false);
     expect(result.message).toContain("path.yaml");
   });

@@ -19,7 +19,7 @@ let site: FixtureSiteResult;
 let server: string;
 
 beforeAll(async () => {
-  site = await buildFixtureSite([], { mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" } });
+  site = await buildFixtureSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" } });
   server = resolve(site.root, "dist/server");
 }, 280_000);
 afterAll(() => site?.cleanup());
@@ -252,6 +252,18 @@ describe("every public page on request (slice 9, GW3, R13)", () => {
   it("GW3: dist/client holds no .html page", () => {
     const html = filesUnder(site.dist).filter((path) => path.endsWith(".html")).map((path) => path.slice(site.dist.length + 1));
     expect(html).toEqual([]);
+  });
+
+  // Moved from the removed indexing.test.ts (slice 9, FR-024; spec 034 FR-003, SC-001): the main address is
+  // `www`, so no text file of the build, client or server, names the bare domain. The old row scanned the built
+  // HTML, sitemap and robots; those are drawn on request now (their addresses are G9 and G11 in
+  // tests/e2e/chrome-seeded.spec.ts), so the scan reads what the build still holds.
+  it("names no bare-domain address in any text file of the build", () => {
+    const binary = /\.(png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|eot|mp4|webm|pdf|wasm)$/i;
+    const files = [...filesUnder(site.dist), ...filesUnder(server)].filter((path) => !binary.test(path));
+    expect(files.length).toBeGreaterThan(0);
+    const offenders = files.filter((path) => readFileSync(path, "utf-8").includes("//doncoleman.ca")).map((path) => basename(path));
+    expect(offenders).toEqual([]);
   });
 
   it("adds no route file under src/pages/_emdash", () => {

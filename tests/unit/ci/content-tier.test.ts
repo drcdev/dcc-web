@@ -53,12 +53,21 @@ describe("content-only tier guard", () => {
   // A build test reads real content either through the shared helper or by naming an entry's file.
   const readsHelper = (text: string) => /from\s+["'][^"']*helpers\/content(\.ts)?["']/.test(text);
 
+  // Slice 9 (T058): the real-build tests that read page files by name (indexing, navigation) are gone with the
+  // page files, so a listed file may also be one that builds a copy of the repository's own site, which holds the
+  // real Now file, the real source and the real configuration (`buildFixtureSite` copies them). A content edit
+  // that breaks that build fails it.
+  const buildsRepositorySite = (text: string) => /\bbuildFixtureSite\(/.test(text);
+
   it("finds real content entries and sees them in the listed files", () => {
     expect(slugs.length).toBeGreaterThan(0);
     for (const file of listed) {
       const text = readFileSync(join(root, file), "utf-8");
       const namesEntry = slugs.some((slug) => text.includes(`${slug}/index.html`) || text.includes(`/${slug}/`));
-      expect(readsHelper(text) || namesEntry, `${file} reads no real content: drop it from test:build:content`).toBe(true);
+      expect(
+        readsHelper(text) || namesEntry || buildsRepositorySite(text),
+        `${file} reads no real content: drop it from test:build:content`,
+      ).toBe(true);
     }
   });
 

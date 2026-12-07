@@ -13,7 +13,10 @@
 //     cannot show here (the same limit slice 10's PS9 and PB4 name); the sharing address is a preview check.
 //   - A page read that throws (G7): the seeded database cannot be made to fail (tests/component/cms/
 //     home-page-failure.test.ts).
-import { test, expect, type APIResponse, type Page } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { test, expect, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
 import { headerRules } from "../helpers/headers";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
 
@@ -306,5 +309,179 @@ test.describe("cache tags (GC2)", () => {
     expect(response.headers()["set-cookie"]).toBeUndefined();
     expect(response.headers()["cloudflare-cdn-cache-control"] ?? "").not.toContain("no-store");
     for (const tag of tagsOf(response)) expect(tag, tag).toMatch(/^[A-Za-z0-9:_\/.-]+$/);
+  });
+});
+
+// Ported from the removed tests/e2e/pages.spec.ts, tests/build/local-site.test.ts and tests/build/indexing.test.ts
+// (slice 9, T053, T058, T059, FR-024). Each row names the old row it keeps. They run on the seeded pages at the
+// same addresses, with fixed expectations.
+const SEEDED_PAGES = ["/", "/about/", "/contact/", "/work-with-me/", "/privacy-policy/", "/terms-of-use/", "/technology/"] as const;
+
+test.describe("every page: landmarks and no-JavaScript reading (ported from pages.spec.ts)", () => {
+  for (const address of SEEDED_PAGES) {
+    test(`T1 ${address} has exactly the foundation's landmarks`, async ({ page }) => {
+      await page.goto(address);
+      await expect(page.getByRole("banner")).toHaveCount(1);
+      await expect(page.getByRole("navigation")).toHaveCount(1);
+      await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(1);
+      await expect(page.getByRole("main")).toHaveCount(1);
+      await expect(page.getByRole("contentinfo")).toHaveCount(1);
+      // The home page's "Recent writing", "Now" and "Start here" sections, each reading path and the contact note are
+      // regions labelled by their own heading, by design (spec 008 US7, 040 FR-018, 052 FR-001a).
+      await expect(
+        page.locator(
+          "main [role=region], main section[aria-label], main section[aria-labelledby]:not([data-recent-writing], [data-now], [data-start-here], [data-reading-path], [data-career], [data-contact-note])",
+        ),
+      ).toHaveCount(0);
+      await expect(page.locator("aside, [role=complementary], [role=search]")).toHaveCount(0);
+    });
+
+    test(`T1 ${address} reads without JavaScript and ships only same-origin module scripts`, async ({ browser, baseURL }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+      const page = await context.newPage();
+      await page.goto(address);
+      await expect(page.locator("main h1")).toHaveCount(1);
+      await expect(page.locator("main h1")).toBeVisible();
+      // Text beyond the heading itself (the seeded pages are short, so this is not the old 100 characters).
+      const heading = (await page.locator("main h1").innerText()).length;
+      expect((await page.locator("main").innerText()).length).toBeGreaterThan(heading + 20);
+      const scripts = await page.locator("script").evaluateAll((els) =>
+        els.map((el) => ({ src: el.getAttribute("src"), type: el.getAttribute("type"), inline: !el.getAttribute("src") })),
+      );
+      for (const script of scripts.filter((item) => !item.inline)) expect(script.src, "same-origin module").toMatch(/^\/_astro\//);
+      await context.close();
+    });
+
+    test(`T2 ${address} has its own title, a description and its canonical`, async ({ page }) => {
+      await page.goto(address);
+      const heading = (await page.locator("main h1").first().textContent())?.trim() ?? "";
+      expect(heading).not.toBe("");
+      if (address !== "/") expect(await page.title()).toMatch(new RegExp(`^${heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`));
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S/);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${ORIGIN}${address}`);
+    });
+  }
+
+  test("T8 the home page marks Home current, and a page outside the menus marks nothing", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator('#primary-nav-list a[aria-current="page"]')).toHaveText("Home");
+    await expect(page.locator('#primary-nav-list a[aria-current="page"]')).toHaveCount(1);
+    await page.goto("/privacy-policy/");
+    await expect(page.locator('#primary-nav-list a[aria-current="page"]')).toHaveCount(0);
+  });
+});
+
+test.describe("page body headings and code (ported from local-site.test.ts)", () => {
+  // Rendered headings: only the served HTML shows the page title's h1 next to the body headings. Changed row (FR-007a,
+  // lost rule 32): body headings are drawn as written, so a body that skips a level or starts with a level-1 heading is
+  // not refused, and the old "no skipped level" assertion is gone (T1 above holds the level-1 body case). EmDash's
+  // renderer gives a heading no id, so the old "unique id on every heading" assertion has no counterpart either; that
+  // is listed as an open point in the spec.
+  test("T1 the sections page has one h1 for the page title, first in main, and its body headings follow", async ({ page }) => {
+    await page.goto("/sections/");
+    const headings = await page.locator("main").evaluate((main) =>
+      [...main.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((el) => ({ level: Number(el.tagName[1]), text: el.textContent?.trim() ?? "" })),
+    );
+    expect(headings.filter((heading) => heading.level === 1)).toHaveLength(1);
+    expect(headings[0]!.level, "the page title is the first heading").toBe(1);
+    expect(headings.some((heading) => heading.level === 2 && heading.text === "A second-level heading")).toBe(true);
+  });
+
+  test("T9 a code block in a page is plain text, with no highlighting class and no style attribute", async ({ page }) => {
+    await page.goto("/built-in-blocks/");
+    const blocks = await page.locator("main pre").evaluateAll((els) => els.map((el) => el.outerHTML));
+    expect(blocks.length).toBeGreaterThan(0);
+    for (const block of blocks) {
+      expect(block).not.toContain("style=");
+      expect(block).not.toMatch(/astro-code|\bhl-/);
+    }
+  });
+
+  test("T4 the page policy has a default-src of self, no frame source and no unsafe-inline", async ({ request }) => {
+    for (const address of ["/work-with-me/", "/terms-of-use/"]) {
+      const policies = ((await request.get(address)).headers()["content-security-policy"] ?? "").split(/[,\n]/).map((part) => part.trim());
+      for (const policy of policies) {
+        expect(policy, address).not.toContain("frame-src");
+        expect(policy, address).not.toContain("'unsafe-inline'");
+      }
+      expect(policies.some((policy) => policy.includes("default-src 'self'")), address).toBe(true);
+    }
+  });
+});
+
+test("T4 the pre-paint theme script comes before the first stylesheet in a page's head (ported from indexing.test.ts)", async ({ request }) => {
+  const themeInit = readFileSync(new URL("../../src/scripts/theme-init.js", import.meta.url), "utf-8").trim();
+  for (const address of ["/terms-of-use/", "/"]) {
+    const html = await (await request.get(address)).text();
+    const head = html.slice(0, html.indexOf("</head>"));
+    const scriptAt = head.indexOf(themeInit);
+    expect(scriptAt, address).toBeGreaterThan(-1);
+    const stylesheetAt = head.search(/<link\s[^>]*rel="stylesheet"|<style[\s>]/);
+    expect(stylesheetAt, address).toBeGreaterThan(-1);
+    expect(scriptAt, address).toBeLessThan(stylesheetAt);
+  }
+});
+
+// Public pages and the CMS admin (053 P1, P2; FR-016), ported from local-site.test.ts, which read the built pages. Astro
+// keeps one style-hash list and the admin's client code sits in the same `_astro/` folder, so only a served page shows
+// whether either reaches a public page.
+const sha256 = (text: string) => `sha256-${createHash("sha256").update(text).digest("base64")}`;
+const islandStyles: string = createRequire(createRequire(import.meta.url).resolve("astro/package.json"))(
+  "@astrojs/runtime/_internal/server/astro-island-styles.js",
+).ISLAND_STYLES;
+// The site's own block rules name EmDash's classes (`.emdash-code`, `--emdash-caption-color`; src/styles/built-in-blocks.css).
+const siteBlockNames = /[.-]{1,2}emdash-[\w-]+/gi;
+const isAdminCode = (url: string, text: string) =>
+  url.endsWith(".js") ? /emdash/i.test(text) : /emdash|kumo/i.test(text.replace(siteBlockNames, ""));
+
+/** Every `/_astro/` script or stylesheet a page loads, following the imports between scripts. */
+async function loadedAssets(request: APIRequestContext, html: string): Promise<Map<string, string>> {
+  const queue = [...html.matchAll(/(?:src|href)="(\/_astro\/[^"]+\.(?:js|css))"/g)].map((match) => match[1]!);
+  const seen = new Map<string, string>();
+  while (queue.length > 0) {
+    const url = queue.pop()!;
+    if (seen.has(url)) continue;
+    const response = await request.get(url);
+    expect(response.status(), url).toBe(200);
+    const text = await response.text();
+    seen.set(url, text);
+    if (!url.endsWith(".js")) continue;
+    for (const match of text.matchAll(/(?:from|import)\s*\(?\s*["'`](\.\/[^"'`]+\.(?:js|css))["'`]/g)) {
+      queue.push(`${url.slice(0, url.lastIndexOf("/"))}/${match[1]!.slice(2)}`);
+    }
+  }
+  return seen;
+}
+
+test.describe("public pages and the CMS admin (P1, P2)", () => {
+  const ADDRESSES = ["/work-with-me/", "/", "/about/", "/built-in-blocks/"] as const;
+
+  test("P1 a page's style policy holds only hashes of styles the page renders", async ({ request }) => {
+    for (const address of ADDRESSES) {
+      const response = await request.get(address);
+      const html = await response.text();
+      const rendered = new Set([sha256(islandStyles)]);
+      for (const match of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) rendered.add(sha256(match[1]!));
+      const policies = (response.headers()["content-security-policy"] ?? "").split(/[,\n]/).map((part) => part.trim());
+      const styleSrc = policies.map((policy) => /style-src[^;"]*/.exec(policy)?.[0] ?? "").join(" ");
+      expect(styleSrc, address).toContain("'self'");
+      for (const hash of styleSrc.match(/sha(?:256|384|512)-[A-Za-z0-9+/=]+/g) ?? []) {
+        expect(rendered.has(hash), `${address}: ${hash} is the hash of no style the page renders`).toBe(true);
+      }
+    }
+  });
+
+  test("P2 a page loads none of the admin's scripts or stylesheets", async ({ request }) => {
+    let stylesheets = 0;
+    for (const address of ADDRESSES) {
+      const html = await (await request.get(address)).text();
+      for (const [url, text] of await loadedAssets(request, html)) {
+        if (url.endsWith(".css")) stylesheets += 1;
+        const hit = /.{0,40}(emdash|kumo).{0,40}/i.exec(text.replace(siteBlockNames, ""))?.[0];
+        expect(isAdminCode(url, text), `${address} loads ${url}, which is admin code (${hit})`).toBe(false);
+      }
+    }
+    // The site's own stylesheet is among the files checked, so the guard can fail.
+    expect(stylesheets, "stylesheets loaded by public pages").toBeGreaterThan(0);
   });
 });

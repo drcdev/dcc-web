@@ -1,8 +1,8 @@
 // Smoke test for the fixture-site harness (tests/build/fixture-site.ts): it copies a site, places
-// fixture page files (with `to` names and `replace` edits), runs the content layer
+// fixture reading-path and Now files (with `to` names), runs the content layer
 // and reports failures as text. One sync covers it (S1), placing every kind of file with the default
-// options. A broken page file reported by file and key is asserted in page-validation (its first sync). The `env` option runs in local-site.test.ts (the variable
-// stays out of a default build).
+// options. The harness adds no page file (slice 9, FR-024: pages come from the seed on the seeded server). The
+// `env` option runs in local-site.test.ts (the variable stays out of a default build).
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,7 +14,7 @@ let s1: FixtureSiteResult;
 let s1Root = "";
 
 beforeAll(async () => {
-  s1 = await buildFixtureSite([{ from: "workshops.mdx", to: "legal/index.mdx" }, "workshops.mdx"], {
+  s1 = await buildFixtureSite({
     mode: "sync",
     readingPaths: [{ from: "harness/minimal-path.yaml", to: "renamed-path.yaml" }],
     now: "now.mdx",
@@ -27,14 +27,14 @@ afterAll(() => {
 });
 
 describe("fixture-site harness, S1 (every kind of file, default options)", () => {
-  it("syncs valid page files into a temporary site", () => {
+  it("syncs a temporary site", () => {
     expect(s1.message).toBe("");
     expect(s1.ok).toBe(true);
-    expect(existsSync(`${s1.root}/src/content/pages/workshops.mdx`)).toBe(true);
   });
 
-  it("places a page file at the `to` path", () => {
-    expect(existsSync(`${s1.root}/src/content/pages/legal/index.mdx`)).toBe(true);
+  it("adds no page fixture file: pages are not files in a fixture build (FR-024)", () => {
+    expect(existsSync(`${s1.root}/src/content/pages/workshops.mdx`)).toBe(false);
+    expect(existsSync(`${s1.root}/src/content/pages/legal`)).toBe(false);
   });
 
   it("holds no project file: projects are not files", () => {
