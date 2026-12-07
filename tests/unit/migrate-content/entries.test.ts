@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { mapEntries, type MappedEntry } from "../../../scripts/migrate-content/entries.ts";
+import { countMarkdown, mapEntries, type MappedEntry } from "../../../scripts/migrate-content/entries.ts";
 
 const fixtures = resolve(import.meta.dirname, "../../fixtures");
 const skipBroken = { filter: (source: string) => !source.includes("/broken") };
@@ -614,9 +614,9 @@ describe("mapEntries: page shapes", () => {
 	});
 
 	it("counts the file's paragraphs, headings, list items, links and pictures, and names the changes that make the entry differ", () => {
-		expect(page("about").pageReport?.file).toEqual({ paragraphs: 5, headings: 3, listItems: 2, links: 3, pictures: 4 });
+		expect(page("about").pageReport?.file).toEqual({ paragraphs: 5, headings: 3, listItems: 2, links: 3, pictures: 4, tableRows: 0 });
 		expect(page("about").pageReport?.accepted).toEqual([]);
-		expect(page("index").pageReport?.file).toEqual({ paragraphs: 0, headings: 0, listItems: 0, links: 0, pictures: 1 });
+		expect(page("index").pageReport?.file).toEqual({ paragraphs: 0, headings: 0, listItems: 0, links: 0, pictures: 1, tableRows: 0 });
 		expect(page("work-with-me").pageReport?.accepted).toEqual([
 			expect.objectContaining({ metric: "paragraphs", delta: 1, reason: expect.stringContaining("Work with me") }),
 			expect.objectContaining({ metric: "links", delta: 1, reason: expect.stringContaining("Get in touch") }),
@@ -626,5 +626,19 @@ describe("mapEntries: page shapes", () => {
 			expect.objectContaining({ metric: "paragraphs", delta: -1, reason: expect.stringContaining("privacy") }),
 			expect.objectContaining({ metric: "links", delta: -1, reason: expect.stringContaining("privacy") }),
 		]);
+	});
+});
+
+describe("countMarkdown: table rows (SC-002, FR-012)", () => {
+	it("counts the rows of a Markdown table, not its `| --- |` line", () => {
+		const text = "Intro.\n\n| Service | Purpose |\n| --- | --- |\n| A | one |\n| B | two |\n| C | three |\n\nAfter.\n";
+		const counts = countMarkdown(text);
+		expect(counts.tableRows).toBe(4);
+		expect(counts.paragraphs).toBe(2);
+	});
+
+	it("counts two tables together and a page with none as zero", () => {
+		expect(countMarkdown("| a |\n|:---:|\n| b |\n\ntext\n\n| c |\n| - |\n| d |\n").tableRows).toBe(4);
+		expect(countMarkdown("No table here.\n").tableRows).toBe(0);
 	});
 });

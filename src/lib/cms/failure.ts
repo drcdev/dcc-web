@@ -32,10 +32,18 @@ export async function answerReadFailure(context: AnswerContext, error: unknown):
 /**
  * The site's not-found page with status 404, the same for a draft, an unknown address and a reserved one.
  * The page is drawn on request by the `/404` route, which the Worker rewrites to (slice 9, FR-006a, R7); no page
- * is prerendered, so there is no built `404.html` to read. Its answer is never cached.
+ * is prerendered, so there is no built `404.html` to read. Its answer is never cached. When the `/404` render
+ * itself fails (its menu read threw while the database is down), the 5xx is kept and a rejected rewrite becomes
+ * the error page, so a failed read is never dressed as a 404 (FR-007a, GM5).
  */
 export async function answerNotFound(context: AnswerContext): Promise<Response> {
-  return uncached(await context.rewrite("/404"), 404);
+  let page: Response;
+  try {
+    page = await context.rewrite("/404");
+  } catch (error) {
+    return answerReadFailure(context, error);
+  }
+  return uncached(page, page.status >= 500 ? page.status : 404);
 }
 
 /** For an endpoint that is not a page (feed, sitemap, question source): a plain 503, never cached. */

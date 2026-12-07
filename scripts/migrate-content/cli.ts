@@ -29,7 +29,7 @@ Reads the content files and writes each entry to EmDash as a draft, matched by s
 already exists is left alone, so a re-run creates and uploads nothing. Nothing is published,
 updated, scheduled or deleted. With the pages collection it then writes the header and footer
 menus (an item whose label and target exist is skipped) and prints, for each page, the counts of
-paragraphs, headings, list items, links and pictures in the file against the entry.
+paragraphs, headings, list items, links, pictures and table rows in the file against the entry.
 
 Who runs it: Don, with his own token, against production in slices 8 to 11. Agents run it only with
 --dry-run, or with --dev-bypass against a local astro dev. It is deleted in slice 12.
@@ -211,7 +211,7 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ failed: bool
 type PageLine = PageComparison & { errors?: string[] };
 
 function describePage(page: PageLine): string[] {
-	const show = (c: PageCounts) => `paragraphs ${c.paragraphs}, headings ${c.headings}, list items ${c.listItems}, links ${c.links}, pictures ${c.pictures}`;
+	const show = (c: PageCounts) => `paragraphs ${c.paragraphs}, headings ${c.headings}, list items ${c.listItems}, links ${c.links}, pictures ${c.pictures}, table rows ${c.tableRows}`;
 	return [
 		`Page ${page.slug}:`,
 		`  file:  ${show(page.file)}`,

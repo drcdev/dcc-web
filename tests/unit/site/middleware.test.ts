@@ -2,7 +2,8 @@
 // contract to server-rendered public responses and removes `Server-Timing` (M1 to M3). Expected
 // values come from the parsed contract, never literals.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { APIContext } from "astro";
 import { headersPath } from "../../helpers/headers";
@@ -143,6 +144,16 @@ describe("one place applies the contract (M3)", () => {
     expect(existsSync(fileURLToPath(new URL("../../../src/middleware.ts", import.meta.url)))).toBe(false);
   });
 
+  // GC5 (research R1): EmDash purges `pages` and the entry id on a page write and `emdash:menu:<name>` on a menu
+  // write, so the site calls no purge of its own.
+  it("GC5: no file under src/ calls a cache purge", () => {
+    const root = fileURLToPath(new URL("../../../src/", import.meta.url));
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter((name) => /\.(ts|tsx|js|mjs|astro)$/.test(name));
+    expect(files.length).toBeGreaterThan(50);
+    const offenders = files.filter((name) => /\binvalidate\s*\(|\bpurge[A-Za-z]*\s*\(|purge_cache|\/zones\//i.test(readFileSync(join(root, name), "utf-8")));
+    expect(offenders).toEqual([]);
+  });
+
   it("imports no EmDash runtime", () => {
     const source = readFileSync(fileURLToPath(new URL("../../../src/lib/header-middleware.ts", import.meta.url)), "utf-8");
     expect(source).not.toMatch(/from\s+["'](emdash|@emdash-cms)/);
@@ -217,7 +228,7 @@ describe("header middleware and the routes no spec makes public (053 FR-015, 055
     return { out, next, rewrite };
   };
 
-  it("lists exactly the two OAuth discovery routes and Astro's server-island route", async () => {
+  it("GW4: lists exactly the two OAuth discovery routes and Astro's server-island route", async () => {
     const { NOT_FOUND_ROUTES } = await import("../../../src/config/injected-routes.ts");
     expect([...NOT_FOUND_ROUTES].sort()).toEqual([
       "/.well-known/oauth-authorization-server/_emdash",
@@ -231,7 +242,7 @@ describe("header middleware and the routes no spec makes public (053 FR-015, 055
     ["/.well-known/oauth-protected-resource/", "/.well-known/oauth-protected-resource"],
     ["/.well-known/oauth-authorization-server/_emdash", "/.well-known/oauth-authorization-server/_emdash"],
     ["/_server-islands/Anything", "/_server-islands/[name]"],
-  ])("answers %s with the not-found page, 404, never cached, with the contract headers", async (path, pattern) => {
+  ])("GW4: answers %s with the not-found page, 404, never cached, with the contract headers", async (path, pattern) => {
     const { out, next, rewrite } = await call(path, pattern);
     expect(next).not.toHaveBeenCalled();
     expect(rewrite).toHaveBeenCalledWith("/404");
@@ -243,6 +254,16 @@ describe("header middleware and the routes no spec makes public (053 FR-015, 055
     expect(out.headers.get("server-timing")).toBeNull();
     const expected = headersFor(new URL(`https://www.doncoleman.ca${path}`), rules);
     for (const [name, value] of expected) if (name !== "cache-control") expect(out.headers.get(name), name).toBe(value);
+  });
+
+  it("GW4, GM5: keeps a 5xx, never cached, when the not-found page cannot be drawn (FR-007a)", async () => {
+    const next = vi.fn(async () => new Response("never"));
+    const rewrite = vi.fn(async () => new Response("<h1>Error</h1>", { status: 500, headers: { "cache-tag": "pages" } }));
+    const context = { isPrerendered: false, url: new URL("https://www.doncoleman.ca/_server-islands/x"), routePattern: "/_server-islands/[name]", rewrite };
+    const out = (await onRequest(context as unknown as APIContext, next)) as Response;
+    expect(out.status).toBe(500);
+    expect(out.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+    expect(out.headers.get("cache-tag")).toBeNull();
   });
 
   it.each([

@@ -208,8 +208,18 @@ describe("wrangler.jsonc", () => {
 
   it("sets SITE_ENVIRONMENT to preview for every preview, and nowhere on production (GI1)", () => {
     expect(config.previews.vars?.SITE_ENVIRONMENT).toBe("preview");
-    expect(config.env.preview.vars?.SITE_ENVIRONMENT).toBe("preview");
+    // Every named environment is a non-production one, so each must set it (a new block cannot forget).
+    const environments = Object.entries(config.env as Record<string, { vars?: Record<string, string> }>);
+    expect(environments.length).toBeGreaterThan(0);
+    for (const [name, block] of environments) expect(block.vars?.SITE_ENVIRONMENT, `env.${name}`).toBe("preview");
     expect(config.vars ?? {}).not.toHaveProperty("SITE_ENVIRONMENT");
+  });
+
+  // GW1, GW2: `assets` is not inherited into an environment as a different value by accident, so no block may
+  // override it: every deploy runs the Worker first for the same three paths and has no not_found_handling.
+  it("no environment block overrides assets (GW1, GW2)", () => {
+    expect(config.previews).not.toHaveProperty("assets");
+    for (const [name, block] of Object.entries(config.env as Record<string, object>)) expect(block, `env.${name}`).not.toHaveProperty("assets");
   });
 
   // W3: the Images binding the image endpoint resizes with; W4: not on the legacy preview block.

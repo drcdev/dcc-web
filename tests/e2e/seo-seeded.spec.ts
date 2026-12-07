@@ -76,6 +76,13 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
 
     const image = await attr(page, 'meta[property="og:image"]');
     expect(image, path).toBeTruthy();
+    // FR-007: the sharing picture's address is absolute, on the canonical host. One page is the exception on this
+    // server only: a page that shares its own picture (the rich fixture page) gets the picture's source address,
+    // because the fixture server cannot resize it (see the note at the top), so its host is the one that answered.
+    // The default picture and every resized `/_image` address are built against `site` and so name the canonical host.
+    const imageUrl = new URL(image!);
+    if (imageUrl.pathname === "/og-default.png") expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
+    else expect(path, `${path} shares a picture of its own`).toBe("/fixture-rich-page/");
     const imageResponse = await page.request.get(new URL(image!).pathname);
     expect(imageResponse.status(), `${path} sharing image`).toBe(200);
     expect(imageResponse.headers()["content-type"]).toContain("image/");

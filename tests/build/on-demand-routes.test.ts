@@ -288,7 +288,7 @@ describe("routes the build gets from integrations and Astro (053 FR-015, FR-006a
     return routes;
   }
 
-  it("classifies every injected route outside /_emdash/, and names none the build lacks", async () => {
+  it("GW4: classifies every injected route outside /_emdash/, and names none the build lacks", async () => {
     const { INJECTED_ROUTES } = await import("../../src/config/injected-routes.ts");
     const routes = manifestRoutes();
     expect(routes.some((r) => r.route === "/[...slug]" && r.origin === "project"), "the manifest was read").toBe(true);
@@ -322,5 +322,46 @@ describe("the redirects the asset layer answers (T060c, G12)", () => {
       REDIRECT_LINES.filter((line) => !line.source.endsWith("*")).flatMap((line) => both(line.source).map((source) => `${source} ${line.destination} ${line.status}`)),
     );
     expect([...lines].sort()).toEqual([...expected].sort());
+  });
+});
+
+// T115 (FR-019, FR-014, GW1, GW2): what only the real production build and the deploy config it writes show. The
+// preview no-index rule and the header contract for static files live in public/_headers and must reach the asset
+// layer unchanged; the Worker runs first for exactly the API, the admin and the image endpoint, and no
+// `not_found_handling` lets the asset layer answer a missing address ahead of the Worker.
+describe("the production output the deploy reads (T115, FR-019, GW1, GW2)", () => {
+  it("dist/client/_headers is public/_headers byte for byte", () => {
+    const source = readFileSync(resolve(site.root, "public/_headers"));
+    const built = readFileSync(join(site.dist, "_headers"));
+    expect(built.equals(source)).toBe(true);
+  });
+
+});
+
+// The fixture builds above use a config with no `assets` rules (scripts/build-fixture-site.ts), so what the adapter
+// writes from the repository's own wrangler.jsonc needs a build of its own: the real file is written into a second
+// temporary site, and the deploy config that build leaves in dist/server is what a deploy reads.
+describe("the deploy config the adapter writes from wrangler.jsonc (T115, GW1, GW2)", () => {
+  let real: FixtureSiteResult;
+  beforeAll(async () => {
+    // The copied site holds no `worker/` package, so the custom entry is dropped and the adapter's own entry is built;
+    // the assets rules and every environment block are the repository's, unchanged.
+    const text = readFileSync(fileURLToPath(new URL("../../wrangler.jsonc", import.meta.url)), "utf-8").replace('"main": "./src/worker.ts",', "");
+    real = await buildFixtureSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }, overrides: { "wrangler.jsonc": text } });
+  }, 280_000);
+  afterAll(() => real?.cleanup());
+
+  it("runs the Worker first for exactly /api/*, /_emdash/* and /_image and has no not_found_handling, at the top level and in every env", () => {
+    expect(real.ok, real.message).toBe(true);
+    type Assets = { run_worker_first?: unknown; not_found_handling?: unknown };
+    const generated = JSON.parse(readFileSync(resolve(real.root, "dist/server/wrangler.json"), "utf-8")) as { assets?: Assets; env?: Record<string, { assets?: Assets }> };
+    expect(generated.assets).toBeDefined();
+    expect([...(generated.assets!.run_worker_first as string[])].sort()).toEqual(["/_emdash/*", "/_image", "/api/*"]);
+    expect(generated.assets).not.toHaveProperty("not_found_handling");
+    for (const [name, block] of Object.entries(generated.env ?? {})) {
+      if (block.assets === undefined) continue;
+      expect([...(block.assets.run_worker_first as string[])].sort(), `env.${name}`).toEqual(["/_emdash/*", "/_image", "/api/*"]);
+      expect(block.assets, `env.${name}`).not.toHaveProperty("not_found_handling");
+    }
   });
 });

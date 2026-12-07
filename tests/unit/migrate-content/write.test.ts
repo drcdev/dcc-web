@@ -300,12 +300,13 @@ const para = (text: string, href?: string) => ({
 });
 const heading = (text: string) => ({ _type: "block", style: "h2", children: [span(text)] });
 const item = (text: string) => ({ _type: "block", style: "normal", listItem: "bullet", children: [span(text)] });
-const counts = (c: Partial<Record<"paragraphs" | "headings" | "listItems" | "links" | "pictures", number>> = {}) => ({
+const counts = (c: Partial<Record<"paragraphs" | "headings" | "listItems" | "links" | "pictures" | "tableRows", number>> = {}) => ({
 	paragraphs: 0,
 	headings: 0,
 	listItems: 0,
 	links: 0,
 	pictures: 0,
+	tableRows: 0,
 	...c,
 });
 
@@ -415,6 +416,30 @@ describe("writeEntries: pages", () => {
 		]);
 		expect(summary.errors).toEqual([]);
 		expect(summary.report.filter((r) => r.kind === "count-difference")).toHaveLength(2);
+	});
+
+	it("counts the rows of each table block in the entry", async () => {
+		const fake = fakeClient();
+		const row = { cells: [{ content: [span("x")] }] };
+		const table = { _type: "table", hasHeaderRow: true, rows: [row, row, row, row] };
+		const summary = await writeEntries(
+			[entry("pages", "technology", { data: { title: "T", content: [para("One"), table, { ...table, rows: [row] }] }, pageReport: { file: counts({ paragraphs: 1, tableRows: 5 }), accepted: [] } })],
+			fake.client,
+		);
+		expect(summary.pages[0].entry).toEqual(counts({ paragraphs: 1, tableRows: 5 }));
+		expect(summary.errors).toEqual([]);
+	});
+
+	it("a table with fewer rows in the entry than in the file is an unexplained difference in the report", async () => {
+		const fake = fakeClient();
+		const row = { cells: [{ content: [span("x")] }] };
+		const summary = await writeEntries(
+			[entry("pages", "technology", { data: { title: "T", content: [para("One"), { _type: "table", rows: [row, row] }] }, pageReport: { file: counts({ paragraphs: 1, tableRows: 4 }), accepted: [] } })],
+			fake.client,
+		);
+		expect(summary.errors.map((e) => e.kind)).toEqual(["count-mismatch"]);
+		expect(summary.errors[0].message).toMatch(/tableRows.*4.*2/);
+		expect(summary.pages[0].file.tableRows).toBe(4);
 	});
 
 	it("makes a lost paragraph or link visible as an error that no accepted change explains", async () => {

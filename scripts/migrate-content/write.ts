@@ -85,12 +85,14 @@ export interface WriteSummary {
 
 /** Counts the entry-side of a page from the data that is written (or, in a dry run, mapped). */
 export function countEntryData(data: Record<string, unknown>, fieldPictures: number): PageCounts {
-	const counts: PageCounts = { paragraphs: 0, headings: 0, listItems: 0, links: 0, pictures: fieldPictures };
+	const counts: PageCounts = { paragraphs: 0, headings: 0, listItems: 0, links: 0, pictures: fieldPictures, tableRows: 0 };
 	for (const value of Object.values(data)) {
 		if (!Array.isArray(value)) continue;
 		for (const block of value as Blocks) {
 			if (block._type === "image") {
 				counts.pictures++;
+			} else if (block._type === "table") {
+				counts.tableRows += Array.isArray(block.rows) ? block.rows.length : 0;
 			} else if (block._type === "block") {
 				const style = String(block.style ?? "normal");
 				if (/^h[1-6]$/.test(style)) counts.headings++;
@@ -139,7 +141,7 @@ function pictureFields(data: Record<string, unknown>): number {
 }
 
 const describeCounts = (c: PageCounts): string =>
-	`paragraphs ${c.paragraphs}, headings ${c.headings}, list items ${c.listItems}, links ${c.links}, pictures ${c.pictures}`;
+	`paragraphs ${c.paragraphs}, headings ${c.headings}, list items ${c.listItems}, links ${c.links}, pictures ${c.pictures}, table rows ${c.tableRows}`;
 
 const CONTENT_TYPES: Record<string, string> = {
 	".png": "image/png",

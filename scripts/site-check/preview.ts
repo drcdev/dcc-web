@@ -123,15 +123,34 @@ function escapeCell(text: string): string {
   return text.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 }
 
+/** The visited page paths, one `- /path` line each, so a later reader can check the pages it expects are there. */
+export function visitedLines(result: CrawlResult): string[] {
+  return result.pagesVisited.map((path) => `- ${path}`);
+}
+
 export function summaryMarkdown(result: CrawlResult): string {
   if (result.failures.length === 0) {
-    return `Preview site check passed: ${result.pagesChecked} pages, ${result.linksChecked} links.\n`;
+    return [
+      `Preview site check passed: ${result.pagesChecked} pages, ${result.linksChecked} links.`,
+      "",
+      "Pages visited:",
+      ...visitedLines(result),
+      "",
+    ].join("\n");
   }
   const rows = result.failures.map(
     (f) =>
       `| ${f.kind} | ${escapeCell(f.target)} | ${escapeCell(f.reason)} | ${escapeCell(f.linkedFrom.join(", "))} |`,
   );
-  return ["| Kind | Address | Problem | Linked from |", "| --- | --- | --- | --- |", ...rows, ""].join("\n");
+  return [
+    "| Kind | Address | Problem | Linked from |",
+    "| --- | --- | --- | --- |",
+    ...rows,
+    "",
+    "Pages visited:",
+    ...visitedLines(result),
+    "",
+  ].join("\n");
 }
 
 export async function run(env: NodeJS.ProcessEnv): Promise<number> {
@@ -200,6 +219,7 @@ export async function run(env: NodeJS.ProcessEnv): Promise<number> {
   });
 
   console.log(`Checked ${result.pagesChecked} pages and ${result.linksChecked} links on ${origin}`);
+  console.log(["Pages visited:", ...visitedLines(result)].join("\n"));
   for (const line of formatFailures(result)) {
     console.log(line);
     console.error(`::error title=Site check::${line}`);

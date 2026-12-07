@@ -59,9 +59,11 @@ export interface PageCounts {
 	listItems: number;
 	links: number;
 	pictures: number;
+	/** Rows of every table, the header row included and a `| --- |` line not. */
+	tableRows: number;
 }
 
-export const countMetrics: ReadonlyArray<keyof PageCounts> = ["paragraphs", "headings", "listItems", "links", "pictures"];
+export const countMetrics: ReadonlyArray<keyof PageCounts> = ["paragraphs", "headings", "listItems", "links", "pictures", "tableRows"];
 
 /** A difference between the file and the entry that FR-012 accepts, and the change that accounts for it. */
 export interface AcceptedChange {
@@ -289,18 +291,19 @@ function mapProjects(root: string): MappedEntry[] {
 
 const TIMELINE = /^[ \t]*<CareerTimeline\s*\/>[ \t]*$/m;
 
-const emptyCounts = (): PageCounts => ({ paragraphs: 0, headings: 0, listItems: 0, links: 0, pictures: 0 });
+const emptyCounts = (): PageCounts => ({ paragraphs: 0, headings: 0, listItems: 0, links: 0, pictures: 0, tableRows: 0 });
 const TAG_LINE = /^\s*<\/?[A-Za-z][\w.]*\b[^>]*>\s*$/;
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s+/;
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const TABLE_DIVIDER = /^\s*\|[\s:|-]*-[\s:|-]*\|\s*$/;
 const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const MD_IMAGE = /!\[[^\]]*\]\([^)]*\)/g;
 const MD_LINK = /(?<!!)\[[^\]]*\]\([^)]*\)|<a\s|<https?:\/\/[^>\s]+>/g;
 
 /**
- * Counts the paragraphs, headings, list items, links and pictures in Markdown or MDX text, by lines
+ * Counts the paragraphs, headings, list items, links, pictures and table rows in Markdown or MDX text, by lines
  * and without the converter, so the count of a file does not share a mistake with the entry written
- * from it. Component and HTML tag lines, imports, code fences, table rows and rules count for nothing; a
+ * from it. Component and HTML tag lines, imports, code fences and rules count for nothing; a
  * paragraph that holds only a picture is a picture.
  */
 export function countMarkdown(text: string): PageCounts {
@@ -324,7 +327,12 @@ export function countMarkdown(text: string): PageCounts {
 			fence = fenceMatch[1];
 			continue;
 		}
-		if (line.trim() === "" || TABLE_ROW.test(line) || TAG_LINE.test(line) || /^\s*import\s/.test(line) || RULE.test(line)) {
+		if (TABLE_ROW.test(line)) {
+			flush();
+			if (!TABLE_DIVIDER.test(line)) counts.tableRows++;
+			continue;
+		}
+		if (line.trim() === "" || TAG_LINE.test(line) || /^\s*import\s/.test(line) || RULE.test(line)) {
 			flush();
 			continue;
 		}

@@ -38,6 +38,31 @@ describe("answerNotFound (R7, G6)", () => {
   });
 });
 
+describe("answerNotFound when the not-found page itself fails (FR-007a, GM5)", () => {
+  it("keeps a 5xx when the rewritten not-found page fails", async () => {
+    const rewrite = vi.fn(async () => new Response("<html>error</html>", { status: 500, headers: { "Cache-Tag": "pages,x" } }));
+    const response = await answerNotFound({ rewrite } as Parameters<typeof answerNotFound>[0]);
+    expect(response.status).toBe(500);
+    expect(response.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("Cache-Tag")).toBeNull();
+  });
+
+  it("answers the error page with 500 when the rewrite rejects", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const rewrite = vi.fn(async (path: string) => {
+      if (path === "/404") throw new Error("menus unreadable");
+      return new Response("<html>error page</html>", { status: 200, headers: { "Cache-Tag": "pages,x" } });
+    });
+    const response = await answerNotFound({ rewrite } as Parameters<typeof answerNotFound>[0]);
+    expect(rewrite).toHaveBeenCalledWith("/500");
+    expect(response.status).toBe(500);
+    expect(await response.text()).toContain("error page");
+    expect(response.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
+    expect(response.headers.get("Cache-Tag")).toBeNull();
+  });
+});
+
 describe("the not-found page's reads (FR-006a)", () => {
   it("getSiteNavigation reads the two menus and the page list and no post or project reader", async () => {
     await getSiteNavigation();

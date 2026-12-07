@@ -188,11 +188,22 @@ describe("crawl", () => {
     expect(result.failures).toContainEqual(expect.objectContaining({ kind: "sitemap", target: "/sitemap-0.xml" }));
   });
 
-  it("falls back to /sitemap-index.xml when robots.txt has no Sitemap line", async () => {
+  // FR-016 changes this row: the site's own sitemap is /sitemap.xml and /sitemap-index.xml now answers a 301.
+  it("falls back to /sitemap.xml when robots.txt has no Sitemap line", async () => {
     const routes = okSite();
     routes["/robots.txt"] = { body: "User-agent: *\n" };
-    const { options } = opts(routes);
+    delete routes["/sitemap-index.xml"];
+    routes["/sitemap.xml"] = { body: fixture("sitemap-0.xml") };
+    const { options, calls } = opts(routes);
     expect((await crawl(options)).failures).toEqual([]);
+    expect(calls).toContain(`${BASE}/sitemap.xml`);
+    expect(calls).not.toContain(`${BASE}/sitemap-index.xml`);
+  });
+
+  it("returns the sorted list of page paths it visited (FR-020 step 3)", async () => {
+    const { options } = opts(okSite());
+    const result = await crawl(options);
+    expect(result.pagesVisited).toEqual(["/", "/about/"]);
   });
 
   it("fails an origin that differs from expectOrigin", async () => {
@@ -239,6 +250,7 @@ describe("formatFailures", () => {
       formatFailures({
         declaredOrigin: null,
         pagesChecked: 0,
+        pagesVisited: [],
         linksChecked: 0,
         failures: [
           { kind: "page", target: "/a/", status: 404, reason: "returned 404", linkedFrom: [] },

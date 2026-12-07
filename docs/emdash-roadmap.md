@@ -1035,9 +1035,10 @@ change on the preview); and the preview check on the answer in the last finding 
   not-found page without a page query, because `pages` is a reserved first segment. The site's pages answer at their
   `path`. The link is EmDash's; a friendlier answer is a follow-up (plan.md lists it). Draft preview links are at
   `/pages/<id>/` and work, because the site draws them.
-- **The migration report counts five things, and table rows are not among them.** Paragraphs, headings, list items,
-  links and pictures. A table in a page body is not compared, so the report would not notice one lost or changed.
-  A later content slice that migrates tables should add them to the counts.
+- **The migration report counts six things, table rows included.** Paragraphs, headings, list items, links,
+  pictures and table rows (a table's header row counts, its `| --- |` line does not). A table that lost or gained a
+  row between the file and the entry is a `count-mismatch` error unless an accepted change explains it. The
+  Technology page's table is the one the counts were added for.
 - **Open preview check (finding M10): a redirect may carry no `X-Robots-Tag` on a preview host.** The Worker answers first only for `/api/*`, `/_emdash/*` and `/_image`, so the asset layer answers a redirect source from
   `dist/client/_redirects` before the Worker runs, so the middleware's header does not reach it, and nothing read here
   shows whether `public/_headers`' preview rule is attached to such a response. The risk is small (a 301 with no body
