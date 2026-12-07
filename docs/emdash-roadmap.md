@@ -975,7 +975,7 @@ PR #247).
 
 ### Slice 9 status
 
-**Built, not yet merged (2026-12-06, pull request for #222).** Every page is an EmDash entry with a template
+**Merged and live (2026-12-06, PR #249, merge `cd074371`).** Every page is an EmDash entry with a template
 (default, home, About or contact), drawn on request by one catch-all route and cached at the edge under the
 `pages` tag and both menu tags. The header and footer are EmDash menus: saving a menu clears its tag
 (`emdash:menu:<name>`), so a change shows within about a minute, and in six minutes at worst. `visible` and
@@ -987,11 +987,13 @@ gone from `wrangler.jsonc`, so the Worker answers every address that has no stat
 decided per request from `SITE_ENVIRONMENT`. The page files, the two landing files, their schemas and validators,
 the page body components, `docs/pages.md` and `public/_redirects` are deleted. The tests moved to the seeded server.
 
-Open: the merge; Don's backup and the preview and production rounds of `scripts/operations/migrate-pages.sh`;
-publishing the seven pages on the preview (Work with me stays a draft); the
-address comparison after the deploy; the live check; Don's Search Console step (submit `/sitemap.xml` once after the
-merge); the three preview checks (the contact form on the preview, the admin's preview button for a draft page, and a menu
-change on the preview); and the preview check on the answer in the last finding below.
+Don ran backup A and both rounds of `scripts/operations/migrate-pages.sh` (8 drafts, 5 pictures and 8 menu items on
+each site, no error, from `main` at `868b941a`), published the seven pages on the preview and on production (Work
+with me stays a draft), ran backup B, walked the three preview checks (the contact form, the admin's preview button
+for a draft page, a menu change) and approved. The address comparison after the deploy passed (below).
+
+Open: Don's Search Console step (submit `/sitemap.xml` once); the live check of a page change and a menu change on
+production; and the preview check on the answer in the redirect finding below.
 
 **What slice 9 found**
 
@@ -1063,8 +1065,15 @@ change on the preview); and the preview check on the answer in the last finding 
   lose their small size and place), the rule that the home page's introduction is all or nothing, the check that a
   page's pictures carry alt text, and the position and link-text clash checks of the menus. Work with me was rewritten
   without `Lead` and `CallToAction`. `docs/content-model.md` "Lost rules" says who covers each.
-- **Still to come.** The address comparison after the deploy, as slices 8 and 10 recorded theirs, goes in a
-  docs-only follow-up pull request.
+- **Address comparison.** Passed after the deploy on 2026-12-06: all 55 addresses in the reference set (30
+  answering 200, 24 forwarding with a 301 to the same target, and the retired sample post's 404) answer as they did
+  before the switch, with the one accepted difference, the sitemap's move. The page and menu edit freeze ended that
+  day. Also seen with public requests: `/sitemap.xml` lists 27 addresses, the three old sitemap addresses each
+  forward to it with a 301 and `robots.txt` names it; the header shows Home, Writing, Projects, About and Contact
+  and the footer Privacy policy, Terms of use and Technology, from the EmDash menus; `/work-with-me/` answers 404;
+  a second request to a page is a cache hit; the OAuth discovery address and `/pages/about/` answer the not-found
+  page; and the privacy policy and terms of use still publish the contact address as a `mailto:` link. The CI crawl
+  of the preview before the merge listed all seven page addresses among the pages it visited.
 
 ### Slice 12: test suite consolidation
 
