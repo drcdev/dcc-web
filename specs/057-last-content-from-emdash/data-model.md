@@ -143,9 +143,9 @@ values, never real content.
 
 | File | Entry | Notes |
 |---|---|---|
-| `src/content/career/<id>.yaml` (7) | `career_steps/<id>` draft | `nextMove`→`next_move`; lists → `{ item }`; `awards[].href`→`link`; `posts` → `career_posts` links (a missing post reported `relation`) |
+| `src/content/career/<id>.yaml` (7) | `career_steps/<id>` draft | `nextMove`→`next_move`; lists → `{ item }`; `awards[].href`→`link` (a non-https link reported `award-link`, new); `posts` → `career_posts` links (a missing post reported `relation`) |
 | `src/content/reading-paths/<id>.yaml` (2) | `reading_paths/<id>` draft | `{ post }`/`{ project }` → `{ kind, entry }`, order kept; a target missing on the site reported `path-item` (new, R12) |
-| `src/content/now/now.mdx` (1) | `now/now` draft | front matter → four topics and `updated`; body split into `open_to` and `open_to_link_label` (`now-link` reported if the link is not `/contact/` or absent) |
+| `src/content/now/now.mdx` (1) | `now/now` draft | front matter → four topics and `updated`; body split into `open_to` and `open_to_link_label` (`now-link` reported if the link is not `/contact/`, absent, one of several, or followed by text; FR-018a) |
 | `src/content/assessments/wayfinder.yaml` | not migrated | becomes `src/data/assessments/wayfinder.ts` (§4) |
 
 Entries arrive as drafts; Don repairs, reads and publishes (FR-019).

@@ -106,7 +106,7 @@ token (decision 14). The constitution amendment is reviewed in this PR.
 | Sitemap | `@astrojs/sitemap` | Already replaced by the site's own `/sitemap.xml` in slice 9; the unused package goes |
 | Icons | Astro SVG components (docs.astro.build/en/guides/images/#svg-components) | Falls short once pruning goes: the build emits each SVG file although it is drawn inline, leaving six fetchable unused files (FR-024a). **Custom**: six `.astro` icon components with the same markup (R9) |
 | Unused build assets | none (pruning was custom) | Deleted; a build test proves nothing unused and nothing missing (FR-024a) |
-| Migration | EmDash content API through the slice 6 CLI | Used; one report kind added (`path-item`) |
+| Migration | EmDash content API through the slice 6 CLI | Used; two report kinds added (`path-item`, `award-link`); the existing `now-link` split widened to FR-018a's shapes |
 | Reference capture | none | `scripts/site-check` taught to read `/sitemap.xml` and `src/config/redirects.ts` (R13) |
 
 No plugin, custom block or site renderer is added.
@@ -227,11 +227,11 @@ the branch reads them (FR-023); nothing later needs them (the migration reads `m
 the migration tests use their own fixtures). `src/content.config.ts`; `src/lib/{now,reading-paths,career}.ts`;
 `src/lib/assessment/lookup.ts`; `src/lib/content/{file-format,dates,schema-fields}.ts`;
 `src/lib/prune-unreferenced-assets.ts`; `src/icons/*.svg` once replaced; `scripts/fixture-images.ts`;
-`scripts/e2e-wrangler-config.ts` and `scripts/lib/e2e-wrangler-config.ts`; `tests/build/fixture-site.ts`;
-`tests/helpers/content.ts`; `tests/fixtures/{career,reading-paths,now,assessments}/`;
+`scripts/e2e-wrangler-config.ts` and `scripts/lib/e2e-wrangler-config.ts` (the comment in `scripts/lib/jsonc.ts` naming them is corrected); `tests/build/fixture-site.ts`;
+`tests/helpers/content.ts`; `tests/fixtures/{career,reading-paths,now,assessments}/` (after the migration tests' inputs are copied to `tests/fixtures/migrate-content/`);
 `tests/component/sections/NowOpenTo.astro`; and the tests listed below. Each remaining file is searched for
-importers and kept or deleted by FR-024's rule; the task records each search. Kept: `src/lib/content/errors.ts`
-(the migration path helpers use it until slice 12), `src/lib/build-mode.ts` (`site-origin.ts`),
+importers and kept or deleted by FR-024's rule; the task records each search. Kept: `src/lib/content/{errors,addresses}.ts`
+(the migration path helpers use them until slice 12; `addresses.ts` names the old content folders for the migration only), `src/lib/build-mode.ts` (`site-origin.ts`),
 `src/live.config.ts`, `scripts/migrate-content/**`, every `scripts/operations/migrate-*.sh` (FR-025).
 
 **Structure decision:** the existing single Astro project; the three readers sit beside slices 8 to 10's in
@@ -248,7 +248,8 @@ The order FR-021 makes binding, with the two mechanical steps placed so nothing 
 2. **Data path**: readers, catch-all reads and tags, templates and sections, the assessment module, the
    icons, the round script, the CLI report kinds, the `site-check` options.
 3. **Port move (one commit, mechanical, R11)**: remove the empty server, set `baseURL`, replace `4322` → `4321`
-   and `127.0.0.1:4321` → `localhost:4321` across the 51 files below in one pass, rewrite `admin.spec.ts`,
+   and `127.0.0.1:4321` → `localhost:4321` across the 50 text files below in one pass (other files naming
+   `127.0.0.1:4321`, such as `scripts/site-check/crawl.ts` and `worker/test/`, are not Playwright's and stay), rewrite `admin.spec.ts`,
    `header-contract.spec.ts` and `blog-fixture.a11y.spec.ts`, delete the e2e config scripts, update
    `docs/testing.md`, `CLAUDE.md` and `.claude/skills/` wording that names the servers, then run the seeded
    projects once under the guard. Nothing else is in the commit.
@@ -297,7 +298,8 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 | Absence of removed files, packages, references and port 4322 | Unit | `tests/unit/site/file-content-removed.test.ts` (new) |
 | CI tier: no content-only path | Unit | `tests/unit/ci/{changed-paths,content-tier}.test.ts` |
 | Round script guards, rounds, log redaction | Unit | `tests/unit/scripts/migrate-home-about-round.test.ts` (new); the three existing round tests stay green |
-| CLI `path-item`, `award-link`; mappers on fixture input | Unit | `tests/unit/migrate-content/{entries,write}.test.ts` (input from `tests/fixtures/migrate-content/content/{career,reading-paths,now}`) |
+| CLI `path-item`, `award-link`; mappers on fixture input | Unit | `tests/unit/migrate-content/{entries,write}.test.ts` (input from `tests/fixtures/migrate-content/{career,reading-paths,now}/`, new copies of today's `tests/fixtures/{career/valid,reading-paths,now}/`, beside the existing `posts/` and `pages/`) |
+| `docs/operations.md` editing section and the three tags in "After a publish" (FR-029) | Unit (docs structure) | `tests/unit/site/docs-operations-structure.test.ts` (extended) |
 | `capture --sitemap /sitemap.xml --redirects-config` | Unit | `tests/unit/site-check/capture.test.ts`, `cli.test.ts` |
 | Query count (FR-002a) | Measurement, once | `EMDASH_QUERY_LOG=1`, recorded in R5, the PR and the roadmap |
 | Every old address answers as before | Post-deploy check | `scripts/site-check` `compare` |
@@ -320,7 +322,13 @@ link table; the sections are under a11y and visual because only a browser shows 
 
 **Trimmed (content parts removed, rest kept):** `tests/unit/content/{errors,addresses,build-mode}.test.ts`,
 `tests/unit/site/{fixture-site-content,docs-content-structure,no-content-reads,font-coverage,sitemap}.test.ts`,
-`tests/e2e/{budget,no-content-reads,templates,self-assessment.a11y}`.
+`tests/unit/site/{file-based-pages-removed,file-based-projects-removed}.test.ts` (their reads of `src/content.config.ts` and
+`src/lib/content/schema-fields.ts` become absence checks), the comment in `tests/unit/site/font-files.test.ts` that names
+`tests/helpers/content.ts`, `tests/e2e/{budget,no-content-reads,templates,self-assessment.a11y}`.
+
+**Re-pointed to `tests/build/site-build.ts`:** `tests/build/on-demand-routes.test.ts` (PB5) and
+`tests/build/local-site.test.ts` (PB4), both of which import `tests/build/fixture-site.ts` today. The helper
+is written first, with `production-build.test.ts`, so the build test never waits on later code.
 
 **Guards and helpers:** `tests/helpers/content.ts` goes (its last users read the assessment, which they now
 import); `tests/helpers/assessment.ts` builds its sample from the new type.

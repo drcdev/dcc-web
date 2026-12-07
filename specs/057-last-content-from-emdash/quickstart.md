@@ -15,7 +15,9 @@ spec FR-021; this page is the working version.
 
 ## Local checks (agent)
 
-1. Inner loop: `bash scripts/run-guarded.sh 600 pnpm run verify:quick`.
+1. Inner loop: the test files a task names, under the guard (for example
+   `bash scripts/run-guarded.sh 600 pnpm exec vitest run --project unit tests/unit/cms`). `verify:quick` and other
+   whole-suite runs are the orchestrator's.
 2. Unit tests of the readers, the assessment module and the absence checks:
    `bash scripts/run-guarded.sh 600 pnpm exec vitest run --project unit tests/unit/cms tests/unit/assessment tests/unit/site/file-content-removed.test.ts`.
 3. Production build output (FR-024a): `bash scripts/run-guarded.sh 900 pnpm exec vitest run --project build tests/build/production-build.test.ts`.
@@ -23,7 +25,7 @@ spec FR-021; this page is the working version.
 4. Seeded server (one server, 4321 after the port step):
    `bash scripts/run-guarded.sh 1500 pnpm exec playwright test --project=fixture-seed --project=sections tests/e2e/home-about-seeded.spec.ts tests/e2e/career-timeline.spec.ts tests/e2e/self-assessment.spec.ts`.
    Expected: every SC, HN, HS, HC and SA row passes with cookie-less requests.
-5. Accessibility, visual and budget: `bash scripts/run-guarded.sh 1500 pnpm exec playwright test --project=a11y --project=visual`
+5. Accessibility, visual and budget (orchestrator; whole projects): `bash scripts/run-guarded.sh 1500 pnpm exec playwright test --project=a11y --project=visual`
    and `bash scripts/run-guarded.sh 900 pnpm run test:budget`. Only `home-now-start-here-*` and
    `career-timeline-*` may be refreshed, Linux through `container` (`.claude/skills/_shared/visual-baselines.md`).
 6. Query counts (FR-002a, once): run the seeded server under `wrangler dev` with `EMDASH_QUERY_LOG=1`, request
