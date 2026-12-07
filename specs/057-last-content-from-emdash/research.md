@@ -147,13 +147,13 @@ body (lost rule 31) and the link must not break.
 
 ## R5. Query counts (FR-002a)
 
-**Decision.** Expected, not yet measured: home 12 + `now` list + `reading_paths` list = **14**; About 11 +
-`career_steps` list + one link-table read = **13** (the posts read is already counted). The reading-path
-items add no query (the posts and projects reads exist on home; the redirect read happens only when an item
-is missing, at most once, already counted in slice 9's figure when a rename is named). Implementation
-measures both pages once on the seeded server with `EMDASH_QUERY_LOG=1`, one uncached cookie-less request
-each, records the counts here, in the PR body and in the roadmap. Over 15 → reduced in site code first;
-50 or more fails the slice.
+**Decision.** Measured 2026-12-06 (phase 5, T032): the seeded fixture build under `wrangler dev` with
+`EMDASH_QUERY_LOG=1` passed as `--var`, one uncached cookie-less request each, final `dbCount` of the
+`[emdash-stream-end]` line: home **15** (expected 14), About **12** (expected 13). Both are within the
+limit of 15, so nothing needed reducing; home sits at the limit. The reading-path items add no query (the
+posts and projects reads exist on home; the redirect read happens only when an item is missing, at most
+once). To be recorded in the PR body and the roadmap at the end of the slice. Over 15 → reduced in site code
+first; 50 or more fails the slice.
 
 **Evidence.** Slice 9 status (roadmap): home 12, About 11, limit 15. Unit tests pin "one list query per
 collection for 100 entries" and "one link read for 50 steps" against stubbed EmDash functions, as slice 10's

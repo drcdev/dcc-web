@@ -24,16 +24,6 @@ vi.mock("../../../src/lib/cms/now.ts", () => ({ getNow }));
 vi.mock("../../../src/lib/cms/reading-paths.ts", () => ({ getReadingPaths }));
 vi.mock("../../../src/lib/cms/career.ts", () => ({ getCareerTimeline }));
 vi.mock("../../../src/lib/cms/redirects.ts", () => ({ readPostRedirects: vi.fn().mockResolvedValue([]) }));
-// Content collections are not synced in a component test: one reading path that names a project.
-vi.mock("astro:content", () => ({
-  getCollection: async () => [
-    {
-      id: "path-one",
-      filePath: "src/content/reading-paths/path-one.yaml",
-      data: { title: "A path", description: "A path to read.", position: 1, items: [{ project: "any-project" }] },
-    },
-  ],
-}));
 vi.mock("../../../src/lib/cms/navigation.ts", () => ({ getSiteNavigation: async () => ({
     navigation: { header: [{ label: "Home", href: "/", external: false }], footer: [] },
     cacheHint: { tags: ["emdash:menu:header", "emdash:menu:footer", "pages"] },

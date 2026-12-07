@@ -221,7 +221,7 @@ test.describe("the home template (T11)", () => {
     await expect(page.locator("main")).toContainText("A short fixture biography that exists only in the test site.");
     await expect(page.locator('main img[alt="A plain fixture photograph"]')).toHaveAttribute("loading", "eager");
     await expect(page.locator('main a:has-text("Read the writing")')).toHaveAttribute("href", "/writing/");
-    await expect(page.locator('main a:has-text("Get in touch")')).toHaveAttribute("href", "/contact/");
+    await expect(page.locator("main").getByRole("link", { name: "Get in touch", exact: true })).toHaveAttribute("href", "/contact/");
     // Then Now, Start here and Recent writing, in that order.
     const order = await page.evaluate(() => {
       const parts = ["[data-now]", "[data-start-here]", "[data-recent-writing]"].map((s) => document.querySelector(s));

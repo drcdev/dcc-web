@@ -20,7 +20,7 @@ import { cacheWithShell } from "../lib/cms/cache.ts";
 import { answerNotFound, answerReadFailure } from "../lib/cms/failure.ts";
 import { getSiteNavigation } from "../lib/cms/navigation.ts";
 import { getPageByPath, getPagePreview, type PageTemplate } from "../lib/cms/pages.ts";
-import { postsForRequest, projectsForRequest } from "../lib/cms/request-posts.ts";
+import { careerForRequest, nowForRequest, postsForRequest, projectsForRequest, readingPathsForRequest } from "../lib/cms/request-posts.ts";
 
 const templates = { default: DefaultPage, home: HomePage, about: AboutPage, contact: ContactPage } satisfies Record<PageTemplate, unknown>;
 
@@ -37,20 +37,29 @@ try {
 const { page } = read;
 if (!page) return answerNotFound(Astro);
 
-// The sections on the home page and About read posts, and Start here names projects, so those reads are made
-// before anything is drawn: a failed read answers the error page, never a page cut short after it was tagged,
-// and a good one adds its tags (posts and projects ids) to the page's (GC2).
+// The sections on the home page and About read posts, projects, Now, reading paths and career steps, so those
+// reads are made before anything is drawn: a failed read answers the error page, never a page cut short after
+// it was tagged, and a good one adds its tags (posts, projects, now, reading_paths, career_steps) to the
+// page's (GC2; slice 11 SC1 to SC3). The sections get the data as props.
 const collections = ["pages"];
 const hints = [read.cacheHint];
+let sections: { now?: Awaited<ReturnType<typeof nowForRequest>>["now"]; paths?: Awaited<ReturnType<typeof readingPathsForRequest>>["paths"]; timeline?: Awaited<ReturnType<typeof careerForRequest>>["timeline"] } = {};
 try {
   if (page.template === "home") {
-    const [posts, projects] = await Promise.all([postsForRequest(Astro.request), projectsForRequest(Astro.request)]);
-    collections.push("posts", "projects");
-    hints.push(posts.cacheHint, projects.cacheHint);
+    const [posts, projects, now, paths] = await Promise.all([
+      postsForRequest(Astro.request),
+      projectsForRequest(Astro.request),
+      nowForRequest(Astro.request),
+      readingPathsForRequest(Astro.request),
+    ]);
+    collections.push("posts", "projects", "now", "reading_paths");
+    hints.push(posts.cacheHint, projects.cacheHint, now.cacheHint, paths.cacheHint);
+    sections = { now: now.now, paths: paths.paths };
   } else if (page.template === "about") {
-    const posts = await postsForRequest(Astro.request);
-    collections.push("posts");
-    hints.push(posts.cacheHint);
+    const [posts, career] = await Promise.all([postsForRequest(Astro.request), careerForRequest(Astro.request)]);
+    collections.push("posts", "career_steps");
+    hints.push(posts.cacheHint, career.cacheHint);
+    sections = { timeline: career.timeline };
   }
 } catch (error) {
   return answerReadFailure(Astro, error);
@@ -64,4 +73,4 @@ if (!page.isPreview) {
 const Template = templates[page.template] ?? DefaultPage;
 ---
 
-<Template page={page} navigation={navigationRead!.navigation} />
+<Template page={page} navigation={navigationRead!.navigation} {...sections} />

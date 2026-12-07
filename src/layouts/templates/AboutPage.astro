@@ -6,18 +6,20 @@ import PageLayout from "../PageLayout.astro";
 import EntryBody from "../../lib/cms/EntryBody.astro";
 import type { PageView } from "../../lib/cms/pages.ts";
 import type { SiteNavigation } from "../../lib/cms/navigation.ts";
+import type { Timeline } from "../../lib/content/career-view.ts";
 import CareerTimeline from "../../components/sections/CareerTimeline.astro";
 
 export interface Props {
   page: PageView;
   navigation: SiteNavigation;
+  timeline?: Timeline;
 }
 
-const { page, navigation } = Astro.props;
+const { page, navigation, timeline = { steps: [], categories: [] } } = Astro.props;
 ---
 
 <PageLayout page={page} navigation={navigation}>
   <EntryBody content={page.content} />
-  <CareerTimeline />
+  <CareerTimeline timeline={timeline} />
   {page.contentAfter.length > 0 && <EntryBody content={page.contentAfter} />}
 </PageLayout>
