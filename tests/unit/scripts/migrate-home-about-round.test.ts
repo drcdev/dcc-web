@@ -329,6 +329,11 @@ describe("migrate-home-about.sh rounds (MR2, MR6)", () => {
     expect(r.calls.map((c) => c.which)).toEqual(["preview"]);
   });
 
+  it("says at the production pause that edits to career steps, reading paths and Now are frozen until the comparison passes (FR-021a)", () => {
+    const r = run({ input: "yes\nno\n" });
+    expect(r.out.replace(/\s+/g, " ")).toMatch(/career steps, reading paths and Now are frozen from this round until the address comparison passes/);
+  });
+
   it("prints, for each round, the migration line and the error count", () => {
     const r = run();
     for (const site of ["Preview", "Production"]) {

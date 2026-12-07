@@ -111,6 +111,21 @@ describe("docs/operations.md structure", () => {
     expect(text).toMatch(/first parent/i);
   });
 
+  // Slice 11 (T086; FR-006, FR-021a, FR-021b, FR-029): the corrections the converge pass found in that section.
+  it("follows a rename, states the freeze and what is not edited while reverted, and writes the Access commands out in full", () => {
+    const text = section(doc(), "Editing Now, a reading path or a career step");
+    expect(text).not.toMatch(/not followed/i);
+    expect(text).toMatch(/redirect/i);
+    expect(text).toMatch(/frozen|freeze/i);
+    expect(text).toMatch(/urgent/i);
+    expect(text).toMatch(/while reverted/i);
+    expect(text).toContain("cloudflared access login https://<alias>-dcc-web.drc-dev.workers.dev");
+    expect(text).toContain("cloudflared access login https://www.doncoleman.ca/_emdash/admin");
+    expect(text).toMatch(/export EMDASH_PREVIEW_HEADERS="cf-access-token: \$\(cloudflared access token -app=https:\/\/<alias>-dcc-web\.drc-dev\.workers\.dev\)"/);
+    expect(text).toMatch(/export EMDASH_HEADERS="cf-access-token: \$\(cloudflared access token -app=https:\/\/www\.doncoleman\.ca\/_emdash\/admin\)"/);
+    expect(text).not.toContain("<site address>");
+  });
+
   it("names the three tags a publish of Now, a path or a career step purges (slice 11, FR-029)", () => {
     const text = section(doc(), "After a publish");
     for (const tag of ["now", "reading_paths", "career_steps"]) expect(text).toContain(`\`${tag}\``);

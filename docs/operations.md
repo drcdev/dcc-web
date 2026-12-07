@@ -578,8 +578,9 @@ link itself, so it cannot break.
 
 **A reading path.** Open Reading paths. Each path has a title, a one-sentence description, a position from
 1 to 4 and one to five items. An item is a kind (post or project) and that entry's address (its slug), typed
-in reading order. The address is not followed if the entry is renamed, and the home page leaves out an item
-it cannot find, so check the path after renaming a post or a project.
+in reading order. A renamed post or project is followed through EmDash's redirect (at most three steps), as
+`docs/content-model.md` says, and the home page leaves out an item it cannot find or that is not published,
+so check the path after deleting or unpublishing a post or a project.
 
 **A career step.** Open Career steps. Each step has a role, an organization, a start and end month
 (`2021-03`, or `present` for the end), the scope, and optional lists of achievements, leadership items and
@@ -613,8 +614,18 @@ EMDASH_PREVIEW_URL=<branch preview alias> bash scripts/operations/migrate-home-a
 ```
 
 with the environment variables named in the script's header (`EMDASH_PREVIEW_TOKEN`, `EMDASH_PREVIEW_HEADERS`,
-`EMDASH_TOKEN`, `EMDASH_HEADERS`); "Getting the script through Cloudflare Access", above, says how to get the
-headers. The order is backup A first (`bash scripts/operations/backup-content.sh`), then the preview round,
+`EMDASH_TOKEN`, `EMDASH_HEADERS`). Both sites sit behind Cloudflare Access ("Getting the script through
+Cloudflare Access", above, says why), so sign in to each with `cloudflared` and export its headers. The branch
+alias is the one placeholder: the pull request body names it.
+
+```
+cloudflared access login https://<alias>-dcc-web.drc-dev.workers.dev
+export EMDASH_PREVIEW_HEADERS="cf-access-token: $(cloudflared access token -app=https://<alias>-dcc-web.drc-dev.workers.dev)"
+cloudflared access login https://www.doncoleman.ca/_emdash/admin
+export EMDASH_HEADERS="cf-access-token: $(cloudflared access token -app=https://www.doncoleman.ca/_emdash/admin)"
+```
+
+The order is backup A first (`bash scripts/operations/backup-content.sh`), then the preview round,
 a pause for you to read the drafts there and publish them, then production. The script prints, for each
 round, one "Created ..." line and the report lines to act on: a reading path item or a related post that is
 missing on that site (`path-item`, `relation`), an award link that is not https (`award-link`) and a Now
@@ -623,6 +634,14 @@ writes everything printed to `.cache/operations/migrate-home-about-<time>.log`, 
 value and the preview address removed. That log is the record: write nothing down by hand. After the switch
 merges, `main` holds no content files, so a later run names a commit that does, the merge's first parent
 (`<merge>^1`).
+
+**The freeze.** Career steps, reading paths and Now are frozen from the moment Don starts the production
+round until the agent posts a passing address comparison after the deploy. Don keeps the freeze; no tool
+enforces it. Frozen means no change to those three collections' files on `main`, and no edit, publish,
+unpublish or delete of their entries in the production admin, apart from the repairs listed after the round.
+A change that cannot wait (an urgent Now edit) is made before the merge in both places the same day: a
+content pull request to the file and the same edit to the entry, which is then read again. After the merge
+the file no longer matters, and an urgent edit is made in the admin only.
 
 **Going back.**
 - After the preview round: delete the preview drafts in the preview admin and run the round again, or roll
@@ -633,4 +652,5 @@ merges, `main` holds no content files, so a later run names a commit that does, 
 - After the merge: revert the pull request through the normal release gate. It brings back the content
   files, the readers and the second test server. Entries edited in the admin after the merge are not in the
   files, so a revert made after the freeze ended is made the same day as the failure and carries that day's
-  changes, copied from the public site into the files by an agent.
+  changes, copied from the public site into the files by an agent. The entries stay in the content database,
+  but no page reads them while reverted, and Don does not edit or publish these entries while reverted.

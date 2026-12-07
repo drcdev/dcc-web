@@ -113,6 +113,7 @@ run_production() {
   [ "$(cat "$preview_record")" = "$commit" ] || refuse "the preview round completed on a different commit ($(cat "$preview_record")) than the one read now ($commit). Run the preview round again on this commit, or name that commit as the argument."
   say ""
   say "Cloudflare Access headers for production (EMDASH_HEADERS): $(headers_state "${EMDASH_HEADERS:-}")."
+  say "Freeze: edits to career steps, reading paths and Now are frozen from this round until the address comparison passes (no edit, publish, unpublish or delete in the production admin, and no change to those files on main, apart from the repairs after this round; docs/operations.md says what to do with an urgent Now edit)."
   pause "Production comes next, using EMDASH_TOKEN: the same drafts on $MR_PROD_URL. Have you read each draft on the preview, published them there and want to run round 2?"
   # shellcheck disable=SC2086
   mr_round "Production" "$MR_PROD_URL" "$EMDASH_TOKEN" "${EMDASH_HEADERS:-}" $collections
