@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // Address reference tooling for the posts switch (spec 054, FR-025).
-//   node scripts/site-check/cli.ts capture --base <origin> --redirects <file> [--out <dir>]
+//   node scripts/site-check/cli.ts capture --base <origin> (--redirects <file> | --redirects-config) [--sitemap <path>] [--out <dir>]
 //   node scripts/site-check/cli.ts compare --base <origin> [--reference <dir>] [--accept sitemap-move]
+// `--sitemap` names the sitemap to read (default /sitemap-index.xml; production serves /sitemap.xml since slice 9) and
+// `--redirects-config` takes the redirect sources from src/config/redirects.ts instead of a file (slice 11).
 // `capture` has no default redirects file: public/_redirects is deleted by slice 9 (specs/055), so the caller
 // names the copy to read (the final capture passes the one from origin/main).
 // Public GET requests only: no cookie, token or credential is sent, and the client name is generic.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FetchResult } from "./crawl.ts";
-import { capture, compare, formatComparison, REFERENCE_FILES } from "./reference.ts";
+import { capture, compare, DEFAULT_SITEMAP, formatComparison, REFERENCE_FILES } from "./reference.ts";
 
 const DEFAULT_DIR = "specs/054-posts-from-emdash/reference";
 
@@ -19,6 +21,10 @@ export interface Args {
   reference: string;
   /** The redirect file `capture` reads; required for capture, unused by compare. */
   redirects?: string;
+  /** Read the redirect sources from src/config/redirects.ts (slice 11). */
+  redirectsConfig: boolean;
+  /** The sitemap `capture` reads. */
+  sitemap: string;
   /** Names of the differences `compare` accepts (reference.ts ACCEPTANCES). */
   accept: string[];
 }
@@ -27,8 +33,14 @@ export function parseArgs(argv: string[]): Args {
   const [mode, ...rest] = argv;
   if (mode !== "capture" && mode !== "compare") throw new Error("The first argument must be capture or compare.");
   const flags = new Map<string, string>();
+  let redirectsConfig = false;
   for (let i = 0; i < rest.length; i += 2) {
     const name = rest[i]!;
+    if (name === "--redirects-config") {
+      redirectsConfig = true;
+      i -= 1;
+      continue;
+    }
     const value = rest[i + 1];
     if (!name.startsWith("--") || value === undefined) throw new Error(`Flag ${name} needs a value.`);
     flags.set(name, value);
@@ -36,13 +48,16 @@ export function parseArgs(argv: string[]): Args {
   const base = flags.get("--base");
   if (!base) throw new Error("--base <origin> is required.");
   const redirects = flags.get("--redirects");
-  if (mode === "capture" && !redirects) throw new Error("--redirects <file> is required for capture.");
+  if (redirects && redirectsConfig) throw new Error("Give --redirects <file> or --redirects-config, not both.");
+  if (mode === "capture" && !redirects && !redirectsConfig) throw new Error("--redirects <file> (or --redirects-config) is required for capture.");
   return {
     mode,
     base,
     out: flags.get("--out") ?? DEFAULT_DIR,
     reference: flags.get("--reference") ?? DEFAULT_DIR,
     ...(redirects ? { redirects } : {}),
+    redirectsConfig,
+    sitemap: flags.get("--sitemap") ?? DEFAULT_SITEMAP,
     accept: (flags.get("--accept") ?? "").split(",").map((name) => name.trim()).filter((name) => name !== ""),
   };
 }
@@ -68,7 +83,10 @@ export async function run(argv: string[], io: { log: (line: string) => void } = 
   if (args.mode === "capture") {
     const result = await capture({
       base: args.base,
-      redirects: readFileSync(args.redirects!, "utf-8"),
+      sitemap: args.sitemap,
+      ...(args.redirectsConfig
+        ? { redirectSources: Object.keys((await import("../../src/config/redirects.ts")).redirects) }
+        : { redirects: readFileSync(args.redirects!, "utf-8") }),
       fetcher: publicFetch,
     });
     mkdirSync(args.out, { recursive: true });

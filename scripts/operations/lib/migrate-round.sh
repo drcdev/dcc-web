@@ -174,10 +174,13 @@ mr_exec() {
     exec "$@"
   ) 2>&1 )" || mr_rc=$?
   mr_out="$(mr_redact "$mr_out")"
-  printf '%s\n' "$mr_out" | sed 's/^/  /'
+  # The CLI's own "Created ..." line is not echoed: mr_round prints it once, with the error count.
+  local shown
+  shown="$(printf '%s\n' "$mr_out" | grep -v '^Created ' || true)"
+  printf '%s\n' "$shown" | sed 's/^/  /'
   if [ -n "$MR_LOG" ]; then
     local line
-    while IFS= read -r line; do mr_log_line "  $line"; done <<< "$mr_out"
+    while IFS= read -r line; do mr_log_line "  $line"; done <<< "$shown"
   fi
 }
 
@@ -186,16 +189,19 @@ mr_exec() {
 : "${mr_retry_advice:=}"
 mr_advice() { if [ -n "$mr_retry_advice" ]; then printf '%s' "$mr_retry_advice"; else printf 'run this script again: %ss already created are skipped.' "$mr_name"; fi; }
 
-# mr_round <label> <url> <token> <headers> <collection>: runs the CLI for one site. If the caller
+# mr_round <label> <url> <token> <headers> <collection...>: runs the CLI for one site, once with
+# --collection for each collection named (one or several; the home and About round names three). If the caller
 # defined mr_before_cli, it runs first with the same four arguments (the projects' model step); it
 # returns non-zero to stop. Prints the summary line and the error count; stops on any failure.
 mr_round() {
-  local label="$1" url="$2" token="$3" headers="$4" collection="$5" summary errors
+  local label="$1" url="$2" token="$3" headers="$4" summary errors flags=() name
+  shift 4
+  for name in "$@"; do flags+=(--collection "$name"); done
   rm -f "$root/.cache/migrate-content/report.json"
   if declare -F mr_before_cli >/dev/null; then
     mr_before_cli "$label" "$url" "$token" "$headers" || return 1
   fi
-  mr_exec "$label" "$url" "$token" "$headers" node scripts/migrate-content/cli.ts --collection "$collection" --content-root "$content_root"
+  mr_exec "$label" "$url" "$token" "$headers" node scripts/migrate-content/cli.ts "${flags[@]}" --content-root "$content_root"
   [ "$mr_rc" -eq 0 ] || refuse "the $label round failed (exit $mr_rc). Nothing was published. Fix the cause shown above, then $(mr_advice)"
   summary="$(printf '%s\n' "$mr_out" | grep '^Created ' | tail -n 1 || true)"
   [ -n "$summary" ] || refuse "the $label round printed no summary line, so it is not known what it did. Do not continue."

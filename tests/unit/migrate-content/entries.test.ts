@@ -377,14 +377,16 @@ describe("mapEntries", () => {
 		});
 	});
 
-	it("splits the Now body into the open-to sentence and the link label", () => {
+	// The fixture's link sits in the middle of its sentence, a shape FR-018a reports and does not split.
+	it("keeps a Now body whose link is in the middle whole, with the label empty and a now-link report", () => {
 		const now = find("now", "now");
 		expect(now.data).toMatchObject({
 			updated: "2026-01-15T00:00:00.000Z",
 			working_on: "Fixture work in progress on the test site.",
-			open_to: "Fixture note: open to a conversation about the tests.",
-			open_to_link_label: "conversation",
+			open_to: "Fixture note: open to a [conversation](/contact/) about the tests.",
 		});
+		expect(now.data).not.toHaveProperty("open_to_link_label");
+		expect(now.report.filter((line) => line.kind === "now-link")).toHaveLength(1);
 		expect(now.data).not.toHaveProperty("workingOn");
 	});
 

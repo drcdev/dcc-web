@@ -306,6 +306,16 @@ export async function writeEntries(
 			if (resolved.length) references[relation.field] = resolved;
 		}
 
+		// A reading path's items point at posts and projects by slug. A missing target is reported and the item stays.
+		if (entry.collection === "reading_paths" && Array.isArray(data.items)) {
+			for (const item of data.items as Array<{ kind?: string; entry?: string }>) {
+				const target = item.kind === "project" ? "projects" : "posts";
+				if (item.entry && !(await idsIn(target)).has(item.entry)) {
+					note(entry, "path-item", `item ${target}/${item.entry} not found on the target; the item is kept, so repair it in the draft`);
+				}
+			}
+		}
+
 		const compared = comparePage(entry, data, pictureFields(data));
 		if (compared) {
 			summary.pages.push(compared.page);
