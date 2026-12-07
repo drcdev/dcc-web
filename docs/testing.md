@@ -81,7 +81,15 @@ No public page is prerendered. Every page is an EmDash entry drawn on request by
   were taken on, so no shell shot moves. `seed/seed.json` holds no page and no menu link.
 - **What each server holds (slices 8 and 9).** The 4321 real-content server holds no post and no page in its local
   database until the content is moved there, so every test that needs a post or a page runs on
-  the seeded 4322 server. A test that needs a static file answered by the asset layer reads one from `public/`
+  the seeded 4322 server. It holds no menu item either (spec 055 FR-024), and since slice 9 the menus are EmDash menus
+  read on request, so every page it draws has an empty header and footer menu: no menu list and no menu button
+  (FR-007a, "An empty header menu draws no list"). The empty listing pages `blog-fixture.a11y.spec.ts` reads there
+  (landing, all posts, a series, a topic) are therefore checked with that empty-menu shell: axe at both widths in
+  both themes, an explicit "no menu button and no menu list" row in both themes, and axe without scripts. An empty
+  listing with the mobile menu open cannot be drawn by either server without seeding a menu on 4321 or emptying a
+  listing on 4322 (which would move the seeded counts and shots), so the open menu over each listing template is
+  scanned on 4322 by `a11y.spec.ts` (`writing-landing`, `writing-all`, `writing-topic` and both series templates)
+  and by the 4322 targets of `blog-fixture.a11y.spec.ts`. A test that needs a static file answered by the asset layer reads one from `public/`
   on 4321. Since slice 9 the 4322 server runs production's Worker entry, so `/api/*`
   reaches the API router: `contact.spec.ts` submits the seeded contact page's form to the real
   contact API there (spec 055, FR-024). The questions API has no `DB` or `ai` binding on 4322, so
