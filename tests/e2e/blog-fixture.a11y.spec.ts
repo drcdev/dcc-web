@@ -3,15 +3,13 @@
 // axe WCAG 2.2 AA conditions as a11y.spec.ts and the structure checks of blog.a11y.spec.ts:
 //   (a) the seeded fixture site on port 4321: all posts page 2 and the page-2 topic (16 posts, every
 //       generated post on `agentic-ai`), and a free-form topic page;
-//   (b) Before slice 11 the empty landing, all posts, series and topic pages were also scanned, on a second server whose
-//       database held no posts. That server is gone (FR-027, PW3). The seed gives no page with an empty listing: every
-//       configured topic and both series hold published posts, and a topic page exists only for a configured topic or a
-//       category a published post uses, so the seeded `fixture-empty` term draws the not-found page. The empty-state
-//       markup (one paragraph and a link to all posts, inline in the topic and listing templates) therefore has no
-//       browser scan. Its structure is asserted instead on the rendered routes in
-//       tests/component/cms/empty-listings.test.ts (slice 11, T052): one main landmark, one h1, no skipped heading
-//       level, the message, the link to all posts. Colour contrast, target size and focus visibility of those
-//       pages are not scanned in a browser; the same classes are scanned on the populated pages.
+//   (b) the empty listing states: a series and a topic with no posts, and the same topic with an empty header menu.
+//       The seed holds posts for every configured topic and both series, so no seeded address is empty. Before slice 11
+//       a second server with an empty database was scanned; it is gone (FR-027, PW3). The scan is back (slice 11, T082)
+//       on a fixture-only page, /empty-listing-probe/ (tests/fixtures/server/empty-listing-probe.astro, copied by
+//       scripts/build-fixture-site.ts and absent from the production and preview builds), which renders the real
+//       SeriesPage and TopicPage with no posts. tests/component/cms/empty-listings.test.ts ties the probe's markup to
+//       the real routes.
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
@@ -224,3 +222,75 @@ test.describe("questions disclosure, open", () => {
     expect(clipped).toBe(false);
   });
 });
+
+// The empty listing states, on the fixture-only probe page (FR-001a, FR-007a, FR-027).
+interface EmptyTarget {
+  name: string;
+  url: string;
+  message: string;
+  /** The header menu is empty: only the home link, no menu button, no list. */
+  emptyMenu?: boolean;
+}
+const PROBE = "http://localhost:4321/empty-listing-probe/";
+const EMPTY_TARGETS: EmptyTarget[] = [
+  { name: "an empty series", url: `${PROBE}?listing=series`, message: "There are no posts in this series yet." },
+  { name: "an empty topic", url: `${PROBE}?listing=topic`, message: "There are no posts on this topic yet." },
+  { name: "an empty topic with an empty header menu", url: `${PROBE}?listing=topic&menu=empty`, message: "There are no posts on this topic yet.", emptyMenu: true },
+];
+
+async function expectEmptyListing(page: Page, target: EmptyTarget) {
+  await expect(page.locator("main")).toContainText(target.message);
+  await expect(page.locator("main").getByRole("link", { name: "All posts" })).toHaveAttribute("href", "/writing/all/");
+  if (target.emptyMenu) {
+    await expect(page.getByRole("banner").getByRole("navigation").getByRole("link")).toHaveCount(1);
+    await expect(page.getByRole("banner").getByRole("navigation").getByRole("link")).toHaveAttribute("href", "/");
+    await expect(page.locator(MENU_BUTTON)).toHaveCount(0);
+    await expect(page.locator("#primary-nav-list")).toHaveCount(0);
+  }
+}
+
+for (const target of EMPTY_TARGETS) {
+  test.describe(`${target.name} (probe page)`, () => {
+    for (const size of SIZES) {
+      for (const theme of THEMES) {
+        test(`has zero axe violations at ${size.name} width in the ${theme} theme`, async ({ page }) => {
+          await page.setViewportSize({ width: size.width, height: size.height });
+          await setTheme(page, theme);
+          await page.goto(target.url);
+          await expectThemeClass(page, theme);
+          await expectEmptyListing(page, target);
+          await expectNoAxeViolations(page);
+        });
+      }
+    }
+
+    if (!target.emptyMenu) {
+      for (const theme of THEMES) {
+        test(`has zero axe violations with the mobile menu open in the ${theme} theme`, async ({ page }) => {
+          await page.setViewportSize({ width: 390, height: 844 });
+          await setTheme(page, theme);
+          await page.goto(target.url);
+          const button = page.locator(MENU_BUTTON);
+          await button.click();
+          await expect(button).toHaveAttribute("aria-expanded", "true");
+          await expectNoAxeViolations(page);
+        });
+      }
+    }
+
+    test("has zero axe violations without scripts at phone width", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.route(target.url, async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: stripScripts(await response.text()) });
+      });
+      await page.goto(target.url);
+      await expectEmptyListing(page, target);
+      if (!target.emptyMenu) {
+        await expect(page.locator(MENU_BUTTON)).toBeHidden();
+        await expect(page.locator("#primary-nav-list")).toBeVisible();
+      }
+      await expectNoAxeViolations(page);
+    });
+  });
+}

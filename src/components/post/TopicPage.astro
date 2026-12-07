@@ -1,0 +1,63 @@
+---
+// The shared body of a topic page, /writing/topics/{topic}/ and /writing/topics/{topic}/{n}/ (slice 8, R5; spec 008 US4;
+// contracts/blog-pages.md "Topic"; FR-013, FR-014, FR-030, FR-047, FR-048), as SeriesPage.astro is for a series. It opens
+// with the topic banner (its `h1`), then the topic's posts, paged like all posts, and has no pill row. A topic with no
+// posts gets a message and a link to all posts. The route (src/pages/writing/topics/[topic]/[...page].astro) keeps the
+// reads, the not-found answers and the cache tags; the fixture-only probe (tests/fixtures/server/empty-listing-probe.astro)
+// renders this with no posts for the browser scan of the empty state (slice 11, T082).
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CardGrid from "./CardGrid.astro";
+import Pagination from "./Pagination.astro";
+import TopicBanner from "./TopicBanner.astro";
+import { blog } from "../../config/blog.ts";
+import { findTopic } from "../../config/topics.ts";
+import type { SiteNavigation } from "../../lib/cms/navigation.ts";
+import type { Page } from "../../lib/cms/pagination.ts";
+import type { PostSummary } from "../../lib/content/post-summary.ts";
+import { topicLabel } from "../../lib/content/topic-ids.ts";
+
+export interface Props {
+  /** A topic id: a configured topic or a category a published post uses. */
+  topic: string;
+  /** The page of this topic's posts (src/lib/cms/pagination.ts). */
+  page: Page<PostSummary>;
+  /** Header and footer links, read once by the route with the cache tags it sets (slice 9). */
+  navigation: SiteNavigation;
+}
+
+const { topic: id, page, navigation } = Astro.props;
+const topic = findTopic(id);
+const name = topic?.name ?? topicLabel(id);
+const suffix = page.page > 1 ? `, page ${page.page}` : "";
+const feedHref = new URL("/writing/rss.xml", Astro.site).href;
+---
+
+<BaseLayout
+  title={`${name}${suffix}`}
+  description={`${topic?.description ?? `Posts on ${name.toLowerCase()}.`}${suffix ? ` (page ${page.page})` : ""}`}
+  navigation={navigation}
+>
+  <link slot="head" rel="alternate" type="application/rss+xml" title={blog.feedTitle} href={feedHref} />
+  <div class="mx-auto max-w-screen-lg">
+    <TopicBanner topic={id} page={page.page} />
+
+    {
+      page.items.length > 0 ? (
+        <CardGrid posts={page.items} data-topic-grid="" />
+      ) : (
+        <div>
+          <p class="text-lg text-dusk-700 dark:text-mist-300">There are no posts on this topic yet.</p>
+          <p class="mt-4">
+            <a
+              href="/writing/all/"
+              class="inline-block px-1 py-1 font-medium text-dusk-900 underline underline-offset-4 hover:text-rust-700 dark:text-white dark:hover:text-rust-400"
+              >All posts</a
+            >
+          </p>
+        </div>
+      )
+    }
+
+    <Pagination currentPage={page.page} lastPage={page.totalPages} base={`/writing/topics/${id}/`} />
+  </div>
+</BaseLayout>

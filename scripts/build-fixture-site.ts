@@ -99,6 +99,13 @@ export function prepareFixtureSite(siteRoot: string): void {
   // in this slice and the real build must not change (tests/e2e/header-contract.spec.ts).
   cpSync(resolve(repoRoot, "tests/fixtures/server/header-probe.astro"), resolve(siteRoot, "src/pages/header-probe.astro"));
 
+  // The probe for the browser scan of the empty listing states (fixture only, like the one above; slice 11, T082). It renders
+  // the real series and topic components with no posts, so no seed entry, count or baseline is needed for it.
+  cpSync(
+    resolve(repoRoot, "tests/fixtures/server/empty-listing-probe.astro"),
+    resolve(siteRoot, "src/pages/empty-listing-probe.astro"),
+  );
+
   // The fixture seed (seed/fixtures.json: the content model and fixture content, kept by hand) is bundled as .emdash/seed.json, the first place
   // EmDash looks for a project's seed, so the setup call applies it in this build and no other:
   // the production build bundles seed/seed.json, the model only.

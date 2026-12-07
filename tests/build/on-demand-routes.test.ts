@@ -190,6 +190,9 @@ describe("the fixture-only preview-link route (FR-015)", () => {
     // The page that inserts the media record for the seeded unsized picture (issue #244) is fixture-only too.
     expect(entry).not.toMatch(/src\/pages\/media-record/);
     expect(existsSync(fileURLToPath(new URL("../../src/pages/media-record.ts", import.meta.url)))).toBe(false);
+    // The empty-listing probe (slice 11, T082) renders the real listing components with no posts, for the browser scan: fixture-only too.
+    expect(entry).not.toMatch(/src\/pages\/empty-listing-probe/);
+    expect(existsSync(fileURLToPath(new URL("../../src/pages/empty-listing-probe.astro", import.meta.url)))).toBe(false);
   });
 
   it("is copied into the fixture build", () => {
@@ -198,6 +201,7 @@ describe("the fixture-only preview-link route (FR-015)", () => {
       prepareFixtureSite(root);
       expect(existsSync(join(root, "src/pages/preview-link.ts"))).toBe(true);
       expect(existsSync(join(root, "src/pages/media-record.ts"))).toBe(true);
+      expect(existsSync(join(root, "src/pages/empty-listing-probe.astro"))).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -264,7 +268,7 @@ describe("every public page on request (slice 9, GW3, R13)", () => {
 
   it("FR-006a: the fixture-only routes are absent from the production build", () => {
     const entry = readFileSync(join(server, "entry.mjs"), "utf-8") + filesUnder(join(server, "chunks")).filter((f) => f.endsWith(".mjs")).map((f) => readFileSync(f, "utf-8")).join("\n");
-    for (const route of ["preview-link", "media-record"]) expect(entry, route).not.toMatch(new RegExp(`src/pages/${route}`));
+    for (const route of ["preview-link", "media-record", "empty-listing-probe"]) expect(entry, route).not.toMatch(new RegExp(`src/pages/${route}`));
   });
 });
 

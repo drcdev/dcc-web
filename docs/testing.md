@@ -41,7 +41,7 @@ No public page is prerendered. Every page is an EmDash entry drawn on request by
   `--env-file` binds it), a fixed preview-signing variable and the `nodejs_compat` flag, and has no
   `assets` rules, so there is no `not_found_handling` and a request that matches no file reaches
   the Worker. It declares no `DB` or `ai`: nothing only the questions API needs. The build also copies two server-rendered pages from
-  `tests/fixtures/server/` into the site, `header-probe.astro` and `built-in-blocks.astro`, which
+  `tests/fixtures/server/` into the site, `header-probe.astro`, `empty-listing-probe.astro` and `built-in-blocks.astro`, which
   exist only there.
 - **Fixture seed (#219).** The 4321 server is the one seeded Playwright server. `seed/fixtures.json`
   (the content model plus fixture content) is copied into the fixture build as `.emdash/seed.json`,
@@ -75,9 +75,12 @@ No public page is prerendered. Every page is an EmDash entry drawn on request by
   Privacy policy, Terms of use and Technology. The labels and addresses reproduce the shell the visual baselines
   were taken on, so no shell shot moves. `seed/seed.json` holds no page and no menu link.
 - **What the server holds (slices 8, 9 and 11).** The one server holds the seed: every post, page, project and menu
-  the tests need, and nothing else. Since slice 11 there is no second server with an empty content database, so a test
-  that needs an empty listing uses a seeded term with no published post (`fixture-empty`, scanned by
-  `blog-fixture.a11y.spec.ts`; the landing and all-posts empty states draw the same component). The open mobile menu
+  the tests need, and nothing else. Since slice 11 there is no second server with an empty content database, so the
+  empty listings are scanned in a browser on a fixture-only page, `/empty-listing-probe/`
+  (`tests/fixtures/server/empty-listing-probe.astro`; `?listing=series`, `?listing=topic`, and `&menu=empty` for an
+  empty header menu), which renders the real series and topic components with no posts and adds no seed entry, count or
+  shot; `blog-fixture.a11y.spec.ts` scans it, and `tests/component/cms/empty-listings.test.ts` ties its markup to the
+  real routes (the landing and all-posts empty states draw the same component and are asserted there). The open mobile menu
   over each listing template is scanned by `a11y.spec.ts` (`writing-landing`, `writing-all`, `writing-topic` and both
   series templates) and by the targets of `blog-fixture.a11y.spec.ts`. A test that needs a static file answered by the
   asset layer reads one from `public/` (`header-contract.spec.ts` uses `/og-default.png`). Since slice 9 the 4321 server runs production's Worker entry, so `/api/*`

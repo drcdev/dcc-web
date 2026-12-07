@@ -1,11 +1,15 @@
 // The empty listing states, checked on the markup the routes draw (slice 11, T052 gap from Phase 9; spec FR-001a,
-// FR-027). The browser scan of these pages needed a second server with an empty content database, which is
-// retired, and the seed holds posts for every configured topic and both series, so no seeded address draws
-// them. Here the readers are stubbed with no posts (or with posts that miss one topic), the real routes are
+// FR-027). The seed holds posts for every configured topic and both series, so no seeded address draws an empty
+// listing. Here the readers are stubbed with no posts (or with posts that miss one topic), the real routes are
 // rendered through the Container API, and the structure axe would check by rule is asserted directly: one `main`
 // landmark, one `h1` that names the page, no skipped heading level, a message paragraph, and a link with a text
-// alternative back to all posts. What this does not cover is what only a browser measures (colour contrast, target
-// size, focus visibility): those are covered for the same classes on the populated pages by blog.a11y.spec.ts.
+// alternative back to all posts. What this does not cover here is what only a browser measures (colour contrast,
+// target size, focus visibility): the fixture-only probe page (tests/fixtures/server/empty-listing-probe.astro) is
+// scanned in a browser by tests/e2e/blog-fixture.a11y.spec.ts, and the last describe below ties the probe to the real
+// templates: its `<main>` must equal the real route's for each listing.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -99,5 +103,40 @@ describe("an empty topic and an empty series page", () => {
     expectAccessibleStructure(series, /^Drift/);
     message(series, "There are no posts in this series yet.");
     expectLinkToAllPosts(series);
+  });
+});
+
+// The fixture-only probe (slice 11, T082) renders the real SeriesPage and TopicPage with no posts. Its imports are
+// written for src/pages, where it is copied, so the test copies it under .cache with the imports made absolute.
+describe("the empty-listing probe draws what the real routes draw", () => {
+  const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
+  let Probe: unknown;
+  beforeAll(async () => {
+    const source = readFileSync(resolve(repoRoot, "tests/fixtures/server/empty-listing-probe.astro"), "utf8");
+    const target = resolve(repoRoot, ".cache/empty-listing-probe/probe.astro");
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, source.replace(/from "\.\.\//g, `from "${resolve(repoRoot, "src")}/`));
+    Probe = (await import(/* @vite-ignore */ target)).default;
+    getPublishedPosts.mockResolvedValue({ posts: [summary("only-post", { topics: ["agentic-ai"] })], cacheHint: HINT });
+  });
+  const mainOf = (html: string) => html.slice(html.indexOf("<main"), html.indexOf("</main>")).replace(/\s+/g, " ");
+
+  it("draws the real topic page's main for ?listing=topic", async () => {
+    const real = await draw(TopicPage, "/writing/topics/healthcare-leadership/", { topic: "healthcare-leadership" });
+    const probe = await draw(Probe, "/empty-listing-probe/?listing=topic");
+    expect(mainOf(probe)).toContain("There are no posts on this topic yet.");
+    expect(mainOf(probe)).toBe(mainOf(real));
+  });
+
+  it("draws the real Drift page's main for ?listing=series", async () => {
+    const real = await draw(DriftPage, "/writing/drift/");
+    const probe = await draw(Probe, "/empty-listing-probe/?listing=series");
+    expect(mainOf(probe)).toContain("There are no posts in this series yet.");
+    expect(mainOf(probe)).toBe(mainOf(real));
+  });
+
+  it("draws an empty header menu for &menu=empty", async () => {
+    const probe = await draw(Probe, "/empty-listing-probe/?listing=topic&menu=empty");
+    expect(probe).not.toContain("primary-nav-list");
   });
 });

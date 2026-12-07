@@ -39,6 +39,23 @@ describe("the fixture site's content", () => {
   });
 });
 
+// The empty-listing probe (slice 11, T082) is a fixture-only page, copied here and never into the real source.
+describe("the fixture site's empty-listing probe", () => {
+  const root = resolve(tempRoot, "fixture-site-probe");
+  beforeAll(() => {
+    mkdirSync(tempRoot, { recursive: true });
+    prepareFixtureSite(root);
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it("is copied to src/pages/empty-listing-probe.astro, and the repository has no such page", () => {
+    expect(readFileSync(resolve(root, "src/pages/empty-listing-probe.astro"), "utf8")).toBe(
+      readFileSync(resolve(repoRoot, "tests/fixtures/server/empty-listing-probe.astro"), "utf8"),
+    );
+    expect(existsSync(resolve(repoRoot, "src/pages/empty-listing-probe.astro"))).toBe(false);
+  });
+});
+
 describe("the fixture site's filter threshold", () => {
   const configPath = "src/config/projects.ts";
   const root = resolve(tempRoot, "fixture-site-threshold");
