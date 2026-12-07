@@ -384,6 +384,12 @@ run off every Playwright run, and the deleted build tests remove four harness bu
 median wall time of the last three green `verify` runs on `main` before the branch's first push, against
 the PR's last green `verify` run; it passes within 10%. Both figures are recorded in this file and the PR.
 
+**Measured (T066, 2026-12-07).** `main` before the branch: full-tier CI runs 47748248991 (674 s), 47697584176
+(610 s) and 47579298618 (523 s), median 610 s; docs-tier runs are left out because they skip the gate. PR #251,
+run 47833493786: 578 s from the first job starting to `verify` finishing, 5% under the median, so SC-010
+passes. The local full `pnpm run verify` took 292 s (3,335 unit and component tests, 247 worker and build
+tests, 2,028 Playwright tests), peak memory 6.5 GB under the guard.
+
 ## R16. Cost (Principle IX)
 
 **Decision.** USD 0 a month added. The home and About pages are already drawn on request and cached
