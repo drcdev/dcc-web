@@ -4,11 +4,12 @@
 // running Worker shows the real route table and the real response headers.
 import { test, expect } from "@playwright/test";
 
-// What EmDash 1.7.0 does with an empty content database and no Access token. Its data routes answer
-// 401. The admin page itself is sent to the first-time setup page, because EmDash's setup check runs
-// before its sign-in check, and that page is served to anyone: EmDash does not authenticate
-// first-time setup. That is why Cloudflare Access must be in front of `/_emdash/*` before a content
-// database is first served (constitution Principle VIII; spec FR-012). Locally there is no Access.
+// What EmDash 1.7.0 does on the seeded server with no Access token. Its data routes answer 401. Slice 11 (FR-027, PW3)
+// moved this spec from a server with an empty content database to the seeded one, where first-time setup has run, so
+// the old "sent to first-time setup" case is dropped: it cannot be reached once the site is set up. The reason it
+// mattered stays a setup-check item, not a site behaviour: EmDash does not authenticate first-time setup, so
+// Cloudflare Access must be in front of `/_emdash/*` before a content database is first served (constitution
+// Principle VIII; spec FR-012). Locally there is no Access.
 const DATA_ADDRESSES = ["/_emdash/api/manifest", "/_emdash/api/content/posts"] as const;
 
 test.describe("the admin with no Access token (L1)", () => {
@@ -21,13 +22,12 @@ test.describe("the admin with no Access token (L1)", () => {
     });
   }
 
-  test("/_emdash/admin gives no admin page: it is refused or sent to first-time setup", async ({ request }) => {
+  test("/_emdash/admin gives no admin page: it is refused or redirected", async ({ request }) => {
     const response = await request.get("/_emdash/admin", { maxRedirects: 0 });
     if (response.status() >= 400) {
       expect(response.status()).toBeLessThan(500);
     } else {
       expect(response.status()).toBe(302);
-      expect(response.headers()["location"]).toBe("/_emdash/admin/setup");
     }
     expect(await response.text()).not.toMatch(/astro-island|<div id="root"/);
   });

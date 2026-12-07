@@ -1,4 +1,4 @@
-// Search and sharing metadata of every public page, on the seeded fixture server (port 4322, project `sections`;
+// Search and sharing metadata of every public page, on the seeded fixture server (port 4321, project `sections`;
 // slice 8, T087, FR-028; slice 9, T055, FR-024). The built pages' rows of the removed tests/e2e/seo.spec.ts moved here:
 // every address in `/sitemap.xml` (the pages, the home page and About, every listing, series and topic page, every
 // published post and project and the assessment page) is opened, robots.txt names the page origin, and the not-found
@@ -8,7 +8,7 @@
 // canonical address is always the public origin (T2 in pages-seeded.spec.ts).
 //
 // Not covered here: a post's sharing picture resized by the image endpoint. The seeded pictures carry no stored
-// size and the endpoint refuses the fixture's host, so a post shares the site's default picture on 4322; the
+// size and the endpoint refuses the fixture's host, so a post shares the site's default picture on 4321; the
 // resized address is a component test (tests/component/post/PostLayout.test.ts) and a production check.
 import { test, expect, type Page } from "@playwright/test";
 

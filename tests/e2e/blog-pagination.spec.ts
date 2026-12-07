@@ -1,4 +1,4 @@
-// Pagination on the fixture site (port 4322, playwright.config.ts project `sections`; specs/008-blog
+// Pagination on the fixture site (port 4321, playwright.config.ts project `sections`; specs/008-blog
 // tasks.md T057; FR-012; slice 8 FR-028). The seeded fixture server holds fixture posts only (seed/fixtures.json):
 // 19 listed posts (the draft and the reserved-slug post `all` are not listed), 13 of them on the agentic-ai
 // topic, so the all posts listing and that topic each have a second page. The totals are fixed. Which posts

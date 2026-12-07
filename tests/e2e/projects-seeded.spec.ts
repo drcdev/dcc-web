@@ -1,4 +1,4 @@
-// The project stories and the Projects page drawn on request from the seeded fixture server (port 4322,
+// The project stories and the Projects page drawn on request from the seeded fixture server (port 4321,
 // project `sections`; slice 10, task T015; contracts/public-routes.md PR1 to PR7, PC2 to PC5, PH1 to PH3;
 // contracts/project-rendering.md PS, PB, PI; spec FR-002, FR-011, FR-012, FR-017, FR-025, SC-003). Every visitor request sends no cookies (research R2). Fixed values and fixture slugs are
 // literals on purpose (test-owned seed content, docs/testing.md "Real content in tests").
@@ -434,7 +434,7 @@ test.describe("redirects and the sitemaps (PR4 to PR7)", () => {
     for (const address of ["/projects/fixture-old-project/", "/projects/fixture-old-project/?x=1"]) {
       const response = await request.get(address, { maxRedirects: 0 });
       expect(response.status(), address).toBe(301);
-      const target = new URL(response.headers()["location"]!, "http://localhost:4322");
+      const target = new URL(response.headers()["location"]!, "http://localhost:4321");
       expect(target.pathname, address).toBe("/projects/minimal/");
       expect(target.search, address).toBe("");
     }
@@ -450,7 +450,7 @@ test.describe("redirects and the sitemaps (PR4 to PR7)", () => {
     for (const [source, destination] of rules) {
       const response = await request.get(source!, { maxRedirects: 0 });
       expect(response.status(), source).toBe(301);
-      expect(new URL(response.headers()["location"]!, "http://localhost:4322").pathname, source).toBe(destination);
+      expect(new URL(response.headers()["location"]!, "http://localhost:4321").pathname, source).toBe(destination);
     }
   });
 
@@ -472,7 +472,7 @@ test.describe("redirects and the sitemaps (PR4 to PR7)", () => {
     for (const address of ["/sitemap-index.xml", "/sitemap-0.xml"]) {
       const response = await request.get(address, { maxRedirects: 0 });
       expect(response.status(), address).toBe(301);
-      expect(new URL(response.headers()["location"]!, "http://localhost:4322").pathname, address).toBe("/sitemap.xml");
+      expect(new URL(response.headers()["location"]!, "http://localhost:4321").pathname, address).toBe("/sitemap.xml");
     }
     const xml = await (await request.get("/sitemap.xml")).text();
     expect(xml.match(new RegExp(`/projects/minimal/<`, "g"))).toHaveLength(1);
@@ -702,6 +702,6 @@ test.describe("kept from the old project spec (T035)", () => {
     await expect(page).toHaveURL(/\/contact\/\?project=every-part$/);
     await expect(page.locator("#contact-project")).toHaveText("About: every-part");
     expect(await context.cookies()).toEqual(beforeCookies);
-    expect([...origins]).toEqual(["http://localhost:4322"]);
+    expect([...origins]).toEqual(["http://localhost:4321"]);
   });
 });

@@ -77,7 +77,7 @@ test("HC5 with JavaScript the filter offers the used categories and mutes the st
 test("HC5 without JavaScript the whole timeline is there, every step in order and none muted, and no filter shows", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(`http://localhost:4322${ABOUT}`);
+  await page.goto(`http://localhost:4321${ABOUT}`);
   expect(await page.locator(steps).evaluateAll((els) => els.map((e) => e.getAttribute("data-step")))).toEqual(stepIds);
   await expect(page.locator("[data-career-filter]")).toBeHidden();
   await expect(page.locator(`${steps}[data-muted]`)).toHaveCount(0);
@@ -155,7 +155,7 @@ test("prints every step open", async ({ page }) => {
 test("does not animate opening or closing, even when motion is allowed", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "no-preference" });
   const page = await context.newPage();
-  await page.goto(`http://localhost:4322${ABOUT}`);
+  await page.goto(`http://localhost:4321${ABOUT}`);
   const animated = await page.locator(`${steps} details, ${steps} summary, ${steps} [data-step-detail]`).evaluateAll((els) =>
     els.some((el) => {
       const s = getComputedStyle(el);
@@ -527,7 +527,7 @@ test("revealing the filter shifts nothing; filtering writes nothing to storage, 
 test("does not animate filtering, even when motion is allowed", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "no-preference" });
   const page = await context.newPage();
-  await page.goto(`http://localhost:4322${ABOUT}`);
+  await page.goto(`http://localhost:4321${ABOUT}`);
   await button(page, "awards").click();
   const animated = await page.locator(`${steps}, ${steps} summary, ${steps} details, ${filter} button`).evaluateAll((els) =>
     els.some((el) => {

@@ -1,7 +1,6 @@
 // The reader-visible behaviour that tests/e2e/blog.spec.ts proved on the real-content server, moved to the
-// seeded fixture server (port 4322, project `sections`; slice 8, T087, FR-028), with fixed expectations and
-// fixture slugs as literals (docs/testing.md, "Real content in tests"). The 4321 server's local content
-// database holds no posts, so no post case can run there.
+// seeded fixture server (port 4321, project `sections`; slice 8, T087, FR-028), with fixed expectations and
+// fixture slugs as literals (docs/testing.md, "Real content in tests"). Before slice 11 a second server held no posts, so no post case could run there.
 //
 // What is not here, and why: which posts a listing, the feed or the home page holds, and in what order, is
 // tests/e2e/posts-seeded.spec.ts (R1 to R13) and home-about-seeded.spec.ts; the post body's blocks, CSP and
@@ -247,13 +246,13 @@ test.describe("share", () => {
     await shown.addInitScript(() => {
       Object.defineProperty(navigator, "share", { configurable: true, value: () => Promise.resolve() });
     });
-    await shown.goto(`http://localhost:4322${POST}`);
+    await shown.goto(`http://localhost:4321${POST}`);
     await shown.locator("[data-share] button").waitFor({ state: "visible" });
     const hidden = await browser.newPage();
     await hidden.addInitScript(() => {
       Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
     });
-    await hidden.goto(`http://localhost:4322${POST}`);
+    await hidden.goto(`http://localhost:4321${POST}`);
     await expect(hidden.locator("[data-share] button")).toBeHidden();
     for (const selector of ["[data-share] a", "[data-related]"]) {
       expect((await shown.locator(selector).first().boundingBox())!.y).toBe((await hidden.locator(selector).first().boundingBox())!.y);

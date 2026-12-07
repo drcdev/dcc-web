@@ -1,5 +1,5 @@
 // The questions panel journeys on a fixture post (specs/022 tasks T024; contracts/questions-panel.md
-// P04, P08, P10 to P17; FR-005, FR-016, FR-019). Runs on the fixture site (port 4322, project
+// P04, P08, P10 to P17; FR-005, FR-016, FR-019). Runs on the fixture site (port 4321, project
 // `sections`) with `/api/questions` stubbed, so no model is ever called.
 import { expect, test, type Page } from "@playwright/test";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";

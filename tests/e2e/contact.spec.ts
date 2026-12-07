@@ -6,7 +6,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
 import { FIXTURE_SITE } from "./templates.ts";
 
-// Slice 9 (T029): the form is submitted from the seeded fixture contact page (4322), drawn by the contact template
+// Slice 9 (T029): the form is submitted from the seeded fixture contact page (4321), drawn by the contact template
 // from the `pages` collection, exactly as the page file drew it. A real browser and the Turnstile stub are
 // needed, so this stays a browser test (second layer; the markup is tests/component/templates/ContactPage.test.ts).
 test.use({ baseURL: FIXTURE_SITE });

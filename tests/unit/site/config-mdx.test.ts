@@ -24,11 +24,11 @@ describe("MDX and fixture-site configuration", () => {
     expect(JSON.stringify(pkg.dependencies)).not.toMatch(/shiki/i);
   });
 
-  it("serves the fixture site on port 4322 and isolates the sections project", () => {
+  it("serves the fixture site on port 4321 and isolates the sections project", () => {
     const config = read("playwright.config.ts");
     expect(config).toContain("pnpm run build:fixtures");
     expect(config).toContain("wrangler dev --config .cache/fixture-site/dist/server/wrangler.json");
-    expect(config).toContain("--port 4322");
+    expect(config).toContain("--port 4321");
     expect(config).toMatch(/name:\s*"sections"/);
   });
 

@@ -1,6 +1,6 @@
 // Theme tokens (issue #40, V5): the key components of the site resolve to the design-system
 // token each theme gives them, and the `dark` class on <html> alone flips every one that has a
-// dark value. Every probe runs on the fixture site (port 4322) at the desktop width, because a
+// dark value. Every probe runs on the fixture site (port 4321) at the desktop width, because a
 // colour does not depend on the width.
 //
 // Why this is an E2E test: which token an element gets in a theme comes out of the cascade

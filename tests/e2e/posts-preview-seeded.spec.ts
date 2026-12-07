@@ -1,5 +1,5 @@
 // Drafts, signed preview links, cache headers and the question source, on the seeded fixture server (port
-// 4322, project `sections`; slice 8, tasks T035 and T037; contracts/public-routes.md R7, C2 to C5, C8, C9,
+// 4321, project `sections`; slice 8, tasks T035 and T037; contracts/public-routes.md R7, C2 to C5, C8, C9,
 // V1 to V3, V5; spec FR-002, FR-002a, FR-014, FR-015, FR-017, SC-007). Written first and failing
 // (FR-024a step 1): the routes do not read EmDash yet. Fixed values and fixture slugs are literals on
 // purpose (test-owned seed content, docs/testing.md "Real content in tests").
@@ -41,7 +41,7 @@ async function signedPath(request: APIRequestContext, slug: string, expiresIn?: 
  * the token stays valid: about one token in sixteen ends in "A", which made this case fail now and then.
  */
 function altered(path: string): string {
-  const url = new URL(path, "http://localhost:4322");
+  const url = new URL(path, "http://localhost:4321");
   const token = url.searchParams.get("_preview")!;
   const start = token.lastIndexOf(".") + 1;
   expect(start, "the token has a payload and a signature").toBeGreaterThan(0);
@@ -247,7 +247,7 @@ test.describe("the question source (R7, Q1 to Q3)", () => {
 
   test("R7 Q1 a _preview parameter is ignored: the draft's source stays 404 and a published one is unchanged", async ({ request }) => {
     const link = await signedPath(request, "fixture-draft");
-    const token = new URL(link, "http://localhost:4322").searchParams.get("_preview")!;
+    const token = new URL(link, "http://localhost:4321").searchParams.get("_preview")!;
     const draft = await request.get(`${DRAFT}question-source.json?_preview=${token}`);
     expect(draft.status()).toBe(404);
     const plain = await request.get("/writing/text-only/question-source.json");

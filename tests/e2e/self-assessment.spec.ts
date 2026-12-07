@@ -1,6 +1,6 @@
 // The Wayfinder self-assessment on its own page, /interactive/wayfinder/, in a real browser (slice 8, FR-019 and
 // FR-019a; contracts/post-rendering.md A1 to A7; specs/037-wayfinder-self-assessment contracts/assessment-ui.md).
-// It runs on the fixture site (4322, project `sections`): the page is built from the repository's own
+// It runs on the fixture site (4321, project `sections`): the page is built from the repository's own
 // assessment data module (src/data/assessments/wayfinder.ts, slice 11), so the expectations come from that module and
 // editing its statements needs no change here.
 // This file keeps the journey and what only a browser can show (focus, the spoken status message, copy, print,

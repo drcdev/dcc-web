@@ -677,11 +677,10 @@ and projects, and a saved project shows both. Nothing is open for slice 5.
 
 - `seed/fixtures.json`: the fixture posts, projects, pages, career steps, reading paths and Now
   entry that today live as files under `tests/fixtures/`, loaded into a local D1 for Playwright.
-- The fixture build on port 4322 is the one seeded Playwright server. The seed is bundled into it
-  as `.emdash/seed.json` and a Playwright setup project applies it through the setup call. Two
-  servers remain in this slice, 4321 for the real site and 4322 for the fixture site. Slice 11
-  ends the 4321 server, and the 4322 build stays as the seeded server after it (Don's decision of
-  2026-12-03).
+- The fixture build is the one seeded Playwright server. The seed is bundled into it
+  as `.emdash/seed.json` and a Playwright setup project applies it through the setup call. It first
+  ran beside a second, real-content server on the original port; slice 11 retired that server and the
+  fixture build took the original port, 4321 (Don's decision of 2026-12-03).
 - `scripts/migrate-content/`: one-off scripts that read the current files, convert bodies with
   `emdash/client`, upload and relink images, and write drafts. They can be re-run safely (matched
   by slug) and are deleted in slice 12.
@@ -840,8 +839,8 @@ Now entry move. Now is a collection with one entry; nothing enforces the count, 
 must cope with none or several. The assessment definition becomes a data module. Then `src/content/`,
 `src/content.config.ts`, `@astrojs/mdx`, `@astrojs/markdown-satteri`, `@astrojs/sitemap`, the
 image-folder check, draft asset pruning, the file-based fixture builder used by the `build`
-Vitest project and `tests/helpers/content.ts` are removed. The 4322 build that serves the seeded
-Playwright server stays.
+Vitest project and `tests/helpers/content.ts` are removed. The fixture build that serves the seeded
+Playwright server stays, and it moves to port 4321 (slice 11).
 
 ### Slice 8 status
 
@@ -1197,9 +1196,9 @@ What the gate looks like afterwards:
 - **No `build` Vitest project.** Its 20 real Astro builds and 12 syncs exist to prove that file
   rules are wired into the loader. The behaviours it also covered (sitemap, feed, drafts per
   environment, indexing, question source) become integration tests against the running Worker.
-- **One Playwright server**, the fixture build on port 4322 seeded from `seed/fixtures.json`,
-  replacing the real-content server on port 4321 (slice 11; two servers remain until then). This
-  leaves one fixed port (4322) for sibling worktrees to collide on instead of two.
+- **One Playwright server**, the fixture build on port 4321 seeded from `seed/fixtures.json`,
+  replacing the real-content server (retired in slice 11, when the one server also took over the original port
+  4321). This leaves one fixed port (4321) for sibling worktrees to collide on instead of two.
 - **Three CI tiers, not four:** skip-safe, docs and full. The content-only tier has nothing left
   to classify. `changed-paths.ts` and its 545-line test shrink.
 - **New, small:** the seed validates in CI; templates tolerate missing references; previews are

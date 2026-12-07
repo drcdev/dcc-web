@@ -1,4 +1,4 @@
-// The fixture site (port 4322) holds fixture content only (issue #69): its projects and posts are the seed's (seed/fixtures.json), so the specs that run
+// The fixture site (port 4321) holds fixture content only (issue #69): its projects and posts are the seed's (seed/fixtures.json), so the specs that run
 // on it own every item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { relative, resolve } from "node:path";

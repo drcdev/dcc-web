@@ -1,4 +1,4 @@
-// The site chrome from EmDash on the seeded fixture server (port 4322, project `sections`; slice 9, tasks T026 to
+// The site chrome from EmDash on the seeded fixture server (port 4321, project `sections`; slice 9, tasks T026 to
 // T028; contracts/public-routes.md GM1 to GM6, GC2 to GC4, G5 to G13, GI2; spec FR-006 to FR-008, FR-016 to
 // FR-019, FR-021, SC-006). Written first and failing (Constitution I): the menus are still built from page
 // files, the sitemap, robots and redirects are still static or built, and the not-found page is still a built
@@ -21,7 +21,7 @@ import { expectThemeClass, setTheme } from "./color-theme.ts";
 import { PRIMARY } from "./templates.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
-const LOCAL = "http://localhost:4322";
+const LOCAL = "http://localhost:4321";
 const HEADER = PRIMARY.map(([label, href]) => ({ label, href }));
 const FOOTER = [
   { label: "Privacy policy", href: "/privacy-policy/" },
@@ -184,7 +184,7 @@ test.describe("robots (G11, GC3)", () => {
     expect(lines).toContain("Allow: /");
     expect(lines.filter((line) => /^disallow:/i.test(line))).toEqual([]);
     const sitemap = lines.find((line) => /^sitemap:/i.test(line));
-    // FR-017: the line names the host served (the 4322 origin), never production's, so a hard-coded www fails here.
+    // FR-017: the line names the host served (the 4321 origin), never production's, so a hard-coded www fails here.
     expect(sitemap).toBe(`Sitemap: ${LOCAL}/sitemap.xml`);
     // GC3: no content tag. Astro adds one `astro-path:<pathname>` tag to every response its route cache covers (GC1 puts
     // `/robots.txt` under a route rule), so that auto tag is the only one allowed.

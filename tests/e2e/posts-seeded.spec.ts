@@ -1,5 +1,5 @@
 // Posts, lists, feed, sitemap, redirect and bodies served from EmDash, on the seeded fixture server (port
-// 4322, project `sections`; seed/fixtures.json; slice 8, tasks T032 to T034; contracts/public-routes.md rows
+// 4321, project `sections`; seed/fixtures.json; slice 8, tasks T032 to T034; contracts/public-routes.md rows
 // R1 to R13, contracts/post-rendering.md P1 to P9, B-rows, L1). Written first and failing (FR-024a step 1):
 // until the routes read EmDash, the seeded posts that only the seed holds (fixture-both-series,
 // fixture-no-alt, the reserved-slug post `all`) are not served and the lists, feed and sitemap do not follow
@@ -270,7 +270,7 @@ test.describe("feed, sitemap, redirect", () => {
     for (const address of ["/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-writing.xml"]) {
       const response = await request.get(address, { maxRedirects: 0 });
       expect(response.status(), address).toBe(301);
-      expect(new URL(response.headers()["location"]!, "http://localhost:4322").pathname, address).toBe("/sitemap.xml");
+      expect(new URL(response.headers()["location"]!, "http://localhost:4321").pathname, address).toBe("/sitemap.xml");
     }
   });
 
@@ -321,7 +321,7 @@ test.describe("feed, sitemap, redirect", () => {
     for (const address of ["/writing/fixture-old-address/", "/writing/fixture-old-address/?x=1"]) {
       const response = await request.get(address, { maxRedirects: 0 });
       expect(response.status(), address).toBe(301);
-      const target = new URL(response.headers()["location"]!, "http://localhost:4322");
+      const target = new URL(response.headers()["location"]!, "http://localhost:4321");
       expect(target.pathname, address).toBe("/writing/text-only/");
       expect(target.search, address).toBe("");
     }

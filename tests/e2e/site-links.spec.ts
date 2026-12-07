@@ -1,4 +1,4 @@
-// Local layer of the site check: the crawler runs against the seeded fixture site served by `wrangler dev` (port 4322,
+// Local layer of the site check: the crawler runs against the seeded fixture site served by `wrangler dev` (port 4321,
 // project `sections`; slice 9, T056, FR-024: the 4321 server serves no page). It starts from `/sitemap.xml`, which
 // lists the pages, posts, projects and the assessment page, and follows every internal link, including
 // `/privacy-policy/` from the contact template. A broken internal link fails it. The crawler maps the fallback origin
@@ -7,7 +7,7 @@
 import { test, expect } from "@playwright/test";
 import { crawl, formatFailures } from "../../scripts/site-check/crawl.ts";
 
-const BASE = "http://localhost:4322";
+const BASE = "http://localhost:4321";
 const POST_PAGE = /^\/writing\/(?!all\/|rss\.xml|topics\/|drift\/|convergence\/)[^/]+\/$/;
 const WAYFINDER = "/interactive/wayfinder/";
 

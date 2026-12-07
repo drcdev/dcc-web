@@ -5,7 +5,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { FIXTURE_HOME_BUTTON, FIXTURE_HOME_SECOND_BUTTON, FIXTURE_SITE, MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, TEMPLATES } from "./templates.ts";
 
-// Slice 9 (T029): the shell is checked on the seeded fixture pages (4322), whose header and footer come from
+// Slice 9 (T029): the shell is checked on the seeded fixture pages (4321), whose header and footer come from
 // EmDash's menus and whose home page is the seeded `pages` entry. `/` below is the fixture home page.
 test.use({ baseURL: FIXTURE_SITE });
 

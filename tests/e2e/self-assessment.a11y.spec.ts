@@ -2,7 +2,7 @@
 // interaction (specs/037 contracts/assessment-ui.md U17; FR-018, SC-006; slice 8 FR-019). The template a11y
 // runs cover the page as loaded; this adds the empty, errors and results states in both themes, plus the
 // checks axe does not make: target size (2.5.8), focus visibility (2.4.7, 2.4.11), non-text contrast
-// (1.4.11) and forced colours. It runs on the fixture site (4322), which builds the page from the
+// (1.4.11) and forced colours. It runs on the fixture site (4321), which builds the page from the
 // repository's assessment file; the statements come from that file through the content helper.
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -14,7 +14,7 @@ import { statementSetVersion } from "../../src/lib/assessment/version.ts";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 const THEMES = ["dark", "light"] as const;
 const ADDRESS = "/interactive/wayfinder/";
-const PAGE = `http://localhost:4322${ADDRESS}`;
+const PAGE = `http://localhost:4321${ADDRESS}`;
 const assessment = readAssessment("wayfinder");
 const root = (page: Page) => page.locator("[data-assessment]");
 const summary = (page: Page) => page.locator("[data-assessment] details[data-assessment-details] > summary");

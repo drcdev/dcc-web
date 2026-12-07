@@ -720,3 +720,4 @@ modules and any reference to them; run the full release gate.
 - A check that Don's job title appears only on About, now that it is a convention.
 - A scheduled crawl of production to check real content, which CI no longer sees (roadmap row 30).
 - The open slice 9 and 10 items (Search Console, the six diagrams, the redirect `X-Robots-Tag` check).
+- A browser scan of the empty-listing state ("There are no posts on this topic yet."). The second Playwright server that held an empty content database is retired, and the seed has no page with an empty listing (every configured topic and both series hold published posts), so `blog-fixture.a11y.spec.ts` no longer scans it. It needs a seeded series or topic with no published post, which moves the seeded counts and shots, so it waits for slice 12's baseline regeneration.

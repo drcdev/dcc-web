@@ -1,6 +1,6 @@
 // Accessibility of the career timeline in the states that exist only after a press (specs/041-career-timeline
 // US3; SC-004). The template a11y runs cover /about/ as loaded; this adds each category chosen and a muted
-// step opened by hand, light and dark, phone and desktop. Runs on the fixture site (port 4322) so the steps
+// step opened by hand, light and dark, phone and desktop. Runs on the fixture site (port 4321) so the steps
 // are fixed; the categories offered are read from the page.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -12,7 +12,7 @@ const SIZES = [
   { name: "phone", width: 390, height: 844 },
   { name: "desktop", width: 1280, height: 800 },
 ] as const;
-const ABOUT = "http://localhost:4322/about/";
+const ABOUT = "http://localhost:4321/about/";
 const timeline = "[data-career]";
 
 async function expectNoAxeViolations(page: Page) {

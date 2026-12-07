@@ -33,10 +33,7 @@ The site builds with the Cloudflare adapter. `pnpm run build` writes the pages a
 `dist/client` and the Worker to `dist/server`; the build harness's `dist` is the client folder.
 No public page is prerendered. Every page is an EmDash entry drawn on request by one catch-all route (`src/pages/[...slug].astro`), and the writing, project, assessment, not-found, error, sitemap, robots and feed routes are drawn on request too; `tests/unit/site/prerender.test.ts` holds the list and `tests/build/on-demand-routes.test.ts` holds that `dist/client` has no `.html` page. The Worker answers every address that has no static file (`wrangler.jsonc` has no `not_found_handling`), and the not-found page is drawn on request and never cached.
 
-- **E2E server (port 4321).** `scripts/e2e-wrangler-config.ts` makes `dist/server/wrangler.e2e.json`
-  from the adapter's generated `dist/server/wrangler.json`, and `wrangler dev` serves it with local
-  D1. The server needs `pnpm run build` first.
-- **Fixture site (port 4322).** `scripts/build-fixture-site.ts` builds it with the same adapter and
+- **The one Playwright server (port 4321).** It is the fixture site, and it is the only web server `playwright.config.ts` starts (slice 11, FR-027). `scripts/build-fixture-site.ts` builds it with the same adapter and
   `wrangler dev --config .cache/fixture-site/dist/server/wrangler.json` serves it, so its static
   pages now carry the `public/_headers` headers. That config is the one the fixture root's
   `wrangler.jsonc` produces (`FIXTURE_WRANGLER_CONFIG`), which declares production's Worker entry
@@ -47,7 +44,7 @@ No public page is prerendered. Every page is an EmDash entry drawn on request by
   the Worker. It declares no `DB` or `ai`: nothing only the questions API needs. The build also copies two server-rendered pages from
   `tests/fixtures/server/` into the site, `header-probe.astro` and `built-in-blocks.astro`, which
   exist only there.
-- **Fixture seed (#219).** The 4322 server is the one seeded Playwright server. `seed/fixtures.json`
+- **Fixture seed (#219).** The 4321 server is the one seeded Playwright server. `seed/fixtures.json`
   (the content model plus fixture content) is copied into the fixture build as `.emdash/seed.json`,
   the first place EmDash looks for a project's seed, so the setup call applies it there and the
   production build, which bundles `seed/seed.json`, never does. The fixture root has a generated
@@ -55,8 +52,7 @@ No public page is prerendered. Every page is an EmDash entry drawn on request by
   project `fixture-seed` (`tests/e2e/fixture-seed.setup.ts`) posts to `/_emdash/api/setup` until
   `seedComplete` is true, which takes two calls and about a second on a server that is ready in
   about 15 s. A second setup call answers 409, and the setup project accepts that only when
-  `/built-in-blocks/` answers 200. Every other project depends on it. Two servers remain (4321 for
-  the real site, 4322 for the fixture site); the roadmap ends the 4321 server in slice 11.
+  `/built-in-blocks/` answers 200. Every other project depends on it. There is no second server.
 - **Seed images.** The seed holds no `$media` entries. Its pictures are 22 PNGs under
   `tests/fixtures/seed/media/`, which the builder copies into the site's `public/fixture-media/`,
   and the seed's image fields point at `/fixture-media/...`. One body block in `fixture-post-11` names a
@@ -79,23 +75,18 @@ No public page is prerendered. Every page is an EmDash entry drawn on request by
   holds Home, Work with me, Writing, Projects, About, Contact and a link to the draft page, and the footer holds
   Privacy policy, Terms of use and Technology. The labels and addresses reproduce the shell the visual baselines
   were taken on, so no shell shot moves. `seed/seed.json` holds no page and no menu link.
-- **What each server holds (slices 8 and 9).** The 4321 real-content server holds no post and no page in its local
-  database until the content is moved there, so every test that needs a post or a page runs on
-  the seeded 4322 server. It holds no menu item either (spec 055 FR-024), and since slice 9 the menus are EmDash menus
-  read on request, so every page it draws has an empty header and footer menu: no menu list and no menu button
-  (FR-007a, "An empty header menu draws no list"). The empty listing pages `blog-fixture.a11y.spec.ts` reads there
-  (landing, all posts, a series, a topic) are therefore checked with that empty-menu shell: axe at both widths in
-  both themes, an explicit "no menu button and no menu list" row in both themes, and axe without scripts. An empty
-  listing with the mobile menu open cannot be drawn by either server without seeding a menu on 4321 or emptying a
-  listing on 4322 (which would move the seeded counts and shots), so the open menu over each listing template is
-  scanned on 4322 by `a11y.spec.ts` (`writing-landing`, `writing-all`, `writing-topic` and both series templates)
-  and by the 4322 targets of `blog-fixture.a11y.spec.ts`. A test that needs a static file answered by the asset layer reads one from `public/`
-  on 4321. Since slice 9 the 4322 server runs production's Worker entry, so `/api/*`
+- **What the server holds (slices 8, 9 and 11).** The one server holds the seed: every post, page, project and menu
+  the tests need, and nothing else. Since slice 11 there is no second server with an empty content database, so a test
+  that needs an empty listing uses a seeded term with no published post (`fixture-empty`, scanned by
+  `blog-fixture.a11y.spec.ts`; the landing and all-posts empty states draw the same component). The open mobile menu
+  over each listing template is scanned by `a11y.spec.ts` (`writing-landing`, `writing-all`, `writing-topic` and both
+  series templates) and by the targets of `blog-fixture.a11y.spec.ts`. A test that needs a static file answered by the
+  asset layer reads one from `public/` (`header-contract.spec.ts` uses `/og-default.png`). Since slice 9 the 4321 server runs production's Worker entry, so `/api/*`
   reaches the API router: `contact.spec.ts` submits the seeded contact page's form to the real
-  contact API there (spec 055, FR-024). The questions API has no `DB` or `ai` binding on 4322, so
+  contact API there (spec 055, FR-024). The questions API has no `DB` or `ai` binding on 4321, so
   the panel journeys stub `/api/questions` in the browser, and the API itself is tested by the
   Worker project and `worker-entry.test.ts`.
-  Resized image addresses (`/_image?...`) are refused on 4322 because `localhost` is not an allowed
+  Resized image addresses (`/_image?...`) are refused on 4321 because `localhost` is not an allowed
   image host, so a seeded page draws its stored pictures at their stored size. The budget project
   therefore measures those stored pictures, and the widths a card asks for are covered by component
   tests (`tests/component/post/PostCard.test.ts`).
@@ -130,12 +121,10 @@ No public page is prerendered. Every page is an EmDash entry drawn on request by
   response, that `_headers` does not also reach it, and that a file the asset layer answers and a
   server-rendered page end up with equal headers on the wire. No public page is prerendered since
   slice 9, so the asset path is a real static file (`public/og-default.png`, answered on the
-  repository's server, port 4321) and the server path is the probe page on the fixture site (port
-  4322); the CSP of the server page is held against the contract.
+  one server, port 4321) and the server path is the probe page on the same server; the CSP of the server page is held against the contract.
 - **Unit runner.** `vitest.config.ts` drops Vite plugins named `cloudflare`, because the adapter's
   plugins make Node load the workerd builds of Sätteri and Shiki, which it cannot.
-- **Readiness poll.** Playwright polls `/writing/` on both servers, because `/` is a not-found on 4321 (it holds no
-  page) and on 4322 until the seed is applied.
+- **Readiness poll.** Playwright polls `/writing/` on the server, because `/` is a not-found on 4321 until the seed is applied.
 
 ## CI jobs
 
@@ -227,7 +216,7 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
 - E2E is for journeys and for anything only a browser can show.
 - Build tests are for what only the real build shows: call-site wiring, Astro's own errors
   and output that spans pages.
-- A page, a menu, the sitemap, `robots.txt`, a redirect or the not-found page is proved on the seeded 4322
+- A page, a menu, the sitemap, `robots.txt`, a redirect or the not-found page is proved on the seeded 4321
   server, with a request that sends no cookies (a visitor's data path is not a mocked `locals.emdash`).
   The pages, menus and chrome have these seeded specs: `pages-seeded.spec.ts` (a page at its address, each
   template, pictures, headings, the header contract, the contact form's privacy link),
@@ -260,7 +249,7 @@ configuration value, because Don reviews every pull request (#97).
 Tests never name a real career step, reading path, Now entry or assessment. They read the data files in
 `src/content/**` through `tests/helpers/content.ts`, so rewriting a title never needs a test edit.
 Posts, projects and pages are not in `src/content/`: they are in EmDash, and every test that needs one runs on
-the seeded 4322 server (or in a unit test with inline data). Project behaviour is tested there: see
+the seeded 4321 server (or in a unit test with inline data). Project behaviour is tested there: see
 "Projects (slice 10)" below, and page behaviour under "Pages (slice 9)".
 
 - An expectation is computed from the data files (for example the career timeline), or written as a
@@ -268,7 +257,7 @@ the seeded 4322 server (or in a unit test with inline data). Project behaviour i
 - A fixed literal is allowed only for content the test owns: the fixture site, the fixture
   seed's posts and projects, and inline strings in a unit test (use neutral
   example data).
-- The Playwright fixture site (`scripts/build-fixture-site.ts`, port 4322) holds its posts and
+- The Playwright fixture site (`scripts/build-fixture-site.ts`, port 4321) holds its posts and
   projects in the seed, not in files. `seed/fixtures.json` holds 21 posts (20 published and the draft
   `fixture-draft`; among them `every-part`, `long-title`, `text-only`, `built-in-blocks`, the
   generated `fixture-post-01` to `-13`, one with both series, one with no picture alt text and one
@@ -322,7 +311,7 @@ element on fixture content, so a content edit still cannot fail the project. #48
 and in-progress projects index rows, making four. The retired status (feature 015) added two
 more fixture subjects, `project-row-retired` (the retired index row, making five) and
 `retired-story-header` (the story header with the retired pill and note), on the fixture
-project `retired`. Since slice 10 these are taken on the seeded 4322 server, from EmDash entries.
+project `retired`. Since slice 10 these are taken on the seeded 4321 server, from EmDash entries.
 Feature 041 added four more fixture subjects, `career-timeline-{phone,desktop}-{light,dark}`: the
 fixture About page timeline with Leadership chosen, so an open step with highlighted items and a
 muted step are in frame.
@@ -366,7 +355,7 @@ and commit `public/og-default.png`.
 |---|---|
 | `home` | Header, footer and menu: the kept shell snapshots, taken on `/`. Layout breakage: the geometry test. Contrast in both themes: `a11y` (axe on every template, both widths and themes). Introduction card: `pages-seeded.spec.ts` (T11) on the fixture home page. Copy: review only (#97). Home intro card pixels: review-only by decision (#40 phase 2): it is site copy, not a template. |
 | `about` | Shell snapshots; geometry test; `a11y`; Copy: review only (#97). |
-| `contact` | Shell snapshots; geometry test; `a11y`; the form and its states: `contact.spec.ts`, which submits the seeded contact page's form to the real contact API on 4322. The contact form's pixels: the `contact-form` snapshot of the fixture page `/contact-form/` (#40 phase 2). |
+| `contact` | Shell snapshots; geometry test; `a11y`; the form and its states: `contact.spec.ts`, which submits the seeded contact page's form to the real contact API on 4321. The contact form's pixels: the `contact-form` snapshot of the fixture page `/contact-form/` (#40 phase 2). |
 | `writing-landing` | Shell snapshots; geometry test; `a11y`; listing behaviour: the `sections` project's `posts-seeded.spec.ts`, `blog-seeded.spec.ts`, `blog-cards-seeded.spec.ts` and `blog-pagination.spec.ts`. Listing card pixels: `listing-cards`, the three fixture cards on `/writing/topics/fixture-cards/`. Lead-story pixels: `lead-story` on the fixture `/writing/`, whose lead is the fixture post `every-part` (dated 2099 so it is the lead). Card image widths and quality: component tests in `PostCard.test.ts`, E2E in the `sections` project's `blog-cards-seeded.spec.ts` (the seeded server does not resize pictures, so the widths are the component tests'). |
 | `writing-all` | As `writing-landing`, including the card snapshot. Pagination: `blog-pagination.spec.ts`. |
 | `writing-topic` | As `writing-landing`, including the card snapshot. |
@@ -430,7 +419,7 @@ Pages and the two menus are EmDash entries, not files, so the page rules (rows 1
 validators, the section components and their prop checks, and the file-format check for `.md` pages were
 deleted with the page machinery. EmDash's field rules replace the required fields and the address rule, and
 `docs/content-model.md` "Lost rules" says who covers each rule it cannot hold. A page that breaks one of
-those rules no longer fails a build. The page copes, and a test proves it on the seeded 4322 server:
+those rules no longer fails a build. The page copes, and a test proves it on the seeded 4321 server:
 
 | Rule that was a build error | Where it is proven now |
 |---|---|
@@ -475,7 +464,7 @@ Projects are EmDash entries, not files, so the file rules (the schema, the story
 `_template` file and the file-format check for `.md` projects) were deleted with the project machinery.
 EmDash's field rules replace the required fields and the problem line's rule, and `docs/content-model.md`
 "Lost rules" says who covers each rule it cannot hold. A project that breaks one of those rules no longer
-fails a build. The page copes, and a test proves it on the seeded 4322 server (`sections` project):
+fails a build. The page copes, and a test proves it on the seeded 4321 server (`sections` project):
 
 | Rule that was a build error | Where it is proven now |
 |---|---|

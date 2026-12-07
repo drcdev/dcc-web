@@ -306,7 +306,7 @@ for (const template of TEMPLATES) {
 // The contact form's interactive states (SC-009): field errors, a form-level
 // error above Send, and the success panel, in both themes and at both widths.
 // The contact page is a seeded page, so it lives on the fixture site (slice 9, T040); the API answers are stubbed.
-const CONTACT = "http://localhost:4322/contact/";
+const CONTACT = "http://localhost:4321/contact/";
 test.describe("contact form states", () => {
   const fill = async (page: Page) => {
     await page.getByLabel("Name", { exact: true }).fill("Ada Lovelace");
@@ -370,8 +370,8 @@ test.describe("contact form states", () => {
 
 // Portfolio states the TEMPLATES loop does not reach (FR-080, FR-081; T072).
 // The every-part and every-setting stories and the filtered and empty index states live on the
-// fixture site (port 4322, playwright.config.ts), which every run serves.
-const FIXTURE = "http://localhost:4322";
+// fixture site (port 4321, playwright.config.ts), which every run serves.
+const FIXTURE = "http://localhost:4321";
 
 // EmDash's built-in blocks (code with a file name, a table through BlockTable, a captioned image) on
 // the fixture-only page /built-in-blocks/, seeded from seed/fixtures.json (slice 6, #219). Layer: a11y,

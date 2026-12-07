@@ -15,7 +15,7 @@ const SWITCH = "button[data-theme-toggle]";
 /** Adds a beacon tag before </body> of every HTML page, the way the edge does. */
 async function injectBeaconTag(page: Page) {
   await page.route(
-    (url) => url.origin === "http://localhost:4322",
+    (url) => url.origin === "http://localhost:4321",
     async (route) => {
       if (route.request().resourceType() !== "document") return route.continue();
       const response = await route.fetch();

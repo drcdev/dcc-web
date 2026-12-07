@@ -215,12 +215,13 @@ describe("wrangler.jsonc", () => {
     expect(production).not.toBe(preview);
   });
 
-  it("applies migrations by the DB binding in the deploy scripts and the e2e config (W04)", () => {
+  it("applies migrations by the DB binding in the deploy scripts (W04)", () => {
     const read = (rel: string) => readFileSync(fileURLToPath(new URL(`../../../${rel}`, import.meta.url)), "utf-8");
     const applied = (text: string) => [...text.matchAll(/"apply",\s*"([^"]+)"|migrations apply ([\w-]+)/g)].map((m) => m[1] ?? m[2]);
     expect(applied(read("scripts/deploy/production.ts"))).toEqual(["DB"]);
     expect(applied(read("scripts/deploy/preview.ts"))).toEqual(["DB"]);
-    expect(applied(read("playwright.config.ts"))).toEqual(["DB"]);
+    // Slice 11 (R11): Playwright's one server is the fixture build and applies no questions-database migration.
+    expect(applied(read("playwright.config.ts"))).toEqual([]);
     expect(read("scripts/deploy/preview.ts")).toContain('"--env", "preview"');
   });
 
@@ -410,7 +411,6 @@ describe("playwright.config.ts", () => {
     expect(config.webServer).toHaveLength(1);
     expect(config.webServer[0]!.url).toBe("http://localhost:4321/writing/");
     expect(config.webServer[0]!.command).toContain("--port 4321");
-    expect(JSON.stringify(config.webServer)).not.toContain("4322");
   });
 
   it("sets the base address to http://localhost:4321 and gives no project another one (PW1)", async () => {

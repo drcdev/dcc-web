@@ -88,15 +88,15 @@ async function measure(browser: Browser, path: string, interact?: (page: Page) =
 }
 
 // What this measures, and what it does not (slice 8, T085; FR-028, SC-006). Every post, listing, series, topic,
-// home and About page in TEMPLATES is measured on the seeded fixture site (port 4322), one run each, with the
+// home and About page in TEMPLATES is measured on the seeded fixture site (port 4321), one run each, with the
 // profile above; `writing-all` is the 12-card listing (the fixture has 21 published posts). Slice 10 (T022, SC-006)
 // adds the Projects page and the seeded story `/projects/every-part/` through the same list. The weights are
 // those of the pages the post routes draw, with their scripts, styles and fonts.
 // Slice 9 (T033, SC-005): TEMPLATES now holds the seeded fixture pages, so the fixture home, About, contact and a
-// default page are measured by the same loop on 4322 with the same limits.
+// default page are measured by the same loop on 4321 with the same limits.
 // NOT measured: the weight of resized pictures. The seeded pictures are small flat PNGs served from
 // /fixture-media/ with no stored width or height, and `image.remotePatterns` allows only the site's own
-// https hosts, so the image endpoint refuses them on 4322 and a picture draws at its stored size. The
+// https hosts, so the image endpoint refuses them on 4321 and a picture draws at its stored size. The
 // resized-picture weight is the production check on a cached page (quickstart), and the srcset and sizes the
 // route asks for are unit and component tests (tests/component/post/PostHero.test.ts, PostCard.test.ts).
 

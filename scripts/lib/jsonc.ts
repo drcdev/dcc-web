@@ -1,4 +1,4 @@
-// The repo's one JSONC reader. Erasable TypeScript only: scripts/e2e-wrangler-config.ts runs it with
+// The repo's one JSONC reader. Erasable TypeScript only: the scripts that import it run with
 // Node's type stripping.
 
 /** Removes // and block comments and trailing commas from JSONC, leaving string contents alone. */
