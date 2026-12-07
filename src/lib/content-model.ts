@@ -38,8 +38,7 @@ export const DRC_DEV = /^https:\/\/([a-z0-9-]+\.)*drc\.dev(\/[^\s]*)?$/;
 export const HTTPS = /^https:\/\//;
 
 // The limits of the career, reading-path and Now collections (slice 11, T021): the home the readers and the seed
-// tests read. The file rules under src/content/collections/ keep their own copies until Phase 11 deletes them,
-// because content.config.ts may not reach this file (tests/unit/content/collections/boundaries.test.ts).
+// tests read.
 
 /** The most paths the home page shows, and the most items in one. */
 export const MAX_PATHS = 4;

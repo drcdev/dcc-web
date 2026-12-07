@@ -1,5 +1,5 @@
 // The Wayfinder self-assessment, as a typed data module (slice 11, FR-014 to FR-017; data-model.md section 4).
-// The text is the content of the former src/content/assessments/wayfinder.yaml, word for word: the statement-set
+// The text is the content of the former assessment file, word for word: the statement-set
 // version (ec56a808) must not move, or result links shared before the move would stop matching.
 import type { Assessment } from "../../lib/assessment/types.ts";
 

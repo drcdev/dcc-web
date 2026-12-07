@@ -4,10 +4,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { careerSchema } from "../../../src/content/collections/career-rules.ts";
-import { readingPathSchema } from "../../../src/content/collections/reading-path-rules.ts";
-import { nowSchema } from "../../../src/content/collections/now-rules.ts";
-import { assessmentSchema } from "../../../src/content/collections/assessment-rules.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
 const seed = JSON.parse(readFileSync(root("seed/seed.json"), "utf-8")) as {
@@ -56,12 +52,16 @@ const section = (match: RegExp) => {
 /** First-column names of a section's table rows: `| \`name\` | ...`. */
 const names = (lines: string[]) => lines.flatMap((l) => (/^\|\s*`([^`]+)`\s*\|/.exec(l) ? [/^\|\s*`([^`]+)`\s*\|/.exec(l)![1]!] : []));
 
-const fileSchemas: Record<string, { shape: Record<string, unknown> }> = {
-  career: careerSchema() as never,
-  readingPaths: readingPathSchema() as never,
-  now: nowSchema() as never,
-  assessments: assessmentSchema as never,
-};
+// The top-level keys of the four file schemas, as they stood when the files were removed (slice 11). The
+// schemas themselves are gone; the From files table must still account for each key.
+const fileSchemas: Record<string, { shape: Record<string, unknown> }> = Object.fromEntries(
+  Object.entries({
+    career: ["role", "organization", "start", "end", "scope", "decision", "changed", "wish", "nextMove", "achievements", "leadership", "awards", "posts", "volunteer"],
+    readingPaths: ["title", "description", "position", "items"],
+    now: ["updated", "workingOn", "reading", "mbaResearch", "aiExperiments"],
+    assessments: ["title", "intro", "post", "scale", "shifts"],
+  }).map(([name, keys]) => [name, { shape: Object.fromEntries(keys.map((key) => [key, true])) }]),
+);
 
 describe("docs/content-model.md", () => {
   for (const c of seed.collections) {
