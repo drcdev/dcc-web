@@ -35,6 +35,7 @@ Removed routes: `src/pages/index.astro`, `src/pages/about.astro`, the built `[..
 | GW2 | `assets.run_worker_first` is exactly `/api/*`, `/_emdash/*`, `/_image` | slice 8 W1, slice 10 PW1 |
 | GW3 | the production build's `dist/client` holds no `.html` page (no public page is prerendered) | — |
 | GW4 | every route the build gets from EmDash, the adapter or Astro outside `/_emdash/` is classified in `src/config/injected-routes.ts` (research R6 table); `/_image` is served, and `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server/_emdash` and `/_server-islands/<name>` (slash and no-slash) answer the not-found page (G6) with an unknown address's status and headers; the build test fails on an unclassified route | 053 N2 (restores its not-found answer) |
+| GW5 | an address under `/_emdash/` that no EmDash route serves resolves to the page catch-all and answers the not-found page (G6) with an unknown address's status and headers, before EmDash's sign-in check (so `/_emdash/api/mcp` answers 404, 053 L2); every route EmDash serves there (its API, auth, setup, media and the admin catch-all `/_emdash/admin/[...path]`) answers as before (`/_emdash/api/manifest` 401 with no Access token). The rule is `isUnservedReservedAddress` in `src/config/injected-routes.ts` (research R6, "Addresses under `/_emdash/`") | 053 L2 (restores its 404) |
 
 ## Caching
 

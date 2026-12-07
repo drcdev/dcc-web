@@ -298,6 +298,40 @@ Astro version adds fails the build tests until it is classified. Tests: `tests/u
 (the list and the answer), `tests/e2e/no-content-reads.spec.ts` (each address on the seeded server, no
 cookies, status, body and headers equal to an unknown address's).
 
+**Addresses under `/_emdash/` that no EmDash route serves (finding, 2026-12-06, full gate).** The table above
+treated `/_emdash/` as wholly EmDash's, but the page catch-all `/[...slug]` matches every address no other route
+serves, those under `/_emdash/` included. Read from the code: before this slice an address there that no EmDash route
+matched (for example `/_emdash/api/mcp`, off with `mcp: false`) reached the Worker through `run_worker_first`, Astro
+matched no route, and the adapter (`@astrojs/cloudflare` `fetch.js`, `hasMatchingRoute` then `fallbackToAssets`) handed
+it to the asset layer, which answered the static `404.html` with `_headers` (`git show origin/main:wrangler.jsonc`:
+`not_found_handling: "404-page"`). No middleware ran. Now the request resolves to the catch-all, so EmDash's middleware
+runs first, and its sign-in check (`emdash/dist/astro/middleware/auth.mjs`) classifies by the address
+(`pathname.startsWith("/_emdash/api")`), not by the route: with no Access token it answers 401 (`[external-auth] No
+Access JWT present`) before the page can answer. That broke 053's L2 (`/_emdash/api/mcp` answers 404). The shapes, with
+what they answered before and what they answer without the rule below:
+
+| Address shape | Route it resolves to | Before slice 9 | After slice 9, before the rule | With the rule |
+|---|---|---|---|---|
+| `/_emdash/api/<anything no EmDash API route serves>` (e.g. `/_emdash/api/mcp`, `/_emdash/api/content` with no collection) | `/[...slug]` | static 404 | 401 from EmDash's sign-in check (with a valid Access token: the catch-all's not-found page) | site's not-found page, 404, public headers |
+| `/_emdash`, `/_emdash/`, `/_emdash/<x>` outside `admin` and `api` (e.g. `/_emdash/no-such-page/`) | `/[...slug]` | static 404 | the catch-all's not-found page (EmDash treats the address as public; the `path` rule refuses `_` without a page read), 404, public headers through the `/404` rewrite | the same answer, given by the middleware before EmDash's pipeline and without running the catch-all |
+| `/_emdash/admin` and `/_emdash/admin/<anything>` | `/_emdash/admin/[...path]` (EmDash) | EmDash (redirect to setup, or the admin) | unchanged | unchanged |
+| Every other route EmDash injects under `/_emdash/` (API, auth, setup, media) | that route | EmDash | unchanged | unchanged |
+
+*Decision.* The same design as the injected routes: `src/config/injected-routes.ts` names the page catch-all
+(`PAGE_CATCH_ALL_ROUTE`) and the reserved system prefixes (`RESERVED_PREFIXES`, `/_emdash` only), and the outer
+middleware answers a request whose route pattern is the catch-all and whose address is under a reserved prefix with
+`answerNotFound`, before EmDash's pipeline runs, then applies the public header contract to that answer (as the static
+404 had). It goes by `context.routePattern`, so every route EmDash serves under `/_emdash/` (its admin catch-all
+included) still reaches EmDash and Access exactly as before; the rule only ever answers an address that EmDash would
+not serve. The outer middleware is first in the chain (`buildMiddlewareEntries` in `emdash/dist/astro/index.mjs`
+pushes `middleware.outer` before `emdash/middleware`, `setup` and `auth`). `answerNotFound` uses `context.rewrite("/404")`, which starts a new rendering phase and runs the middleware again for `/404` (docs.astro.build/en/guides/middleware/#rewriting, found through the Astro Docs MCP), so the not-found page itself is drawn exactly as for any unknown address. *First-party options checked:* Astro has no
+way to exclude a prefix from a rest parameter's match (docs.astro.build/en/guides/routing/#rest-parameters; a page can
+only refuse after it runs, which is after EmDash's sign-in check), and EmDash's sign-in middleware has no setting for
+it. Tests: `tests/unit/site/middleware.test.ts` (the rule and the answer, a served EmDash route left alone, a
+look-alike prefix let through), `tests/e2e/admin.spec.ts` (an unserved `/_emdash/api/` address and an unserved
+non-API address answer the not-found page with an unknown address's headers; `/_emdash/api/manifest` still 401; L2),
+`tests/build/on-demand-routes.test.ts` (the named catch-all is the build's own).
+
 ## R7. The not-found and error pages on request (FR-011, story 5)
 
 **Decision.** `src/pages/404.astro` becomes `prerender = false`, reads the menus through

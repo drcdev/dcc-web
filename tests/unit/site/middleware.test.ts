@@ -277,3 +277,62 @@ describe("header middleware and the routes no spec makes public (053 FR-015, 055
     expect(await out.text()).toBe("discovery document");
   });
 });
+
+// Slice 9 (053 L2, research R6 "Unserved addresses under /_emdash/"): the page catch-all `/[...slug]` matches every
+// address no other route serves, those under /_emdash/ included. Before this slice no route matched an address there
+// that EmDash does not serve, and the asset layer answered the static 404; since then the catch-all matches it, and
+// EmDash's sign-in check (which goes by the address, not the route) answers an /_emdash/api/ one 401 before the page
+// can answer. So an address under a reserved system prefix that resolved to the catch-all answers the site's not-found
+// page in the outer middleware, before EmDash's pipeline runs, with the public header contract (as the static 404 had),
+// and a route EmDash serves there is left to EmDash.
+describe("header middleware and addresses under /_emdash/ that no EmDash route serves (053 L2, R6)", () => {
+  const NOT_FOUND_PAGE = "<h1>Page not found</h1>";
+  const call = async (path: string, routePattern: string) => {
+    const next = vi.fn(async () => new Response("emdash", { status: 401, headers: { "content-security-policy": "default-src 'self' 'unsafe-inline'" } }));
+    const rewrite = vi.fn(async () => new Response(NOT_FOUND_PAGE, { headers: { "content-type": "text/html", "cache-tag": "pages" } }));
+    const context = { isPrerendered: false, url: new URL(`https://www.doncoleman.ca${path}`), routePattern, rewrite };
+    const out = (await onRequest(context as unknown as APIContext, next)) as Response;
+    return { out, next, rewrite };
+  };
+
+  it("names /_emdash as the one reserved system prefix and /[...slug] as the page catch-all", async () => {
+    const { RESERVED_PREFIXES, PAGE_CATCH_ALL_ROUTE } = await import("../../../src/config/injected-routes.ts");
+    expect(RESERVED_PREFIXES).toEqual(["/_emdash"]);
+    expect(PAGE_CATCH_ALL_ROUTE).toBe("/[...slug]");
+  });
+
+  it.each(["/_emdash/api/mcp", "/_emdash/api/no-such-route/", "/_emdash/api/content", "/_emdash/no-such-page", "/_emdash/", "/_emdash"])(
+    "answers %s, resolved to the page catch-all, with the not-found page, 404, never cached, with the public contract",
+    async (path) => {
+      const { out, next, rewrite } = await call(path, "/[...slug]");
+      expect(next).not.toHaveBeenCalled();
+      expect(rewrite).toHaveBeenCalledWith("/404");
+      expect(out.status).toBe(404);
+      expect(await out.text()).toBe(NOT_FOUND_PAGE);
+      expect(out.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+      expect(out.headers.get("cache-tag")).toBeNull();
+      const expected = headersFor(new URL(`https://www.doncoleman.ca${path}`), rules);
+      for (const [name, value] of expected) if (name !== "cache-control") expect(out.headers.get(name), name).toBe(value);
+      expect(out.headers.get("content-security-policy") ?? "").not.toContain("'unsafe-inline'");
+    },
+  );
+
+  it.each([
+    ["/_emdash/api/manifest", "/_emdash/api/manifest"],
+    ["/_emdash/api/content/posts", "/_emdash/api/content/[collection]"],
+    ["/_emdash/admin/no-such-screen", "/_emdash/admin/[...path]"],
+    ["/_emdash/admin", "/_emdash/admin/[...path]"],
+  ])("leaves %s, a route EmDash serves, to EmDash, untouched", async (path, pattern) => {
+    const { out, next, rewrite } = await call(path, pattern);
+    expect(next).toHaveBeenCalledOnce();
+    expect(rewrite).not.toHaveBeenCalled();
+    expect(out.status).toBe(401);
+    expect(out.headers.get("content-security-policy")).toBe("default-src 'self' 'unsafe-inline'");
+  });
+
+  it.each(["/_emdashx/page/", "/x/_emdash/", "/about/"])("lets %s, not under the prefix, through to the catch-all", async (path) => {
+    const { next, rewrite } = await call(path, "/[...slug]");
+    expect(next).toHaveBeenCalledOnce();
+    expect(rewrite).not.toHaveBeenCalled();
+  });
+});

@@ -1014,6 +1014,11 @@ change on the preview); and the preview check on the answer in the last finding 
   classifies each as served or not-found, a build test fails on an unclassified one, and the header middleware
   answers the not-found ones with the site's own page. EmDash has no setting that leaves out the OAuth discovery
   routes when `mcp` is off; asking upstream is a follow-up.
+- **The page catch-all also matches addresses under `/_emdash/`.** An address there that no EmDash route serves (such
+  as `/_emdash/api/mcp`, which `mcp: false` leaves out) used to get the static 404; now it resolves to `/[...slug]`, and
+  EmDash's sign-in check, which goes by the address, answered it 401 before the page could. The header middleware now
+  answers any address under `/_emdash/` that resolved to the catch-all with the site's not-found page, before EmDash
+  runs, and every route EmDash serves there is untouched (research R6).
 - **The seeded server has the real contact API (Don's decision, 2026-12-06).** It is built with production's Worker
   entry, a local `send_email` binding and Cloudflare's Turnstile test secret, so the contact form's submit rows
   reach the real API. The questions API has no database or `ai` binding there, so the panel tests stub it. The

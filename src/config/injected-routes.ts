@@ -13,6 +13,14 @@
 //   (src/lib/header-middleware.ts). The two OAuth discovery documents describe EmDash's MCP endpoint, which this site
 //   turns off (`mcp: false`), and EmDash injects them whatever that setting is; Astro's server-island route serves
 //   deferred components and the site has none.
+//
+// Under /_emdash/ the same rule applies to addresses no EmDash route serves (research R6, "Addresses under /_emdash/
+// that no EmDash route serves"). The page catch-all matches every address no other route serves, those under a
+// reserved system prefix included, and EmDash's sign-in check goes by the address, not the route, so before the page
+// could answer it would refuse an unserved /_emdash/api/ address with 401 (053 L2 requires 404 for
+// `/_emdash/api/mcp`). An address under a prefix in RESERVED_PREFIXES that resolved to the catch-all therefore answers
+// the site's not-found page too, before EmDash's pipeline runs; every route EmDash serves there is left to EmDash and
+// to Access.
 export type InjectedRouteClass = "served" | "not-found";
 
 export const INJECTED_ROUTES: Readonly<Record<string, InjectedRouteClass>> = {
@@ -28,3 +36,14 @@ export const NOT_FOUND_ROUTES: ReadonlySet<string> = new Set(
     .filter(([, kind]) => kind === "not-found")
     .map(([route]) => route),
 );
+
+/** The site's page catch-all (src/pages/[...slug].astro), as `context.routePattern` names it. */
+export const PAGE_CATCH_ALL_ROUTE = "/[...slug]";
+
+/** Address prefixes that belong to a system's own routes and never to a page (EmDash's admin and API). */
+export const RESERVED_PREFIXES: readonly string[] = ["/_emdash"];
+
+/** Whether an address under a reserved prefix resolved to the page catch-all, so no route of that system serves it. */
+export function isUnservedReservedAddress(pathname: string, routePattern: string): boolean {
+  return routePattern === PAGE_CATCH_ALL_ROUTE && RESERVED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}

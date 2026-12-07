@@ -289,9 +289,11 @@ describe("routes the build gets from integrations and Astro (053 FR-015, FR-006a
   }
 
   it("GW4: classifies every injected route outside /_emdash/, and names none the build lacks", async () => {
-    const { INJECTED_ROUTES } = await import("../../src/config/injected-routes.ts");
+    const { INJECTED_ROUTES, PAGE_CATCH_ALL_ROUTE } = await import("../../src/config/injected-routes.ts");
     const routes = manifestRoutes();
-    expect(routes.some((r) => r.route === "/[...slug]" && r.origin === "project"), "the manifest was read").toBe(true);
+    // The catch-all the header middleware names (053 L2, R6: an unserved /_emdash/ address that resolves to it answers
+    // the not-found page) is the build's own catch-all route, so renaming the page route without the constant fails here.
+    expect(routes.some((r) => r.route === PAGE_CATCH_ALL_ROUTE && r.origin === "project"), "the manifest was read").toBe(true);
     const injected = [...new Set(routes.filter((r) => r.origin !== "project" && !r.route.startsWith("/_emdash/")).map((r) => r.route))].sort();
     expect(injected).toEqual(Object.keys(INJECTED_ROUTES).sort());
   });
