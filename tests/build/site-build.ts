@@ -1,5 +1,5 @@
 // Build helper for the tests that need the real `astro build` (specs/057-last-content-from-emdash research R10,
-// replacing tests/build/fixture-site.ts for the build tests that stay). It copies this repository's site entries
+// replacing the old fixture-site build helper for the build tests that stay). It copies this repository's site entries
 // into a temporary folder under .cache/build-tests/, runs Astro's programmatic build() or sync() in a child
 // process (tests/build/run-astro.ts) with the environment the test gives, and returns the built paths. It adds no
 // content: pages, posts, projects, career steps, reading paths and Now are entries in the content database and are

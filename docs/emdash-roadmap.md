@@ -209,7 +209,7 @@ the two projects' GitHub issues. "Sources and confidence" at the end says how.
 | Question cache and usage bucket | The existing D1 databases, unchanged |
 | Branch previews | Worker Previews on `dcc-web`, sharing one preview content database, bucket and namespace. Once the CMS is installed, every preview page sits behind Cloudflare Access |
 
-After the last slice, `src/content/`, `src/content.config.ts`, the MDX integration, the two
+After the last slice, the content files and their collection configuration, the MDX integration, the two
 Markdown plugins, the content validators, the file-based fixture builder, the `build` Vitest project
 and the `dcc-web-preview` Worker no longer exist. Nor do the components that draw a body today:
 the text and image section components, `CodeBlock`, `ScrollTable`, `PostImage`, the Shiki
@@ -836,10 +836,10 @@ each part and the ticked comparison table are lost.
 
 **Slice 11, the rest.** Career steps, reading paths (relations to posts and projects) and the
 Now entry move. Now is a collection with one entry; nothing enforces the count, so its template
-must cope with none or several. The assessment definition becomes a data module. Then `src/content/`,
-`src/content.config.ts`, `@astrojs/mdx`, `@astrojs/markdown-satteri`, `@astrojs/sitemap`, the
+must cope with none or several. The assessment definition becomes a data module. Then the content
+files and their collection configuration, the MDX, Markdown and sitemap packages, the
 image-folder check, draft asset pruning, the file-based fixture builder used by the `build`
-Vitest project and `tests/helpers/content.ts` are removed. The fixture build that serves the seeded
+Vitest project and the content test helper are removed. The fixture build that serves the seeded
 Playwright server stays, and it moves to port 4321 (slice 11).
 
 ### Slice 8 status
@@ -896,6 +896,36 @@ which waits for slice 9.
   therefore needs "publish on the shared preview database" before `verify` can pass, and the posts
   stay published there because every later pull request's preview reads that database. Slices 9 to 11
   (pages, projects, the rest) will meet the same thing for any page the crawl reaches.
+
+### Slice 11 status
+
+**Built, not yet merged.** The last content files are gone: the career steps, the reading paths and the Now
+entry are EmDash entries drawn on request and cached at the edge, the self-assessment definition is a data
+module in code (`src/data/assessments/wayfinder.ts`), and no content is read from a file. The content files,
+their collection configuration, the file-based readers and validators, the file fixtures and the old fixture
+builder are deleted, and so are the MDX, Markdown and sitemap packages. The test server on 4322 is retired:
+the one seeded server is on 4321. The constitution is amended to 5.0.1 (the Transition section and the wording
+about content in files are removed; the amendment was made with the `speckit-constitution` skill), which
+closes #243.
+
+**What slice 11 found**
+
+- **Query counts.** Measured on the seeded server under `wrangler dev` with `EMDASH_QUERY_LOG=1`, one uncached
+  request with no cookies each: the home page makes 15 queries (the limit set for it) and About makes 12, far
+  inside Workers Free's 50.
+- **The Now line is drawn from two fields.** The open-to sentence is the first field, a space, a link to
+  `/contact/` and a full stop. The file version differed from this in its full stop and apostrophe; Don accepted
+  the difference.
+- **The production build differs from the preview build.** A build in production mode is now tested (it must
+  build, and every file under `dist/client/_astro/` must be named by a client file or server code and the
+  other way round), because a production-only step once deleted the admin's files.
+- **Icons are inlined components.** The six icons are Astro components that draw the same markup the old build
+  gave, with a test that holds each to the captured text.
+- **The CI content-only tier is empty.** No path is content-only; a path under the old content folder runs the
+  full gate. The tier's name stays in the workflow and the changed-paths script.
+
+**Follow-ups.** The `/content` skill has nothing left to edit and points to where work goes; slice 13 retires
+it. The address comparison result is added after the merge in a docs-only follow-up pull request.
 
 ### Slice 10 status
 
@@ -1228,7 +1258,7 @@ No number is promised before the spike shows how long a seeded server takes to s
 | `docs/design/*` | 457 plus 60 images | Closed design comparisons with old preview addresses. Proposal: delete. Don's call. |
 | `docs/emdash-roadmap.md` | this page | Delete when slice 13 merges; its lasting content moves to `docs/operations.md` and `docs/content-model.md`. |
 | `CLAUDE.md` | 81 | Remove the `/content` pipeline; describe the one-Worker preview; add where content lives and that agents do not publish. |
-| `.claude/skills/content` | 124 | Retire in slice 13. It stays usable for collections that have not yet moved. |
+| `.claude/skills/content` | 124 | Retire in slice 13. Since slice 11 it has nothing left to edit and only points to where the work goes. |
 | `.claude/skills/{deliver,tweak,squash,chore}` and `_shared/` | | Light edits: preview address, the triage lines that mention content schemas and `/content`, the verify tiers, the fixture-site wording in `visual-baselines.md`. |
 | `.claude/skills/setup-walkthrough` | 201 | Rewrite the database and secret steps. |
 | `specs/` and `.specify/chores/` | | History. Left as they are; `docs/testing.md` stops pointing into them. |

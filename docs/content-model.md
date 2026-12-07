@@ -7,12 +7,12 @@ person who edits in the admin and for whoever builds the templates. The model it
 equal, so a field cannot be added to one without the others.
 
 The seed holds the model only. It has no posts, no pages, no categories or tags and no menu links.
-The content arrives through the admin and the migration scripts, a collection at a time, in the slices
-of `docs/emdash-roadmap.md`. Posts are filled (slice 8: the four real posts are in the production
+The content arrived through the admin and the migration scripts, a collection at a time, in the slices
+of `docs/emdash-roadmap.md`. All six collections are filled and no content is left in files. Posts are filled (slice 8: the four real posts are in the production
 database and the site draws them from it). Project stories are filled (slice 10: the site draws them from the database, and Don moves the six real
 stories in with a script, `scripts/operations/migrate-projects.sh`). Pages and the two menus are filled (slice 9:
 the site draws every page and both menus from the database, and Don moves the eight real pages in with a script,
-`scripts/operations/migrate-pages.sh`). Career steps, reading paths and Now arrive in slice 11.
+`scripts/operations/migrate-pages.sh`). Career steps, reading paths and Now are filled (slice 11: the site draws them from the database, and Don moved them in with the home and About round script, `scripts/operations/migrate-home-about.sh`).
 
 Fixture content for the Playwright server lives in `seed/fixtures.json`, never in `seed/seed.json`.
 
@@ -209,7 +209,7 @@ from the entry, like a post.
 
 ## Career steps (`career_steps`)
 
-One role on the career timeline on the About page. Filled in slice 11. Not a page of its own.
+One role on the career timeline on the About page. Filled in slice 11, and drawn on request. Not a page of its own.
 
 | Field | Purpose and where it shows | Empty | Rule |
 |---|---|---|---|
@@ -233,7 +233,7 @@ One role on the career timeline on the About page. Filled in slice 11. Not a pag
 
 ## Reading paths (`reading_paths`)
 
-A "start here" path on the home page. Filled in slice 11.
+A "start here" path on the home page. Filled in slice 11, and drawn on request.
 
 | Field | Purpose and where it shows | Empty | Rule |
 |---|---|---|---|
@@ -244,11 +244,12 @@ A "start here" path on the home page. Filled in slice 11.
 
 - Items are a kind and an address, not a picker, because a path mixes posts and projects in an order
   that matters, and a reference field points at one collection only. The cost: the editor types the
-  address, and a renamed entry is not followed. The home page drops an item it cannot find.
+  address. An entry whose address was changed is still found through its earlier address (the way the
+  post and project pages follow a rename). The home page drops an item it cannot find.
 
 ## Now (`now`)
 
-The Now section on the home page. Filled in slice 11. EmDash cannot limit a collection to one entry,
+The Now section on the home page. Filled in slice 11, and drawn on request. EmDash cannot limit a collection to one entry,
 so the template shows the newest published one and copes with none or several (29).
 
 | Field | Purpose and where it shows | Empty | Rule |
@@ -326,7 +327,7 @@ as text) is not used.
 
 ## What stays in code
 
-- The self-assessment definition. It becomes a data module in slice 11.
+- The self-assessment definition: `src/data/assessments/wayfinder.ts` (slice 11). Its statement-set version is unchanged, so a result link made earlier still opens.
 - Topic colours, descriptions and series flags (`src/config/topics.ts`), and the series images.
 - Blog settings (`src/config/`).
 - The title of the writing and projects landing pages. The code routes own their headings. The menu
@@ -398,16 +399,16 @@ item is the item number in the roadmap's list of lost rules.
 | 18 | projects, `list_image_description` | required when the list picture is a diagram | 1 | Editor |
 | 19 | projects, `list_image`, `share_image`, `diagram` | alt text required | 1 | Template (a picture with no alt text is drawn as decorative); done in slice 10 |
 | 20 | projects, body | four parts in order, one picture per part, one options table with one chosen option | 4 | Accepted: nothing checks a story's shape; the reusable section `project-story` starts one in the usual shape (slice 10) |
-| 21 | career_steps, `end` | not before `start` | 1 | Editor |
-| 22 | career_steps, `achievements`, `leadership`, `awards.name` | at most 200 characters | 1 | Editor |
-| 23 | career_steps, `awards.link` | https only | 1 | Template, slice 11 (drops a non-https link) |
-| 24 | career_steps, `related_posts` | no post twice, no draft post | 2 | Template, slice 11 (drops repeats and unpublished posts) |
-| 25 | career_steps | one current role, with no next move | 2 | Editor; template, slice 11 |
-| 26 | reading_paths, `items` | each item exists | 2 | Template, slice 11 (drops it) |
-| 27 | reading_paths, `items` | no item twice | 2 | Template, slice 11 |
-| 28 | reading_paths | at most four paths, one per position | 2 | Template, slice 11 (shows at most four, by position) |
-| 29 | now | exactly one entry | 2 | Template, slice 11 (copes with none or several) |
-| 30 | now, `updated` | not in the future | 1 | Editor |
+| 21 | career_steps, `end` | not before `start` | 1 | Editor; settled in slice 11 (the template draws what is saved) |
+| 22 | career_steps, `achievements`, `leadership`, `awards.name` | at most 200 characters | 1 | Editor; settled in slice 11 (the template draws what is saved) |
+| 23 | career_steps, `awards.link` | https only | 1 | Template, settled in slice 11 (an `http://` award is shown without a link; `career-timeline.spec.ts`, `career-view.test.ts`) |
+| 24 | career_steps, `related_posts` | no post twice, no draft post | 2 | Template, settled in slice 11 (drops repeats and unpublished posts) |
+| 25 | career_steps | one current role, with no next move | 2 | Editor; template, settled in slice 11 (the newest step is the current role and its next move is left out; `career-timeline.spec.ts`) |
+| 26 | reading_paths, `items` | each item exists | 2 | Template, settled in slice 11 (drops it) |
+| 27 | reading_paths, `items` | no item twice | 2 | Template, settled in slice 11 (`reading-path-view.test.ts`) |
+| 28 | reading_paths | at most four paths, one per position | 2 | Template, settled in slice 11 (shows at most four, by position) |
+| 29 | now | exactly one entry | 2 | Template, settled in slice 11 (the newest published entry is drawn, and no section with none; `now.test.ts`, `Now.test.ts`) |
+| 30 | now, `updated` | not in the future | 1 | Editor; settled in slice 11 (the date shown is the one saved) |
 | 31 | now, body | one paragraph | 1 | Replaced: two fields |
 | 32 | every body | no level-1 heading | 1 | Editor for posts, projects and pages (the body is drawn as written); see "Pages" for the heading advice |
 | 33 | every body | alt text on every image | 1 | Template for posts, projects and pages (a picture with no alt text is drawn as decorative) |

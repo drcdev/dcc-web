@@ -62,7 +62,7 @@ export function isSkipSafe(path: string): boolean {
 }
 
 // Slice 11 (RM6, FR-028): the content files are gone, so no path is content-only, and a path that used to be one
-// (a former `src/content/` data file) is not recognised and runs the full gate (fail closed). The "content-only"
+// (a former content data file) is not recognised and runs the full gate (fail closed). The "content-only"
 // tier name stays in `Tier` because the workflow and `verify-needs.ts` still name it.
 
 /**

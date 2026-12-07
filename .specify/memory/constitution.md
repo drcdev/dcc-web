@@ -1,74 +1,28 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 4.0.0 → 5.0.0 (made with the speckit-constitution skill)
-Bump rationale: MAJOR. Principles V and VI are redefined and retitled. The rules "every public
-page is prerendered at build time", "there is no server-side rendering for public content", "all
-public content lives in the Git repository as Markdown or MDX", "there is no CMS and no database
-for public content" and "invalid content fails the build" stop being standing rules. They now
-apply only to what has not yet moved (the new Transition section). A plan that met the old V and
-VI could violate the new ones, and the plan the old text forbade is now allowed. Source: issue
-#215 (roadmap slice 1) and docs/emdash-roadmap.md ("Constitution amendment", decisions 1 to 15,
-"Slice 0 results").
+Version change: 5.0.0 → 5.0.1 (made with the speckit-constitution skill)
+Bump rationale: PATCH. No principle is removed or redefined, and no rule about tests, the release
+gate, review, merging, secrets or cost is loosened. The amendment removes wording that only
+described content held in files, which no longer exists: slice 11 of docs/emdash-roadmap.md
+(issue #224, spec 057, FR-030) moves the last content into the CMS. The Transition section's own
+last line asked for this removal "when no content is left in files". Governance lists PATCH for
+wording and clarifications.
 
-This amendment changes no code, configuration or content. Each change it permits arrives in its
-own roadmap slice, and the Transition section says which rule applies until then.
+Removed sections:
+- Transition to the CMS.
 
-Decisions recorded (Don, 2026-12-01; the numbers are the roadmap's):
-- 1 and 10: authored content moves into EmDash, in a content database used for nothing else.
-  The self-assessment definition stays in Git (VI).
-- 2: a public page that shows CMS content is rendered on request and served from the edge cache
-  (V).
-- 4: only Don publishes. Agents create drafts (III, VI).
-- 5: content is not mirrored to Git (VI).
-- 6: the site stays on Workers Free, and the CMS adds $0 a month. The spike measured an admin
-  save at 37 to 56 ms of CPU and 46 to 47 D1 queries, a publish at 45 ms and 51 queries, and an
-  uncached page at 17 to 34 ms on first hits, against Free's 10 ms and 50 queries a request.
-  Cloudflare refused none of them. Don accepts the risk that it will. The fallback is Workers
-  Paid at $5 a month, inside the $13 ceiling (VIII; IX is unchanged).
-- 7, and spike question 14: the admin and every preview sit behind Cloudflare Access (VIII).
-- 9: previews use a preview copy of content, never production's (VIII).
-- 15: a body holds EmDash's built-in blocks only (IV, VI).
+Modified principles (wording only; each removed wording described content held in files):
+- I. Test-First — the list item and the unit-test-layer clause that named content held in files.
+- III. Human Review of Every Change — the closing sentence about content held in files.
+- IV. First-Party Before Custom — the example clause that named content collections and the MDX
+  and sitemap integrations for content held in files.
 
-Reason recorded under Principle IV: EmDash replaces Astro content collections because content
-collections cannot give an editor, drafts with a preview, or publishing without a deploy.
-
-Modified principles:
-- I. Test-First — scoped to code and configuration; the layer list gains integration tests
-  against the site running on seeded content; schema tests cover only content still in files.
-- II. Automated Release Gate — the gate covers code and configuration; published content
-  reaches production without a CI run; a preview may require sign-in.
-- III. Human Review of Every Change — content in the CMS is reviewed by publishing, which only
-  Don does; agents create drafts.
-- IV. First-Party Before Custom — the rule is unchanged; the examples are reworded; EmDash is
-  recorded as the exception to content collections, with its built-in blocks before custom ones.
-- V. Static by Default → V. Cached by Default — pages that show CMS content are rendered on
-  request and served from the edge cache; the admin under `/_emdash/` is named as permitted
-  server code; the endpoint list is kept.
-- VI. Content as Files → VI. Content in the CMS, Code in Git — rewritten.
-- VII. Private Data: Minimal and Protected — the CMS holds the site owner's account and nothing
-  about visitors; comments and forms stay off.
-- VIII. Cloudflare Best Practices — products and plan named; what runs Worker code; the
-  commit-and-CI rule scoped to code and infrastructure; how the content model changes; Access on
-  the admin and on previews; previews never bind production data; Workers Paid named as the
-  fallback.
-- X. Accessible, Fast and Private — the standards apply to public pages; the admin is outside
-  them.
-
-Unchanged principles: IX. Cost Ceiling; XI. Spec Kit Workflow.
-
-Modified sections:
-- Technology Constraints — adapter, EmDash, content storage and sign-in added; hosting reworded.
-- Security Baseline — the header contract on both serving paths; the content security policy;
-  sign-in for the admin and previews.
-- Development Workflow — test placement names tests against the seeded site.
-
-Added sections: Transition to the CMS.
-
-Removed sections: none
+Added sections: none
+Unchanged principles: II, V, VI, VII, VIII, IX, X, XI.
 
 Per-issue history (specs/, .specify/chores/, .specify/bugs/) is unchanged; it records what
-happened under the earlier rules, including the old titles of Principles V and VI.
+happened under the earlier rules.
 
 Templates reviewed (read at runtime, not modified by this command):
 - .specify/templates/plan-template.md — no change required.
@@ -77,8 +31,6 @@ Templates reviewed (read at runtime, not modified by this command):
   stands).
 
 Follow-up TODOs:
-- Remove the Transition section, and the content-in-files wording in Principles I and IV, by
-  amendment when no content is left in files (roadmap slice 11).
 - docs/setup.md, the setup check and the pipeline skills are brought into line by the slices
   that change what they describe (roadmap slices 2, 5 and 13).
 - After release, Don deletes CONTACT_READ_TOKEN and IP_HASH_SALT from both Workers' secret
@@ -104,12 +56,12 @@ document wins.
   behaviour. Tests are written, reviewed against the spec, and seen to fail before
   implementation begins.
 - This applies to everything in the repository: components, pages, templates, the API
-  endpoints, redirects, the committed baseline of the content model, the schemas of content
-  still in files, build configuration and deployment scripts.
+  endpoints, redirects, the committed baseline of the content model, build configuration and
+  deployment scripts.
 - Writing or publishing content in the CMS is not a code change and has no test of its own. The
   templates that draw it are tested against seeded content (Principle VI).
 - Test layers, using the tools each platform recommends:
-  - Unit tests for logic and utilities, and schema tests for content still in files.
+  - Unit tests for logic and utilities.
   - Component tests for Astro components, using Astro's own testing support.
   - Integration tests against the site running on a local database seeded from a committed
     fixture file, for whatever depends on content held in the CMS.
@@ -148,7 +100,6 @@ request body asks him to check, including on the preview deployment.
 Content held in the CMS does not change by pull request. It is reviewed by the act of
 publishing, and only Don publishes. An agent may create a draft. An agent MUST NOT publish, MUST
 NOT change a published entry, and MUST NOT hold an account or token whose role allows either.
-Content still in files changes by pull request, as above.
 
 ### IV. First-Party Before Custom
 
@@ -164,9 +115,7 @@ Content still in files changes by pull request, as above.
   memory.
 - Where Astro provides a first-party feature or official integration, use it rather than
   building or adding an alternative. Examples: the built-in image handling, view transitions,
-  the official Cloudflare adapter, the official RSS integration, typed environment variables
-  and, for content still in files, content collections with schemas and the official MDX and
-  sitemap integrations.
+  the official Cloudflare adapter, the official RSS integration and typed environment variables.
 - The same rule applies to Cloudflare: use the platform's own feature before a third-party
   package or custom code.
 - Custom code is allowed only when no first-party option meets the requirement. The plan must
@@ -318,31 +267,6 @@ Content still in files changes by pull request, as above.
 - One feature per branch. Parallel features run in separate git worktrees and must not edit
   the same files unless the plan says how conflicts will be handled.
 
-## Transition to the CMS
-
-Version 5.0.0 was adopted before the work it permits. The move is made in the slices listed in
-`docs/emdash-roadmap.md`, each in its own pull request, and production works after every one.
-The principles above describe the site once the move is complete. Until a slice lands, these
-rules apply to what it has not yet changed:
-
-- **Content in files.** A collection that has not moved to the CMS stays in the repository as
-  Markdown or MDX, validated by its content collection schema. Invalid content in files fails
-  the build with a clear error. A change to it is a pull request and passes the release gate.
-- **One home for each collection.** The pull request that switches a collection's templates to
-  the CMS also removes that collection's files, schemas and validators. No collection is served
-  from both places.
-- **Prerendering.** A page stays prerendered until the slice that moves its content. Until the
-  Cloudflare adapter is added, only `/api/*` runs Worker code.
-- **Backups first.** No public page reads from the CMS until the restore in Principle VI has
-  been done.
-- **Previews.** Until previews are served from the production Worker, a separate preview Worker
-  serves them and they are open to anyone with the link. Cloudflare Access for previews is
-  turned on before preview addresses are turned on for the production Worker.
-- **Stack.** A tool or product named in Technology Constraints arrives with the slice that
-  first needs it. Naming it there is permission, not a reason to install it early.
-
-This section is removed by amendment when no content is left in files.
-
 ## Technology Constraints
 
 - **Site:** Astro (current stable) with the official Cloudflare adapter, TypeScript in strict
@@ -420,4 +344,4 @@ Plans keep these controls in place, and pull request review checks them:
   - PATCH for wording and clarifications.
 - Every pull request review checks compliance with this document.
 
-**Version**: 5.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-12-01
+**Version**: 5.0.1 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-12-06

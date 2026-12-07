@@ -72,6 +72,14 @@ describe("RM2: no tracked text names a removed file mechanism", () => {
     path === "scripts/operations/lib/migrate-round.sh" ||
     /^tests\/unit\/scripts\/migrate-[\w-]+-round\.test\.ts$/.test(path) ||
     path === "src/lib/content/addresses.ts" ||
+    // RM6 (FR-028): the CI tier tests must name a former `src/content/` path to prove it now runs the full gate.
+    ["tests/unit/ci/changed-paths.test.ts", "tests/unit/ci/content-tier.test.ts"].includes(path) ||
+    // Absence tests: they name the removed paths, packages and options to assert they are gone (SC-007).
+    ["tests/unit/site/astro-config.test.ts", "tests/unit/site/fixture-site-content.test.ts"].includes(path) ||
+    // Astro itself depends on `@astrojs/markdown-satteri`, so the lock file names it (not a direct dependency; RM3 checks package.json).
+    path === "pnpm-lock.yaml" ||
+    // `astro:content` stays for the one live collection that EmDash needs; only the file collections went (FR-023).
+    ["src/live.config.ts", "tests/unit/site/no-content-reads.test.ts"].includes(path) ||
     path === "tests/unit/content/addresses.test.ts" ||
     [
       "tests/unit/site/no-post-files.test.ts",

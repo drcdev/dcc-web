@@ -295,7 +295,7 @@ Placement follows the constitution's Development Workflow and `docs/testing.md` 
 | A11y, visual, budget on home, About, assessment | A11y / Visual / Budget | `a11y.spec.ts`, `career-timeline.a11y.spec.ts`, `self-assessment.a11y.spec.ts`, `visual.spec.ts`, `budget.spec.ts` |
 | Production build: nothing unused fetchable, nothing needed missing; preview build builds | Build | `tests/build/production-build.test.ts` (replaces `drafts.test.ts`), `on-demand-routes.test.ts`, `local-site.test.ts` (via `site-build.ts`) |
 | Config: no MDX, markdown block or prune; one web server on 4321 | Unit (config) | `tests/unit/site/astro-config.test.ts`, `config-files.test.ts` |
-| Absence of removed files, packages, references and port 4322 | Unit | `tests/unit/site/file-content-removed.test.ts` (new) |
+| Absence of removed files, packages, references and port 4322 | Unit | `tests/unit/site/file-content-removed.test.ts` (new); its RM2 allowed list also covers the CI tier tests (RM6), the two absence tests `astro-config` and `fixture-site-content`, and `src/live.config.ts` with `no-content-reads.test.ts` for `astro:content` (Phase 12) |
 | CI tier: no content-only path | Unit | `tests/unit/ci/{changed-paths,content-tier}.test.ts` |
 | Round script guards, rounds, log redaction | Unit | `tests/unit/scripts/migrate-home-about-round.test.ts` (new); the three existing round tests stay green |
 | CLI `path-item`, `award-link`; mappers on fixture input | Unit | `tests/unit/migrate-content/{entries,write}.test.ts` (input from `tests/fixtures/migrate-content/{career,reading-paths,now}/`, new copies of today's `tests/fixtures/{career/valid,reading-paths,now}/`, beside the existing `posts/` and `pages/`) |
