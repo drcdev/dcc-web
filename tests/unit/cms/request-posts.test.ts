@@ -9,8 +9,16 @@ vi.mock("emdash/runtime", () => ({ getDb: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
 vi.mock("../../../src/lib/cms/redirects.ts", () => ({ readPostRedirects }));
+// Slice 11 (T012, T025; FR-002a): the three readers are counted and replaced here; what each does is covered in now.test.ts,
+// reading-paths.test.ts and career.test.ts.
+const getNow = vi.fn();
+const getReadingPaths = vi.fn();
+const getCareerTimeline = vi.fn();
+vi.mock("../../../src/lib/cms/now.ts", () => ({ getNow }));
+vi.mock("../../../src/lib/cms/reading-paths.ts", () => ({ getReadingPaths }));
+vi.mock("../../../src/lib/cms/career.ts", () => ({ getCareerTimeline }));
 
-const { postsForRequest, projectsForRequest, namedPostsForRequest, namedProjectsForRequest } = await import("../../../src/lib/cms/request-posts.ts");
+const { postsForRequest, projectsForRequest, namedPostsForRequest, namedProjectsForRequest, nowForRequest, readingPathsForRequest, careerForRequest } = await import("../../../src/lib/cms/request-posts.ts");
 
 const post = (slug: string) => ({ slug, title: `Title ${slug}` });
 const request = () => new Request("https://example.test/");
@@ -103,5 +111,37 @@ describe("projectsForRequest (slice 10, T080, FR-002a)", () => {
     const req = request();
     await expect(projectsForRequest(req)).rejects.toThrow("database unavailable");
     await expect(namedProjectsForRequest(req, ["a"])).rejects.toThrow("database unavailable");
+  });
+});
+
+// Slice 11 (T012 second layer, T025; spec FR-002a, SC3): the home and About draws read Now, the reading paths and the career
+// steps once each however many sections ask, and a failed read rejects for every asker so the page answers the error page.
+describe.each([
+  ["nowForRequest", () => nowForRequest, getNow, { now: null, cacheHint: { tags: ["now"] } }],
+  ["readingPathsForRequest", () => readingPathsForRequest, getReadingPaths, { paths: [], cacheHint: { tags: ["reading_paths"] } }],
+  ["careerForRequest", () => careerForRequest, getCareerTimeline, { timeline: { steps: [], categories: [] }, cacheHint: { tags: ["career_steps"] } }],
+] as const)("%s (slice 11)", (_name, pick, reader, result) => {
+  it("reads once for one request, however many sections ask, and hands every asker the same answer", async () => {
+    reader.mockReset().mockResolvedValue(result);
+    const req = request();
+    const first = await pick()(req);
+    expect(await pick()(req)).toEqual(first);
+    expect(reader).toHaveBeenCalledTimes(1);
+    expect(reader).toHaveBeenCalledWith(req);
+  });
+
+  it("reads again for another request", async () => {
+    reader.mockReset().mockResolvedValue(result);
+    await pick()(request());
+    await pick()(request());
+    expect(reader).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects when the read fails, for every asker, and leaves no unhandled rejection", async () => {
+    reader.mockReset().mockRejectedValue(new Error("database unavailable"));
+    const req = request();
+    await expect(pick()(req)).rejects.toThrow("database unavailable");
+    await expect(pick()(req)).rejects.toThrow("database unavailable");
+    expect(reader).toHaveBeenCalledTimes(1);
   });
 });

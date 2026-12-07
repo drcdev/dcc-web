@@ -1,19 +1,21 @@
 // The Wayfinder self-assessment on its own page, /interactive/wayfinder/, in a real browser (slice 8, FR-019 and
 // FR-019a; contracts/post-rendering.md A1 to A7; specs/037-wayfinder-self-assessment contracts/assessment-ui.md).
 // It runs on the fixture site (4322, project `sections`): the page is built from the repository's own
-// assessment file, so the expectations come from that file and editing its statements needs no change here.
+// assessment data module (src/data/assessments/wayfinder.ts, slice 11), so the expectations come from that module and
+// editing its statements needs no change here.
 // This file keeps the journey and what only a browser can show (focus, the spoken status message, copy, print,
 // layout, the network and the policy). Scoring, the result-link grammar and the markup are checked below E2E,
 // in tests/unit/assessment/ and tests/component/assessment/.
 import { createHash } from "node:crypto";
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { readAssessment } from "../helpers/content.ts";
+import { wayfinder } from "../../src/data/assessments/wayfinder.ts";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
 import { encodeResult } from "../../src/lib/assessment/result-link.ts";
 import { statementSetVersion } from "../../src/lib/assessment/version.ts";
 
 const PATH = "/interactive/wayfinder/";
-const assessment = readAssessment("wayfinder");
+// Slice 11 (T013): the definition is the data module the page itself imports, so the expectations come from it.
+const assessment = wayfinder;
 const SHIFTS = assessment.shifts;
 const STATEMENT_COUNT = SHIFTS.length * 3;
 const VERSION = statementSetVersion(SHIFTS);
@@ -128,6 +130,37 @@ test.describe("the assessment page (FR-019, A1, A6)", () => {
     await expect(page.locator("[data-post-body]")).toBeVisible();
     await expect(page.locator("[data-assessment]")).toHaveCount(0);
     await expect(page.getByText("Earlier result from")).toHaveCount(0);
+  });
+});
+
+// Slice 11 (T013; contracts SA3, SA4; spec FR-014 to FR-016): the page and its island are drawn from the data module, and a
+// result link made before the move still opens, because the statement set's version is the same word for word.
+test.describe("the assessment from the data module (SA3, SA4)", () => {
+  test("SA3 the page shows the module's title, introduction, scale, five shifts, fifteen statements and its link to the post", async ({ page }) => {
+    await open(page);
+    await expect(page.getByRole("heading", { level: 2, name: assessment.title })).toBeVisible();
+    await expect(page.locator("[data-assessment]")).toContainText(oneLine(assessment.intro));
+    expect(assessment.scale).toHaveLength(5);
+    for (const label of assessment.scale) await expect(page.getByLabel(label, { exact: true }).first()).toBeAttached();
+    expect(SHIFTS).toHaveLength(5);
+    await expect(page.locator("[data-statement]")).toHaveCount(STATEMENT_COUNT);
+    for (const shift of SHIFTS) {
+      for (const text of shift.statements) await expect(page.locator("[data-assessment]")).toContainText(oneLine(text));
+    }
+    await expect(page.locator("main").getByRole("link", { name: "Read the Wayfinder post" })).toHaveAttribute("href", assessment.post);
+  });
+
+  test("SA4 the statement set's version is ec56a808, an old result link with it opens as an earlier result, and answering all fifteen gives today's result and printable sheet", async ({ page }) => {
+    expect(VERSION).toBe("ec56a808");
+    await page.goto("about:blank");
+    await page.goto(`${PATH}#${encodeResult({ version: "ec56a808", date: "2026-09-01", sums: EARLIER_SUMS })}`);
+    await ready(page);
+    await expect(earlier(page)).toContainText("Earlier result from");
+    await expect(earlier(page)).not.toContainText("made with an earlier set of questions");
+    await answer(page, MIXED);
+    await show(page);
+    await expect(page.locator("[data-assessment-results] [data-summary-line]")).toHaveCount(5);
+    await expect(page.locator("body > [data-assessment-focus-sheet]")).toHaveCount(1);
   });
 });
 

@@ -6,14 +6,82 @@ import { expect, test, type Page } from "@playwright/test";
 const ABOUT = "/about/";
 const steps = "[data-career] [data-step]";
 
-test("lists the steps newest to earliest, each closed", async ({ page }) => {
+// Slice 11 (T010; spec 057; data-model.md sections 3 and 6; contracts HC1 to HC5): the steps are read from EmDash on the
+// seeded server, so the expectations are fixed values written from the seed (seed/fixtures.json, T026), never derived from
+// content. Seed steps, newest start first: `04-newest-not-present` (2024-02 to 2025-11, carries a next move), `03-current-role`
+// (2018-01 to present, carries a next move), `02-second-role` (2013-09 to 2017-12; related posts every-part, text-only, the
+// draft post and every-part again; awards "Community Recognition" with an https link and "Insecure Link Award" (2017) with an
+// http link; leadership items), `01-first-role` (2010-03 to 2013-08; a team award; volunteer). `05-draft-step` (role "Draft Role",
+// start 2025-01) is a draft and is never shown. Second layer, a real browser: only it runs the filter island and the no-JavaScript case.
+const NEXT_MOVE_LABEL = "The skill that led to the next move";
+const stepIds = ["04-newest-not-present", "03-current-role", "02-second-role", "01-first-role"];
+const step = (page: Page, id: string) => page.locator(`${steps}[data-step="${id}"]`);
+const termsOf = (page: Page, id: string) => step(page, id).locator("dt").allTextContents();
+
+test("HC1 lists the four published steps newest start first, each closed, and never the draft step", async ({ page }) => {
   await page.goto(ABOUT);
-  const count = await page.locator(steps).count();
-  expect(count).toBeGreaterThan(1);
+  await expect(page.locator(steps)).toHaveCount(4);
+  expect(await page.locator(steps).evaluateAll((els) => els.map((e) => e.getAttribute("data-step")))).toEqual(stepIds);
+  await expect(page.locator("career-timeline")).toHaveAttribute("data-total", "4");
   const starts = await page.locator(`${steps} summary time:first-of-type`).evaluateAll((els) => els.map((e) => e.getAttribute("datetime")!));
-  expect(starts).toEqual([...starts].sort().reverse());
+  expect(starts).toEqual(["2024-02", "2018-01", "2013-09", "2010-03"]);
   for (const details of await page.locator(`${steps} details`).all()) await expect(details).not.toHaveAttribute("open", "");
   await expect(page.getByRole("heading", { name: "Career", level: 3 })).toBeVisible();
+  expect(await page.locator("[data-career]").innerText()).not.toContain("Draft Role");
+});
+
+test("HC2 the newest step is the current role and its next move is not drawn, while an older step's next move is", async ({ page }) => {
+  await page.goto(ABOUT);
+  // The newest step ends 2025-11 as written (no "present") and carries a next move in the seed.
+  await expect(step(page, "04-newest-not-present").locator("[data-step-period]")).toContainText("Nov 2025");
+  expect(await termsOf(page, "04-newest-not-present")).not.toContain(NEXT_MOVE_LABEL);
+  expect(await termsOf(page, "03-current-role")).toContain(NEXT_MOVE_LABEL);
+  expect(await termsOf(page, "02-second-role")).toContain(NEXT_MOVE_LABEL);
+});
+
+test("HC3 related posts follow the listed order, with a draft post and a repeat left out", async ({ page }) => {
+  await page.goto(ABOUT);
+  const posts = step(page, "02-second-role").locator("[data-list=posts] a");
+  expect(await posts.evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(["/writing/every-part/", "/writing/text-only/"]);
+  expect(await posts.allTextContents()).toEqual(["Every part of a post", "A post with no feature image"]);
+  await expect(step(page, "02-second-role").locator("[data-list=posts] a[href*='fixture-draft']")).toHaveCount(0);
+});
+
+test("HC4 an award with an https link is a link and one with an http link is shown without a link", async ({ page }) => {
+  await page.goto(ABOUT);
+  const awards = step(page, "02-second-role").locator("[data-list=awards]");
+  expect((await awards.locator("> li").allTextContents()).map((t) => t.replace(/\s+/g, " ").trim())).toEqual([
+    "Community Recognition (2016)",
+    "Insecure Link Award (2017)",
+  ]);
+  await expect(awards.locator("a")).toHaveCount(1);
+  await expect(awards.locator("a")).toHaveAttribute("href", "https://example.com/recognition");
+  expect(await page.locator("[data-career] a").evaluateAll((links) => links.map((a) => a.getAttribute("href")).filter((h) => h?.startsWith("http://")))).toEqual([]);
+});
+
+test("HC5 with JavaScript the filter offers the used categories and mutes the steps that do not match", async ({ page }) => {
+  await page.goto(ABOUT);
+  await expect(page.locator("career-timeline")).toHaveAttribute("data-ready", "");
+  await expect(page.locator("[data-career-filter] button")).toHaveText(["All", "Leadership", "Recognition", "Volunteer"]);
+  expect(await page.locator(steps).evaluateAll((els) => els.map((e) => e.getAttribute("data-categories")))).toEqual([
+    "",
+    "",
+    "leadership|awards",
+    "awards|volunteer",
+  ]);
+  await page.locator('[data-career-filter] button[data-category="volunteer"]').click();
+  await expect(step(page, "01-first-role")).not.toHaveAttribute("data-muted", "");
+  for (const id of ["04-newest-not-present", "03-current-role", "02-second-role"]) await expect(step(page, id)).toHaveAttribute("data-muted", "");
+});
+
+test("HC5 without JavaScript the whole timeline is there, every step in order and none muted, and no filter shows", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(`http://localhost:4322${ABOUT}`);
+  expect(await page.locator(steps).evaluateAll((els) => els.map((e) => e.getAttribute("data-step")))).toEqual(stepIds);
+  await expect(page.locator("[data-career-filter]")).toBeHidden();
+  await expect(page.locator(`${steps}[data-muted]`)).toHaveCount(0);
+  await context.close();
 });
 
 test("opens and closes by mouse", async ({ page }) => {

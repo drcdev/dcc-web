@@ -1,35 +1,58 @@
 // CareerTimeline (specs/041-career-timeline US1; contracts/timeline-markup.md). Neutral content only.
 import { describe, expect, it } from "vitest";
 import CareerTimeline from "../../../src/components/sections/CareerTimeline.astro";
-import type { StepFile } from "../../../src/content/collections/career-rules.ts";
 import { buildTimeline } from "../../../src/lib/content/career-view.ts";
 import { byName, tags, textOf } from "../html.ts";
 import { render } from "./helpers.ts";
 
-const file = (id: string, start: string, end: string, extra: Partial<StepFile["data"]> = {}): StepFile => ({
+/** A career step as the reader hands it over (slice 11): the slug as `id`, the stored fields, related posts already resolved. */
+interface StepInput {
+  id: string;
+  role: string;
+  organization: string;
+  start: string;
+  end: string;
+  scope?: string;
+  decision?: string;
+  changed?: string;
+  wish?: string;
+  next_move?: string;
+  achievements?: Array<{ item: string }>;
+  leadership?: Array<{ item: string }>;
+  awards?: Array<{ name: string; year: number; link?: string }>;
+  volunteer?: boolean;
+  posts?: Array<{ title: string; href: string }>;
+}
+
+const file = (id: string, start: string, end: string, extra: Partial<StepInput> = {}): StepInput => ({
   id,
-  file: `src/content/career/${id}.yaml`,
-  data: { role: `Role ${id}`, organization: `Org ${id}`, start, end, scope: `Scope of ${id}.`, ...extra },
+  role: `Role ${id}`,
+  organization: `Org ${id}`,
+  start,
+  end,
+  scope: `Scope of ${id}.`,
+  ...extra,
 });
 
-const known = new Map([
-  ["p1", { title: "First <post>", href: "/writing/p1/" }],
-  ["p2", { title: "Second post", href: "/writing/p2/" }],
-]);
+// The view takes entries (T024); the cast stays until it does.
+const build = (steps: StepInput[]) => buildTimeline(steps as never);
 
-const timeline = buildTimeline([
+const timeline = build([
   file("one", "2010-03", "2013-08", {
     decision: "A decision.",
     wish: "A wish.",
-    nextMove: "A next move.",
-    achievements: ["Did a thing."],
-    leadership: ["Led a thing."],
-    posts: ["p1", "p2"],
-    awards: [{ name: "Linked Award", year: 2012, href: "https://example.com/a" }, { name: "Plain Award", year: 2013 }],
+    next_move: "A next move.",
+    achievements: [{ item: "Did a thing." }],
+    leadership: [{ item: "Led a thing." }],
+    posts: [
+      { title: "First <post>", href: "/writing/p1/" },
+      { title: "Second post", href: "/writing/p2/" },
+    ],
+    awards: [{ name: "Linked Award", year: 2012, link: "https://example.com/a" }, { name: "Plain Award", year: 2013 }],
     volunteer: true,
   }),
-  file("two", "2018-01", "present", { achievements: ["Another thing."] }),
-], known);
+  file("two", "2018-01", "present", { achievements: [{ item: "Another thing." }] }),
+]);
 
 /** One step's markup, whatever the list order: from its data-step attribute to the next step's. */
 const stepBlock = (html: string, id: string): string => html.split('data-step="').find((chunk) => chunk.startsWith(`${id}"`))!;
@@ -115,7 +138,7 @@ describe("CareerTimeline", () => {
   });
 
   it("renders field text as text: no markup, no line break kept", async () => {
-    const odd = buildTimeline([file("x", "2010-01", "present", { scope: "Has <b>bold</b> and *stars*\nand a break." })]);
+    const odd = build([file("x", "2010-01", "present", { scope: "Has <b>bold</b> and *stars*\nand a break." })]);
     const html = await render(CareerTimeline, { timeline: odd });
     expect(html).not.toContain("<b>");
     expect(html).toContain("&lt;b&gt;bold&lt;/b&gt;");
@@ -150,13 +173,13 @@ describe("CareerTimeline", () => {
   });
 
   it("offers a category only when a step uses it", async () => {
-    const only = buildTimeline([file("x", "2010-01", "present", { awards: [{ name: "A", year: 2020 }], achievements: ["Did it."] })]);
+    const only = build([file("x", "2010-01", "present", { awards: [{ name: "A", year: 2020 }], achievements: [{ item: "Did it." }] })]);
     const html = await render(CareerTimeline, { timeline: only });
     expect(tags(html).filter((t) => t.name === "button").map((b) => b.attrs["data-category"] ?? "all")).toEqual(["all", "awards"]);
   });
 
   it("renders no filter for achievements alone, and still shows the Achievements list", async () => {
-    const only = buildTimeline([file("x", "2010-01", "present", { achievements: ["Did it."] })]);
+    const only = build([file("x", "2010-01", "present", { achievements: [{ item: "Did it." }] })]);
     const html = await render(CareerTimeline, { timeline: only });
     expect(byName(html, "button")).toHaveLength(0);
     expect(textOf(html, "h4")).toBe("Achievements");
@@ -171,7 +194,7 @@ describe("CareerTimeline", () => {
   });
 
   it("renders no filter and no status line when no category is used", async () => {
-    const none = buildTimeline([file("x", "2010-01", "present")]);
+    const none = build([file("x", "2010-01", "present")]);
     const html = await render(CareerTimeline, { timeline: none });
     expect(html).not.toContain("data-career-filter");
     expect(html).not.toContain("data-career-status");

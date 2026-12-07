@@ -4,12 +4,11 @@
 // canonical link is the page's address with no query string; the page is open to search engines.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { sampleAssessment } from "../../helpers/assessment.ts";
+import { wayfinder } from "../../../src/data/assessments/wayfinder.ts";
 import { byName, meta, tags, textOf } from "../html.ts";
 
-// The page reads the menus and the assessment file from the content collections, which a component
-// test does not sync. A fixed pair of menus and the test-owned assessment are enough: this test is
-// about the page's structure.
+// Slice 11 (T013, SA3): the page imports the assessment's data module (src/data/assessments/wayfinder.ts); nothing here
+// mocks or imports the old lookup. A fixed pair of menus is enough: this test is about the page's structure.
 // Slice 9 (T031, G8): the page is drawn on request and reads the current menus through `getSiteNavigation`.
 vi.mock("../../../src/lib/cms/navigation.ts", () => ({
   getSiteNavigation: async () => ({
@@ -20,15 +19,10 @@ vi.mock("../../../src/lib/cms/navigation.ts", () => ({
     cacheHint: { tags: ["emdash:menu:header", "emdash:menu:footer", "pages"] },
   }),
 }));
-vi.mock("../../../src/lib/assessment/lookup.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../src/lib/assessment/lookup.ts")>()),
-  resolveAssessment: async (_file: string, _id: string, data?: unknown) => data ?? sampleAssessment(),
-}));
-
 import WayfinderPage from "../../../src/pages/interactive/wayfinder.astro";
 
 const ORIGIN = "https://www.doncoleman.ca";
-const data = sampleAssessment();
+const data = wayfinder;
 
 let html = "";
 let main = "";

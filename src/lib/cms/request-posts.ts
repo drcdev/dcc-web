@@ -60,3 +60,19 @@ export async function namedProjectsForRequest(request: Request, slugs: readonly 
   const { projects } = await projectsRead(draw);
   return resolveNamedPostMap(slugs, projects, () => (draw.rows ??= readPostRedirects()), "/projects/");
 }
+
+// STUBS (slice 11, T012): Phase 4 (T025) replaces these with the memoised reads, beside the posts and projects above.
+export function nowForRequest(request: Request): Promise<Awaited<ReturnType<typeof import("./now.ts").getNow>>> {
+  void request;
+  return Promise.reject(new Error("not implemented: slice 11 Phase 4 (T025)"));
+}
+
+export function readingPathsForRequest(request: Request): Promise<Awaited<ReturnType<typeof import("./reading-paths.ts").getReadingPaths>>> {
+  void request;
+  return Promise.reject(new Error("not implemented: slice 11 Phase 4 (T025)"));
+}
+
+export function careerForRequest(request: Request): Promise<Awaited<ReturnType<typeof import("./career.ts").getCareerTimeline>>> {
+  void request;
+  return Promise.reject(new Error("not implemented: slice 11 Phase 4 (T025)"));
+}
