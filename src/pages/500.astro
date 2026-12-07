@@ -10,6 +10,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import ContentCard from "../components/page/ContentCard.astro";
 import { getSiteNavigation, type SiteNavigation } from "../lib/cms/navigation.ts";
 
+// The `/[...slug]` route rule also matches `/500`, so a direct request would be cached for five minutes: turn the route cache off (C8).
+Astro.cache?.set(false);
+
 // The error page must not fail because the menus cannot be read: with no menus it draws the header and footer
 // with no links and keeps the site name linked home (slice 9, FR-007a, GM5).
 let navigation: SiteNavigation = { header: [], footer: [] };

@@ -47,6 +47,14 @@ describe("pruneUnreferencedAssets", () => {
     expect(kept("client.dddd.js")).toBe(true);
   });
 
+  // Slice 9: no page is prerendered, so a font face's address is named only by the server code.
+  it("keeps a font file that only the server code names", () => {
+    write(join(client, "_astro/fonts/aabbccdd.woff2"));
+    write(join(server, "chunks/fonts.mjs"), 'const face = "/_astro/fonts/aabbccdd.woff2";');
+    pruneUnreferencedAssets(client, server);
+    expect(kept("fonts/aabbccdd.woff2")).toBe(true);
+  });
+
   it("still removes a picture that only the server code names, so a draft's picture is never served", () => {
     const removed = pruneUnreferencedAssets(client, server);
     expect(kept("draft-only.eeee.png")).toBe(false);

@@ -6,7 +6,7 @@
 // name, cannot remove an asset a published page uses, even when a draft has a file of the same
 // name (specs/009-portfolio, FR-073).
 //
-// Scripts and stylesheets are also kept when only the server code names them. The CMS admin
+// Scripts, stylesheets and font files are also kept when only the server code names them. The CMS admin
 // page is rendered on request, so its entry scripts and stylesheets appear in no built page
 // (issue #218: pruning them left the admin unable to load on production). Pictures and clips
 // do not get this pass: the server code names every picture a collection entry imports, a
@@ -37,8 +37,10 @@ function walk(dir: string, into: string[] = []): string[] {
   return into;
 }
 
-// The file types a page rendered on request loads by a name only the server code holds.
-const CODE = new Set([".js", ".mjs", ".css"]);
+// The file types a page rendered on request loads by a name only the server code holds. Fonts are here since slice 9:
+// no page is prerendered any more, so the font faces' addresses appear only in the server code, and pruning them
+// left every page without its font on production.
+const CODE = new Set([".js", ".mjs", ".css", ".woff2", ".woff"]);
 
 const textOf = (files: string[]): string =>
   files

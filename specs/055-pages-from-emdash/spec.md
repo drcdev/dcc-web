@@ -606,7 +606,10 @@ run the full release gate.
   everything the site's middleware answers (pages, the not-found and error pages, the sitemap,
   `robots.txt`, the feed, redirects and the question source) carries `X-Robots-Tag: noindex`, and
   every HTML page also the `noindex` meta tag; static files carry it from `public/_headers`' rule
-  for preview hosts; the admin and `/api/*` keep their own headers, and the whole preview is behind
+  for preview hosts. A real build writes the configured redirects to `dist/client/_redirects`, where the asset layer
+  answers them without running the middleware; whether the `_headers` preview-host rule is attached to those
+  redirect responses is not established (research R9, follow-up list), so the middleware's header on a redirect is
+  held only for a redirect the Worker answers; the admin and `/api/*` keep their own headers, and the whole preview is behind
   Access in any case. Production pages are indexable except the not-found page, the error page and
   draft previews. A test holds both cases.
 
@@ -890,6 +893,11 @@ run the full release gate.
 - The site stays on Workers Free (decision 6).
 
 ## Follow-up work (out of scope)
+
+- Whether a preview's redirect responses (answered by the asset layer from `dist/client/_redirects`) carry
+  `X-Robots-Tag: noindex` from `public/_headers`' preview-host rule: a preview check for Don with `curl -sI` on a
+  redirect source (research R9, T050). If they do not, the fix is a Worker-first rule for the redirect sources, a
+  later change.
 
 - Career steps, reading paths, Now and the assessment definition (slice 11, #224); removal of `@astrojs/sitemap` and the rest of the file content system (slice
   11).

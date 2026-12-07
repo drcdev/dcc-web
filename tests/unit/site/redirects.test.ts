@@ -1,16 +1,13 @@
-// public/_redirects (spec 013 contracts/writing-pages.md "Redirects"; research R3; FR-008a):
+// The redirect lines (formerly public/_redirects, removed in slice 9 T050; the lines now come from
+// tests/fixtures/redirect-lines.ts, the copy made before the file was removed) (spec 013 contracts/writing-pages.md "Redirects"; research R3; FR-008a):
 // the old series topic addresses answer 301 and land on the short series address. Cloudflare
 // reads the file top to bottom and uses the first rule that matches; a static rule matches the
 // exact path and a trailing `*` takes the rest of the path as `:splat`.
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { pages } from "../../helpers/content";
 import { GHOST_PROBE } from "../../../scripts/setup-check/checks/live-hosts.ts";
 import { REDIRECT_LINES } from "../../fixtures/redirect-lines.ts";
 import { redirects as redirectConfig } from "../../../src/config/redirects.ts";
-
-const redirectsPath = fileURLToPath(new URL("../../../public/_redirects", import.meta.url));
 
 interface Rule {
   from: string;
@@ -19,14 +16,7 @@ interface Rule {
 }
 
 function rules(): Rule[] {
-  return readFileSync(redirectsPath, "utf-8")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "" && !line.startsWith("#"))
-    .map((line) => {
-      const [from, to, status] = line.split(/\s+/);
-      return { from: from!, to: to!, status: Number(status) };
-    });
+  return REDIRECT_LINES.map((line) => ({ from: line.source, to: line.destination, status: line.status }));
 }
 
 /** The first matching rule's response for a request path, or undefined when no rule matches. */
@@ -49,7 +39,7 @@ const isGhost = (rule: Rule): boolean => !rule.from.startsWith("/writing/topics/
 const withSlash = (path: string): string => (path.endsWith("/") ? path : `${path}/`);
 const withoutSlash = (path: string): string => path.replace(/\/$/, "");
 
-describe("public/_redirects", () => {
+describe("the redirect lines (formerly public/_redirects)", () => {
   it.each(["drift", "convergence"])("sends the old %s topic addresses to the short series address with 301", (id) => {
     const expected: Array<[string, string]> = [
       [`/writing/topics/${id}`, `/writing/${id}/`],
@@ -171,7 +161,7 @@ describe("public/_redirects", () => {
     const all = rules();
     expect(all.filter((r) => !r.from.includes("*")).length).toBeLessThanOrEqual(100);
     expect(all.filter((r) => r.from.includes("*")).length).toBeLessThanOrEqual(100);
-    for (const line of readFileSync(redirectsPath, "utf-8").split("\n")) expect(line.length).toBeLessThan(1000);
+    for (const rule of all) expect(`${rule.from} ${rule.to} ${rule.status}`.length).toBeLessThan(1000);
   });
 
   // Spec 034 FR-004, FR-009: the setup check's Ghost probe relies on this mapping staying as it is.
@@ -185,10 +175,10 @@ describe("public/_redirects", () => {
 // Slice 9 (FR-018, G12; data-model.md section 4; research R9): the same redirects as Astro `redirects` in
 // src/config/redirects.ts. The reference list is tests/fixtures/redirect-lines.ts, a test-data copy of
 // public/_redirects made before that file is deleted, so the module cannot drift from today's answers. One entry
-// covers the slash and no-slash forms because `trailingSlash` is `ignore`; a `*` splat becomes `[...rest]`.
+// covers the slash and no-slash forms because `trailingSlash` is `ignore`; a `*` splat becomes `[...page]`, the parameter name of the target route src/pages/writing/<series>/[...page].astro (a different name leaves the destination unfilled, found in T050).
 describe("src/config/redirects.ts (G12)", () => {
-  const key = (source: string) => source.replace(/\/\*$/, "/[...rest]").replace(/(.)\/$/, "$1");
-  const destination = (to: string) => to.replace(":splat", "[...rest]");
+  const key = (source: string) => source.replace(/\/\*$/, "/[...page]").replace(/(.)\/$/, "$1");
+  const destination = (to: string) => to.replace(":splat", "[...page]");
   const entries = Object.entries(redirectConfig).map(([from, to]) => ({
     from,
     status: typeof to === "string" ? 301 : to.status,
@@ -211,8 +201,8 @@ describe("src/config/redirects.ts (G12)", () => {
   });
 
   it("keeps the rest of the address for the two topic sources", () => {
-    expect(find("/writing/topics/drift/[...rest]")?.to).toBe("/writing/drift/[...rest]");
-    expect(find("/writing/topics/convergence/[...rest]")?.to).toBe("/writing/convergence/[...rest]");
+    expect(find("/writing/topics/drift/[...page]")?.to).toBe("/writing/drift/[...page]");
+    expect(find("/writing/topics/convergence/[...page]")?.to).toBe("/writing/convergence/[...page]");
   });
 
   it("sends /projects/tempo/privacy to /privacy/tempo/", () => {
@@ -223,7 +213,7 @@ describe("src/config/redirects.ts (G12)", () => {
     const sources = new Set(entries.map((entry) => entry.from));
     for (const entry of entries) {
       expect(entry.from, entry.from).not.toContain("?");
-      const target = entry.to.replace("[...rest]", "x");
+      const target = entry.to.replace("[...page]", "x");
       expect(sources.has(target.replace(/(.)\/$/, "$1")), `${entry.from} -> ${entry.to}`).toBe(false);
     }
   });

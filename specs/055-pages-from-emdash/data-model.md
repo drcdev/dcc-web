@@ -107,7 +107,7 @@ interface PageRead { page: PageView | null; cacheHint: CmsCacheHint }
 `src/config/redirects.ts`: `Record<string, string | { status: 301; destination: string }>`, one entry per
 source of today's `public/_redirects` with the slash pair collapsed (R9): 9 Ghost and section addresses,
 `/contact-thank-you`, `/cookie-policy`, `/writing/topics/drift` and `/writing/topics/convergence` with
-their `[...rest]` forms, and `/projects/tempo/privacy`. A unit test reads `tests/fixtures/redirect-lines.ts`
+their `[...page]` forms, and `/projects/tempo/privacy`. A unit test reads `tests/fixtures/redirect-lines.ts`
 (a test-data copy of today's `public/_redirects`, made before the file is deleted) and checks every source
 line answers the same destination through the module, so the module cannot drift from today's file. The
 production reference (FR-021) is captured later, from `origin/main`'s copy of the file.

@@ -14,8 +14,8 @@
 // EmptyProjects.test.ts) and PI4 (a row with no picture, tests/component/project/ProjectRow.test.ts). The seeded
 // server's database cannot be made to fail, so a 5xx answer is a unit and component matter
 // (tests/component/ServerError.test.ts).
-import { readFileSync } from "node:fs";
 import { test, expect, type APIResponse, type Page } from "@playwright/test";
+import { REDIRECT_LINES } from "../fixtures/redirect-lines.ts";
 import { headerRules } from "../helpers/headers";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
@@ -441,12 +441,12 @@ test.describe("redirects and the sitemaps (PR4 to PR7)", () => {
   });
 
   test("PR7 every project privacy rule in public/_redirects still answers 301 to its destination", async ({ request }) => {
-    // The rules are read from the file, so the test names no real project (tests/unit/content/no-real-content-in-tests.test.ts).
-    const rules = readFileSync("public/_redirects", "utf-8")
-      .split("\n")
-      .map((line) => line.trim().split(/\s+/))
-      .filter(([source, destination, status]) => /^\/projects\/[^/]+\/privacy\/?$/.test(source ?? "") && destination && status === "301");
-    expect(rules.length, "the file holds at least one project privacy rule").toBeGreaterThan(0);
+    // The rules are read from tests/fixtures/redirect-lines.ts (a copy of the old public/_redirects, which slice 9
+    // removes), so the test names no real project (tests/unit/content/no-real-content-in-tests.test.ts).
+    const rules = REDIRECT_LINES
+      .filter(({ source, status }) => /^\/projects\/[^/]+\/privacy\/?$/.test(source) && status === 301)
+      .map(({ source, destination }) => [source, destination]);
+    expect(rules.length, "the fixture holds at least one project privacy rule").toBeGreaterThan(0);
     for (const [source, destination] of rules) {
       const response = await request.get(source!, { maxRedirects: 0 });
       expect(response.status(), source).toBe(301);
@@ -454,24 +454,28 @@ test.describe("redirects and the sitemaps (PR4 to PR7)", () => {
     }
   });
 
-  test("PR4 sitemap-writing.xml lists /projects/ and the six published projects, and not the draft", async ({ request }) => {
-    const response = await request.get("/sitemap-writing.xml");
+  // FR-016 (slice 9) changes PR4 and PR5: one `/sitemap.xml` replaces the index, the built sitemap and
+  // sitemap-writing.xml.
+  test("PR4 (FR-016) /sitemap.xml lists /projects/ and the six published projects, and not the draft", async ({ request }) => {
+    const response = await request.get("/sitemap.xml");
     expect(response.status()).toBe(200);
     const xml = await response.text();
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]!);
-    expect(locs.filter((loc) => loc.startsWith(`${ORIGIN}/projects/`)).sort()).toEqual(
-      [INDEX, ...PUBLISHED.map(story)].map((address) => `${ORIGIN}${address}`).sort(),
+    expect(locs.map((loc) => new URL(loc).pathname).filter((path) => path.startsWith("/projects/")).sort()).toEqual(
+      [INDEX, ...PUBLISHED.map(story)].sort(),
     );
     expect(xml).not.toContain(`/projects/${DRAFT}/`);
     expect(xml).not.toContain(DRAFT_TITLE);
   });
 
-  test("PR5 the sitemap index names both sitemaps and sitemap-0.xml no longer lists a project address", async ({ request }) => {
-    const index = await (await request.get("/sitemap-index.xml")).text();
-    expect(index).toContain(`${ORIGIN}/sitemap-0.xml`);
-    expect(index).toContain(`${ORIGIN}/sitemap-writing.xml`);
-    const built = await (await request.get("/sitemap-0.xml")).text();
-    expect(built).not.toContain(`${ORIGIN}/projects/`);
+  test("PR5 (FR-016) the old sitemap index and built sitemap forward to /sitemap.xml, which lists every project address once", async ({ request }) => {
+    for (const address of ["/sitemap-index.xml", "/sitemap-0.xml"]) {
+      const response = await request.get(address, { maxRedirects: 0 });
+      expect(response.status(), address).toBe(301);
+      expect(new URL(response.headers()["location"]!, "http://localhost:4322").pathname, address).toBe("/sitemap.xml");
+    }
+    const xml = await (await request.get("/sitemap.xml")).text();
+    expect(xml.match(new RegExp(`/projects/minimal/<`, "g"))).toHaveLength(1);
   });
 });
 
@@ -489,7 +493,7 @@ test.describe("visibility of the draft (PV1, FR-017)", () => {
 
   test("PV1 the draft is in no visitor listing, navigation, note or sitemap, and its id is in no cache tag", async ({ page, request }) => {
     const id = await draftId(page);
-    const addresses = [INDEX, "/", "/sitemap-writing.xml", ...PUBLISHED.map(story)];
+    const addresses = [INDEX, "/", "/sitemap.xml", ...PUBLISHED.map(story)];
     for (const address of addresses) {
       const response = await request.get(address);
       expect(response.status(), address).toBe(200);
@@ -506,7 +510,7 @@ test.describe("caching and headers for a visitor (PC2 to PC5, PH1 to PH3)", () =
     { id: "PR1", address: story("every-part"), tags: ["projects"], entryTag: true },
     { id: "PR2", address: INDEX, tags: ["projects"] },
     { id: "PR3", address: "/", tags: ["posts", "projects"] },
-    { id: "PR4", address: "/sitemap-writing.xml", tags: ["posts", "projects"] },
+    { id: "PR4", address: "/sitemap.xml", tags: ["posts", "projects"] },
   ];
 
   for (const route of ROUTES) {

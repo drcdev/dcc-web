@@ -76,12 +76,8 @@ describe("home and About on request (R10)", () => {
     expect(site.ok, site.message).toBe(true);
   });
 
-  it.each(["index", "about"] as const)("(a) the Worker chunks for %s import no node:fs and no Sätteri module", (name) => {
-    const { files, bare } = reach(routeEntry(name));
-    expect(files.size).toBeGreaterThan(1);
-    const offenders = [...bare].filter((spec) => /^(node:)?fs(\/|$)/.test(spec) || /satteri/i.test(spec));
-    expect(offenders, `bare imports reached from ${name}`).toEqual([]);
-  });
+  // Row (a), the Worker chunks of `index` and `about`, is gone: those two route files were replaced by the catch-all
+  // (slice 9), and the `[...slug]` row of "every public page on request" below holds the same check for it.
 
   it("(b) the pictures the two routes draw survive the production-only prune step", () => {
     // What the pages need from the assets: every picture their files name, and src/assets, which the
@@ -164,7 +160,7 @@ describe("Projects page and project stories on request (slice 10, R12)", () => {
   // provides `fs`; postcss reads it only for source maps, which the sanitizer never asks for). Anything else,
   // including `node:fs` or the same `fs` imported from a file with no such marker, still fails.
   const isRendererFs = ({ spec, file }: { spec: string; file: string }) =>
-    spec === "fs" && /^prose_.+\.mjs$/.test(basename(file)) && readFileSync(file, "utf-8").includes("// builtin:esm-external-require-fs");
+    spec === "fs" && /^(?:prose|EntryBody)_.+\.mjs$/.test(basename(file)) && readFileSync(file, "utf-8").includes("// builtin:esm-external-require-fs");
 
   it("the allowance is narrow: the post page's offenders are exactly the renderer's one `fs`", () => {
     const post = offenders("writing/[slug]");
@@ -236,8 +232,10 @@ describe("every public page on request (slice 9, GW3, R13)", () => {
     return undefined;
   }
 
+  // The bundler names the shared renderer chunk after the first entry that imports it: `prose_*` while the post page
+  // led, `EntryBody_*` since the catch-all draws bodies (slice 9). The marker line below is what makes it the renderer.
   const isRendererFs = (spec: string, file: string) =>
-    spec === "fs" && /^prose_.+\.mjs$/.test(basename(file)) && readFileSync(file, "utf-8").includes("// builtin:esm-external-require-fs");
+    spec === "fs" && /^(?:prose|EntryBody)_.+\.mjs$/.test(basename(file)) && readFileSync(file, "utf-8").includes("// builtin:esm-external-require-fs");
 
   it.each(["[...slug]", "404", "500", "interactive/wayfinder", "sitemap.xml", "robots.txt"])("%s is in the server bundle and reaches no node:fs and no Sätteri module beyond the renderer's one `fs`", (name) => {
     const entry = entryOf(name);

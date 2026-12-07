@@ -184,7 +184,9 @@ test.describe("robots (G11, GC3)", () => {
     expect(lines.filter((line) => /^disallow:/i.test(line))).toEqual([]);
     const sitemap = lines.find((line) => /^sitemap:/i.test(line));
     expect([`Sitemap: ${ORIGIN}/sitemap.xml`, `Sitemap: ${LOCAL}/sitemap.xml`]).toContain(sitemap);
-    expect(tagsOf(response)).toEqual([]);
+    // GC3: no content tag. Astro adds one `astro-path:<pathname>` tag to every response its route cache covers (GC1 puts
+    // `/robots.txt` under a route rule), so that auto tag is the only one allowed.
+    expect(tagsOf(response).filter((tag) => !tag.startsWith("astro-path:"))).toEqual([]);
   });
 });
 

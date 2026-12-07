@@ -14,8 +14,8 @@ export const redirects: Record<string, string | { status: 301; destination: stri
   "/contact-thank-you": { status: 301, destination: "/contact/" },
   "/cookie-policy": { status: 301, destination: "/privacy-policy/" },
   "/writing/topics/drift": { status: 301, destination: "/writing/drift/" },
-  "/writing/topics/drift/[...rest]": { status: 301, destination: "/writing/drift/[...rest]" },
+  "/writing/topics/drift/[...page]": { status: 301, destination: "/writing/drift/[...page]" },
   "/writing/topics/convergence": { status: 301, destination: "/writing/convergence/" },
-  "/writing/topics/convergence/[...rest]": { status: 301, destination: "/writing/convergence/[...rest]" },
+  "/writing/topics/convergence/[...page]": { status: 301, destination: "/writing/convergence/[...page]" },
   "/projects/tempo/privacy": { status: 301, destination: "/privacy/tempo/" },
 };

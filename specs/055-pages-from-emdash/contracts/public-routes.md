@@ -61,7 +61,7 @@ Removed routes: `src/pages/index.astro`, `src/pages/about.astro`, the built `[..
 
 | Id | Rule |
 |---|---|
-| GI1 | `SITE_ENVIRONMENT` set to any non-empty value (`preview` on previews; a misspelling fails safe): every response outside `/_emdash/` carries `X-Robots-Tag: noindex`, and every HTML page carries `<meta name="robots" content="noindex">` |
+| GI1 | `SITE_ENVIRONMENT` set to any non-empty value (`preview` on previews; a misspelling fails safe): every response outside `/_emdash/` carries `X-Robots-Tag: noindex`, and every HTML page carries `<meta name="robots" content="noindex">`. A redirect the asset layer answers (the adapter writes the configured redirects to `dist/client/_redirects`) bypasses the middleware; its header then depends on the `_headers` preview-host rule, unverified (research R9) |
 | GI2 | production (unset or empty): published pages, listings, posts, projects, the assessment page, the sitemap and robots carry neither; the 404, the 500 and draft previews carry the meta tag |
 | GI3 | decided per request from the Worker's environment, never from build variables (`WORKERS_CI`) |
 

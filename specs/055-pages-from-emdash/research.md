@@ -155,6 +155,12 @@ template adds `posts` and `projects`, the About template `posts` (FR-003). Lifet
 `CACHE_ROUTES` gains `/[...slug]`, `/interactive/wayfinder`, `/sitemap.xml` and `/robots.txt`. More
 specific route rules still win for the code routes (Astro route-rule priority).
 
+**Measured query counts (T052, 2026-12-06).** Seeded fixture build under `wrangler dev` with `EMDASH_QUERY_LOG=1`
+(passed as `--var`), one uncached cookie-less request each, `dbCount` from the `[emdash-stream-end]` line:
+`/privacy/fixture-app/` 10, `/` 12, `/about/` 11, `/nope/` 9, `/sitemap.xml` 4. All are at most 15 (limit 50), and the
+not-found render (9) is no higher than a default page (10). Nothing is above the target, so no site read was
+reduced.
+
 **Evidence.**
 - `getEmDashCollection` accepts `where` with "Exact match on a content field"
   (`emdash/src/query.ts:190-201`), returns published entries to a visitor and is request-cached by
@@ -295,7 +301,7 @@ roadmap's "Slice 8 status" says the live databases still lack `interactive`.
 `src/config/redirects.ts`, which `astro.config.mjs` passes as `redirects`. Each entry keeps its status
 (301) and destination. Where today's file lists both the slash and the no-slash form, one entry covers
 both, because `trailingSlash: "ignore"` makes Astro match either. The two topic lines that keep the rest
-of the address become `"/writing/topics/drift/[...rest]": "/writing/drift/[...rest]"` and the same for
+of the address become `"/writing/topics/drift/[...page]": "/writing/drift/[...page]"` and the same for
 convergence (the exact sources and destinations come from the file, tasks phase). `public/_redirects`
 is deleted, and a unit test holds the module equal, line for line, to `tests/fixtures/redirect-lines.ts`,
 a test-data copy of today's file made before it is deleted (the production reference is captured only at
@@ -319,6 +325,20 @@ sources from `origin/main`'s `public/_redirects`, passed with `--redirects`.
   reaches it and in the Worker's router otherwise: the same status and destination either way.
 - The Cloudflare adapter docs: "For dynamic routes, configure redirects in Astro directly"
   (https://docs.astro.build/en/guides/integrations-guide/cloudflare/#cloudflare-platform).
+
+**What T050 found (M10).** A real build writes the configured redirects to `dist/client/_redirects` (read in the
+fixture build output, appended by the adapter), so with `run_worker_first` limited to `/api/*`, `/_emdash/*` and
+`/_image` the asset layer answers a redirect source before the Worker runs and the middleware never sees it. The
+middleware's `X-Robots-Tag` on a redirect (unit test, middleware.test.ts) therefore applies only where the Worker
+answers (the local `wrangler dev` seeded server, for which the G12 rows run). On a preview host the
+`https://:worker.:subdomain.workers.dev/*` rule in `public/_headers` is the only no-index signal a redirect from the
+asset layer could carry, and Cloudflare's headers page says only that "redirects are applied before headers", so whether
+`_headers` rules are attached to a redirect response is not established by anything read here. It is left open
+(spec follow-up list) and is a preview check for Don: `curl -sI https://<preview>/drift` and look for `x-robots-tag`.
+The redirect answer is a 301 with no body and a preview is behind Access, so the risk is small.
+The splat redirects need the target route's parameter name: the source `[...rest]` left the destination
+unfilled (`/writing/drift/%5B...rest%5D`) because Astro generates the destination from the target route
+`/writing/drift/[...page]`, so the entries use `[...page]`.
 
 **Alternatives.** Keeping `public/_redirects`: FR-018 moves them into reviewed config. EmDash's redirect
 table: content, not reviewed code, and editable in the admin.

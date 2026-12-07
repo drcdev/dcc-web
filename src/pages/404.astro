@@ -10,6 +10,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import ContentCard from "../components/page/ContentCard.astro";
 import { getSiteNavigation } from "../lib/cms/navigation.ts";
 
+// The `/[...slug]` route rule also matches `/404`; never cache it, whoever asks for it.
+Astro.cache?.set(false);
 const { navigation } = await getSiteNavigation();
 ---
 
