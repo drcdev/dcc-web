@@ -5,7 +5,7 @@
 // missing or unpublished is left out (slice 8, FR-003a).
 import { getCollection } from "astro:content";
 import { checkCareer, type StepFile } from "../content/collections/career-rules.ts";
-import { buildTimeline, type Timeline } from "./content/career-view.ts";
+import { buildTimeline, type StepEntry, type Timeline } from "./content/career-view.ts";
 import { namedPostsForRequest } from "./cms/request-posts.ts";
 
 export async function getCareerTimeline(request: Request): Promise<Timeline> {
@@ -19,5 +19,18 @@ export async function getCareerTimeline(request: Request): Promise<Timeline> {
   checkCareer(files);
   const named = await namedPostsForRequest(request, [...new Set(files.flatMap((file) => file.data.posts ?? []))]);
   const posts = new Map([...named].map(([slug, post]) => [slug, { title: post.title, href: post.href }] as const));
-  return buildTimeline(files, posts);
+  // Temporary adapter until Phase 5 (T028) moves the pages onto src/lib/cms/career.ts: files become entries.
+  const steps = files.map(({ id, data }): StepEntry => {
+    const { nextMove, achievements, leadership, awards, posts: named, ...rest } = data;
+    return {
+      id,
+      ...rest,
+      ...(nextMove ? { next_move: nextMove } : {}),
+      ...(achievements ? { achievements: achievements.map((item) => ({ item })) } : {}),
+      ...(leadership ? { leadership: leadership.map((item) => ({ item })) } : {}),
+      ...(awards ? { awards: awards.map(({ href, ...award }) => ({ ...award, ...(href ? { link: href } : {}) })) } : {}),
+      posts: (named ?? []).flatMap((slug) => posts.get(slug) ?? []),
+    };
+  });
+  return buildTimeline(steps);
 }

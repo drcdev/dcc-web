@@ -37,9 +37,9 @@ export const DRC_DEV = /^https:\/\/([a-z0-9-]+\.)*drc\.dev(\/[^\s]*)?$/;
 /** Any https address. */
 export const HTTPS = /^https:\/\//;
 
-// STUB (slice 11, T005): the limits of the career, reading-path and Now collections, copied from the file
-// rules under src/content/collections/ so the seed tests can import them from here. Phase 4 (T021) makes
-// this the one home and the four rules modules are deleted in Phase 11.
+// The limits of the career, reading-path and Now collections (slice 11, T021): the home the readers and the seed
+// tests read. The file rules under src/content/collections/ keep their own copies until Phase 11 deletes them,
+// because content.config.ts may not reach this file (tests/unit/content/collections/boundaries.test.ts).
 
 /** The most paths the home page shows, and the most items in one. */
 export const MAX_PATHS = 4;

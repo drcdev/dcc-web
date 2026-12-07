@@ -720,6 +720,10 @@
         {
           "slug": "convergence",
           "label": "Convergence"
+        },
+        {
+          "slug": "fixture-empty",
+          "label": "Fixture Empty"
         }
       ]
     },
@@ -6256,11 +6260,18 @@
               "name": "Community Recognition",
               "year": 2016,
               "link": "https://example.com/recognition"
+            },
+            {
+              "name": "Insecure Link Award",
+              "year": 2017,
+              "link": "http://example.com/insecure"
             }
           ],
           "related_posts": [
             "$ref:posts:every-part",
-            "$ref:posts:text-only"
+            "$ref:posts:text-only",
+            "$ref:posts:fixture-draft",
+            "$ref:posts:every-part"
           ]
         }
       },
@@ -6278,7 +6289,33 @@
             {
               "item": "Set the shared data standards."
             }
-          ]
+          ],
+          "next_move": "Directing a team showed me how much I liked setting the standards."
+        }
+      },
+      {
+        "id": "career_steps:04-newest-not-present",
+        "slug": "04-newest-not-present",
+        "status": "published",
+        "data": {
+          "role": "Advisor",
+          "organization": "Fixture Partners",
+          "start": "2024-02",
+          "end": "2025-11",
+          "scope": "Advised on data standards for a fixture partner.",
+          "next_move": "This next move belongs to the newest step and is never drawn."
+        }
+      },
+      {
+        "id": "career_steps:05-draft-step",
+        "slug": "05-draft-step",
+        "status": "draft",
+        "data": {
+          "role": "Draft Role",
+          "organization": "Draft Organization",
+          "start": "2025-01",
+          "end": "present",
+          "scope": "A step that is still a draft and is never shown."
         }
       }
     ],
@@ -6298,11 +6335,19 @@
             },
             {
               "kind": "post",
-              "entry": "text-only"
+              "entry": "fixture-old-address"
+            },
+            {
+              "kind": "post",
+              "entry": "fixture-missing-post"
             },
             {
               "kind": "post",
               "entry": "every-part"
+            },
+            {
+              "kind": "post",
+              "entry": "fixture-post-02"
             }
           ]
         }
@@ -6334,6 +6379,94 @@
             }
           ]
         }
+      },
+      {
+        "id": "reading_paths:fixture-path-three",
+        "slug": "fixture-path-three",
+        "status": "published",
+        "data": {
+          "title": "Fixture path two, continued",
+          "description": "A fixture path that shares a position with path two.",
+          "position": 2,
+          "items": [
+            {
+              "kind": "post",
+              "entry": "fixture-post-04"
+            },
+            {
+              "kind": "post",
+              "entry": "fixture-post-05"
+            }
+          ]
+        }
+      },
+      {
+        "id": "reading_paths:fixture-path-four",
+        "slug": "fixture-path-four",
+        "status": "published",
+        "data": {
+          "title": "Fixture path four",
+          "description": "A fixture path with one post.",
+          "position": 3,
+          "items": [
+            {
+              "kind": "post",
+              "entry": "fixture-post-06"
+            }
+          ]
+        }
+      },
+      {
+        "id": "reading_paths:fixture-path-five",
+        "slug": "fixture-path-five",
+        "status": "published",
+        "data": {
+          "title": "Fixture path five",
+          "description": "A fixture path that is cut as the fifth.",
+          "position": 4,
+          "items": [
+            {
+              "kind": "post",
+              "entry": "fixture-post-07"
+            }
+          ]
+        }
+      },
+      {
+        "id": "reading_paths:fixture-path-empty",
+        "slug": "fixture-path-empty",
+        "status": "published",
+        "data": {
+          "title": "Fixture path empty",
+          "description": "A fixture path with nothing left to show.",
+          "position": 1,
+          "items": [
+            {
+              "kind": "post",
+              "entry": "fixture-missing-one"
+            },
+            {
+              "kind": "project",
+              "entry": "fixture-missing-two"
+            }
+          ]
+        }
+      },
+      {
+        "id": "reading_paths:fixture-path-draft",
+        "slug": "fixture-path-draft",
+        "status": "draft",
+        "data": {
+          "title": "Fixture path draft",
+          "description": "A fixture path that is still a draft.",
+          "position": 1,
+          "items": [
+            {
+              "kind": "post",
+              "entry": "fixture-post-08"
+            }
+          ]
+        }
       }
     ],
     "now": [
@@ -6347,8 +6480,36 @@
           "reading": "A fixture book with a deliberately long unbroken word Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious.",
           "mba_research": "Fixture research notes.",
           "ai_experiments": "Fixture experiments with small models.",
-          "open_to_link_label": "conversation",
-          "open_to": "Fixture note: open to a conversation about the tests."
+          "open_to_link_label": "get in touch",
+          "open_to": "Fixture note: open to a short chat about the tests, so please"
+        }
+      },
+      {
+        "id": "now:now-older",
+        "slug": "now-older",
+        "status": "published",
+        "data": {
+          "updated": "2025-06-01T00:00:00.000Z",
+          "working_on": "Older fixture work that is not shown.",
+          "reading": "Fixture reading for now-older.",
+          "mba_research": "Fixture research for now-older.",
+          "ai_experiments": "Fixture experiments for now-older.",
+          "open_to": "Fixture note: open to nothing at all, so please",
+          "open_to_link_label": "look away"
+        }
+      },
+      {
+        "id": "now:now-draft",
+        "slug": "now-draft",
+        "status": "draft",
+        "data": {
+          "updated": "2026-03-01T00:00:00.000Z",
+          "working_on": "Draft fixture work that is never shown.",
+          "reading": "Fixture reading for now-draft.",
+          "mba_research": "Fixture research for now-draft.",
+          "ai_experiments": "Fixture experiments for now-draft.",
+          "open_to": "Fixture note: open to nothing at all, so please",
+          "open_to_link_label": "look away"
         }
       }
     ]

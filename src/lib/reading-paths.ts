@@ -4,7 +4,7 @@
 // unpublished is left out. A project's reading time comes from its body's Portable Text (research R14).
 import { getCollection } from "astro:content";
 import { checkReadingPaths, type PathFile } from "../content/collections/reading-path-rules.ts";
-import { resolveReadingPaths, type ResolvedPath } from "./content/reading-path-view.ts";
+import { resolveReadingPaths, type PathEntry, type ResolvedPath } from "./content/reading-path-view.ts";
 import { namedPostsForRequest, namedProjectsForRequest } from "./cms/request-posts.ts";
 
 export type { ResolvedPath };
@@ -31,5 +31,13 @@ export async function getReadingPaths(request: Request): Promise<ResolvedPath[]>
   );
   const posts = new Map([...named].map(([slug, { title, href, minutesRead }]) => [slug, { title, href, minutesRead }] as const));
   const projects = new Map([...namedProjects].map(([slug, { title, href, minutesRead }]) => [slug, { title, href, minutesRead }] as const));
-  return resolveReadingPaths(files, { posts, projects });
+  // Temporary adapter until Phase 5 (T028) moves the pages onto src/lib/cms/reading-paths.ts: files become entries.
+  const pathEntries = files.map(({ id, data }): PathEntry => ({
+    id,
+    title: data.title,
+    description: data.description,
+    position: data.position,
+    items: data.items.map((item) => ("post" in item ? { kind: "post", entry: item.post } : { kind: "project", entry: item.project })),
+  }));
+  return resolveReadingPaths(pathEntries, { posts, projects });
 }

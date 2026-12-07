@@ -4,6 +4,9 @@
 // failed read reaches its error path before anything is drawn; the sections call it with the same request
 // and get the same answer, so a draw makes one posts query however many sections ask. The redirect record
 // is read at most once per draw, and only when a named post or project is missing.
+import { getCareerTimeline } from "./career.ts";
+import { getNow } from "./now.ts";
+import { getReadingPaths } from "./reading-paths.ts";
 import { getPublishedPosts, type CmsCacheHint, type CmsPostSummary } from "./posts.ts";
 import { getPublishedProjects, type ProjectSummary } from "./projects.ts";
 import { readPostRedirects, type RedirectRow } from "./redirects.ts";
@@ -13,6 +16,9 @@ interface Draw {
   read: Promise<{ posts: CmsPostSummary[]; cacheHint: CmsCacheHint }>;
   projects?: Promise<{ projects: ProjectSummary[]; cacheHint: CmsCacheHint }>;
   rows?: Promise<readonly RedirectRow[]>;
+  now?: Promise<Awaited<ReturnType<typeof getNow>>>;
+  paths?: Promise<Awaited<ReturnType<typeof getReadingPaths>>>;
+  career?: Promise<Awaited<ReturnType<typeof getCareerTimeline>>>;
 }
 
 const draws = new WeakMap<Request, Draw>();
@@ -61,18 +67,32 @@ export async function namedProjectsForRequest(request: Request, slugs: readonly 
   return resolveNamedPostMap(slugs, projects, () => (draw.rows ??= readPostRedirects()), "/projects/");
 }
 
-// STUBS (slice 11, T012): Phase 4 (T025) replaces these with the memoised reads, beside the posts and projects above.
-export function nowForRequest(request: Request): Promise<Awaited<ReturnType<typeof import("./now.ts").getNow>>> {
-  void request;
-  return Promise.reject(new Error("not implemented: slice 11 Phase 4 (T025)"));
+/** The Now entry for this request, read once however many sections ask (slice 11, FR-002a). The early catch keeps a rejection nobody awaits yet from going unhandled. */
+export function nowForRequest(request: Request): Promise<Awaited<ReturnType<typeof getNow>>> {
+  const draw = drawFor(request);
+  if (!draw.now) {
+    draw.now = getNow(request);
+    draw.now.catch(() => undefined);
+  }
+  return draw.now;
 }
 
-export function readingPathsForRequest(request: Request): Promise<Awaited<ReturnType<typeof import("./reading-paths.ts").getReadingPaths>>> {
-  void request;
-  return Promise.reject(new Error("not implemented: slice 11 Phase 4 (T025)"));
+/** The reading paths for this request, read once per draw. */
+export function readingPathsForRequest(request: Request): Promise<Awaited<ReturnType<typeof getReadingPaths>>> {
+  const draw = drawFor(request);
+  if (!draw.paths) {
+    draw.paths = getReadingPaths(request);
+    draw.paths.catch(() => undefined);
+  }
+  return draw.paths;
 }
 
-export function careerForRequest(request: Request): Promise<Awaited<ReturnType<typeof import("./career.ts").getCareerTimeline>>> {
-  void request;
-  return Promise.reject(new Error("not implemented: slice 11 Phase 4 (T025)"));
+/** The career timeline for this request, read once per draw. */
+export function careerForRequest(request: Request): Promise<Awaited<ReturnType<typeof getCareerTimeline>>> {
+  const draw = drawFor(request);
+  if (!draw.career) {
+    draw.career = getCareerTimeline(request);
+    draw.career.catch(() => undefined);
+  }
+  return draw.career;
 }

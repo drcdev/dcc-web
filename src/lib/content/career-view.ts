@@ -1,11 +1,35 @@
-// The view of the career timeline (specs/041-career-timeline): sorts, formats and resolves, and holds
-// no rule. src/lib/career.ts reads the collection and passes the steps in, so these functions need
-// no Astro runtime and the CareerTimeline client bundle never reaches `astro:content`.
-import { orderSteps, type Award, type StepFile } from "../../content/collections/career-rules.ts";
+// The view of the career timeline (specs/041-career-timeline; slice 11, data-model.md section 3): sorts and
+// formats, and holds no query. src/lib/cms/career.ts reads the entries and resolves each step's related posts,
+// and passes the steps in, so these functions need no EmDash runtime and the CareerTimeline client bundle
+// never reaches it.
 import { categoryIds, type CategoryId } from "./career-filter.ts";
+import { MONTH } from "../content-model.ts";
 
-/** The posts a step names, by the slug it names, each resolved to its current title and address. */
-export type NamedPosts = ReadonlyMap<string, { title: string; href: string }>;
+export interface Award {
+  name: string;
+  year: number;
+  /** An https address; any other stored link is left out. */
+  href?: string;
+}
+
+/** A career step as the reader hands it over: the slug as `id`, the stored fields (snake case) beside it, related posts resolved. */
+export interface StepEntry {
+  id: string;
+  role: string;
+  organization: string;
+  start: string;
+  end: string;
+  scope?: string;
+  decision?: string;
+  changed?: string;
+  wish?: string;
+  next_move?: string;
+  achievements?: ReadonlyArray<{ item: string }>;
+  leadership?: ReadonlyArray<{ item: string }>;
+  awards?: ReadonlyArray<{ name: string; year: number; link?: string }>;
+  volunteer?: boolean;
+  posts?: ReadonlyArray<{ title: string; href: string }>;
+}
 
 export interface Part {
   label: string;
@@ -57,28 +81,38 @@ const partFields = [
   ["decision", "Key decision"],
   ["changed", "What changed in how I worked"],
   ["wish", "What I wish I'd known"],
-  ["nextMove", "The skill that led to the next move"],
+  ["next_move", "The skill that led to the next move"],
 ] as const;
 
-/** The view the component renders (posts resolved through `posts`): steps in order with only the parts present, and the used categories. */
-export function buildTimeline(files: readonly StepFile[], posts?: NamedPosts): Timeline {
-  const steps = orderSteps(files).map(({ id, data }): TimelineStep => ({
-    id,
-    role: oneLine(data.role),
-    organization: oneLine(data.organization),
-    start: data.start,
-    end: data.end,
-    period: formatPeriod(data.start, data.end),
-    parts: partFields.flatMap(([key, label]) => (data[key] ? [{ label, text: oneLine(data[key]) }] : [])),
-    achievements: (data.achievements ?? []).map(oneLine),
-    leadership: (data.leadership ?? []).map(oneLine),
-    awards: (data.awards ?? []).map((award) => ({ ...award, name: oneLine(award.name) })),
-    volunteer: data.volunteer ?? false,
-    posts: (data.posts ?? []).flatMap((slug) => {
-      const post = posts?.get(slug);
-      return post ? [{ title: oneLine(post.title), href: post.href }] : [];
-    }),
-  }));
+/** The steps newest first by start month, ties by slug descending (data-model.md section 3, rule 1). */
+const newestFirst = (a: StepEntry, b: StepEntry) => b.start.localeCompare(a.start) || b.id.localeCompare(a.id);
+
+/** The view the component renders: steps in order with only the parts present, and the used categories. The newest step is the current role, so its next move is left out (rule 25). */
+export function buildTimeline(entries: readonly StepEntry[]): Timeline {
+  const steps = entries
+    .filter((entry) => MONTH.test(entry.start))
+    .sort(newestFirst)
+    .map((entry, index): TimelineStep => ({
+      id: entry.id,
+      role: oneLine(entry.role),
+      organization: oneLine(entry.organization),
+      start: entry.start,
+      end: entry.end,
+      period: formatPeriod(entry.start, entry.end),
+      parts: partFields.flatMap(([key, label]) => {
+        const value = entry[key];
+        return value && !(index === 0 && key === "next_move") ? [{ label, text: oneLine(value) }] : [];
+      }),
+      achievements: (entry.achievements ?? []).map((row) => oneLine(row.item)),
+      leadership: (entry.leadership ?? []).map((row) => oneLine(row.item)),
+      awards: (entry.awards ?? []).map((award) => ({
+        name: oneLine(award.name),
+        year: award.year,
+        ...(award.link?.startsWith("https://") ? { href: award.link } : {}),
+      })),
+      volunteer: entry.volunteer ?? false,
+      posts: (entry.posts ?? []).map((post) => ({ title: oneLine(post.title), href: post.href })),
+    }));
   const categories = categoryIds.filter((id) => steps.some((step) => stepHas(step, id)));
   return { steps, categories };
 }
