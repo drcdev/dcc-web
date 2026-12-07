@@ -9,7 +9,7 @@
 // colour: axe (the `a11y` project) checks contrast ratios, and a wrong token can still pass
 // contrast; the visual snapshots fail on any pixel change but do not say which token moved. A
 // failure here names the component, the property, the theme and the token. The heading colours
-// of the sections page are already checked in sections.spec.ts and are not repeated.
+// of a page body were checked in sections.spec.ts, which slice 9 deleted with the components it showed.
 //
 // How a value is checked: the expected colour is the computed colour of a probe element given
 // `var(--color-<token>)`, so the test follows the stylesheet and holds no colour literal. A token
@@ -58,7 +58,7 @@ interface Page_ {
 
 const PAGES: Page_[] = [
   {
-    path: "/sections/",
+    path: "/fixture-rich-page/",
     ready: async (page) => {
       await expect(page.locator("[data-theme-switch]")).toBeVisible();
     },
@@ -112,9 +112,9 @@ const PAGES: Page_[] = [
         first: true,
         props: { "background-color": ["rust-600", "rust-300"], color: ["white", "dusk-900"] },
       },
-      // The "CTA button" and "CTA button focus ring" rows read the CallToAction section on /sections/, a
-      // component slice 9 deletes (T074) and the seeded sections page no longer draws; the same rust button is
-      // the home intro's, so both rows are read here (research R14, S2).
+      // The "CTA button" and "CTA button focus ring" rows read a call-to-action button in a page body, a
+      // component slice 9 deleted (T074); the same rust button is the home intro's, so both rows are read here
+      // (research R14, S2).
       {
         name: "CTA button focus ring",
         selector: `main section a[href="${FIXTURE_HOME_BUTTON}"]`,

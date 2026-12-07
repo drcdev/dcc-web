@@ -1,5 +1,5 @@
-// The home and About routes are drawn on request (slice 8, research R10). Their content stays in
-// page files until slice 9, so the Worker must draw them without modules that use `node:fs` or the
+// Every public page is drawn on request (slice 8, research R10; slice 9). The Worker must draw them without
+// modules that use `node:fs` or the
 // Sätteri Markdown processor, neither of which runs in workerd. Only the real `astro build` shows
 // what the bundler pulled in and what the production-only prune step removed, so this is a build
 // test (Development Workflow, test placement). One production build (a Workers Builds build of
@@ -11,7 +11,6 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tmpdir } from "node:os";
 import { prepareFixtureSite } from "../../scripts/build-fixture-site.ts";
-import { ON_DEMAND_PAGES } from "../../src/lib/on-demand-pages.ts";
 import { filesUnder } from "../helpers/files.ts";
 import { buildFixtureSite, type FixtureSiteResult } from "./fixture-site.ts";
 
@@ -79,20 +78,15 @@ describe("home and About on request (R10)", () => {
   // Row (a), the Worker chunks of `index` and `about`, is gone: those two route files were replaced by the catch-all
   // (slice 9), and the `[...slug]` row of "every public page on request" below holds the same check for it.
 
-  it("(b) the pictures the two routes draw survive the production-only prune step", () => {
-    // What the pages need from the assets: every picture their files name, and src/assets, which the
-    // components draw. The server code names more than these (every collection entry's pictures, a
-    // draft's too), and the prune step must go on removing those.
+  it("(b) the pictures the pages draw survive the production-only prune step", () => {
+    // What the pages need from the assets: src/assets, which the components draw (the portrait and the series art).
+    // The server code names more than these (every collection entry's pictures), and the prune step must go on
+    // removing those.
     const wanted = new Set<string>();
-    for (const page of ["index", "about"]) {
-      const text = readFileSync(join(site.root, `src/content/pages/${page}.mdx`), "utf-8");
-      for (const m of text.matchAll(/\.\/images\/[^\s)"'\]]+\.(?:png|jpe?g|webp|avif|gif|svg)/gi)) wanted.add(basename(m[0], extname(m[0])));
-    }
     for (const path of filesUnder(join(site.root, "src/assets"))) {
       if (/\.(png|jpe?g|webp|avif|gif)$/i.test(path)) wanted.add(basename(path, extname(path)));
     }
-    // About names three SideImage pictures, its feature image and the award pictures.
-    expect(wanted.size).toBeGreaterThanOrEqual(5);
+    expect(wanted.size).toBeGreaterThanOrEqual(2);
     const built = readdirSync(join(site.dist, "_astro"));
     expect([...wanted].filter((stem) => !built.some((name) => name.startsWith(`${stem}.`)))).toEqual([]);
   });
@@ -103,14 +97,12 @@ describe("home and About on request (R10)", () => {
     // shows what it removed. Astro writes every file the server code names, so a named file missing
     // from dist is one the prune step removed. Two kinds may go, and only these: an SVG imported as
     // a component (drawn inline as <svg>, its file never requested) and a picture a content entry
-    // names that is not one of the on-request page files (a project's, a draft's; the project pages
-    // are prerendered and name their resized copies). A stylesheet, script, font or any other
+    // names (a collection entry's own picture; no page file names one since slice 9). A stylesheet, script, font or any other
     // picture that goes would break a page on production alone.
     // Names in string literals only (the bundler writes double quotes; a doc comment's example in single quotes is no reference).
     const texts = filesUnder(server).filter((path) => /\.(mjs|js|json)$/.test(path)).map((path) => readFileSync(path, "utf-8"));
     const named = new Set(texts.flatMap((text) => [...text.matchAll(/"\/_astro\/([\w./-]+\.\w+)/g)].map((m) => m[1]!)));
     expect(named.size).toBeGreaterThan(20);
-    const onDemandPictures = new RegExp(`(^|/)src/content/pages/images/(${[...ON_DEMAND_PAGES].join("|")})/`);
     // The declaration the bundler writes for an imported asset, in whichever chunk holds it (the source path
     // is relative to the folder the build ran in, which for this fixture site is under .cache/):
     // `// <source>?astroContentImageFlag` (content pictures only), then `var x = createImageAsset({ "src": "/_astro/<name>"`, or createSvgComponent.
@@ -128,7 +120,7 @@ describe("home and About on request (R10)", () => {
     for (const name of named) {
       if (existsSync(join(site.dist, "_astro", name))) continue;
       const { kind, source } = declaration(name);
-      const contentPicture = kind === "createImageAsset" && source !== undefined && /(^|\/)src\/content\//.test(source) && !onDemandPictures.test(source);
+      const contentPicture = kind === "createImageAsset" && source !== undefined && /(^|\/)src\/content\//.test(source);
       if (kind === "createSvgComponent" || contentPicture) continue;
       unexpected.push(source ? `${name} (${source})` : name);
     }

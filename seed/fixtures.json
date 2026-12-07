@@ -5869,13 +5869,13 @@
         }
       },
       {
-        "id": "pages:sections",
-        "slug": "sections",
+        "id": "pages:fixture-rich-page",
+        "slug": "fixture-rich-page",
         "status": "published",
         "data": {
-          "title": "Sections",
-          "description": "Every reusable section on one page, for tests only.",
-          "path": "/sections/",
+          "title": "A page with pictures and a share image",
+          "description": "A default page with its own sharing image, a feature picture and captioned pictures, for tests only.",
+          "path": "/fixture-rich-page/",
           "template": "default",
           "content": [
             {
@@ -5887,7 +5887,7 @@
                 {
                   "_type": "span",
                   "_key": "kcf",
-                  "text": "This page uses every section once. It exists only in the test site.",
+                  "text": "This page has a sharing image, a feature picture and captioned pictures. It exists only in the test site.",
                   "marks": []
                 }
               ]

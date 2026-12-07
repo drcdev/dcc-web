@@ -4,11 +4,20 @@
 // reads the file top to bottom and uses the first rule that matches; a static rule matches the
 // exact path and a trailing `*` takes the rest of the path as `:splat`.
 import { describe, expect, it } from "vitest";
-import { pages } from "../../helpers/content";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { GHOST_PROBE } from "../../../scripts/setup-check/checks/live-hosts.ts";
 import { REDIRECT_LINES } from "../../fixtures/redirect-lines.ts";
 import { redirects as redirectConfig } from "../../../src/config/redirects.ts";
 import { TOPIC_FORWARD_SERIES, topicForwardTarget } from "../../../src/lib/topic-redirects.ts";
+
+// The pages EmDash holds are not files any more (slice 9, FR-026); the fixture seed holds the same addresses a redirect
+// target names (`/`, `/about/`, `/contact/`, and the rest).
+const seedPages = (
+  JSON.parse(readFileSync(fileURLToPath(new URL("../../../seed/fixtures.json", import.meta.url)), "utf-8")) as {
+    content: { pages: { data: { path: string } }[] };
+  }
+).content.pages.map((entry) => entry.data.path);
 
 interface Rule {
   from: string;
@@ -92,7 +101,7 @@ describe("the redirect lines (formerly public/_redirects)", () => {
     const ghost = rules().filter(isGhost);
     expect(ghost.length).toBeGreaterThan(0);
     const built = new Set<string>([
-      ...pages.map((p) => p.address),
+      ...seedPages,
       "/writing/",
       "/writing/drift/",
       "/writing/convergence/",

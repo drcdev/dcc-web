@@ -91,7 +91,7 @@ test.describe("every page (T1 to T4, T8)", () => {
     // No sharing image set: the site default.
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /og-default\.png$/);
     // A page with its own sharing image does not fall back to the default.
-    await page.goto("/sections/");
+    await page.goto("/fixture-rich-page/");
     expect(await page.locator('meta[property="og:image"]').getAttribute("content")).not.toMatch(/og-default\.png$/);
   });
 
@@ -138,7 +138,7 @@ test.describe("addresses (G1 to G3, G5)", () => {
 
 test.describe("pictures (T5, T6)", () => {
   test("T5 the feature picture is eager and keeps its alt text and caption", async ({ page }) => {
-    await page.goto("/sections/");
+    await page.goto("/fixture-rich-page/");
     const picture = page.locator("main article figure img").first();
     await expect(picture).toHaveAttribute("alt", "A plain blue-grey rectangle used as a feature image");
     await expect(picture).toHaveAttribute("loading", "eager");
@@ -183,8 +183,8 @@ test.describe("body blocks (T9, FR-007b)", () => {
     expect(await cspViolations(page)).toEqual([]);
   });
 
-  test("T9 the sections page draws headings, a link and three captioned pictures in its body", async ({ page }) => {
-    await page.goto("/sections/");
+  test("T9 the rich fixture page draws headings, a link and three captioned pictures in its body", async ({ page }) => {
+    await page.goto("/fixture-rich-page/");
     await expect(page.locator("main h2").filter({ hasText: "A second-level heading" })).toHaveCount(1);
     await expect(page.locator('main a[href="/contact/"]', { hasText: "Architecture reviews" })).toHaveCount(1);
     await expect(page.locator("main figure")).toHaveCount(4);
@@ -377,8 +377,8 @@ test.describe("page body headings and code (ported from local-site.test.ts)", ()
   // not refused, and the old "no skipped level" assertion is gone (T1 above holds the level-1 body case). EmDash's
   // renderer gives a heading no id, so the old "unique id on every heading" assertion has no counterpart either; that
   // is listed as an open point in the spec.
-  test("T1 the sections page has one h1 for the page title, first in main, and its body headings follow", async ({ page }) => {
-    await page.goto("/sections/");
+  test("T1 the rich fixture page has one h1 for the page title, first in main, and its body headings follow", async ({ page }) => {
+    await page.goto("/fixture-rich-page/");
     const headings = await page.locator("main").evaluate((main) =>
       [...main.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((el) => ({ level: Number(el.tagName[1]), text: el.textContent?.trim() ?? "" })),
     );

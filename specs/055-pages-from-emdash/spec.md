@@ -941,3 +941,8 @@ run the full release gate.
   "static page" is `/sections/`, which the catch-all now draws on request, so that response carries Astro's hash-built
   policy beside the contract's and the row expecting the contract's policy alone fails. The spec needs a static file (or
   the comparison rewritten for two server paths) and, with Phase 11's `sections` removal, another seeded page anyway.
+
+- Found in Phase 11: the old `privacy-policy.test.ts` row "privacy policy and terms of use both publish `mailto:<site.contactEmail>`" has no counterpart,
+  because both pages are EmDash content; a check on the live pages (a post-merge read) or a field rule would restore it.
+  The header-contract row now compares a file the repository's server (4321) answers from the asset layer with the probe page
+  on 4322 (fixed in this slice).

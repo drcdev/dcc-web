@@ -48,6 +48,8 @@ describe("ContactPage", () => {
   it("owns the privacy sentence, linking /privacy-policy/ outside the form", () => {
     const privacy = /<div[^>]*data-contact-privacy[^>]*>([\s\S]*?)<\/div>/.exec(withNote)?.[1] ?? "";
     expect(privacy).toContain('href="/privacy-policy/"');
+    // Ported from ContactForm.test.ts "Contact page privacy note (FR-007)": the link opens in a new tab and says so.
+    expect(privacy).toMatch(/<a href="\/privacy-policy\/" target="_blank" rel="noopener">privacy policy<span class="sr-only"> \(opens in a new tab\)<\/span><\/a>/);
     expect(withNote.indexOf("data-contact-privacy")).toBeLessThan(withNote.indexOf('id="contact-form"'));
   });
 });

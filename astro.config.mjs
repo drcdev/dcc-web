@@ -15,7 +15,6 @@ import emdash from "emdash/astro";
 import { cacheRouteRules } from "./src/config/cache.ts";
 import { redirects } from "./src/config/redirects.ts";
 import { emdashOptions } from "./src/lib/emdash-options.ts";
-import { imageFolderCheck } from "./src/lib/content/images.ts";
 import { pruneDraftAssets } from "./src/lib/prune-unreferenced-assets.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK, SYSTEM_FONT_STACK } from "./src/lib/fonts/charset.ts";
 import { resolveSiteOrigin } from "./src/lib/site-origin.ts";
@@ -225,8 +224,6 @@ export default defineConfig({
     // (docs.astro.build/en/guides/integrations-guide/react/).
     react(),
     emdash(emdashOptions(setupConfig.accessTeamDomain)),
-    // Fails the build for an image outside its entry's folder or one no entry uses (#201).
-    imageFolderCheck(),
     pruneDraftAssets(process.env),
   ],
 });

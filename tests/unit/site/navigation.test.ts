@@ -7,8 +7,8 @@ import { socialNavigation } from "../../../src/config/navigation.ts";
 import { isCurrent, isInSection } from "../../../src/lib/nav.ts";
 
 describe("the code no longer lists menu entries (FR-005)", () => {
-  it("no longer exports the fixed header list, the footer list, the config path or the landing pages", () => {
-    for (const name of ["fixedPrimaryNavigation", "footerNavigation", "navigationSource", "landingPages"]) {
+  it("no longer exports the fixed header list, the footer list, or the config path", () => {
+    for (const name of ["fixedPrimaryNavigation", "footerNavigation", "navigationSource"]) {
       expect(name in navigation, name).toBe(false);
     }
   });

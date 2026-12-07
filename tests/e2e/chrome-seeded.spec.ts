@@ -139,7 +139,7 @@ test.describe("the sitemap (G9, G10, GC3)", () => {
     const expected = [
       "/", "/about/", "/contact/", "/work-with-me/", "/privacy-policy/", "/terms-of-use/", "/technology/",
       "/fixture-home-text/", "/contact-form/", "/built-in-blocks/", "/privacy/fixture-app/", "/fixture-no-alt-page/",
-      "/fixture-h1-body/", "/fixture-about-short/", "/fixture-contact-plain/", "/fixture-missing-picture/", "/sections/",
+      "/fixture-h1-body/", "/fixture-about-short/", "/fixture-contact-plain/", "/fixture-missing-picture/", "/fixture-rich-page/",
       "/writing/", "/writing/all/", "/writing/all/2/", "/writing/drift/", "/writing/convergence/",
       "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/", "/writing/topics/compliant-data/",
       "/writing/topics/healthcare-leadership/", "/writing/topics/technology-teams/", "/writing/topics/cloud-cost/",

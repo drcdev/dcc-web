@@ -508,7 +508,8 @@ is left out until the page is published. Saving the menu purges its tag, so ever
 **Where the migrated pages came from, and the model change.** The eight pages and the two menus are moved
 from files by `scripts/operations/migrate-pages.sh`, which Don runs in a real terminal (it asks for a typed
 `yes` before each round). It shares its guards, its read of one commit of `main` and its redaction with
-`migrate-posts.sh` and `migrate-projects.sh`: it prints the one commit it read, unpacks `src/content/pages`
+`migrate-posts.sh` and `migrate-projects.sh`: it prints the one commit it read, unpacks the page files (the `pages` folder of
+the content folder on `main`, which this branch no longer holds)
 and the home photo `src/assets/don-coleman.jpg` from it with `git archive`, creates drafts only, and is safe
 to run again. Each round has three steps, printed under "Preview round:" or "Production round:" and written
 to a log under `.cache/operations/` (named `migrate-pages-<time>.log`; no token, header value or preview

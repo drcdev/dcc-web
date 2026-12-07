@@ -2,7 +2,6 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Specs that run on the fixture site (port 4322, the `sections` project) and never in `e2e`.
 const FIXTURE_SITE_SPECS = [
-  /sections\.spec\.ts$/,
   /blog-pagination\.spec\.ts$/,
   /blog-cards-seeded\.spec\.ts$/,
   /projects-seeded\.spec\.ts$/,
@@ -66,8 +65,7 @@ export default defineConfig({
       timeout: 120 * 1000,
       env: { WRANGLER_SEND_METRICS: "false" },
     },
-    // Fixture site for the section-component tests (tests/e2e/sections.spec.ts):
-    // the repository's site plus tests/fixtures/pages/sections.mdx, built by
+    // Fixture site (the project is still named `sections`): the repository's site, built by
     // scripts/build-fixture-site.ts and served by `wrangler dev` from the build's own generated
     // config (its `wrangler.jsonc`, FIXTURE_WRANGLER_CONFIG, declares production's Worker entry, the content stores and the
     // contact API's email binding and secret, with no `assets` rules, so no `not_found_handling` and every address reaches

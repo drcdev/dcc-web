@@ -1,16 +1,11 @@
-// Addresses and slugs from file paths for pages, and the checks that no two
-// files or routes claim one (contracts/build-errors.md page rows 13, 14, 17;
-// FR-003, FR-008). One table holds what differs per collection. The
-// per-collection entry points keep the names their callers use. Nothing here reads the file
-// system, so pages drawn on request by the Worker can import the href helpers; the twin check,
-// which does, is in twins.ts (slice 8, research R10).
-import { contentError, type ContentKind } from "./errors.ts";
+// Addresses and slugs from file paths, and the address helpers the components use. The path helpers
+// (`addressFromPath`, `idFromPath`, `slugFromPath`, `slugFromPostPath`) are read by the migration tool
+// (scripts/migrate-content, kept until slice 12), which reads the old files from `main` in git. Nothing here
+// reads the file system, so pages drawn on request by the Worker can import the href helpers.
+import { contentError } from "./errors.ts";
 
-export const DIRS: Record<ContentKind, string> = {
-  page: "src/content/pages",
-};
+const PAGE_DIR = "src/content/pages";
 const PROJECT_DIR = "src/content/projects";
-const ROUTES_DIR = "src/pages";
 const NAME = /^[a-z0-9-]+$/;
 const NAME_RULE = "lower-case letters, digits and hyphens";
 
@@ -19,7 +14,7 @@ export function addressFromPath(path: string): string {
   const segments = path.replace(/\.mdx?$/, "").split("/");
   if (segments.at(-1) === "index") segments.pop();
   if (!segments.every((segment) => NAME.test(segment))) {
-    throw contentError("page", `${DIRS.page}/${path}`, `file and folder names may use only ${NAME_RULE}. Rename the file.`);
+    throw contentError("page", `${PAGE_DIR}/${path}`, `file and folder names may use only ${NAME_RULE}. Rename the file.`);
   }
   return segments.length === 0 ? "/" : `/${segments.join("/")}/`;
 }
@@ -62,48 +57,4 @@ export function slugFromPath(path: string): string {
     throw contentError("project", file, `file names may use only ${NAME_RULE} (up to 64 characters). Rename the file.`);
   }
   return slug;
-}
-
-interface RouteClaim {
-  file: string;
-  /** Addresses this route file produces. */
-  addresses: string[];
-  /** For a route with a variable part: the address segments before it. Pages under this prefix are claimed. */
-  prefix: string[];
-}
-
-function claimFromRouteFile(path: string): RouteClaim {
-  const segments = path.replace(/\.(astro|md|mdx|ts|js)$/, "").split("/");
-  const file = `${ROUTES_DIR}/${path}`;
-  const variable = segments.findIndex((segment) => segment.startsWith("["));
-  if (variable !== -1) return { file, addresses: [], prefix: segments.slice(0, variable) };
-  if (segments.at(-1) === "index") segments.pop();
-  const addresses = new Set<string>([segments.length === 0 ? "/" : `/${segments.join("/")}/`]);
-  // A generated file such as robots.txt.ts also reserves the address of its stem.
-  const last = segments.at(-1) ?? "";
-  if (last.includes(".")) addresses.add(`/${[...segments.slice(0, -1), last.split(".")[0]].join("/")}/`);
-  return { file, addresses: [...addresses], prefix: [] };
-}
-
-export interface AddressInputs {
-  /** Page file paths below src/content/pages/. */
-  pageFiles: readonly string[];
-  /** Route file paths below src/pages/, without the pages route `[...slug].astro`. */
-  routeFiles: readonly string[];
-}
-
-/** Throws when a page address is claimed by a route in src/pages/. */
-export function assertPageAddressesFree({ pageFiles, routeFiles }: AddressInputs): void {
-  const claims = [...routeFiles].sort().map(claimFromRouteFile);
-  for (const path of [...pageFiles].sort()) {
-    const file = `${DIRS.page}/${path}`;
-    const address = addressFromPath(path);
-    const segments = address.split("/").filter(Boolean);
-    for (const claim of claims) {
-      const underPrefix = claim.prefix.length > 0 && claim.prefix.every((segment, index) => segments[index] === segment);
-      if (claim.addresses.includes(address) || underPrefix) {
-        throw contentError("page", [file, claim.file], `the address ${address} is already used by ${claim.file}. Rename the page file.`);
-      }
-    }
-  }
 }

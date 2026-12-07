@@ -12,13 +12,6 @@ import { fileURLToPath } from "node:url";
 import { build } from "astro";
 import { CONTACT_DESTINATION, CONTACT_SENDER } from "../worker/src/contact/email.ts";
 
-/**
- * The page files the fixture site used to copy from tests/fixtures/pages/. Pages come from the seed now
- * (slice 9), so none is copied; the list stays because tests/unit/site/font-coverage.test.ts reads the same
- * files for glyph coverage, until Phase 11 deletes them.
- */
-export const FIXTURE_PAGES = ["sections.mdx", "contact-form.mdx"] as const;
-
 /** The projects filter threshold in the fixture site: any non-empty index shows the filter. */
 export const FIXTURE_FILTER_THRESHOLD = 0;
 
@@ -91,9 +84,7 @@ export function prepareFixtureSite(siteRoot: string): void {
   for (const entry of ["src", "public", "setup", "astro.config.mjs", "tsconfig.json", "package.json"]) {
     cpSync(resolve(repoRoot, entry), resolve(siteRoot, entry), copyOptions);
   }
-  // Pages come from the seed (slice 9), so the site holds no page file: the repository's real pages, and the two
-  // landing files, go with them.
-  rmSync(resolve(siteRoot, "src/content/pages"), { recursive: true, force: true });
+  // Pages come from the seed (slice 9), and the repository holds no page file, so the site holds none.
   // The fixture index keeps the filter, whatever the repository's threshold is.
   const thresholdFile = resolve(siteRoot, "src/config/projects.ts");
   writeFileSync(thresholdFile, lowerFilterThreshold(readFileSync(thresholdFile, "utf8")));

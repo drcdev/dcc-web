@@ -1,25 +1,19 @@
-// Unit tests for page and project addresses and slugs, the post address helpers, and the checks that
-// nothing else claims a page address (data-model.md "derived values" and invariants;
-// contracts/build-errors.md page rows 13, 14, 17, project row 27; FR-003, FR-008).
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+// Unit tests for the file-path address helpers the migration tool reads (scripts/migrate-content) and for
+// the post and project address helpers. The twin and route-claim checks went with the page files
+// (slice 9, FR-026); the reserved first segments are held by tests/unit/content-model/seed.test.ts.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
 import { PageContentError } from "../../../src/lib/content/errors.ts";
 import {
   addressFromPath,
-  assertPageAddressesFree,
   idFromPath,
   postHref,
   projectHref,
   slugFromPath,
   slugFromPostPath,
 } from "../../../src/lib/content/addresses.ts";
-import { ON_DEMAND_PAGES } from "../../../src/lib/on-demand-pages.ts";
-import { assertNoTwin } from "../../../src/lib/content/twins.ts";
 
-// The address helpers run in the Worker for pages drawn on request, so the module holds no `node:fs`
-// import; the check that reads the file system is in twins.ts (slice 8, research R10).
+// The address helpers run in the Worker for pages drawn on request, so the module holds no `node:fs` import.
 describe("module split", () => {
   const source = (name: string) => readFileSync(new URL(`../../../src/lib/content/${name}`, import.meta.url), "utf-8");
 
@@ -27,10 +21,6 @@ describe("module split", () => {
     expect(source("addresses.ts")).not.toMatch(/node:(fs|path)|from "fs"/);
     expect(postHref("a")).toBe("/writing/a/");
     expect(projectHref("a")).toBe("/projects/a/");
-  });
-
-  it("puts the file system check in twins.ts", () => {
-    expect(source("twins.ts")).toContain("node:fs");
   });
 });
 
@@ -107,118 +97,5 @@ describe("slugFromPath (projects)", () => {
     expect(() => slugFromPath("x/y.mdx")).toThrow("x/y.mdx");
     expect(() => slugFromPath("x/y.mdx")).toThrow(PageContentError);
     expect(() => slugFromPath("x/y.mdx")).toThrow("not in a subfolder");
-  });
-});
-
-describe("assertNoTwin", () => {
-  const root = mkdtempSync(join(tmpdir(), "twin-test-"));
-  afterAll(() => rmSync(root, { recursive: true, force: true }));
-  const folder = (name: string, files: string[]): string => {
-    const base = join(root, name);
-    for (const file of files) {
-      mkdirSync(dirname(join(base, file)), { recursive: true });
-      writeFileSync(join(base, file), "x");
-    }
-    return base;
-  };
-
-  const pages = folder("pages", ["about.mdx", "x.mdx", "x/index.mdx", "solo.mdx", "legal/index.mdx"]);
-
-  it("fails for x.mdx together with x/index.mdx, with the same message from either entry (row 13)", () => {
-    const message =
-      "Page files src/content/pages/x.mdx and src/content/pages/x/index.mdx: both make the address /x/. Keep one of them.";
-    expect(() => assertNoTwin("page", pages, "x.mdx")).toThrow(message);
-    expect(() => assertNoTwin("page", pages, "x/index.mdx")).toThrow(message);
-  });
-
-  it("accepts a file with no twin", () => {
-    expect(() => assertNoTwin("page", pages, "solo.mdx")).not.toThrow();
-    expect(() => assertNoTwin("page", pages, "legal/index.mdx")).not.toThrow();
-  });
-});
-
-describe("assertPageAddressesFree", () => {
-  const check = (input: { pageFiles: string[]; routeFiles?: string[] }) =>
-    assertPageAddressesFree({ routeFiles: [], ...input });
-
-  it("accepts distinct addresses", () => {
-    expect(() =>
-      check({
-        pageFiles: ["index.mdx", "about.mdx", "legal/index.mdx", "legal/terms.mdx"],
-        routeFiles: ["404.astro", "[...slug].astro"],
-      }),
-    ).not.toThrow();
-  });
-
-  it("fails for a page against a route file in src/pages", () => {
-    const run = () => check({ pageFiles: ["404.mdx"], routeFiles: ["404.astro"] });
-    expect(run).toThrow("src/content/pages/404.mdx");
-    expect(run).toThrow("src/pages/404.astro");
-    expect(run).toThrow("/404/");
-  });
-
-  it("fails for a page against a generated route file such as robots.txt.ts", () => {
-    const run = () => check({ pageFiles: ["robots.mdx"], routeFiles: ["robots.txt.ts"] });
-    expect(run).toThrow("src/content/pages/robots.mdx");
-    expect(run).toThrow("src/pages/robots.txt.ts");
-  });
-
-  it("fails for the home page against src/pages/index.astro", () => {
-    expect(() => check({ pageFiles: ["index.mdx"], routeFiles: ["index.astro"] })).toThrow("src/pages/index.astro");
-  });
-
-  it("fails for a page under the fixed prefix of a route with a variable part", () => {
-    const run = () => check({ pageFiles: ["writing/intro.mdx"], routeFiles: ["writing/[slug].astro"] });
-    expect(run).toThrow("src/content/pages/writing/intro.mdx");
-    expect(run).toThrow("src/pages/writing/[slug].astro");
-  });
-
-  it("fails for a page file under the projects story route's prefix", () => {
-    const run = () => check({ pageFiles: ["projects/x.md"], routeFiles: ["projects/[slug].astro"] });
-    expect(run).toThrow("src/content/pages/projects/x.md");
-    expect(run).toThrow("src/pages/projects/[slug].astro");
-  });
-
-  it("ignores the pages route itself and pages outside a variable route's prefix", () => {
-    expect(() =>
-      check({ pageFiles: ["about.mdx", "notes/x.mdx"], routeFiles: ["[...slug].astro", "writing/[slug].astro"] }),
-    ).not.toThrow();
-  });
-
-  it("reports an invalid file name before checking for conflicts", () => {
-    expect(() => check({ pageFiles: ["About_Me.mdx"] })).toThrow("lower-case letters, digits and hyphens");
-  });
-
-  it("row 14: page addresses against the real route files (/projects/ prefix)", () => {
-    // The same pattern as the pages route's import.meta.glob, minus the route itself.
-    const routeFiles = globSync("**/*.{astro,md,mdx,ts,js}", { cwd: "src/pages" })
-      .map((path) => path.replaceAll("\\", "/"))
-      .filter((path) => path !== "[...slug].astro");
-    const real = { routeFiles };
-
-    const notFound = () => assertPageAddressesFree({ ...real, pageFiles: ["404.mdx"] });
-    expect(notFound).toThrow("src/content/pages/404.mdx");
-    expect(notFound).toThrow("src/pages/404.astro");
-    expect(notFound).toThrow("/404/");
-
-    const writing = () => assertPageAddressesFree({ ...real, pageFiles: ["writing.mdx"] });
-    expect(writing).toThrow("src/content/pages/writing.mdx");
-    expect(writing).toThrow("src/pages/writing/");
-
-    const projects = () => assertPageAddressesFree({ ...real, pageFiles: ["projects.mdx"] });
-    expect(projects).toThrow("src/content/pages/projects.mdx");
-    expect(projects).toThrow("src/pages/projects/");
-
-    const workshops = () => assertPageAddressesFree({ ...real, pageFiles: ["projects/workshops.mdx"] });
-    expect(workshops).toThrow("src/content/pages/projects/workshops.mdx");
-    expect(workshops).toThrow("src/pages/projects/[slug].astro");
-
-    // The landing files are menu settings, not pages: the pages route leaves them out (029). So are
-    // the pages with a route of their own, drawn on request (slice 8).
-    const pageFiles = globSync("**/*.{md,mdx}", { cwd: "src/content/pages" })
-      .map((path) => path.replaceAll("\\", "/"))
-      .filter((path) => !/^(writing|projects)\.mdx?$/.test(path) && !ON_DEMAND_PAGES.has(path.replace(/\.mdx?$/, "")));
-    expect(pageFiles.length).toBeGreaterThan(0);
-    expect(() => assertPageAddressesFree({ ...real, pageFiles })).not.toThrow();
   });
 });

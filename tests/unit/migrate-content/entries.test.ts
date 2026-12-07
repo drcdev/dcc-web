@@ -28,7 +28,7 @@ beforeAll(() => {
 	root = mkdtempSync(join(tmpdir(), "entries-"));
 	cpSync(join(fixtures, "migrate-content/posts/valid"), join(root, "posts"), { recursive: true });
 	cpSync(join(fixtures, "migrate-content/posts/images"), join(root, "posts/images"), { recursive: true });
-	cpSync(join(fixtures, "pages"), join(root, "pages"), { recursive: true, ...skipBroken });
+	cpSync(join(fixtures, "migrate-content/pages"), join(root, "pages"), { recursive: true, ...skipBroken });
 	cpSync(join(fixtures, "career/valid"), join(root, "career"), { recursive: true });
 	cpSync(join(fixtures, "reading-paths"), join(root, "reading-paths"), { recursive: true, ...skipBroken });
 	cpSync(join(fixtures, "now"), join(root, "now"), { recursive: true });

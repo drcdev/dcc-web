@@ -81,6 +81,13 @@ describe("content collection boundaries", () => {
     expect(duplicateBasenames(files)).toEqual([]);
   });
 
+  // The guard above can fail: two modules in different folders with one name are reported (slice 9, T076; the old
+  // pages and navigation modules in src/lib shared names with the CMS readers until Phase 11).
+  it("reports two modules that share a file name", () => {
+    expect(duplicateBasenames(["src/lib/pages.ts", "src/lib/cms/pages.ts", "src/lib/cms/posts.ts"])).toEqual(["pages.ts"]);
+    expect(duplicateBasenames(["src/lib/a.ts", "src/lib/cms/b.ts"])).toEqual([]);
+  });
+
   it("no reader imports the content error helper", () => {
     const files = tsFilesUnder("lib");
     expect(files.some((file) => file.endsWith("src/lib/now.ts"))).toBe(true);

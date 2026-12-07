@@ -8,7 +8,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { codePointsOf } from "../../../src/lib/fonts/charset.ts";
-import { FIXTURE_PAGES } from "../../../scripts/build-fixture-site.ts";
 import { filesUnder } from "../../helpers/files.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -70,7 +69,9 @@ function sources(): Array<{ label: string; text: string }> {
   const shell = ["src/components", "src/layouts", "src/pages", "src/config", "src/scripts", "src/styles"]
     .flatMap((dir) => filesUnder(join(root, dir)))
     .filter((path) => TEXT_FILE.test(path));
-  const fixtures = FIXTURE_PAGES.map((name) => join(root, "tests/fixtures/pages", name));
+  // The fixture pages are in the seed since slice 9 (the page files are gone), and the
+  // seed's text is drawn on the same faces.
+  const fixtures = [join(root, "seed/fixtures.json")];
   return [...shell, ...fixtures].map((path) => ({ label: relative(root, path), text: readFileSync(path, "utf-8") }));
 }
 

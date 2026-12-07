@@ -9,7 +9,6 @@ interface Format {
 }
 
 const FORMATS: Partial<Record<ErrorKind, Format>> = {
-  page: { ext: ".mdx", noun: "a page" },
   now: { ext: ".mdx", noun: "the Now file" },
   "career step": { ext: ".yaml", noun: "a career step" },
   "reading path": { ext: ".yaml", noun: "a reading path" },

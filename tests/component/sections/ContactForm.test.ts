@@ -257,17 +257,6 @@ describe("ContactForm error containers (FR-008e to FR-008i)", () => {
   });
 });
 
-describe("Contact page privacy note (FR-007)", () => {
-  const page = readFileSync(fileURLToPath(new URL("../../../src/content/pages/contact.mdx", import.meta.url)), "utf-8");
-
-  it("fills the form's privacy slot and links the privacy policy in a new tab", () => {
-    const link = /<a href="\/privacy-policy\/" target="_blank" rel="noopener">privacy policy<span class="sr-only"> \(opens in a new tab\)<\/span><\/a>/.exec(page);
-    expect(link).not.toBeNull();
-    expect(link!.index).toBeGreaterThan(page.indexOf("<ContactForm>"));
-    expect(link!.index).toBeLessThan(page.indexOf("</ContactForm>"));
-  });
-});
-
 // Two-column layout with a note (specs/052-contact-editorial-layout, contracts/contact-page.md L1 to L11, N1, N2).
 describe("ContactForm with a note slot", async () => {
   const { socialNavigation } = await import("../../../src/config/navigation.ts");

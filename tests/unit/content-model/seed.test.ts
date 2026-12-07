@@ -7,7 +7,6 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { validateSeed } from "emdash/seed";
 import { expectProjectStorySection } from "./project-story-section.ts";
-import { ON_DEMAND_PAGES } from "../../../src/lib/on-demand-pages.ts";
 import { linkTarget } from "../../../src/lib/content/schema-fields.ts";
 import { DRC_DEV, HTTPS, LINK_TARGET, ONE_SENTENCE, PAGE_PATH, PAGE_RESERVED_SEGMENTS, PROBLEM_MAX, projectStatuses } from "../../../src/lib/content-model.ts";
 import { MAX_ITEMS, MAX_PATHS, MAX_DESCRIPTION } from "../../../src/content/collections/reading-path-rules.ts";
@@ -114,11 +113,9 @@ describe("seed/seed.json", () => {
     const isSegment = (name: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
     // A page name under src/pages (minus .astro or .ts) and a directory under public/ can be the first
     // segment of a page address; a file in public/ with an extension is served at its exact name.
-    // The home and About routes (slice 8) draw the pages that slice 9 moves into the CMS under the
-    // same addresses, so they are not reserved: the page will be that address.
     const fromPages = entries("src/pages")
       .map((n) => n.replace(/\.(astro|ts|md|mdx)$/, ""))
-      .filter((n) => isSegment(n) && !ON_DEMAND_PAGES.has(n));
+      .filter(isSegment);
     const fromPublic = entries("public").filter((n) => statSync(root(`public/${n}`)).isDirectory() && isSegment(n));
 
     // Slice 9 (FR-015): the list is stated, not derived, because `pages` is EmDash's preview address and

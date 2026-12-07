@@ -1,6 +1,6 @@
-// The shared reader of src/content/** for tests. Tests that need to know which
-// pages exist (posts and projects are in EmDash and read from the seed, not here), which are drafts, and what they are called read them here, so publishing a
-// story or rewriting its copy never needs a test change. One module with no Vitest or Playwright
+// The shared reader of src/content/** for tests. Tests that need to know what the Now file, the reading
+// paths, the career steps and the assessment hold read them here, so rewriting their copy never needs a
+// test change. Pages, posts and projects are in EmDash and read from the seed, not here. One module with no Vitest or Playwright
 // import, so both runners load it. It loads synchronously because Playwright builds its
 // `for` loops of tests when the file loads.
 //
@@ -9,11 +9,9 @@
 // tests and the site cannot disagree on a slug or an address.
 import { createRequire } from "node:module";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Assessment } from "../../src/content/collections/assessment-rules.ts";
-import { filesUnder } from "./files.ts";
-import { addressFromPath, idFromPath } from "../../src/lib/content/addresses.ts";
 
 // `parseFrontmatter` is an ES module without top-level await, which Node 24 can `require()`
 // (nodejs.org/api/modules.html#loading-ecmascript-modules-using-require). It is resolved
@@ -28,18 +26,16 @@ const { load: parseYaml } = fromAstro("js-yaml") as { load: (text: string) => un
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
-export type Collection = "pages" | "now";
+export type Collection = "now";
 
 export interface Entry<D = Record<string, unknown>> {
   collection: Collection;
-  /** The entry id (`index` for the home page). */
+  /** The entry id. */
   slug: string;
-  /** The page's own address. */
+  /** The address the entry is shown at. */
   address: string;
   /** `draft: true` in the front matter (the schema default is false). */
   draft: boolean;
-  /** `visible` in the front matter (the schema default is true). False: not in the production build. */
-  visible: boolean;
   title: string;
   /** The parsed front matter; a date is a Date. */
   data: D;
@@ -48,59 +44,6 @@ export interface Entry<D = Record<string, unknown>> {
   /** Repository-relative path of the file. */
   file: string;
 }
-
-/** Compares two relative paths one segment at a time, so a folder sorts beside its name, not by "/". */
-function bySegments(a: string, b: string): number {
-  const left = a.split("/");
-  const right = b.split("/");
-  for (let i = 0; i < Math.min(left.length, right.length); i++) {
-    const order = left[i].localeCompare(right[i]);
-    if (order !== 0) return order;
-  }
-  return left.length - right.length;
-}
-
-/** The `.mdx` files below `dir` as paths relative to it: no `_*` file and no `images/` or `broken/` folder. */
-function contentFiles(dir: string): string[] {
-  return filesUnder(dir)
-    .map((file) => relative(dir, file).split(sep).join("/"))
-    .filter((path) => {
-      const segments = path.split("/");
-      const name = segments.pop()!;
-      return /\.mdx?$/.test(name) && !name.startsWith("_") && !segments.some((s) => s === "images" || s === "broken");
-    })
-    .sort(bySegments);
-}
-
-/** Reads one collection. `dir` defaults to src/content/<collection>; pass a fixture folder to read fixtures. */
-export function readEntries(collection: Collection, dir = `src/content/${collection}`): Entry[] {
-  const base = join(root, dir);
-  return contentFiles(base).map((path) => {
-    const file = join(base, path);
-    const { frontmatter, content } = parseFrontmatter(readFileSync(file, "utf-8"));
-    const slug = idFromPath(path);
-    const address = addressFromPath(path);
-    return {
-      collection,
-      slug,
-      address,
-      draft: frontmatter.draft === true,
-      visible: frontmatter.visible !== false,
-      title: String(frontmatter.title ?? ""),
-      data: frontmatter,
-      body: content,
-      file: relative(root, file),
-    };
-  });
-}
-
-/** The two landing files in src/content/pages/ (the Writing and Projects menu entries). They are not pages: no route reads them. */
-export const landingFileNames = ["writing.mdx", "projects.mdx"] as const;
-const isLanding = (entry: Entry): boolean => landingFileNames.some((name) => entry.file === `src/content/pages/${name}`);
-const allPageFiles: Entry[] = readEntries("pages");
-
-export const pages: Entry[] = allPageFiles.filter((entry) => !isLanding(entry));
-export const landingPages: Entry[] = allPageFiles.filter(isLanding);
 
 /** One reading path file in src/content/reading-paths/ (YAML, one path per file). */
 export interface ReadingPathFile {
@@ -166,7 +109,6 @@ function readNow(): Entry | undefined {
     slug: "now",
     address: "/",
     draft: false,
-    visible: true,
     title: "Now",
     data: frontmatter,
     body: content,
@@ -177,77 +119,9 @@ function readNow(): Entry | undefined {
 export const now: Entry | undefined = readNow();
 
 /**
- * The entries a build contains. A production build leaves out pages with `visible: false`; a draft page is built with a notice and noindex. A non-production
- * build contains every entry.
- */
-export function inBuild(entries: readonly Entry[], { production }: { production: boolean }): Entry[] {
-  return entries.filter((entry) => {
-    if (!production) return true;
-    return entry.collection === "pages" ? entry.visible : !entry.draft;
-  });
-}
-
-/**
- * The addresses in the built sitemap (`sitemap-0.xml`) of a build. The pages that show posts (the home page,
- * About, everything under /writing/ and, since slice 10, the Projects page and every story) are drawn on request and
- * listed by `sitemap-writing.xml` instead (slice 8, FR-026), so they are not here. A draft or not-visible page is never listed (issue #119, 029). The
- * self-assessment page is built and listed (FR-019).
- */
-export function sitemapPaths({ production }: { production: boolean }): string[] {
-  return [
-    ...inBuild(pages, { production })
-      .filter((page) => page.visible && !page.draft && page.address !== "/" && page.address !== "/about/")
-      .map((page) => page.address),
-    "/interactive/wayfinder/",
-  ];
-}
-
-export interface MenuLink {
-  label: string;
-  href: string;
-}
-
-/**
- * The header and footer links a build shows, computed from the page files (the pages in the build
- * plus the landing files), each menu ordered by `nav.position`. `extra` adds entries the test copies
- * into the site, such as a fixture page. A page without `nav` is in no menu.
- */
-export function menusOf(
-  { production }: { production: boolean },
-  extra: readonly Entry[] = [],
-): { header: MenuLink[]; footer: MenuLink[] } {
-  const entries = [...inBuild([...pages, ...extra], { production }), ...landingPages];
-  const menu = (location: "header" | "footer"): MenuLink[] =>
-    entries
-      .map((entry) => ({ entry, nav: entry.data.nav as { location: string; position: number; label?: string } | undefined }))
-      .filter(({ nav }) => nav?.location === location)
-      .sort((a, b) => a.nav!.position - b.nav!.position)
-      .map(({ entry, nav }) => ({ label: nav!.label ?? entry.title, href: entry.address }));
-  return { header: menu("header"), footer: menu("footer") };
-}
-
-/** The home page's intro call-to-action link address, from `src/content/pages/index.mdx`. */
-function pickHomeCtaHref(): string {
-  const home = pages.find((page) => page.slug === "index");
-  const href = (home?.data.intro as { cta?: { href?: string } } | undefined)?.cta?.href;
-  if (!href) throw new Error("tests/helpers/content.ts: the home page has no intro.cta.href.");
-  return href;
-}
-export const homeCtaHref: string = pickHomeCtaHref();
-
-/**
  * The assessment data file the self-assessment page draws (src/content/assessments/<id>.yaml), parsed, so a
  * spec computes its expectations from the file and never names its statements (slice 8, FR-019).
  */
 export function readAssessment(id: string): Assessment {
   return parseYaml(readFileSync(join(root, "src/content/assessments", `${id}.yaml`), "utf-8")) as Assessment;
 }
-
-/** The home page's second intro call-to-action link address, from `src/content/pages/index.mdx`. */
-function pickHomeSecondaryCtaHref(): string {
-  const home = pages.find((page) => page.slug === "index");
-  const href = (home?.data.intro as { secondaryCta?: { href?: string } } | undefined)?.secondaryCta?.href;
-  if (!href) throw new Error("tests/helpers/content.ts: the home page has no intro.secondaryCta.href.");
-  return href;
-}
-export const homeSecondaryCtaHref: string = pickHomeSecondaryCtaHref();

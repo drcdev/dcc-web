@@ -4,7 +4,7 @@ export const prerender = false;
 // wide widths, with a theme filter that works as an island (contracts/pages-dom.md, contracts/filter-island.md;
 // slice 10 PR2, PI1 to PI4). Drawn on request from the projects EmDash holds; `getPublishedProjects()` is the
 // only reader, so a draft is never listed. A failed read answers the error page, never an empty list. The menu
-// entry and the page's place in the navigation come from the landing file (src/content/pages/projects.mdx).
+// entry and the page's place in the navigation come from the header menu in EmDash (a custom link to /projects/).
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import EmptyProjects from "../../components/project/EmptyProjects.astro";
 import ProjectList from "../../components/project/ProjectList.astro";

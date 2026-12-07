@@ -1,4 +1,4 @@
-// The production build removes built assets that nothing refers to, so a draft's pictures are
+// The production build removes built assets that nothing refers to, so an unused picture is
 // never served (specs/009-portfolio, FR-073). Scripts and stylesheets that only the server code
 // names must stay: the CMS admin page is rendered on request, and its entry files are named
 // nowhere else (issue #218). The production build in tests/build/drafts.test.ts checks the same
@@ -88,15 +88,12 @@ describe("pruneUnreferencedAssets", () => {
 });
 
 describe("onDemandPictureStems", () => {
-  it("lists the pictures the on-demand page files name and the pictures in src/assets, never a content collection's others", () => {
+  it("lists the pictures in src/assets, never a content collection's pictures or the fonts", () => {
     const src = join(root, "src");
-    write(join(src, "content/pages/about.mdx"), "---\nfeatureImage:\n  src: ./images/about/about-feature.webp\n---\n![alt](./images/about/award.png)\n");
-    write(join(src, "content/pages/index.mdx"), "Hello\n");
-    write(join(src, "content/pages/other.mdx"), "![alt](./images/other/not-on-demand.png)\n");
-    write(join(src, "content/pages/images/p/draft.png"));
+    write(join(src, "content/career/images/p/draft.png"));
     write(join(src, "assets/portrait.jpg"));
     write(join(src, "assets/series/drift.png"));
     write(join(src, "assets/fonts/Inter.woff2"));
-    expect(onDemandPictureStems(src, ["index", "about"]).sort()).toEqual(["about-feature", "award", "drift", "portrait"]);
+    expect(onDemandPictureStems(src).sort()).toEqual(["drift", "portrait"]);
   });
 });

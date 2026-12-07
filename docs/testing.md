@@ -110,8 +110,11 @@ The routes that read posts are drawn on request by the Worker: home, About, the 
   a server-rendered response and skips a prerendered one; both are functions, so they are unit
   tests. `tests/e2e/header-contract.spec.ts` (project `sections`) is the second layer, with its
   reason: only the running adapter build shows that Astro runs the middleware on an on-demand
-  response, that `_headers` does not also reach it, and that a static and a server-rendered page
-  end up with equal headers on the wire.
+  response, that `_headers` does not also reach it, and that a file the asset layer answers and a
+  server-rendered page end up with equal headers on the wire. No public page is prerendered since
+  slice 9, so the asset path is a real static file (`public/og-default.png`, answered on the
+  repository's server, port 4321) and the server path is the probe page on the fixture site (port
+  4322); the CSP of the server page is held against the contract.
 - **Unit runner.** `vitest.config.ts` drops Vite plugins named `cloudflare`, because the adapter's
   plugins make Node load the workerd builds of Sätteri and Shiki, which it cannot.
 - **`indexing.test.ts`** builds inside the repository (`.cache/build-env-*`), because the adapter's

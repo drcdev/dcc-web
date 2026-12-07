@@ -294,14 +294,6 @@ the setting.
 
 | Today | Becomes |
 |---|---|
-| `pages.title` | Field `title` of `pages` |
-| `pages.description` | Field `description` of `pages` |
-| `pages.image` | Field `share_image` of `pages` |
-| `pages.featureImage` | Field `feature_image` of `pages` |
-| `pages.nav` | Menu `header` or `footer` |
-| `pages.visible` | Built in: the draft and published state |
-| `pages.draft` | Built in: the draft state |
-| `pages.intro` | Field `intro_name` of `pages`, with the other `intro_` fields |
 | `career.role` | Field `role` of `career_steps` |
 | `career.organization` | Field `organization` of `career_steps` |
 | `career.start` | Field `start` of `career_steps` |
@@ -325,8 +317,6 @@ the setting.
 | `now.reading` | Field `reading` of `now` |
 | `now.mbaResearch` | Field `mba_research` of `now` |
 | `now.aiExperiments` | Field `ai_experiments` of `now` |
-| `landing.title` | Stays in code: the route owns its heading |
-| `landing.nav` | Menu `header` |
 | `assessments.title` | Stays in code: the self-assessment definition |
 | `assessments.intro` | Stays in code: the self-assessment definition |
 | `assessments.post` | Stays in code: the self-assessment definition |

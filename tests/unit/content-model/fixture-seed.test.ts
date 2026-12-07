@@ -45,7 +45,7 @@ const content = fixtures.content ?? {};
 const PAGE_SLUGS = [
   "home", "about", "contact", "work-with-me", "privacy-policy", "terms-of-use", "technology",
   "fixture-home-text", "contact-form", "built-in-blocks", "fixture-app", "fixture-draft-page", "fixture-no-alt-page",
-  "fixture-h1-body", "fixture-about-short", "fixture-contact-plain", "fixture-missing-picture", "sections",
+  "fixture-h1-body", "fixture-about-short", "fixture-contact-plain", "fixture-missing-picture", "fixture-rich-page",
 ].sort();
 const COLLECTIONS = ["posts", "pages", "projects", "career_steps", "reading_paths", "now"];
 const field = (collection: string, slug: string) => fixtures.collections.find((c) => c.slug === collection)?.fields.find((f) => f.slug === slug);
