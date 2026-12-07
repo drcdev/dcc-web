@@ -5,9 +5,9 @@ rules are **mandatory** for the orchestrator and for every subagent told to read
 paraphrase them into a subagent prompt; pass them by reference.
 
 The visual project snapshots only the shell (header, footer and open mobile menu), the
-not-found page and the fixture site, never real content, so a content edit cannot fail it, except
-a menu change, which moves the shell and not-found shots taken on the real site.
-Its per-platform baselines change only when the shell, a template or the design system
+not-found page and the fixture site, never real content. Every shot is taken on the seeded fixture
+site, whose menus and pages come from `seed/fixtures.json`, and the real menus are in EmDash, so a content
+edit or a menu change on the real site cannot fail it. Its per-platform baselines change only when the shell, a template or the design system
 changes.
 
 The baselines are committed in `tests/e2e/visual.spec.ts-snapshots/`, and a change to them

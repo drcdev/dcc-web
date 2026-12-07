@@ -294,7 +294,7 @@ describe("docs/setup.md main address part and live hosts runbook", () => {
       "pnpm setup:check",
       /\n7\. /,
       "Search Console",
-      "sitemap-index.xml",
+      "/sitemap.xml",
     ]);
     expect(swap).toMatch(/Precondition/);
     expect(swap).toMatch(/Done when/);

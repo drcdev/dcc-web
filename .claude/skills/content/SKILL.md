@@ -1,6 +1,6 @@
 ---
 name: content
-description: Make a content update — an edit to a page, career entry, reading path, Now or assessment file under src/content, or the schema or section component it needs — on a branch, check the change tier, run the cheap local checks and open a PR with auto-merge, CI as the gate. Use for copy, frontmatter, new or retired entries, images and small schema fields; not for a new visible design or layout (/tweak), a new feature (/deliver), maintenance with no visible change (/chore) or a bug (/squash).
+description: Make a content update — an edit to a career entry, reading path, Now or assessment file under src/content, or the schema or section component it needs — on a branch, check the change tier, run the cheap local checks and open a PR with auto-merge, CI as the gate. Use for copy, frontmatter, new or retired entries, images and small schema fields; not for a new visible design or layout (/tweak), a new feature (/deliver), maintenance with no visible change (/chore) or a bug (/squash).
 argument-hint: "Content change description, or a GitHub issue reference (#42, 42, or issue URL)"
 user-invocable: true
 disable-model-invocation: false
@@ -32,13 +32,11 @@ still `/content`; see "Code and schema changes".
 All paths are under `src/content/`; the loaders are in `src/content.config.ts`. One file-format
 rule covers every collection: a file with a body is `.mdx`, and a file without one is `.yaml`. A
 file with the other extension (`.md`, or `.yml`) fails the build with a message that names it and
-says what to rename it to (`src/lib/content/file-format.ts`). The pages folder holds only `.mdx`,
-and that includes the landing files `writing.mdx` and `projects.mdx`, which have no body. Every schema is strict: an unknown or misspelled key fails the build.
+says what to rename it to (`src/lib/content/file-format.ts`). Every schema is strict: an unknown or misspelled key fails the build.
 
 | Collection | Files | ID | Rules and where they are enforced | Author doc |
 |---|---|---|---|---|
-| `pages` | `pages/**/*.mdx` (`.md` is rejected), except `writing` and `projects` | Address from the path: lower-case letters, digits, hyphens; `index.mdx` is `/` | `title` and `description` required; `visible` (default true) and `draft` (default false); `nav` puts it in the header or footer, one position per menu (`lib/content/navigation.ts`); the home page cannot be `visible: false`; no two files make one address; no route in `src/pages/` may own the address. Rules `collections/page-rules.ts`; shared checks `lib/content/addresses.ts` and `navigation.ts`; section components in the body are prop-checked by `src/components/sections/{schemas,validate}.ts` | `docs/pages.md` |
-| `landing` | `pages/writing.mdx`, `pages/projects.mdx` | `writing`, `projects` | Menu settings only (`title`, header `nav`); the body must be empty (`assertLandingBody` in `collections/landing-rules.ts`). The pages themselves are code routes | `docs/pages.md` "Landing files" |
+| `pages` | None: since slice 9 pages and the two menus are EmDash entries, not files, and `src/content/pages/` and the landing files are gone | The page's `path`, set in the admin | Written, previewed and published in the admin by Don, who holds the only content token; an agent makes no page or menu edit (`docs/operations.md` "Writing and publishing a page", `docs/content-model.md` "Pages" and "Menus"). A change to the page templates is not content: use `/tweak` or `/deliver` | none |
 | `posts` | None: since slice 8 posts are EmDash entries, not files, and `src/content/posts/` is gone | Address from the title, set in the admin | Written, previewed and published in the admin by Don, who holds the only content token; an agent makes no post edit (`docs/operations.md` "Writing and publishing a post", `docs/content-model.md` "Posts"). A change to the post templates or the topic settings is not content: use `/tweak` or `/deliver` | `VOICE.md` |
 | `projects` | None: since slice 10 project stories are EmDash entries, not files, and the folder of project files is gone | Address from the title, set in the admin | Written, previewed and published in the admin by Don, who holds the only content token; an agent makes no project edit (`docs/operations.md` "Writing and publishing a project story", `docs/content-model.md` "Project stories"). A change to the project templates is not content: use `/tweak` or `/deliver` | none |
 | `career` | `career/*.yaml` (`.yml` is rejected) | File name | `role`, `organization`, `start` and `end` as `YYYY-MM` (`end` may be `present`), `scope`; optional categories (leadership, awards, volunteer) and post references by plain address (posts are in EmDash, so nothing checks them at build and the timeline leaves out a post that is not published); the newest step is the current role: `end: present` and no `nextMove`. Rules, including the cross-file ones, `collections/career-rules.ts`. Rendered by `CareerTimeline` on About | none; the schema is the reference |
@@ -47,12 +45,12 @@ and that includes the landing files `writing.mdx` and `projects.mdx`, which have
 | `assessments` | `assessments/*.yaml` (`wayfinder.yaml`; `.yml` is rejected) | File name; the page at `/interactive/wayfinder/` draws it | Exactly five shifts of three statements, five scale labels (first "Rarely", last "Almost always"), unique `id`, and a `post` address of the form `/writing/<slug>/`. Rules `collections/assessment-rules.ts` | none; the schema is the reference |
 
 Rules that are not in a schema: the job title appears only on the About page, so describe what
-Don leads elsewhere (`tests/unit/content/job-title-only-on-about.test.ts`). A site section
-component name or prop you are unsure of is listed in `docs/pages.md` "Components".
+Don leads elsewhere (`tests/unit/content/job-title-only-on-about.test.ts`; the pages are in EmDash, so for them it is a convention in `docs/content-model.md` "Pages"). A site section
+component name you are unsure of is in `src/components/sections/` (the widgets the page templates place beside a body).
 
 ## Images
 
-One folder per entry: `src/content/<collection>/images/<entry>/`, named after the entry. That is the page id for a page (`index` for the home page, the nested address such as `privacy/tempo` for a nested page). A path starts `./images/<entry>/` and is relative to the file. To retire an entry, delete its file and its folder. The build fails naming a folder with no entry, an image directly in `images/`, and an image no entry uses; drafts count as entries (`lib/content/images.ts`). A missing file also fails the build with the file named, and an image in front matter needs alt text. The shared portrait is `src/assets/don-coleman.jpg`.
+The remaining collections hold no pictures: pictures for pages, posts and project stories are in EmDash's media library, with their alt text. The shared portrait is `src/assets/don-coleman.jpg`.
 
 ## Where the rules live
 
@@ -97,17 +95,10 @@ pnpm run lint:secrets && pnpm run test:unit && pnpm run test:build:content
 ```
 
 instead of the full `pnpm run verify`, which needs no go-ahead from Don here. `test:build:content`
-builds the site itself: `indexing.test.ts` runs `astro build` on the real content in a main and a
-preview environment, so no separate `pnpm run build` is needed. It also runs the navigation,
-local-site and on-demand-routes build tests. Follow the Local toolchain section of `CLAUDE.md`
-for the pnpm calls (node version, the guard for a test or build run). Why this is enough: copy and
-stories cannot move a visual baseline, because the visual project builds the fixture site. One
-exception: the header, footer, open mobile menu and not-found shots are taken on the real site, so
-a menu change (adding, removing or moving a page's `nav`, a `nav.label`, or the title of a menu
-page) moves them. A `visible` or `draft` flip does not, because that build keeps hidden and draft
-pages in the menus. That case needs the baseline refresh in
-`.claude/skills/_shared/visual-baselines.md`, which runs the Playwright image in `container` or Docker, so
-raise it with Don before the PR.
+builds the real site (`local-site` and `on-demand-routes`), so no separate `pnpm run build` is needed.
+Follow the Local toolchain section of `CLAUDE.md` for the pnpm calls (node version, the guard for a test
+or build run). Why this is enough: copy cannot move a visual baseline, because every shot is taken on the
+fixture site, and the real menus are in EmDash, so no edit to a file under `src/content/` moves one.
 
 ## Code and schema changes
 
