@@ -34,6 +34,7 @@ Removed routes: `src/pages/index.astro`, `src/pages/about.astro`, the built `[..
 | GW1 | no `assets.not_found_handling`; a request that matches no static file runs the Worker | slice 10 PW2 |
 | GW2 | `assets.run_worker_first` is exactly `/api/*`, `/_emdash/*`, `/_image` | slice 8 W1, slice 10 PW1 |
 | GW3 | the production build's `dist/client` holds no `.html` page (no public page is prerendered) | — |
+| GW4 | every route the build gets from EmDash, the adapter or Astro outside `/_emdash/` is classified in `src/config/injected-routes.ts` (research R6 table); `/_image` is served, and `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server/_emdash` and `/_server-islands/<name>` (slash and no-slash) answer the not-found page (G6) with an unknown address's status and headers; the build test fails on an unclassified route | 053 N2 (restores its not-found answer) |
 
 ## Caching
 

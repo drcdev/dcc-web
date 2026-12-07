@@ -420,6 +420,13 @@ run the full release gate.
     change; Cloudflare's own edge protections stand in front.
   - The Worker answers only the routes the site defines: the fixture-only routes are absent from
     the production build (a build test), and nothing under `/_emdash/` changes.
+  - Every route EmDash, the adapter or Astro adds outside `/_emdash/` is classified in one list
+    (`src/config/injected-routes.ts`; research R6, route table) as served or not-found. A route no
+    spec makes public (EmDash's two OAuth discovery documents and Astro's server-island route) MUST
+    answer the site's not-found page with the status and headers of any unknown address, as 053
+    FR-015 requires for EmDash's `/.well-known/` addresses. A build test compares the list with the
+    built route manifest, so a route a new EmDash or Astro version adds fails the gate until it is
+    classified.
 - **FR-007**: Every page drawn on request MUST keep the strict content security policy (hashes, no
   `'unsafe-inline'`), the header contract, the performance budget (SC-005) and WCAG 2.2 AA
   (SC-004, FR-007a), stay readable with JavaScript off, and keep a canonical link to its own address on
@@ -924,4 +931,7 @@ run the full release gate.
   avoids them by the list in `docs/content-model.md`.
 - Found while porting the browser checks (tasks.md, Phase 8 close): a paged topic redirect drops the trailing slash of its
   target; `/.well-known/oauth-protected-resource` answers 200 where 053 FR-015 wants the not-found page (the unmatched-path
-  404 handling went in Phase 7); EmDash draws body headings with no `id`.
+  404 handling went in Phase 7); EmDash draws body headings with no `id`. The first two are fixed in this slice
+  (T060b, T060c); the heading `id` stays open.
+- Ask EmDash upstream for a setting that leaves out the OAuth discovery routes when `mcp` is off (today
+  `injectCoreRoutes` adds them unconditionally, research R6); the site's not-found list can then lose its two entries.

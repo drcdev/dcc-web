@@ -9,7 +9,7 @@
 // EmDash's per-collection sitemap (`/sitemap-posts.xml`) still answers 404; the site's route answers it with a plain
 // 404 (contracts/public-routes.md G10), where the old static not-found page also showed "Page not found", so that
 // row checks the status and the missing timing only. The OAuth address must still answer the site's not-found page
-// (053 FR-015, N2). It does not: see the finding in specs/055-pages-from-emdash/tasks.md under Phase 8.
+// (053 FR-015, N2); since T060b the site's middleware answers it so (src/config/injected-routes.ts).
 import { test, expect } from "@playwright/test";
 
 const REDIRECTED_ADDRESSES = ["/sitemap-index.xml"];
@@ -39,4 +39,31 @@ test.describe("addresses EmDash would add are not served", () => {
     expect(response.status()).toBe(404);
     expect(await response.text()).toContain("Page not found");
   });
+});
+
+// Slice 9 (053 FR-015, 055 FR-006a, research R6 route table): every route EmDash or Astro adds outside /_emdash/ that
+// no spec makes public answers the site's not-found page, with the same status and headers as an unknown address.
+// Requests carry no cookies (the request fixture). The list is src/config/injected-routes.ts's `not-found` entries.
+test.describe("injected routes no spec makes public answer the not-found page", () => {
+  const VARYING = new Set(["date", "content-length", "content-encoding", "transfer-encoding", "connection", "keep-alive", "vary"]);
+  const headersOf = (response: { headers(): Record<string, string> }) =>
+    Object.fromEntries(Object.entries(response.headers()).filter(([name]) => !VARYING.has(name)));
+
+  for (const path of [
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/",
+    "/.well-known/oauth-authorization-server/_emdash",
+    "/.well-known/oauth-authorization-server/_emdash/",
+    "/_server-islands/AnyName",
+  ]) {
+    test(`${path} answers 404 with the not-found page and an unknown address's headers`, async ({ request }) => {
+      const unknown = await request.get("/no-such-page/");
+      const response = await request.get(path);
+      expect(response.status()).toBe(404);
+      const body = await response.text();
+      expect(body).toContain("Page not found");
+      expect(body).not.toContain("authorization_servers");
+      expect(headersOf(response)).toEqual(headersOf(unknown));
+    });
+  }
 });

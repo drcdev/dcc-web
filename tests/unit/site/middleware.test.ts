@@ -200,3 +200,59 @@ describe("header middleware and X-Robots-Tag (GI1, GI3)", () => {
     expect((await run(`${WWW}/api/contact`, new Response("{}"))).headers.get("x-robots-tag")).toBeNull();
   });
 });
+
+// Slice 9 (053 FR-015, 055 FR-006a, research R6): with no `not_found_handling`, every address with no static file
+// reaches the Worker, so the routes EmDash and Astro add outside /_emdash/ answer unless the site stops them. The
+// routes no spec makes public (src/config/injected-routes.ts) answer the site's not-found page, matched by the
+// route pattern Astro resolved (so the slash and no-slash forms are one entry), before EmDash's pipeline runs.
+describe("header middleware and the routes no spec makes public (053 FR-015, 055 FR-006a)", () => {
+  const NOT_FOUND_PAGE = "<h1>Page not found</h1>";
+  const call = async (path: string, routePattern: string) => {
+    const next = vi.fn(async () => new Response("discovery document", { headers: { "content-type": "application/json" } }));
+    const rewrite = vi.fn(
+      async () => new Response(NOT_FOUND_PAGE, { headers: { "content-type": "text/html", "cache-tag": "pages", "server-timing": "db;dur=1" } }),
+    );
+    const context = { isPrerendered: false, url: new URL(`https://www.doncoleman.ca${path}`), routePattern, rewrite };
+    const out = (await onRequest(context as unknown as APIContext, next)) as Response;
+    return { out, next, rewrite };
+  };
+
+  it("lists exactly the two OAuth discovery routes and Astro's server-island route", async () => {
+    const { NOT_FOUND_ROUTES } = await import("../../../src/config/injected-routes.ts");
+    expect([...NOT_FOUND_ROUTES].sort()).toEqual([
+      "/.well-known/oauth-authorization-server/_emdash",
+      "/.well-known/oauth-protected-resource",
+      "/_server-islands/[name]",
+    ]);
+  });
+
+  it.each([
+    ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource"],
+    ["/.well-known/oauth-protected-resource/", "/.well-known/oauth-protected-resource"],
+    ["/.well-known/oauth-authorization-server/_emdash", "/.well-known/oauth-authorization-server/_emdash"],
+    ["/_server-islands/Anything", "/_server-islands/[name]"],
+  ])("answers %s with the not-found page, 404, never cached, with the contract headers", async (path, pattern) => {
+    const { out, next, rewrite } = await call(path, pattern);
+    expect(next).not.toHaveBeenCalled();
+    expect(rewrite).toHaveBeenCalledWith("/404");
+    expect(out.status).toBe(404);
+    expect(await out.text()).toBe(NOT_FOUND_PAGE);
+    expect(out.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+    expect(out.headers.get("cache-control")).toBe("no-store");
+    expect(out.headers.get("cache-tag")).toBeNull();
+    expect(out.headers.get("server-timing")).toBeNull();
+    const expected = headersFor(new URL(`https://www.doncoleman.ca${path}`), rules);
+    for (const [name, value] of expected) if (name !== "cache-control") expect(out.headers.get(name), name).toBe(value);
+  });
+
+  it.each([
+    ["/about/", "/[...slug]"],
+    ["/.well-known/security.txt", "/[...slug]"],
+    ["/sitemap.xml", "/sitemap.xml"],
+  ])("lets %s through to the route", async (path, pattern) => {
+    const { out, next, rewrite } = await call(path, pattern);
+    expect(next).toHaveBeenCalledOnce();
+    expect(rewrite).not.toHaveBeenCalled();
+    expect(await out.text()).toBe("discovery document");
+  });
+});

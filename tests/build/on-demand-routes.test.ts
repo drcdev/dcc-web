@@ -275,3 +275,37 @@ describe("every public page on request (slice 9, GW3, R13)", () => {
     for (const route of ["preview-link", "media-record"]) expect(entry, route).not.toMatch(new RegExp(`src/pages/${route}`));
   });
 });
+
+// Slice 9 (053 FR-015, 055 FR-006a, research R6): with no `not_found_handling`, every route in the build answers on
+// the public site unless the site stops it. Each route EmDash, the adapter or Astro adds outside /_emdash/ (where
+// Access stands) must be classified in src/config/injected-routes.ts, as served or answered not-found, so a new EmDash
+// version that injects a route nobody has classified fails here. Only the real build's route manifest shows them.
+describe("routes the build gets from integrations and Astro (053 FR-015, FR-006a)", () => {
+  /** Every route in the built manifest with its origin: `project` for src/pages and redirects, else `external` or `internal`. */
+  function manifestRoutes(): { route: string; origin: string }[] {
+    const routes: { route: string; origin: string }[] = [];
+    for (const file of filesUnder(join(server, "chunks")).filter((path) => path.endsWith(".mjs"))) {
+      const text = readFileSync(file, "utf-8");
+      if (!text.includes('"routeData":')) continue;
+      for (const part of text.split('"routeData":').slice(1)) {
+        const route = /"route":"([^"]*)"/.exec(part)?.[1];
+        const origin = /"origin":"([a-z]+)"/.exec(part)?.[1];
+        if (route && origin) routes.push({ route, origin });
+      }
+    }
+    return routes;
+  }
+
+  it("classifies every injected route outside /_emdash/, and names none the build lacks", async () => {
+    const { INJECTED_ROUTES } = await import("../../src/config/injected-routes.ts");
+    const routes = manifestRoutes();
+    expect(routes.some((r) => r.route === "/[...slug]" && r.origin === "project"), "the manifest was read").toBe(true);
+    const injected = [...new Set(routes.filter((r) => r.origin !== "project" && !r.route.startsWith("/_emdash/")).map((r) => r.route))].sort();
+    expect(injected).toEqual(Object.keys(INJECTED_ROUTES).sort());
+  });
+
+  it("leaves EmDash's own sitemap and robots routes out, because the site defines its own", () => {
+    const external = manifestRoutes().filter((r) => r.origin !== "project").map((r) => r.route);
+    for (const route of ["/sitemap.xml", "/sitemap-[collection].xml", "/robots.txt"]) expect(external, route).not.toContain(route);
+  });
+});

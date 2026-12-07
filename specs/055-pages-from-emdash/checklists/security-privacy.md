@@ -32,7 +32,7 @@
 
 ## Worker answering every address
 
-- [x] CHK016 - Are the abuse and exposure consequences of the Worker answering every address (bot probing, unauthenticated routes now reachable) stated with requirements, not only accepted as a risk? [Gap, Plan risks]
+- [x] CHK016 - Are the abuse and exposure consequences of the Worker answering every address (bot probing, unauthenticated routes now reachable) stated with requirements, not only accepted as a risk? [Gap, Plan risks] (2026-12-06: the unauthenticated routes now reachable are enumerated in research R6's route table and held by FR-006a's injected-route list and contract GW4; the two EmDash OAuth discovery addresses had answered 200 until T060b.)
 - [x] CHK017 - Is the Workers Free CPU (10 ms) and request limit for an uncached 404 given a measurable threshold and a defined behaviour when exceeded? [Measurability, Spec §FR-005, FR-006]
 - [x] CHK018 - Is the order of route resolution (code route, redirect, page, not-found) specified so a page address cannot shadow `/api/*`, `/_emdash/*` or admin paths? [Completeness, Spec §FR-014, FR-015]
 - [x] CHK019 - Is the `path` rule's reserved-prefix list stated once as a single source and consistent between FR-015, `docs/content-model.md` and the seed baseline? [Consistency, Spec §FR-015, FR-025]

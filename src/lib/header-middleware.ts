@@ -16,11 +16,16 @@ import type { MiddlewareHandler } from "astro";
 import contract from "../../public/_headers?raw";
 import { applyHeaderContract, parseHeaderRules } from "./header-contract.ts";
 import { isPreviewEnvironment } from "./site-environment.ts";
+import { answerNotFound } from "./cms/failure.ts";
+import { NOT_FOUND_ROUTES } from "../config/injected-routes.ts";
 
 const rules = parseHeaderRules(contract);
 
 export const onRequest: MiddlewareHandler = async (context, next) => {
-  const response = await next();
+  // A route EmDash or Astro adds that no spec makes public answers the site's not-found page, before EmDash's pipeline
+  // runs it (053 FR-015, 055 FR-006a; src/config/injected-routes.ts). Matched by the route Astro resolved, so the slash
+  // and no-slash forms of an address are one entry, and the answer then gets the same headers as any other not-found.
+  const response = NOT_FOUND_ROUTES.has(context.routePattern) ? await answerNotFound(context) : await next();
   if (context.isPrerendered) return response;
   if (context.url.pathname === "/_emdash" || context.url.pathname.startsWith("/_emdash/")) return response;
   const result = applyHeaderContract(response, context.url, rules);

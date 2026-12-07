@@ -255,6 +255,49 @@ applies.
 page address in `run_worker_first`: Don creates pages without a deploy, so the list cannot be known.
 Keeping a static 404 for unknown addresses: shows menus from the build (FR-011 forbids it).
 
+**Routes the build gets from integrations and Astro (finding, 2026-12-06, T060b).** Removing
+`not_found_handling` also made reachable every route that EmDash, the adapter or Astro injects, because
+before this slice the Worker ran only for `run_worker_first` matches and every other address with no
+static file got the static 404. Read from EmDash 1.7.0 (`emdash/dist/astro/index.mjs`:
+`injectCoreRoutes`, `injectMcpRoute`, `injectAuthProviderRoutes`, `injectBuiltinAuthRoutes`),
+`@emdash-cms/cloudflare` 1.7.0 (no `injectRoute`; it provides the `/_image` endpoint the adapter
+registers) and the route manifest of a production-mode build (`routeData` entries whose `origin` is not
+`project`). Everything EmDash injects under `/_emdash/` (admin, API, auth, setup) sits behind Access
+and is unchanged; `mcp: false` keeps `/_emdash/api/mcp` out; the Access provider adds no route outside
+`/_emdash/`. The rest:
+
+| Route (pattern) | Injected by | Reachable before slice 9 | Reachable after `not_found_handling` went | What the specs require | Answer now |
+|---|---|---|---|---|---|
+| `/_image` | adapter / `@emdash-cms/cloudflare` image endpoint | yes (`run_worker_first`) | yes | served (054 FR-009, W5; GW2) | served (403 for a host it may not fetch) |
+| `/.well-known/oauth-protected-resource` | EmDash, always (`injectCoreRoutes`, not tied to `mcp`) | no (static 404) | yes, 200 JSON naming `/_emdash/api/mcp` | not-found (053 FR-015, N2) | site's not-found page |
+| `/.well-known/oauth-authorization-server/_emdash` | EmDash, always | no (static 404) | yes, 200 JSON | not-found (053 FR-015: EmDash's `/.well-known/` addresses) | site's not-found page |
+| `/_server-islands/[name]` | Astro (reserved route) | no (static 404) | yes, 400 | none makes it public; the site has no server island | site's not-found page |
+| `/sitemap.xml`, `/sitemap-[collection].xml`, `/robots.txt` | EmDash, only when the site has no file of that name (`hasUserDefinedPublicRoute`) | not injected (site's own routes) | not injected | the site's own routes (FR-016, FR-017, G9 to G11) | not in the build |
+| `/_emdash/api/mcp` | EmDash, unless `mcp: false` | — | not injected (`mcp: false`) | off (053) | not in the build |
+| `/_actions/*` | Astro (reserved) | — | not in the manifest (the site has no actions) | — | falls to the catch-all: the site's not-found page |
+
+The redirect routes Astro makes from `redirects` have `origin: project` and are G12's.
+
+*First-party options checked.* EmDash has no setting that leaves out the discovery routes: they are in
+`injectCoreRoutes` unconditionally, and `mcp: false` removes only the MCP endpoint. Shadowing them with
+a site route of the same pattern is not supported: Astro's route priority has no rule that puts a file
+route ahead of an injected one with the same pattern (docs.astro.build/en/guides/routing/#route-priority-order),
+and `create-manifest.js` warns that such a collision "will result in a hard error in following versions
+of Astro". (The sitemap shadowing of R3 is different: EmDash checks for the site's file and does not
+inject.) Astro's reserved routes take priority over any project route, so the server-island route cannot
+be shadowed either.
+
+*Decision.* The site's outer middleware (`src/lib/header-middleware.ts`, which already wraps EmDash's
+pipeline) answers a request whose resolved route pattern is in the not-found list of
+`src/config/injected-routes.ts` with `answerNotFound` (the same rewrite to `/404` and the same headers as
+any unknown address), before EmDash runs the route. Matching `context.routePattern`, not the address,
+makes it exact: the slash and no-slash forms are one entry and no other address is caught. The list
+classifies every injected route outside `/_emdash/` as `served` or `not-found`, and
+`tests/build/on-demand-routes.test.ts` compares it with the built manifest, so a route a later EmDash or
+Astro version adds fails the build tests until it is classified. Tests: `tests/unit/site/middleware.test.ts`
+(the list and the answer), `tests/e2e/no-content-reads.spec.ts` (each address on the seeded server, no
+cookies, status, body and headers equal to an unknown address's).
+
 ## R7. The not-found and error pages on request (FR-011, story 5)
 
 **Decision.** `src/pages/404.astro` becomes `prerender = false`, reads the menus through
