@@ -48,7 +48,7 @@ describe("assessment schema", () => {
 
   it("A1: rejects a scale that is not five labels", () => {
     const data = sampleAssessment();
-    data.scale = ["Rarely", "Sometimes", "Almost always"];
+    (data as { scale: string[] }).scale = ["Rarely", "Sometimes", "Almost always"];
     expect(parse(data).success).toBe(false);
   });
 

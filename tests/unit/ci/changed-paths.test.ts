@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectFiles, decide, isContentOnly, isDocs, isSkipSafe, toOutput } from "../../../scripts/ci/changed-paths.ts";
+import { collectFiles, decide, isDocs, isSkipSafe, toOutput } from "../../../scripts/ci/changed-paths.ts";
 import type { ChangeInput } from "../../../scripts/ci/changed-paths.ts";
 import { filesUnder } from "../../helpers/files.ts";
 
@@ -73,58 +73,36 @@ describe("isSkipSafe()", () => {
   });
 });
 
-const CONTENT_TRUE = [
+// Slice 11 (RM6, FR-028): the content files are gone, so no path is content-only. These are the paths that
+// used to be; each is now an ordinary source path and runs the full gate.
+const FORMER_CONTENT = [
   "src/content/career/example-entry.yaml",
   "src/content/reading-paths/example-path.yaml",
   "src/content/assessments/example-check.yaml",
   "src/content/now/now.mdx",
-];
-
-const CONTENT_FALSE = [
-  // Pages live in the CMS (slice 9, FR-011, T016): a file under src/content/pages is no longer content-only.
   "src/content/pages/about.mdx",
-  "src/content/pages/legal/index.mdx",
-  "src/content/pages/images/example-page/feature.webp",
-  "src/content/pages/images/example-page/architecture.svg",
-  "src/content/pages/images/example-page/clip.webm",
-  // Project stories live in the CMS (slice 10): a file under src/content/projects is not content-only.
   "src/content/projects/focus-pocus.mdx",
-  "src/content/projects/images/example-project/architecture.svg",
-  "src/content/collections/page-rules.ts",
-  "src/content.config.ts",
-  "src/content/pages/x.md",
-  "src/content/posts/x.mdx",
-  "src/content/pages/about.ts",
-  "src/content/pages/images/example-page/x.ts",
-  "src/content/pages/images/example-page/notes.txt",
   "src/content/other/x.mdx",
   "src/content/x.mdx",
-  "src/content/../pages/x.mdx",
-  "/src/content/pages/a.mdx",
-  "src\\content\\pages\\a.mdx",
-  "src/content/pages/a b.mdx",
-  "src/content/collections/career-rules.ts",
-  "src/content/career/x.yml",
-  "src/content/reading-paths/x.md",
-  "src/content/career/old/x.yaml",
-  "src/content/assessments/sub/x.yaml",
-  "src/content/now/other.mdx",
-  "src/content/now/now.md",
-  "src/content/career/images/x.png",
-  "src/content/career/x.yaml.ts",
-  "src/content/career/a b.yaml",
-  "public/og-default.png",
-  "src/pages/index.astro",
-  "tests/build/indexing.test.ts",
-  "CLAUDE.md",
 ];
 
-describe("isContentOnly()", () => {
-  it.each(CONTENT_TRUE)("treats %s as content-only", (p) => {
-    expect(isContentOnly(p)).toBe(true);
+describe("former content paths (RM6)", () => {
+  it.each(FORMER_CONTENT)("runs the full gate for %s alone, naming it", (p) => {
+    const d = decide({ event: "pull_request", files: [p] });
+    expect(d.tier).toBe("full");
+    expect(d.reason).toContain(p);
   });
-  it.each(CONTENT_FALSE)("treats %s as not content-only", (p) => {
-    expect(isContentOnly(p)).toBe(false);
+  it.each(FORMER_CONTENT)("runs the full gate for %s beside a docs file", (p) => {
+    expect(decide({ event: "pull_request", files: ["docs/testing.md", p] }).tier).toBe("full");
+  });
+  it.each(FORMER_CONTENT)("runs the full gate for %s beside a skip-safe file", (p) => {
+    expect(decide({ event: "pull_request", files: [".specify/feature.json", p] }).tier).toBe("full");
+  });
+  it("never picks the content-only tier, whatever the files are (FR-028)", () => {
+    const sets = [FORMER_CONTENT, [...FORMER_CONTENT, "docs/testing.md", ".specify/feature.json"], ["docs/testing.md"], [".specify/feature.json"]];
+    for (const event of ["pull_request", "push", "workflow_dispatch"]) {
+      for (const files of sets) expect(decide({ event, files }).tier, `${event} ${files.join(",")}`).not.toBe("content-only");
+    }
   });
 });
 
@@ -182,8 +160,8 @@ describe("decide() docs tier", () => {
   it("keeps skip-safe when no docs file changed", () => {
     expect(pr([".specify/feature.json"]).tier).toBe("skip-safe");
   });
-  it("picks content-only for docs plus content", () => {
-    expect(pr(["docs/testing.md", "src/content/career/example-entry.yaml"]).tier).toBe("content-only");
+  it("runs full for docs plus a former content path", () => {
+    expect(pr(["docs/testing.md", "src/content/career/example-entry.yaml"]).tier).toBe("full");
   });
   it("runs full for docs plus source, naming the file", () => {
     const d = pr(["docs/testing.md", "src/pages/index.astro"]);
@@ -203,25 +181,6 @@ describe("decide() docs tier", () => {
       expect(d.reason).toContain(file);
     },
   );
-  it("picks the content-only tier for data files of every kind", () => {
-    const d = decide({
-      event: "pull_request",
-      files: [
-        "src/content/career/example-entry.yaml",
-        "src/content/reading-paths/example-path.yaml",
-        "src/content/assessments/example-check.yaml",
-        "src/content/now/now.mdx",
-      ],
-    });
-    expect(d.tier).toBe("content-only");
-  });
-  it("picks the content-only tier for a data file plus a docs file", () => {
-    const d = decide({
-      event: "pull_request",
-      files: ["src/content/career/example-entry.yaml", "docs/testing.md"],
-    });
-    expect(d.tier).toBe("content-only");
-  });
   it.each(["src/lib/now.ts", "src/content/collections/career-rules.ts"])("runs the full tier for a data file plus %s", (file) => {
     const d = decide({ event: "pull_request", files: ["src/content/career/example-entry.yaml", file] });
     expect(d.tier).toBe("full");
@@ -244,22 +203,6 @@ describe("decide()", () => {
     const d = decide({ event: "pull_request", files: [".specify/feature.json", "src/pages/index.astro"] });
     expect(d.tier).toBe("full");
     expect(d.reason).toContain("src/pages/index.astro");
-  });
-  it("picks the content-only tier for a single content file", () => {
-    const d = decide({ event: "pull_request", files: ["src/content/career/example-entry.yaml"] });
-    expect(d.tier).toBe("content-only");
-  });
-  it("picks the content-only tier for content plus skip-safe files", () => {
-    const d = decide({
-      event: "pull_request",
-      files: [
-        "src/content/career/example-entry.yaml",
-        "src/content/now/now.mdx",
-        ".specify/feature.json",
-        ".specify/chores/x/plan.md",
-      ],
-    });
-    expect(d.tier).toBe("content-only");
   });
   it("runs the full tier when content changes with a schema", () => {
     const d = decide({

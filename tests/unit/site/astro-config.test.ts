@@ -119,34 +119,20 @@ describe("astro.config.mjs site resolution", () => {
     expect(config.env?.schema?.WORKERS_CI_BRANCH).not.toHaveProperty("default");
   });
 
-  it("names the Sätteri processor with no mdast plugin: nothing counts a file's words any more (slice 10)", async () => {
-    const config = (await importFreshConfig()) as unknown as {
-      markdown?: { processor?: { name?: string; options?: { mdastPlugins?: Array<{ name?: string }> } } };
-    };
-    expect(config.markdown?.processor?.name).toBe("satteri");
-    expect(config.markdown?.processor?.options?.mdastPlugins ?? []).toEqual([]);
-  });
+  // Slice 11 (RM4, FR-023): no content file is read, so nothing needs an MDX integration, a Markdown
+  // processor, Shiki settings or the step that pruned unreferenced content images.
+  it("registers no MDX integration and sets no Markdown options (RM4)", async () => {
+    const config = (await importFreshConfig()) as unknown as { integrations: Array<{ name?: string }>; markdown?: unknown };
+    const names = config.integrations.flat().map((integration) => integration?.name);
+    expect(names).not.toContain("@astrojs/mdx");
+    expect(config.markdown).toBeUndefined();
+  }, 60_000);
 
-  // Slice 10 (FR-027, T029): project stories come from EmDash, so the file-based parts plugin and the
-  // draft-project wording around pruneDraftAssets go from the config.
-  it("registers no project-parts plugin and names no project in the config", async () => {
-    const config = (await importFreshConfig()) as unknown as {
-      markdown?: { processor?: { options?: { mdastPlugins?: Array<{ name?: string }> } } };
-    };
-    const names = (config.markdown?.processor?.options?.mdastPlugins ?? []).map((plugin) => plugin?.name);
-    expect(names).not.toContain("project-parts");
+  it("names no MDX, Markdown processor or draft-asset pruning in the config source (RM4)", () => {
     const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
-    expect(source).not.toMatch(/projectPartsPlugin|project-parts/);
-    expect(source).not.toMatch(/draft project/i);
-    expect(source).toMatch(/pruneDraftAssets\(/);
-  });
-
-  it("FR-027: sets no Shiki configuration and turns Markdown syntax highlighting off", async () => {
-    const config = (await importFreshConfig()) as unknown as {
-      markdown?: { syntaxHighlight?: unknown; shikiConfig?: unknown };
-    };
-    expect(config.markdown?.shikiConfig).toBeUndefined();
-    expect(config.markdown?.syntaxHighlight).toBe(false);
+    expect(source).not.toMatch(/@astrojs\/mdx|markdown-satteri|satteri\(|\bmdx\(/);
+    expect(source).not.toMatch(/pruneDraftAssets|prune-unreferenced-assets/);
+    expect(source).not.toMatch(/\bmarkdown\s*:/);
   });
 });
 

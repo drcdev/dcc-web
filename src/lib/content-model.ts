@@ -36,3 +36,27 @@ export const DRC_DEV = /^https:\/\/([a-z0-9-]+\.)*drc\.dev(\/[^\s]*)?$/;
 
 /** Any https address. */
 export const HTTPS = /^https:\/\//;
+
+// STUB (slice 11, T005): the limits of the career, reading-path and Now collections, copied from the file
+// rules under src/content/collections/ so the seed tests can import them from here. Phase 4 (T021) makes
+// this the one home and the four rules modules are deleted in Phase 11.
+
+/** The most paths the home page shows, and the most items in one. */
+export const MAX_PATHS = 4;
+export const MAX_ITEMS = 5;
+export const MAX_DESCRIPTION = 160;
+
+/** A career step's field limits, and the `YYYY-MM` month pattern. */
+export const CAREER_SHORT_MAX = 120;
+export const CAREER_LONG_MAX = 300;
+export const CAREER_ITEM_MAX = 200;
+export const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** The longest a Now topic may be, and the topics in the order the section shows them. */
+export const NOW_TOPIC_MAX = 200;
+export const nowTopics = [
+  { key: "workingOn", label: "Working on", hint: "what you are working on now" },
+  { key: "reading", label: "Reading", hint: "what you are reading now" },
+  { key: "mbaResearch", label: "MBA research", hint: "what your MBA research is about now" },
+  { key: "aiExperiments", label: "AI experiments", hint: "the AI experiment you are running now" },
+] as const;

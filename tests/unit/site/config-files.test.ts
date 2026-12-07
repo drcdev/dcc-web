@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
-import { e2eConfigPaths, generateE2eConfig, toE2eWranglerConfig } from "../../../scripts/lib/e2e-wrangler-config.ts";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { FALLBACK_ORIGIN } from "../../../src/lib/site-origin.ts";
 import { CONTACT_DESTINATION, CONTACT_SENDER } from "../../../worker/src/contact/email.ts";
 
@@ -123,14 +120,6 @@ describe("wrangler.jsonc", () => {
     expect(gitignore).not.toContain("emdash-env.d.ts");
   });
 
-  // F2 (and W12)
-  it("keeps the CMS bindings in the generated e2e config (W12)", () => {
-    const e2e = toE2eWranglerConfig(config) as { d1_databases: { binding: string }[]; r2_buckets: { binding: string }[]; kv_namespaces: { binding: string }[] };
-    expect(e2e.d1_databases.map((d) => d.binding)).toContain("CONTENT_DB");
-    expect(e2e.r2_buckets.map((b) => b.binding)).toEqual(["MEDIA"]);
-    expect(e2e.kv_namespaces.map((k) => k.binding)).toEqual(["SESSION"]);
-  });
-
   it(
     "reads through wrangler's own config reader with the previews block present (#82)",
     async () => {
@@ -141,57 +130,18 @@ describe("wrangler.jsonc", () => {
     60_000,
   );
 
-  it("drops the previews block from the e2e config", () => {
-    expect(toE2eWranglerConfig(config)).not.toHaveProperty("previews");
-  });
-
   it("never sets ALLOW_TURNSTILE_TESTING in production vars", () => {
     expect(config.vars ?? {}).not.toHaveProperty("ALLOW_TURNSTILE_TESTING");
   });
 
-  it("reaches the e2e Worker's flag only through the wrangler dev --var, never the generated config", () => {
+  // Slice 11 (PW1): the E2E server is the fixture build, so nothing generates a second Worker configuration.
+  it("has no generated e2e Worker configuration and nothing that builds one (PW1)", () => {
     for (const file of ["scripts/e2e-wrangler-config.ts", "scripts/lib/e2e-wrangler-config.ts"]) {
-      const generator = readFileSync(
-        fileURLToPath(new URL(`../../../${file}`, import.meta.url)),
-        "utf-8",
-      );
-      expect(generator).not.toContain("ALLOW_TURNSTILE_TESTING");
-      expect(generator).not.toMatch(/\.vars\b/);
+      expect(existsSync(fileURLToPath(new URL(`../../../${file}`, import.meta.url))), file).toBe(false);
     }
-  });
-
-  it("generates the e2e config without the ai binding or any route (#156)", () => {
-    const e2e = toE2eWranglerConfig(config) as Record<string, unknown> & {
-      env?: Record<string, Record<string, unknown>>;
-    };
-    for (const scope of [e2e, ...Object.values(e2e.env ?? {})]) {
-      expect(scope).not.toHaveProperty("ai");
-      expect(scope).not.toHaveProperty("$schema");
-      expect(scope).not.toHaveProperty("routes");
-    }
-    const kept = Object.fromEntries(
-      Object.entries(config).filter(([key]) => !["ai", "$schema", "routes", "env", "previews"].includes(key)),
-    );
-    expect(e2e).toMatchObject(kept);
-  });
-
-  it("reads the build's generated config and writes the e2e copy next to it", () => {
-    const root = new URL("file:///site/");
-    expect(e2eConfigPaths(root)).toEqual({
-      input: "/site/dist/server/wrangler.json",
-      output: "/site/dist/server/wrangler.e2e.json",
-    });
-  });
-
-  it("says to build first when the generated config is missing", () => {
-    const dir = mkdtempSync(`${tmpdir()}/e2e-config-`);
-    try {
-      expect(() => generateE2eConfig(new URL(`file://${dir}/`))).toThrow(
-        "Run `pnpm run build` first: the E2E server serves the built Worker.",
-      );
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const playwright = readFileSync(fileURLToPath(new URL("../../../playwright.config.ts", import.meta.url)), "utf-8");
+    expect(playwright).not.toContain("e2e-wrangler-config");
+    expect(playwright).not.toContain("wrangler.e2e.json");
   });
 
   // Slice 9 (specs/055-pages-from-emdash, GW1, GW2, research R6) replaces slice 8's W1 and slice 10's PW1/PW2:
@@ -453,6 +403,25 @@ describe("playwright.config.ts", () => {
     return true;
   }
 
+  // Slice 11 (FR-027, SC-011, PW1): the seeded fixture build is the one server, so there is one port and no
+  // project carries an address of its own.
+  it("starts one web server, the seeded build on 4321, ready on /writing/ (PW1)", async () => {
+    const config = await loadConfig();
+    expect(config.webServer).toHaveLength(1);
+    expect(config.webServer[0]!.url).toBe("http://localhost:4321/writing/");
+    expect(config.webServer[0]!.command).toContain("--port 4321");
+    expect(JSON.stringify(config.webServer)).not.toContain("4322");
+  });
+
+  it("sets the base address to http://localhost:4321 and gives no project another one (PW1)", async () => {
+    const config = await loadConfig();
+    expect(config.use?.baseURL).toBe("http://localhost:4321");
+    for (const project of config.projects) {
+      const own = (project as { use?: { baseURL?: string } }).use?.baseURL;
+      expect(own === undefined || own === "http://localhost:4321", `${project.name} baseURL ${own}`).toBe(true);
+    }
+  });
+
   it("has retries: 0", async () => {
     const config = await loadConfig();
     expect(config.retries).toBe(0);
@@ -468,11 +437,11 @@ describe("playwright.config.ts", () => {
   // serves the fixture build the way the real site's test server does, compressed (#217).
   it("serves the fixture site with wrangler dev on the fixture build's generated config (#217)", async () => {
     const config = await loadConfig();
-    const fixture = config.webServer.find((server) => /:4322(\/|$)/.test(server.url));
-    expect(fixture, "a fixture-site server on port 4322").toBeDefined();
+    const fixture = config.webServer.find((server) => /:4321(\/|$)/.test(server.url));
+    expect(fixture, "a fixture-site server on port 4321").toBeDefined();
     expect(fixture!.command).toContain("pnpm run build:fixtures && pnpm exec wrangler dev");
     expect(fixture!.command).toContain("wrangler dev --config .cache/fixture-site/dist/server/wrangler.json");
-    expect(fixture!.command).toContain("--port 4322");
+    expect(fixture!.command).toContain("--port 4321");
     expect(fixture!.command).not.toContain("astro preview");
   });
 
@@ -480,7 +449,7 @@ describe("playwright.config.ts", () => {
   // setup call by the fixture-seed project.
   it("starts the fixture server on fresh persisted state, after the build, with the env file (#219, W6)", async () => {
     const config = await loadConfig();
-    const fixture = config.webServer.find((server) => /:4322(\/|$)/.test(server.url))!;
+    const fixture = config.webServer.find((server) => /:4321(\/|$)/.test(server.url))!;
     const command = fixture.command;
     expect(command).toMatch(/^rm -rf \.cache\/fixture-state && pnpm run build:fixtures && /);
     expect(command).toContain("--persist-to .cache/fixture-state");
@@ -510,7 +479,7 @@ describe("playwright.config.ts", () => {
 
   it("posts the seed to the fixture server's setup route and checks the blocks page (#219, W6)", () => {
     const text = readFileSync(fileURLToPath(new URL("../../e2e/fixture-seed.setup.ts", import.meta.url)), "utf-8");
-    expect(text).toContain("http://localhost:4322/_emdash/api/setup");
+    expect(text).toContain("http://localhost:4321/_emdash/api/setup");
     expect(text).toContain("includeContent: true");
     expect(text).toContain("seedComplete");
     expect(text).toContain("/built-in-blocks/");

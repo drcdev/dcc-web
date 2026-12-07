@@ -1,13 +1,38 @@
-// The career timeline view helper (specs/041-career-timeline). Neutral names only.
+// The career timeline view helper, on entry inputs (slice 11, FR-007 to FR-009; data-model.md section 3). Neutral names only.
 import { describe, expect, it } from "vitest";
-import type { StepFile } from "../../../src/content/collections/career-rules.ts";
 import { buildTimeline, formatMonth, formatPeriod } from "../../../src/lib/content/career-view.ts";
 
-const step = (id: string, start: string, end: string, extra: Partial<StepFile["data"]> = {}): StepFile => ({
+/** A career step as the reader hands it over: the slug as `id`, the stored fields (snake case) beside it, related posts already resolved. */
+interface StepInput {
+  id: string;
+  role: string;
+  organization: string;
+  start: string;
+  end: string;
+  scope?: string;
+  decision?: string;
+  changed?: string;
+  wish?: string;
+  next_move?: string;
+  achievements?: Array<{ item: string }>;
+  leadership?: Array<{ item: string }>;
+  awards?: Array<{ name: string; year: number; link?: string }>;
+  volunteer?: boolean;
+  posts?: Array<{ title: string; href: string }>;
+}
+
+const step = (id: string, start: string, end: string, extra: Partial<StepInput> = {}): StepInput => ({
   id,
-  file: `src/content/career/${id}.yaml`,
-  data: { role: `Role ${id}`, organization: "Org", start, end, scope: "Scope text.", ...extra },
+  role: `Role ${id}`,
+  organization: "Org",
+  start,
+  end,
+  scope: "Scope text.",
+  ...extra,
 });
+
+// The new input is an entry; the cast stays until the view takes entries (T024).
+const build = (steps: StepInput[]) => buildTimeline(steps as never);
 
 describe("formatPeriod", () => {
   it("writes month and year with an en dash", () => {
@@ -22,9 +47,9 @@ describe("formatPeriod", () => {
 });
 
 describe("buildTimeline", () => {
-  it("puts the current role first and keeps only the parts present, in label order", () => {
-    const timeline = buildTimeline([
-      step("a", "2010-01", "2012-01", { wish: "W", decision: "D", nextMove: "N" }),
+  it("puts the newest step first and keeps only the parts present, in label order (HC1)", () => {
+    const timeline = build([
+      step("a", "2010-01", "2012-01", { wish: "W", decision: "D", next_move: "N" }),
       step("b", "2020-01", "present"),
     ]);
     expect(timeline.steps.map((s) => s.id)).toEqual(["b", "a"]);
@@ -37,37 +62,95 @@ describe("buildTimeline", () => {
     expect(timeline.steps[0]!.parts.map((p) => p.label)).toEqual(["Scope"]);
     expect(timeline.steps[0]!.period).toBe("Jan 2020 – present");
   });
-  it("lists the used categories in the fixed order, never achievements", () => {
-    const timeline = buildTimeline([
+
+  it("orders by start month, newest first, with ties by entry id (HC1, lost rule 21)", () => {
+    const timeline = build([step("a", "2015-06", "2016-01"), step("c", "2015-06", "2016-01"), step("b", "2021-02", "present"), step("d", "2009-12", "2010-01")]);
+    expect(timeline.steps.map((s) => s.id)).toEqual(["b", "c", "a", "d"]);
+  });
+
+  it("shows the newest step as the current role, drawing its end as written and leaving its next move out (HC2, rule 25)", () => {
+    const timeline = build([
+      step("old", "2010-01", "2012-01", { next_move: "Moving on." }),
+      step("new", "2024-02", "2025-11", { next_move: "Should not show." }),
+    ]);
+    expect(timeline.steps[0]!.period).toBe("Feb 2024 – Nov 2025");
+    expect(timeline.steps[0]!.parts.map((p) => p.label)).toEqual(["Scope"]);
+    expect(timeline.steps[1]!.parts.map((p) => p.text)).toContain("Moving on.");
+  });
+
+  it("draws an end before the start as written, and items over 200 characters whole (rules 21, 22)", () => {
+    const long = "x".repeat(250);
+    const timeline = build([step("a", "2020-05", "2019-01", { achievements: [{ item: long }], awards: [{ name: long, year: 2020 }] })]);
+    expect(timeline.steps[0]!.period).toBe("May 2020 – Jan 2019");
+    expect(timeline.steps[0]!.achievements).toEqual([long]);
+    expect(timeline.steps[0]!.awards[0]!.name).toBe(long);
+  });
+
+  it("leaves out a step whose start is not a year and month", () => {
+    const timeline = build([step("a", "2010-01", "2012-01"), step("bad", "2010", "2012-01"), step("worse", "soon", "present")]);
+    expect(timeline.steps.map((s) => s.id)).toEqual(["a"]);
+  });
+
+  it("takes the list items from the repeater rows and draws each on one line", () => {
+    const timeline = build([
+      step("a", "2010-01", "2012-01", { achievements: [{ item: "Did\na thing" }], leadership: [{ item: "Led\n  it" }], scope: "Two\nlines" }),
+    ]);
+    expect(timeline.steps[0]!.achievements).toEqual(["Did a thing"]);
+    expect(timeline.steps[0]!.leadership).toEqual(["Led it"]);
+    expect(timeline.steps[0]!.parts[0]!.text).toBe("Two lines");
+  });
+
+  it("keeps an award link only when it starts with https:// and names it `href` (HC4, rule 23)", () => {
+    const timeline = build([
+      step("a", "2010-01", "2012-01", {
+        awards: [
+          { name: "Secure", year: 2011, link: "https://example.test/a" },
+          { name: "Plain", year: 2011, link: "http://example.test/b" },
+          { name: "Relative", year: 2011, link: "/a" },
+          { name: "None", year: 2011 },
+        ],
+      }),
+    ]);
+    const awards = timeline.steps[0]!.awards;
+    expect(awards.map((a) => [a.name, a.href])).toEqual([
+      ["Secure", "https://example.test/a"],
+      ["Plain", undefined],
+      ["Relative", undefined],
+      ["None", undefined],
+    ]);
+  });
+
+  it("lists the used categories in the fixed order, never achievements (HC5)", () => {
+    const timeline = build([
       step("a", "2010-01", "2012-01", { awards: [{ name: "A", year: 2011 }], volunteer: true }),
-      step("b", "2020-01", "present", { achievements: ["x"], leadership: ["y"] }),
+      step("b", "2020-01", "present", { achievements: [{ item: "x" }], leadership: [{ item: "y" }] }),
     ]);
     expect(timeline.categories).toEqual(["leadership", "awards", "volunteer"]);
-    expect(buildTimeline([step("b", "2020-01", "present", { achievements: ["x"] })]).categories).toEqual([]);
+    expect(build([step("b", "2020-01", "present", { achievements: [{ item: "x" }] })]).categories).toEqual([]);
   });
+
   it("carries the volunteer flag, false when left out, and offers Volunteer only when a step sets it", () => {
-    const timeline = buildTimeline([step("a", "2010-01", "2012-01", { volunteer: true }), step("b", "2020-01", "present", { volunteer: false })]);
+    const timeline = build([step("a", "2010-01", "2012-01", { volunteer: true }), step("b", "2020-01", "present", { volunteer: false })]);
     expect(timeline.steps.map((s) => [s.id, s.volunteer])).toEqual([
       ["b", false],
       ["a", true],
     ]);
     expect(timeline.categories).toEqual(["volunteer"]);
-    const none = buildTimeline([step("a", "2010-01", "2012-01"), step("b", "2020-01", "present", { volunteer: false })]);
+    const none = build([step("a", "2010-01", "2012-01"), step("b", "2020-01", "present")]);
     expect(none.steps.every((s) => s.volunteer === false)).toBe(true);
     expect(none.categories).toEqual([]);
   });
+
   it("is empty with no steps", () => {
-    expect(buildTimeline([])).toEqual({ steps: [], categories: [] });
-  });
-  it("resolves related posts to title and address in step order (newest first)", () => {
-    const posts = new Map([["live", { title: "A live post", href: "/writing/live/" }]]);
-    const files = [step("old", "2010-01", "2012-01", { posts: ["live", "missing"] }), step("now", "2020-01", "present")];
-    expect(buildTimeline(files, posts).steps[1]!.posts).toEqual([{ title: "A live post", href: "/writing/live/" }]);
+    expect(build([])).toEqual({ steps: [], categories: [] });
   });
 
-  it("FR-003a: a post named by an old slug shows the address and title it resolved to", () => {
-    const posts = new Map([["old-name", { title: "The current title", href: "/writing/new-name/" }]]);
-    const files = [step("old", "2010-01", "2012-01", { posts: ["old-name"] }), step("now", "2020-01", "present")];
-    expect(buildTimeline(files, posts).steps[1]!.posts).toEqual([{ title: "The current title", href: "/writing/new-name/" }]);
+  it("carries a step's related posts, already resolved, with each title on one line (HC3)", () => {
+    const timeline = build([
+      step("old", "2010-01", "2012-01", { posts: [{ title: "A live\npost", href: "/writing/live/" }] }),
+      step("now", "2020-01", "present"),
+    ]);
+    expect(timeline.steps[1]!.posts).toEqual([{ title: "A live post", href: "/writing/live/" }]);
+    expect(timeline.steps[0]!.posts).toEqual([]);
   });
 });

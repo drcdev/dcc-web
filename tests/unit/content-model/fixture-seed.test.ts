@@ -88,9 +88,9 @@ describe("seed/fixtures.json", () => {
     expect(slugs("posts").filter((slug) => slug?.startsWith("fixture-post-"))).toHaveLength(13);
     expect(content.projects).toHaveLength(7);
     expect(slugs("pages").sort()).toEqual(PAGE_SLUGS);
-    expect(content.career_steps).toHaveLength(3);
-    expect(content.reading_paths).toHaveLength(2);
-    expect(content.now).toHaveLength(1);
+    expect(content.career_steps).toHaveLength(5);
+    expect(content.reading_paths).toHaveLength(7);
+    expect(content.now).toHaveLength(3);
   });
 
   it("has unique ids and slugs, and every entry's data names fields of its collection and sets every required one", () => {
@@ -197,25 +197,27 @@ describe("seed/fixtures.json", () => {
     }
   });
 
-  it("names a seeded post or project in every reading path item", () => {
+  it("names a seeded post or project, a renamed one, or the one deliberately missing post in every reading path item", () => {
     const posts = new Set((content.posts ?? []).map((e) => e.slug));
     const projects = new Set((content.projects ?? []).map((e) => e.slug));
     for (const path of content.reading_paths ?? []) {
       const items = path.data.items as Array<{ kind: string; entry: string }>;
       expect(items.length).toBeGreaterThan(0);
       for (const item of items) {
-        // A renamed project is named by its old slug; the redirect resolves it (data-model.md section 7).
-        const renamed = (fixtures.redirects ?? []).some((r) => r.source === `/projects/${item.entry}/`);
-        expect((item.kind === "post" ? posts : projects).has(item.entry) || (item.kind === "project" && renamed), `${path.slug} ${item.entry}`).toBe(true);
+        // A renamed post or project is named by its old slug; the redirect resolves it (data-model.md section 7).
+        const renamed = (fixtures.redirects ?? []).some((r) => r.source === `/${item.kind === "post" ? "writing" : "projects"}/${item.entry}/`);
+        const missing = item.entry.includes("missing");
+        expect((item.kind === "post" ? posts : projects).has(item.entry) || renamed || missing, `${path.slug} ${item.entry}`).toBe(true);
       }
     }
   });
 
-  it("publishes every entry except the three drafts (the fixture draft post, the draft project and the draft page)", () => {
-    const statuses = Object.values(content).flat().map((entry) => entry.status);
-    expect(statuses.length).toBeGreaterThan(0);
-    expect(statuses.filter((status) => status === "draft").length).toBeLessThanOrEqual(3);
-    for (const status of statuses) expect(["published", "draft"]).toContain(status);
+  it("publishes every entry except the six drafts (a post, a project, a page, a Now entry, a reading path and a career step)", () => {
+    const entries = Object.entries(content).flatMap(([name, list]) => list.map((entry) => ({ name, entry })));
+    expect(entries.length).toBeGreaterThan(0);
+    for (const { entry } of entries) expect(["published", "draft"]).toContain(entry.status);
+    const drafts = entries.filter(({ entry }) => entry.status === "draft").map(({ name }) => name).sort();
+    expect(drafts).toEqual(["career_steps", "now", "pages", "posts", "projects", "reading_paths"]);
   });
 
   // data-model.md 5a: what the post tests need that the seed lacked (FR-003b, FR-012, FR-013, FR-031).
@@ -369,6 +371,105 @@ describe("seed/fixtures.json", () => {
     expect(images[0]!.caption).toEqual(expect.any(String));
     expect(images[0]!.caption).not.toBe("");
     expect((images[0]!.asset as { url: string }).url).toMatch(/^\/fixture-media\//);
+  });
+});
+
+// data-model.md section 6 (slice 11, FR-026, R11): what the seeded specs need to prove the Now, Start here and
+// career timeline cases with fixed values.
+describe("seed/fixtures.json Now, reading path and career additions (data-model.md section 6)", () => {
+  const entries = (name: string) => content[name] ?? [];
+  const bySlug = (name: string, slug: string) => entries(name).find((entry) => entry.slug === slug);
+  const items = (slug: string) => ((bySlug("reading_paths", slug)?.data.items ?? []) as Array<{ kind: string; entry: string }>).map((item) => `${item.kind}:${item.entry}`);
+
+  it("holds three Now entries: the shown one, an older published one and a newer draft", () => {
+    expect(entries("now").map((e) => e.slug).sort()).toEqual(["now", "now-draft", "now-older"]);
+    expect(bySlug("now", "now")?.status).toBe("published");
+    expect(bySlug("now", "now")?.data.updated).toBe("2026-01-15T00:00:00.000Z");
+    expect(bySlug("now", "now-older")?.status).toBe("published");
+    expect(String(bySlug("now", "now-older")?.data.updated)).toMatch(/^2025-06-01/);
+    expect(bySlug("now", "now-draft")?.status).toBe("draft");
+    expect(String(bySlug("now", "now-draft")?.data.updated)).toMatch(/^2026-03-01/);
+    // The older and the draft entries read differently from the shown one, so a wrong pick is visible.
+    const topics = ["working_on", "reading", "mba_research", "ai_experiments"];
+    const shown = topics.map((t) => bySlug("now", "now")?.data[t]);
+    for (const slug of ["now-older", "now-draft"]) expect(topics.map((t) => bySlug("now", slug)?.data[t]), slug).not.toEqual(shown);
+  });
+
+  it("holds seven reading paths: five published at positions 1 to 4, a path with nothing left and a draft", () => {
+    expect(entries("reading_paths").map((e) => e.slug).sort()).toEqual([
+      "fixture-path-draft",
+      "fixture-path-empty",
+      "fixture-path-five",
+      "fixture-path-four",
+      "fixture-path-one",
+      "fixture-path-three",
+      "fixture-path-two",
+    ]);
+    const position = (slug: string) => bySlug("reading_paths", slug)?.data.position;
+    expect(["one", "two", "three", "four", "five"].map((n) => position(`fixture-path-${n}`))).toEqual([1, 2, 2, 3, 4]);
+    expect(position("fixture-path-empty")).toBe(1);
+    expect(bySlug("reading_paths", "fixture-path-draft")?.status).toBe("draft");
+    for (const slug of ["one", "two", "three", "four", "five", "empty"]) expect(bySlug("reading_paths", `fixture-path-${slug}`)?.status, slug).toBe("published");
+  });
+
+  it("gives path one a renamed post, a missing post and a repeat (HS2 to HS4)", () => {
+    expect(items("fixture-path-one")).toEqual([
+      "post:fixture-post-02",
+      "post:fixture-old-address",
+      "post:fixture-missing-post",
+      "post:every-part",
+      "post:fixture-post-02",
+    ]);
+  });
+
+  it("keeps path two as it was: a project rename and a draft project", () => {
+    expect(items("fixture-path-two")).toEqual(["post:fixture-post-03", "project:fixture-old-project", "project:draft", "post:long-title"]);
+  });
+
+  it("has a path whose every item is left out, and paths three to five that need the position and title order and the cut", () => {
+    for (const entry of items("fixture-path-empty")) {
+      const slug = entry.split(":")[1]!;
+      const known = [...entries("posts"), ...entries("projects")].some((e) => e.slug === slug && e.status === "published");
+      expect(known, entry).toBe(false);
+    }
+    expect(items("fixture-path-empty").length).toBeGreaterThan(0);
+    // Paths two and three share position 2, so their order is decided by title; the titles must differ.
+    const titles = ["three", "two"].map((n) => bySlug("reading_paths", `fixture-path-${n}`)?.data.title as string);
+    expect(new Set(titles).size).toBe(2);
+  });
+
+  it("holds five career steps: four published and a draft", () => {
+    expect(entries("career_steps").map((e) => e.slug).sort()).toEqual(["01-first-role", "02-second-role", "03-current-role", "04-newest-not-present", "05-draft-step"]);
+    expect(entries("career_steps").filter((e) => e.status === "draft").map((e) => e.slug)).toEqual(["05-draft-step"]);
+    expect(String(bySlug("career_steps", "05-draft-step")?.data.start)).toBe("2025-01");
+  });
+
+  it("makes the newest published step a finished role that still carries a next move (HC2, rule 25)", () => {
+    const newest = bySlug("career_steps", "04-newest-not-present");
+    expect(newest?.data).toMatchObject({ start: "2024-02", end: "2025-11" });
+    expect(String(newest?.data.next_move ?? "")).not.toBe("");
+    const published = entries("career_steps").filter((e) => e.status === "published").map((e) => String(e.data.start)).sort();
+    expect(published[published.length - 1]).toBe("2024-02");
+  });
+
+  it("gives step three a next move that is drawn because it is no longer the newest", () => {
+    expect(String(bySlug("career_steps", "03-current-role")?.data.next_move ?? "")).not.toBe("");
+  });
+
+  it("gives step two a draft related post, a repeated post and an http award link (HC3, HC4)", () => {
+    const step = bySlug("career_steps", "02-second-role");
+    const related = (step?.data.related_posts ?? []) as string[];
+    expect(related).toContain("$ref:posts:fixture-draft");
+    expect(related.filter((ref) => ref === "$ref:posts:every-part").length).toBe(2);
+    const awards = (step?.data.awards ?? []) as Array<{ link?: string }>;
+    expect(awards.some((award) => award.link?.startsWith("http://"))).toBe(true);
+    expect(awards.some((award) => award.link?.startsWith("https://"))).toBe(true);
+  });
+
+  it("defines a category term that no published post uses, so a listing for it is empty (R11)", () => {
+    const used = new Set((content.posts ?? []).filter((post) => post.status !== "draft").flatMap((post) => Object.entries(post.taxonomies ?? {}).flatMap(([name, terms]) => terms.map((term) => `${name}:${term}`))));
+    const unused = fixtures.taxonomies.flatMap((taxonomy) => (taxonomy.terms ?? []).map((term) => `${taxonomy.name}:${term.slug}`)).filter((term) => !used.has(term));
+    expect(unused.filter((term) => term.startsWith("category:"))).not.toEqual([]);
   });
 });
 

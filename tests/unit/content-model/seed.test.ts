@@ -8,10 +8,25 @@ import { fileURLToPath } from "node:url";
 import { validateSeed } from "emdash/seed";
 import { expectProjectStorySection } from "./project-story-section.ts";
 import { linkTarget } from "../../../src/lib/content/schema-fields.ts";
-import { DRC_DEV, HTTPS, LINK_TARGET, ONE_SENTENCE, PAGE_PATH, PAGE_RESERVED_SEGMENTS, PROBLEM_MAX, projectStatuses } from "../../../src/lib/content-model.ts";
-import { MAX_ITEMS, MAX_PATHS, MAX_DESCRIPTION } from "../../../src/content/collections/reading-path-rules.ts";
-import { CAREER_ITEM_MAX, CAREER_LONG_MAX, CAREER_SHORT_MAX, MONTH } from "../../../src/content/collections/career-rules.ts";
-import { NOW_TOPIC_MAX, nowTopics } from "../../../src/content/collections/now-rules.ts";
+import {
+  CAREER_ITEM_MAX,
+  CAREER_LONG_MAX,
+  CAREER_SHORT_MAX,
+  DRC_DEV,
+  HTTPS,
+  LINK_TARGET,
+  MAX_DESCRIPTION,
+  MAX_ITEMS,
+  MAX_PATHS,
+  MONTH,
+  NOW_TOPIC_MAX,
+  ONE_SENTENCE,
+  PAGE_PATH,
+  PAGE_RESERVED_SEGMENTS,
+  PROBLEM_MAX,
+  nowTopics,
+  projectStatuses,
+} from "../../../src/lib/content-model.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
 
