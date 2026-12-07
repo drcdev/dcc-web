@@ -30,7 +30,9 @@ describe("the file-based project code and content are removed", () => {
     expect(existsSync(root(path))).toBe(false);
   });
 
-  it("content.config.ts defines no projects collection", () => {
+  // An absence check: Phase 11 of slice 11 deletes src/content.config.ts, so a file already gone passes.
+  it("content.config.ts, when present, defines no projects collection", () => {
+    if (!existsSync(root("src/content.config.ts"))) return;
     const source = readFileSync(root("src/content.config.ts"), "utf-8");
     expect(source).not.toMatch(/project-rules|projectSchema|const projects\b/);
     expect(source).not.toMatch(/collections = \{[^}]*\bprojects\b/);

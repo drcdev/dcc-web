@@ -2,7 +2,7 @@
 // `Server-Timing` header with its query counts to a response that runs its pipeline; the outer middleware removes it
 // from a public response (M2), so a public response without one shows nothing of the CMS leaked. This runs on the
 // seeded fixture server (port 4321, project `sections`): since slice 9 every page runs on request there (FR-024).
-// The addresses are the ones the served `/sitemap.xml` lists, in place of `sitemapPaths` from tests/helpers/content.ts.
+// The addresses are the ones the served `/sitemap.xml` lists.
 //
 // Changed rows, named for the spec rows that change them (slice 9, FR-016): `/sitemap.xml` is the site's own sitemap,
 // so it moves from the absent list to the checked list and answers 200, and `/sitemap-index.xml` answers a 301 to it.

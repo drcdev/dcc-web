@@ -311,7 +311,17 @@ test.describe("footer on every template", () => {
     await page.setViewportSize(DESKTOP);
     await page.goto("/");
     const seen: string[] = [];
-    for (let i = 0; i < 40; i += 1) {
+    // The loop is bounded by the page's own count of tabbable elements plus a small margin, not by a fixed number
+    // the seeded content can outgrow (the seeded home page gained the Now links and four reading paths in slice 11,
+    // phase 4, which ended the old 40-press bound before the footer). A page that traps focus still fails: the
+    // footer's last link is never reached within the bound, and the assertion below names it.
+    const tabbable = await page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(
+          (el) => !el.hasAttribute("disabled") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden",
+        ).length,
+    );
+    for (let i = 0; i < tabbable + 10; i += 1) {
       await page.keyboard.press("Tab");
       const stop = await footerStop(page);
       seen.push(stop);

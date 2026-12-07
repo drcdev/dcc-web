@@ -3,14 +3,11 @@ import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 /**
- * Decides which tier of the verify gate a pull request or a push to `main` runs. There are four:
+ * Decides which tier of the verify gate a pull request or a push to `main` runs. There are three in use:
  * skip-safe only (secretlint only), docs (secretlint and the unit tests, for Markdown files under
- * `docs/` and non-code files under `.claude/skills/`, which unit tests read), content-only (the
- * full gate, but the build tests that read real content by name instead of the whole build
- * project) and full. A path is skip-safe only when no check reads it, and content-only only when
- * it is a data file (a `.yaml` file directly under career, reading-paths or assessments, or
- * `now/now.mdx`). Pages live in the CMS (slice 9), so a file under `src/content/pages` is not content. Anything not positively
- * recognised runs the full gate (fail closed).
+ * `docs/` and non-code files under `.claude/skills/`, which unit tests read) and full. The
+ * content-only tier is never chosen since slice 11 removed the content files. A path is skip-safe only
+ * when no check reads it. Anything not positively recognised runs the full gate (fail closed).
  *
  * Under `.claude/` and `.specify/` every file is skip-safe (only the local Claude Code harness and
  * Spec Kit read them) except code files, which `eslint .` and `astro check`/`tsc` read, and
@@ -64,15 +61,9 @@ export function isSkipSafe(path: string): boolean {
   return false;
 }
 
-// Data collections: a `.yaml` file directly in the folder (no sub-folders), and the Now note by
-// exact name. Their schemas and loaders are code and stay full tier.
-export const CONTENT_DATA =
-  /^src\/content\/(?:(?:career|reading-paths|assessments)\/[A-Za-z0-9._-]+\.yaml|now\/now\.mdx)$/;
-
-export function isContentOnly(path: string): boolean {
-  if (isMalformed(path)) return false;
-  return CONTENT_DATA.test(path);
-}
+// Slice 11 (RM6, FR-028): the content files are gone, so no path is content-only, and a path that used to be one
+// (a former `src/content/` data file) is not recognised and runs the full gate (fail closed). The "content-only"
+// tier name stays in `Tier` because the workflow and `verify-needs.ts` still name it.
 
 /**
  * A Markdown file under `docs/`, or a non-code file under `.claude/skills/`. Only unit tests read
@@ -122,16 +113,11 @@ export function decide(input: ChangeInput): ChangeDecision {
       reason: `${docs} documentation file(s) and ${files.length - docs} skip-safe file(s), running secretlint and the unit tests`,
     };
   }
-  const other = files.find((f) => !isSkipSafe(f) && !isDocs(f) && !isContentOnly(f));
-  if (other === undefined) {
-    return {
-      tier: "content-only",
-      reason: `content-only change (${files.length} file(s)), running the build tests that read real content only`,
-    };
-  }
+  const other = files.find((f) => !isSkipSafe(f) && !isDocs(f));
+  if (other === undefined) throw new Error("unreachable: every file is skip-safe or docs");
   return {
     tier: "full",
-    reason: `${other} is not skip-safe, documentation or content-only, running the full gate`,
+    reason: `${other} is not skip-safe or documentation, running the full gate`,
   };
 }
 

@@ -12,13 +12,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tmpdir } from "node:os";
 import { prepareFixtureSite } from "../../scripts/build-fixture-site.ts";
 import { filesUnder } from "../helpers/files.ts";
-import { buildFixtureSite, type FixtureSiteResult } from "./fixture-site.ts";
+import { buildSite, type SiteBuildResult } from "./site-build.ts";
 
-let site: FixtureSiteResult;
+let site: SiteBuildResult;
 let server: string;
 
 beforeAll(async () => {
-  site = await buildFixtureSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" } });
+  site = await buildSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" } });
   server = resolve(site.root, "dist/server");
 }, 280_000);
 afterAll(() => site?.cleanup());
@@ -344,12 +344,12 @@ describe("the production output the deploy reads (T115, FR-019, GW1, GW2)", () =
 // writes from the repository's own wrangler.jsonc needs a build of its own: the real file is written into a second
 // temporary site, and the deploy config that build leaves in dist/server is what a deploy reads.
 describe("the deploy config the adapter writes from wrangler.jsonc (T115, GW1, GW2)", () => {
-  let real: FixtureSiteResult;
+  let real: SiteBuildResult;
   beforeAll(async () => {
     // The copied site holds no `worker/` package, so the custom entry is dropped and the adapter's own entry is built;
     // the assets rules and every environment block are the repository's, unchanged.
     const text = readFileSync(fileURLToPath(new URL("../../wrangler.jsonc", import.meta.url)), "utf-8").replace('"main": "./src/worker.ts",', "");
-    real = await buildFixtureSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }, overrides: { "wrangler.jsonc": text } });
+    real = await buildSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }, overrides: { "wrangler.jsonc": text } });
   }, 280_000);
   afterAll(() => real?.cleanup());
 

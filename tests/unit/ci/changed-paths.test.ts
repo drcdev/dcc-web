@@ -181,8 +181,8 @@ describe("decide() docs tier", () => {
       expect(d.reason).toContain(file);
     },
   );
-  it.each(["src/lib/now.ts", "src/content/collections/career-rules.ts"])("runs the full tier for a data file plus %s", (file) => {
-    const d = decide({ event: "pull_request", files: ["src/content/career/example-entry.yaml", file] });
+  it.each(["src/lib/now.ts", "src/lib/cms/now.ts"])("runs the full tier for a skip-safe file plus %s", (file) => {
+    const d = decide({ event: "pull_request", files: [".specify/feature.json", file] });
     expect(d.tier).toBe("full");
     expect(d.reason).toContain(file);
   });
@@ -203,14 +203,6 @@ describe("decide()", () => {
     const d = decide({ event: "pull_request", files: [".specify/feature.json", "src/pages/index.astro"] });
     expect(d.tier).toBe("full");
     expect(d.reason).toContain("src/pages/index.astro");
-  });
-  it("runs the full tier when content changes with a schema", () => {
-    const d = decide({
-      event: "pull_request",
-      files: ["src/content/career/example-entry.yaml", "src/content/collections/page-rules.ts"],
-    });
-    expect(d.tier).toBe("full");
-    expect(d.reason).toContain("src/content/collections/page-rules.ts");
   });
   it.each([[[]], [["", "  "]], [null]] as const)("fails closed for %j", (files) => {
     const d = decide({ event: "pull_request", files: files as string[] | null });

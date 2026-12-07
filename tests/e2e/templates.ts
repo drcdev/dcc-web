@@ -19,7 +19,7 @@ export const FIXTURE_SITE = "http://localhost:4321";
 /**
  * The addresses of the fixture home page's two buttons, read from the seed (`intro_link_url` and
  * `intro_second_link_url` of the page at `/`), so a spec never reads a page file for them (slice 9, T029; replaces
- * `homeCtaHref` from tests/helpers/content.ts).
+ * the old content helper's home-button reader).
  */
 const homeButtons = (() => {
   const seed = JSON.parse(readFileSync(fileURLToPath(new URL("../../seed/fixtures.json", import.meta.url)), "utf-8")) as {

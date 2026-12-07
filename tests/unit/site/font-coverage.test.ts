@@ -1,7 +1,7 @@
 // Coverage guard for the self-hosted Inter subset (F18, FR-016, SC-008): every character the
 // shell, templates and fixture site can draw is in all four committed font files, or is on the
 // explicit exclusion list. Reads the real cmaps, not the declared unicode-range, so a wrong subset
-// is caught as well as a wrong range. No browser; real content under src/content is not read.
+// is caught as well as a wrong range. No browser; no content is read.
 import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 import { readFileSync, readdirSync } from "node:fs";

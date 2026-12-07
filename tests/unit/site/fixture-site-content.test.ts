@@ -89,15 +89,13 @@ describe("the fixture site's root", () => {
   });
 });
 
-describe("the specs that run only on the fixture site", () => {
-  const specs = ["blog-cards-seeded", "blog-seeded", "posts-seeded", "posts-preview-seeded", "home-about-seeded", "seo-seeded", "blog-pagination", "projects-seeded", "projects-preview-seeded", "projects-no-js", "projects-motion", "projects-forced-colors", "projects-reflow"].map((name) => `tests/e2e/${name}.spec.ts`);
+describe("the browser specs", () => {
+  // Slice 11 (FR-026): no spec reads a content file; what they assert comes from the seed or the typed assessment module.
+  const specs = readdirSync(resolve(repoRoot, "tests/e2e")).filter((name) => name.endsWith(".ts"));
 
-  it.each(specs)("%s reads no real content", (spec) => {
-    const source = readFileSync(resolve(repoRoot, spec), "utf8");
-    const imports = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*["'][^"']*helpers\/content(?:\.ts)?["']/g)];
-    const names = imports.flatMap((match) => match[1]!.split(",").map((name) => name.trim()));
-    const real = names.filter((name) => ["posts", "projects", "realPosts", "pages"].includes(name));
-    expect(real).toEqual([]);
+  it.each(specs)("%s imports no content helper", (name) => {
+    const source = readFileSync(resolve(repoRoot, "tests/e2e", name), "utf8");
+    expect(source).not.toMatch(/from\s+["'][^"']*helpers\/content(?:\.ts)?["']/);
   });
 });
 

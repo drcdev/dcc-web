@@ -23,7 +23,7 @@ const POST_FILES = "src/content/posts/";
  * posts. It is deleted in slice 12, with these folders.
  */
 /** Tests that assert the highlighter is absent, so they name it. */
-const ABSENCE_TESTS = ["tests/unit/site/astro-config.test.ts", "tests/unit/site/config-mdx.test.ts"];
+const ABSENCE_TESTS = ["tests/unit/site/astro-config.test.ts"];
 const MIGRATION = ["scripts/migrate-content/", "tests/unit/migrate-content/", "tests/fixtures/migrate-content/"];
 
 /** What must not appear anywhere in scanned text. */
@@ -102,7 +102,9 @@ describe("no post files, validators or body components remain (SC-008)", () => {
     expect(gone.filter((path) => existsSync(join(root, path)))).toEqual([]);
   });
 
-  it("does not register a posts collection in the content config", () => {
+  // An absence check: Phase 11 of slice 11 deletes src/content.config.ts, so a file already gone passes.
+  it("does not register a posts collection in the content config, when the file is still present", () => {
+    if (!existsSync(join(root, "src/content.config.ts"))) return;
     const config = readFileSync(join(root, "src/content.config.ts"), "utf-8");
     expect(config).not.toMatch(/\bposts\b\s*[:=]|collections\s*=\s*\{[^}]*\bposts\b/);
   });

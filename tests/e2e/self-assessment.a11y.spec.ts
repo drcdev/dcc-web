@@ -3,10 +3,10 @@
 // runs cover the page as loaded; this adds the empty, errors and results states in both themes, plus the
 // checks axe does not make: target size (2.5.8), focus visibility (2.4.7, 2.4.11), non-text contrast
 // (1.4.11) and forced colours. It runs on the fixture site (4321), which builds the page from the
-// repository's assessment file; the statements come from that file through the content helper.
+// typed assessment module (src/data/assessments/wayfinder.ts), from which the statements are read.
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { readAssessment } from "../helpers/content.ts";
+import { wayfinder as assessment } from "../../src/data/assessments/wayfinder.ts";
 import { setTheme } from "./color-theme.ts";
 import { encodeResult } from "../../src/lib/assessment/result-link.ts";
 import { statementSetVersion } from "../../src/lib/assessment/version.ts";
@@ -15,7 +15,6 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]
 const THEMES = ["dark", "light"] as const;
 const ADDRESS = "/interactive/wayfinder/";
 const PAGE = `http://localhost:4321${ADDRESS}`;
-const assessment = readAssessment("wayfinder");
 const root = (page: Page) => page.locator("[data-assessment]");
 const summary = (page: Page) => page.locator("[data-assessment] details[data-assessment-details] > summary");
 

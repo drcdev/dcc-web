@@ -42,7 +42,10 @@ describe("the file-based page code and content are removed", () => {
     expect(existsSync(root(path))).toBe(false);
   });
 
-  it("content.config.ts defines no pages or landing collection", () => {
+  // Absence checks: Phase 11 of slice 11 deletes src/content.config.ts and schema-fields.ts, so a file that is
+  // already gone passes, and one still present must name nothing page-related.
+  it("content.config.ts, when present, defines no pages or landing collection", () => {
+    if (!existsSync(root("src/content.config.ts"))) return;
     const source = readFileSync(root("src/content.config.ts"), "utf-8");
     expect(source).not.toMatch(/page-rules|landing-rules|pageSchema|landingSchema|const pages\b|const landing\b/);
     expect(source).not.toMatch(/collections = \{[^}]*\b(pages|landing)\b/);
@@ -50,7 +53,9 @@ describe("the file-based page code and content are removed", () => {
 
   it("the shared content helpers keep no page-only part", () => {
     expect(readFileSync(root("src/lib/content/addresses.ts"), "utf-8")).not.toMatch(/assertPageAddressesFree/);
-    expect(readFileSync(root("src/lib/content/schema-fields.ts"), "utf-8")).not.toMatch(/navField/);
+    if (existsSync(root("src/lib/content/schema-fields.ts"))) {
+      expect(readFileSync(root("src/lib/content/schema-fields.ts"), "utf-8")).not.toMatch(/navField/);
+    }
     expect(readFileSync(root("src/lib/build-mode.ts"), "utf-8")).not.toMatch(/includeDrafts|isIndexableBuild/);
   });
 

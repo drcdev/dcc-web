@@ -10,7 +10,7 @@
 // "total under 30 KB". The total-transfer limit is 150 KB since feature 018 (self-hosted type).
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { FIXTURE_SITE, TEMPLATES } from "./templates.ts";
-import { readAssessment } from "../helpers/content.ts";
+import { wayfinder as assessment } from "../../src/data/assessments/wayfinder.ts";
 
 const BUDGET = {
   lcpMs: 2500,
@@ -142,9 +142,8 @@ for (const template of TEMPLATES) {
 
 // specs/037 FR-018b, SC-005 (slice 8 FR-019): the self-assessment page keeps the same budget at load and after
 // the lazily loaded module has run (scroll to the block, answer, show the results). The page is built from
-// the assessment file, on the seeded fixture site. The limits are not changed.
+// the typed assessment module, on the seeded fixture site. The limits are not changed.
 const ASSESSMENT_PAGE = `${FIXTURE_SITE}/interactive/wayfinder/`;
-const assessment = readAssessment("wayfinder");
 test.describe("the self-assessment page — page budget", () => {
   const check = (m: Measurement) => {
     expect(m.lcp, "LCP was recorded").not.toBeNull();

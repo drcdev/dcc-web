@@ -8,7 +8,10 @@
 //       configured topic and both series hold published posts, and a topic page exists only for a configured topic or a
 //       category a published post uses, so the seeded `fixture-empty` term draws the not-found page. The empty-state
 //       markup (one paragraph and a link to all posts, inline in the topic and listing templates) therefore has no
-//       browser scan; this is recorded as a follow-up in specs/057-last-content-from-emdash/spec.md.
+//       browser scan. Its structure is asserted instead on the rendered routes in
+//       tests/component/cms/empty-listings.test.ts (slice 11, T052): one main landmark, one h1, no skipped heading
+//       level, the message, the link to all posts. Colour contrast, target size and focus visibility of those
+//       pages are not scanned in a browser; the same classes are scanned on the populated pages.
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
