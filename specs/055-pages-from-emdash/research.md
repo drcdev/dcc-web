@@ -518,6 +518,33 @@ field) are in real content, which the visual project never shoots. Any other dif
 fix, not a baseline to refresh (`.claude/skills/_shared/visual-baselines.md`); Linux images come from
 `pnpm run test:visual:update:linux` only if one does move with a written cause.
 
+**Result (T085, 2026-12-06).** The prediction above was wrong for four shot groups, because it missed
+that the fixture site copied the real page files: the old home, About and contact-form shots held real
+or file-fixture page text, which a seeded page cannot hold (fixture content only). The orchestrator ran
+the visual project on the finished branch: 69 shots matched and 14 did not. Each pair of images was
+read; none is a regression, and each has this cause:
+
+- `home-now-start-here-*` (4). The old shot's introduction card held the real name, photo, tagline, bio
+  and button labels from the real home page file. The seeded home holds fixture text and a fixture
+  picture, so the card is 52 px (desktop) and 91 px (phone) shorter. Everything below the card is
+  unchanged. The card's markup, classes and the 512 px photo drawing are the same as before.
+- `contact-form-*` (4). Two changes the spec names: the privacy sentence above the form is now the
+  contact template's own sentence (it was a sentence in the fixture page file), and the seeded page's
+  note has two paragraphs so the note-in-a-field mapping is seen with more than one.
+- `built-in-blocks-*` (4). The old subject was a fixture-only probe page with no shell, whose article
+  was a bare block of prose. The subject is now a seeded page drawn by the default page template, so the
+  same locator takes the page's article: the title, then the body in the content card. The blocks are
+  the same; the table's header cells follow the page template's prose alignment (left).
+- `career-timeline-phone-*` (2). Same size, every row one pixel lower. The timeline starts at a
+  fractional offset (599.36 px) that the text above it sets, and that text is now the seeded About's,
+  not the real About file's. The desktop pair is unchanged.
+
+`footer-*` matches only with a page chosen per width (the seeded home on a phone, `/privacy-policy/` on
+desktop), for the same fractional-offset reason; the footer itself is 189 px and 117 px on every page.
+`header-*`, `menu-open-*`, `not-found-*`, `self-assessment-page-*`, `career-timeline-desktop-*` and
+every post and project subject stayed byte-identical. The 14 macOS images and their Linux pairs were
+regenerated (T086); no other image changed.
+
 ## R15. What proves the pages on the preview
 
 **Decision.** The preview crawl starts at `robots.txt`, follows its `Sitemap:` line to `/sitemap.xml`

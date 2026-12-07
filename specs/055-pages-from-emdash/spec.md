@@ -779,9 +779,11 @@ run the full release gate.
   draft. The real-content guard (`no-real-content-in-tests`) loses only its page-file inputs and
   keeps guarding the rest, and allows the fixture menus' labels and addresses, which are not page
   copy; the page helpers in `tests/helpers/content.ts` that read page files go with the files.
-  Visual baselines are refreshed only for what this slice moves: every baseline stays
-  byte-identical except the `sections-*` images, which are deleted with the components they show
-  (research R14), and the visual run is the check. The contact form's submit flows are tested in a
+  Visual baselines are refreshed only for what this slice moves: the `sections-*` images are
+  deleted with the components they show, and the four shot groups whose subject page changed from a
+  page file to a seeded page (`home-now-start-here-*`, `contact-form-*`, `built-in-blocks-*` and the
+  phone `career-timeline-*`) are regenerated, each with its cause written in research R14 ("Result");
+  every other baseline stays byte-identical, and the visual run is the check. The contact form's submit flows are tested in a
   real browser on the seeded test server against the real contact API: that server is built with
   production's Worker entry (`src/worker.ts`, so `/api/*` reaches the API router), a local
   `send_email` binding restricted as on production and Cloudflare's Turnstile test secret, and

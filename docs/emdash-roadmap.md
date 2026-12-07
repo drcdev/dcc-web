@@ -988,7 +988,7 @@ decided per request from `SITE_ENVIRONMENT`. The page files, the two landing fil
 the page body components, `docs/pages.md` and `public/_redirects` are deleted. The tests moved to the seeded server.
 
 Open: the merge; Don's backup and the preview and production rounds of `scripts/operations/migrate-pages.sh`;
-publishing the seven pages on the preview (Work with me stays a draft); the visual baseline comparison; the
+publishing the seven pages on the preview (Work with me stays a draft); the
 address comparison after the deploy; the live check; Don's Search Console step (submit `/sitemap.xml` once after the
 merge); the three preview checks (the contact form on the preview, the admin's preview button for a draft page, and a menu
 change on the preview); and the preview check on the answer in the last finding below.
@@ -1046,8 +1046,13 @@ change on the preview); and the preview check on the answer in the last finding 
   it is missing, the fix is a Worker-first rule for the redirect sources, in a later change.
 - **Tests.** Every page test runs on the seeded 4322 server; the 4321 server holds no page. The header-contract spec
   now compares a static file the asset layer answers on 4321 (`public/og-default.png`) with the probe page on 4322.
-  The visual baselines should not change except for the four `sections-*` shots, which were deleted with the page they
-  showed. That comparison has not been run yet.
+  The `sections-*` baselines were deleted with the page they showed. The visual comparison on the finished branch
+  matched 69 shots and moved 14, in four groups, none a regression: the home shot's introduction card and the phone
+  career-timeline shot used to show the real home and About page files, which the fixture site copied, and now show
+  seeded fixture text; the contact-form shot shows the contact template's own privacy sentence and a two-paragraph
+  note; the built-in-blocks shot is now a seeded page inside the default page template, not a bare probe page. Those
+  14 were regenerated on both platforms. The header, open menu, not-found, assessment and every post and project
+  shot stayed byte-identical. The visual project now shoots no real page text at all.
 - **What was lost, by decision 15.** The page body components (`SideImage`, `Lead`, `CallToAction`, `WideImage`,
   `FullImage`), the picture beside each of About's Recognition entries (they are now a picture followed by text, and
   lose their small size and place), the rule that the home page's introduction is all or nothing, the check that a

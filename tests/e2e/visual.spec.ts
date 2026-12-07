@@ -1,5 +1,5 @@
 // Visual baselines for the design system and the templates, never for real
-// content. Phone (390) and desktop (1280) widths, dark and light themes - 62
+// content. Phone (390) and desktop (1280) widths, dark and light themes - 82
 // images per platform:
 //   - the header, the footer and the open mobile menu from `/` (the menu at
 //     phone width only), and the full not-found page;
@@ -31,8 +31,10 @@ import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { freezeFooterYear } from "./footer-year";
 
 // Slice 9 (T034): the shell shots (header, footer, open menu, not-found) are taken on the seeded fixture home and a
-// seeded not-found address (4322), whose menus come from EmDash's `header` and `footer` menus. Every baseline stays
-// byte-identical (research R14): the seed's menus are today's six header links and three footer links.
+// seeded not-found address (4322), whose menus come from EmDash's `header` and `footer` menus. The shell baselines stay
+// byte-identical (research R14): the seed's menus are today's six header links and three footer links. The home,
+// contact-form, built-in-blocks and phone career-timeline shots were regenerated in slice 9, because their subject
+// pages became seeded pages (research R14, "Result").
 const SEEDED = "http://localhost:4322";
 
 const WIDTHS = [
