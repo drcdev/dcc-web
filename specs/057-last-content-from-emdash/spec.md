@@ -43,7 +43,8 @@ This slice applies decisions Don has already made in `docs/emdash-roadmap.md` ("
   one that names slice 11 (FR-010 to FR-013).
 - **Transition rules**: this pull request removes the three collections' files, schemas and
   validators (one home for each collection). After it no collection is left in files, which is the
-  condition the constitution's "Transition to the CMS" section names for its own removal (FR-030).
+  condition the constitution's "Transition to the CMS" section names for its own removal; the same
+  pull request makes that amendment (FR-030).
   The backup restore Principle VI requires was done in slice 7.
 - **Order of work** (roadmap "Slices 8 to 11", as slices 8 to 10 refined it): tests against the
   fixture seed first; then the new data path; then the preview run, with the entries published on
@@ -51,10 +52,26 @@ This slice applies decisions Don has already made in `docs/emdash-roadmap.md` ("
   changing yet; then the switch-over merge, which deletes the files in the same pull request; then
   the address comparison. Edits to career steps, reading paths and Now are frozen between the
   production migration and the comparison. FR-021 makes these steps binding.
-- **The 4322 seeded server stays.** The build that serves the seeded Playwright server
-  (`pnpm run build:fixtures`) stays; only its steps that copy file fixtures into `src/content/` go.
-  The fixture-site builder this slice removes is the file-based harness the `build` Vitest project
-  uses (`tests/build/fixture-site.ts`).
+- **The seeded server stays, as the only Playwright server.** The build that serves the seeded
+  Playwright server (`pnpm run build:fixtures`) stays; only its steps that copy file fixtures into
+  `src/content/` go. The fixture-site builder this slice removes is the file-based harness the `build`
+  Vitest project uses (`tests/build/fixture-site.ts`). This slice retires the other server and moves
+  the seeded server to port 4321 (FR-027).
+
+## Clarifications
+
+### Session 2026-12-06
+
+- Q: Should this slice shut down the second Playwright test server on port 4321 and move the specs
+  that still use it to the seeded server on port 4322, or leave that to slice 12? → A: Don's words:
+  "Retire it here, but also ensure the remaining server reclaims the default/original port".
+  Interpretation (not Don's words): the default and original port is 4321. It is Astro's default
+  port, and the first test server used it from the bootstrap commit (`16fe2684`, 2026-09-28); 4322
+  was added the next day for the fixture site (`f03f246e`). So the seeded build moves from 4322 to
+  4321, and nothing in the repository refers to 4322 afterwards (FR-027, SC-011).
+- Q: Should the constitution amendment that removes the "Transition to the CMS" section and the
+  content-in-files wording in Principles I and IV go in this slice's pull request or in a separate
+  one right after it merges? → A: Same pull request, through the speckit-constitution skill (FR-030).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -154,7 +171,8 @@ the result, and open a result link made before the change; run the data module's
 After the switch the repository holds no `src/content/` folder, no content collection configuration,
 no MDX, Markdown-processor or sitemap integration, no file-based fixture harness for build tests, no
 content-derived test helper, no image-folder check and no draft-asset pruning. The tests that covered
-them are deleted or rewritten against the fixture seed.
+them are deleted or rewritten against the fixture seed, and Playwright runs one server, the seeded
+one, on port 4321. The constitution no longer describes content in files.
 
 **Why this priority**: removing the file machinery is the other half of the move's purpose, and the
 constitution requires that no collection is served from two places.
@@ -168,6 +186,10 @@ modules and any reference to them; run the full release gate.
    FR-025 remains and nothing refers to it (SC-007).
 2. **Given** the release gate, **When** it runs, **Then** every check passes, with career, reading path
    and Now behaviour tested against the fixture seed.
+3. **Given** the Playwright configuration, **When** it is read, **Then** it has one web server, the
+   seeded build on port 4321, and no tracked file names port 4322 (FR-027, SC-011).
+4. **Given** the constitution after the merge, **When** it is read, **Then** it has no "Transition to
+   the CMS" section and no wording about content still in files (FR-030).
 
 ---
 
@@ -342,16 +364,21 @@ modules and any reference to them; run the full release gate.
   `scripts/operations/migrate-*.sh`) MUST stay, since they read files from a named `main` commit, until
   slice 12 deletes them.
 - **FR-026**: Content-coupled tests MUST be rewritten against the fixture seed on the seeded server
-  (port 4322) with fixed expectations. The seed gains only what a test needs and lacks: at least
+  (port 4321 after FR-027) with fixed expectations. The seed gains only what a test needs and lacks: at least
   several Now entries (and the case of none, by a draft), a path with a missing, a draft and a repeated
   item, a fifth path or a shared position, a step with a non-https award link, a draft related post,
   and a newest step that is not `present`. Visual baselines are refreshed only for shots this slice
   moves; every other baseline waits for slice 12.
-- **FR-027**: [NEEDS CLARIFICATION: Does this slice also retire the 4321 Playwright server? The
-  roadmap's "Test simplification" says one Playwright server replaces 4321 "in slice 11", while its
-  slice 11 entry only says the 4322 build stays and slice 12 "finishes the deletions". Since slice 9
-  the 4321 server holds no page. Options: retire it here and move its remaining specs to 4322, or keep
-  it and leave its retirement to slice 12.]
+- **FR-027**: This slice MUST retire the Playwright server that today runs on port 4321 with an
+  empty database (it has held no page since slice 9) and move every spec that still uses it to the
+  seeded server. The seeded server then MUST move from port 4322 to port 4321, the default and
+  original port (Clarifications). Afterwards the Playwright configuration has exactly one web server
+  entry, the seeded build on port 4321, and its base address is that server. Specs that compare the
+  two servers (for example the header-contract spec, which checks a static file on 4321 against a
+  page on 4322) compare a static file and a page on the one server instead. Every reference to port
+  4322 (the Playwright configuration, package scripts, test files and helpers, `docs/testing.md`,
+  `docs/emdash-roadmap.md` outside its dated history, `CLAUDE.md` and the skill files) is changed to
+  4321 or removed (SC-011).
 - **FR-028**: The CI content-only tier MUST classify no path once `src/content/` is gone; its rules
   that name content files go. Retiring the tier itself and simplifying the CI tiers stays with slice 12.
 
@@ -362,11 +389,16 @@ modules and any reference to them; run the full release gate.
   only), `docs/testing.md` where it names removed helpers, and the wording in `CLAUDE.md` and the
   `/content` skill that this slice makes false MUST be corrected. The `/content` skill has nothing left
   to edit after this slice; it says so, and its retirement stays with slice 13.
-- **FR-030**: [NEEDS CLARIFICATION: How is the constitution amendment handled? The constitution says
-  its "Transition to the CMS" section, and the content-in-files wording in Principles I and IV, are
-  removed by amendment "when no content is left in files (roadmap slice 11)". Options: an amendment
-  through the speckit-constitution skill in this slice's pull request, or a separate pull request
-  right after this one merges.]
+- **FR-030**: This slice's pull request MUST amend the constitution through the speckit-constitution
+  skill: it removes the "Transition to the CMS" section and the content-in-files wording in
+  Principles I and IV ("the schemas of content still in files" and "schema tests for content still in
+  files" in I; "for content still in files, content collections with schemas and the official MDX and
+  sitemap integrations" in IV), and the matching sentence in Principle III ("Content still in files
+  changes by pull request, as above"), as the
+  constitution's own follow-up says to do "when no content is left in files (roadmap slice 11)". It
+  merges with the switch-over, so the constitution never describes content in files that no longer
+  exist. Removing the Transition section makes open issue #243 (a wording fix to that section's
+  prerendering sentence) moot; the pull request says so and closes it.
 - **FR-031**: `docs/emdash-roadmap.md` MUST gain a "Slice 11 status" section with the results, the
   measured query counts and the address comparison; the comparison's result arrives in a docs-only
   follow-up pull request because the switch has merged by then.
@@ -412,6 +444,9 @@ modules and any reference to them; run the full release gate.
 - **SC-008**: Zero draft entries of the three collections reach a visitor.
 - **SC-009**: The monthly running cost added by this slice is $0 (Workers Free, decision 6).
 - **SC-010**: The release gate is no slower than before this slice, measured once and recorded.
+- **SC-011**: After the merge the Playwright configuration declares exactly one web server, the seeded
+  build on port 4321, and a search of every tracked file outside `specs/`, `.specify/`, binary files
+  and the roadmap's dated history finds no `4322`.
 
 ## Assumptions
 
@@ -429,6 +464,8 @@ modules and any reference to them; run the full release gate.
   that package stays and the plan says why.
 - The `build` Vitest project keeps the build tests that run the real build without the file harness
   (for example the on-demand routes test); deleting the project is slice 12's.
+- Moving the seeded server from port 4322 to 4321 changes no page a visual shot shows, so it moves
+  no baseline on its own; only the shots FR-026 names are refreshed.
 
 ## Follow-up work (out of scope)
 
