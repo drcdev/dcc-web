@@ -65,27 +65,34 @@ describe("RM1: the content files and their machinery are not tracked", () => {
 });
 
 describe("RM2: no tracked text names a removed file mechanism", () => {
-  // The migration tooling reads the old paths from `main` (FR-025), and the earlier slices' absence tests name what they assert gone (SC-007).
-  const allowed = (path: string) =>
+  // Whole-file allowances: the migration tooling reads the old paths from `main` (FR-025), and the earlier slices' absence tests
+  // name what they assert gone (SC-007).
+  const allowedEverywhere = (path: string) =>
     underAny(path, ["scripts/migrate-content/", "tests/unit/migrate-content/", "tests/fixtures/migrate-content/"]) ||
     /^scripts\/operations\/migrate-[\w-]+\.sh$/.test(path) ||
     path === "scripts/operations/lib/migrate-round.sh" ||
     /^tests\/unit\/scripts\/migrate-[\w-]+-round\.test\.ts$/.test(path) ||
     path === "src/lib/content/addresses.ts" ||
-    // RM6 (FR-028): the CI tier tests must name a former `src/content/` path to prove it now runs the full gate.
-    ["tests/unit/ci/changed-paths.test.ts", "tests/unit/ci/content-tier.test.ts"].includes(path) ||
-    // Absence tests: they name the removed paths, packages and options to assert they are gone (SC-007).
-    ["tests/unit/site/astro-config.test.ts", "tests/unit/site/fixture-site-content.test.ts"].includes(path) ||
-    // Astro itself depends on `@astrojs/markdown-satteri`, so the lock file names it (not a direct dependency; RM3 checks package.json).
-    path === "pnpm-lock.yaml" ||
-    // `astro:content` stays for the one live collection that EmDash needs; only the file collections went (FR-023).
-    ["src/live.config.ts", "tests/unit/site/no-content-reads.test.ts"].includes(path) ||
-    path === "tests/unit/content/addresses.test.ts" ||
     [
       "tests/unit/site/no-post-files.test.ts",
       "tests/unit/site/file-based-pages-removed.test.ts",
       "tests/unit/site/file-based-projects-removed.test.ts",
     ].includes(path);
+
+  // Per-term allowances (contracts/removal-and-tooling.md RM2): each other file may name only the term the contract allows it.
+  const allowedFor: Record<string, readonly string[]> = {
+    // `astro:content` stays for the one live collection that EmDash needs; only the file collections went (FR-023).
+    "astro:content": ["src/live.config.ts", "tests/unit/site/no-content-reads.test.ts"],
+    // Astro itself depends on `@astrojs/markdown-satteri`, so the lock file names it (not a direct dependency; RM3 checks package.json).
+    "@astrojs/markdown-satteri": ["pnpm-lock.yaml"],
+    // RM6 (FR-028): the CI tier tests and the fixture-site test name a former `src/content/` path to prove the behaviour that replaced it.
+    "src/content/": ["tests/unit/ci/changed-paths.test.ts", "tests/unit/ci/content-tier.test.ts", "tests/unit/site/fixture-site-content.test.ts"],
+    // RM4: the Astro configuration test names what it asserts gone.
+    "@astrojs/mdx": ["tests/unit/site/astro-config.test.ts"],
+    "@astrojs/sitemap": ["tests/unit/site/astro-config.test.ts"],
+    pruneDraftAssets: ["tests/unit/site/astro-config.test.ts"],
+  };
+  const allowed = (term: string) => (path: string) => allowedEverywhere(path) || (allowedFor[term] ?? []).includes(path);
 
   const terms: Array<[string, RegExp]> = [
     ["src/content/", /src\/content\//],
@@ -101,8 +108,8 @@ describe("RM2: no tracked text names a removed file mechanism", () => {
     ["tests/helpers/content", /tests\/helpers\/content/],
   ];
 
-  it.each(terms)("finds %s in no tracked text file", (_name, pattern) => {
-    const hits = searchable(allowed).filter(({ text }) => pattern.test(text)).map(({ path }) => path);
+  it.each(terms)("finds %s in no tracked text file", (name, pattern) => {
+    const hits = searchable(allowed(name)).filter(({ text }) => pattern.test(text)).map(({ path }) => path);
     expect(hits).toEqual([]);
   });
 });
@@ -131,6 +138,11 @@ describe("RM7: the constitution has no Transition section and no content-in-file
 
   it("has no heading for the Transition to the CMS", () => {
     expect(constitution).not.toMatch(/^#{1,6}\s+Transition to the CMS\b/m);
+  });
+
+  // FR-029, FR-030 (T087): CLAUDE.md pointed at that section and at constitution 5.0.0.
+  it("is not pointed at from CLAUDE.md", () => {
+    expect(readFileSync(`${root}CLAUDE.md`, "utf-8")).not.toContain("Transition to the CMS");
   });
 
   it.each([

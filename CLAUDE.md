@@ -4,8 +4,9 @@ Working notes for agents in this repository. The constitution at
 `.specify/memory/constitution.md` governs what gets built and how it is reviewed; this file
 records the local conventions that are not written down anywhere else. When the two conflict,
 the constitution wins.
-Constitution 5.0.0 allows the move to the EmDash CMS: `docs/emdash-roadmap.md` lists the slices,
-and the constitution's "Transition to the CMS" section says which rule applies until each lands.
+Constitution 5.0.1 governs a site whose content now lives in EmDash: the move of content into the CMS is
+done, and `docs/emdash-roadmap.md` lists the slices, with slices 12 and 13 (test simplification, then
+the writing guide and skills) still to come.
 
 ## Local toolchain
 
