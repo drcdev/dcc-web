@@ -6,9 +6,9 @@ declare namespace App {
   }
 }
 
-// The Worker's bindings as the on-request routes read them. Only the asset binding is named: the not-found
-// answer (src/lib/cms/failure.ts) fetches the prerendered 404 page from it. The full list is in
+// The Worker's bindings as the on-request routes read them. Only what the site reads is named: the asset binding
+// and the SITE_ENVIRONMENT variable (src/lib/site-environment.ts). The full list is in
 // worker/worker-configuration.d.ts, which the site's type check does not read.
 declare module "cloudflare:workers" {
-  export const env: { ASSETS?: { fetch(request: Request): Promise<Response> } };
+  export const env: { ASSETS?: { fetch(request: Request): Promise<Response> }; SITE_ENVIRONMENT?: string };
 }

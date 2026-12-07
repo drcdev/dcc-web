@@ -8,9 +8,19 @@ export const prerender = false;
 // Worker could serve as a cached asset.
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ContentCard from "../components/page/ContentCard.astro";
-import { getNavigation } from "../lib/pages";
+import { getSiteNavigation, type SiteNavigation } from "../lib/cms/navigation.ts";
 
-const navigation = await getNavigation();
+// The `/[...slug]` route rule also matches `/500`, so a direct request would be cached for five minutes: turn the route cache off (C8).
+Astro.cache?.set(false);
+
+// The error page must not fail because the menus cannot be read: with no menus it draws the header and footer
+// with no links and keeps the site name linked home (slice 9, FR-007a, GM5).
+let navigation: SiteNavigation = { header: [], footer: [] };
+try {
+  navigation = (await getSiteNavigation()).navigation;
+} catch (error) {
+  console.error("The menus could not be read for the error page:", error);
+}
 ---
 
 <BaseLayout

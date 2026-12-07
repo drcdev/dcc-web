@@ -4,7 +4,7 @@
 // 4x CPU slowdown at 390x844 (FR-027, SC-004; research R12).
 //
 // Carried forward from the placeholder: readable with JavaScript disabled, a
-// noindex robots meta tag, and lang="en".
+// robots meta tag rule (changed in slice 9, GI2), and lang="en".
 // Deliberately dropped (superseded by the spec's budget; listed for the PR
 // description, T097): "zero <script> elements", "CLS exactly 0" and
 // "total under 30 KB". The total-transfer limit is 150 KB since feature 018 (self-hosted type).
@@ -92,6 +92,8 @@ async function measure(browser: Browser, path: string, interact?: (page: Page) =
 // profile above; `writing-all` is the 12-card listing (the fixture has 21 published posts). Slice 10 (T022, SC-006)
 // adds the Projects page and the seeded story `/projects/every-part/` through the same list. The weights are
 // those of the pages the post routes draw, with their scripts, styles and fonts.
+// Slice 9 (T033, SC-005): TEMPLATES now holds the seeded fixture pages, so the fixture home, About, contact and a
+// default page are measured by the same loop on 4322 with the same limits.
 // NOT measured: the weight of resized pictures. The seeded pictures are small flat PNGs served from
 // /fixture-media/ with no stored width or height, and `image.remotePatterns` allows only the site's own
 // https hosts, so the image endpoint refuses them on 4322 and a picture draws at its stored size. The
@@ -121,10 +123,14 @@ for (const template of TEMPLATES) {
       await context.close();
     });
 
-    // The e2e build is a local build, not a main Workers Builds build, so it is noindex.
-    test("has a noindex robots meta tag", async ({ page }) => {
+    // Slice 9 (GI2, GI3): indexing is decided per request from the Worker's `SITE_ENVIRONMENT`, unset on this server,
+    // so only the not-found page asks not to be indexed. This replaces "every page is noindex because a local build is
+    // not a main build" (spec FR-010d until slice 9).
+    test("asks not to be indexed only when it is the not-found page", async ({ page }) => {
       await page.goto(template.path);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+      const robots = page.locator('meta[name="robots"]');
+      if (template.name === "not-found") await expect(robots).toHaveAttribute("content", /noindex/);
+      else await expect(robots).toHaveCount(0);
     });
 
     test('has lang="en" on <html>', async ({ page }) => {

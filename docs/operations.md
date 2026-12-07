@@ -296,12 +296,18 @@ neighbouring story, the home page's Start here and the sitemap) carries the `pro
 also carries its entry's own id. Publishing, editing or unpublishing a project purges the `projects` tag
 and the entry's id, so the change shows on the next request. Nothing is purged by hand.
 
+Pages and menus work the same way (slice 9). Every cached page (a page, post, project story, listing or the assessment page) carries
+the `pages` tag and the two menu tags, `emdash:menu:header` and `emdash:menu:footer`, and a page also
+carries its entry's own id (the home page also `posts` and `projects`, About also `posts`). Publishing,
+editing or unpublishing a page purges `pages` and the entry's id; saving a menu purges its menu tag. So
+a new link, a renamed link or a reordered menu shows on every page on the next request, not after a deploy.
+
 - A change that purges nothing still shows: a picture's alt text or caption edited in the media library
   shows within 6 minutes (the 5-minute lifetime plus the 1-minute stale window). So does renaming a
   Tag's label in the admin: it purges only EmDash's `emdash:taxonomy:tag` tag, which no page carries, so
   the pills and the Projects filter show the new label within 6 minutes. (Assigning a Tag to an entry or
   removing it does purge the `projects` tag.)
-- A change in code or files (topic settings, career steps, reading paths, page files, templates)
+- A change in code or files (topic settings, career steps, reading paths, templates)
   arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
 - A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
 - Worker Previews are never cached, so on a preview address every change shows on the next request.
@@ -465,3 +471,88 @@ content database but nothing reads or serves them while reverted, and Don leaves
 until the switch is made again. A story changed in the admin since the switch is copied back into a file
 by hand in the revert. The label change and the section can stay in both databases after a revert: the old
 code does not read them. Once slice 9 has merged, reverting this slice alone is no longer supported.
+
+## Writing and publishing a page
+
+Pages and the two menus (Header and Footer) are entries in the EmDash admin, like posts and project stories:
+no pull request, no build and no agent in the path. Don writes, previews and publishes a page himself, and
+it is live within a minute of publishing (see "After a publish"). `docs/content-model.md`, "Pages", says
+what each field is for.
+
+**Write.** In the admin, add an entry to Pages. Set the title, the description, the path (the address, in
+lower-case words with hyphens, starting and ending with a slash, for example `/about/`) and the template.
+The path refuses the first words `writing`, `projects`, `interactive`, `api`, `files`, `404`, `500` and
+`pages`, because code owns those addresses; the admin tells you when a path is refused.
+
+**Choose the template, and the fields it reads.**
+- Default: the title, the description as the lead line, the feature picture if set, and the body.
+- Home: the intro card (photo, name, tagline, bio and up to two buttons, each drawn only when its label and
+  address are both set), then the body only when it has text, then Now, Start here and recent writing, which
+  the template places itself.
+- About: the feature picture, the body, the career timeline (placed by the template), then the second body
+  field (`content_after`), which draws nothing when empty.
+- Contact: the note (one paragraph per blank-line-separated part; markup is shown as text), then the form and
+  its privacy sentence, which the template owns. The contact template does not draw the body field.
+
+**Preview.** Before publishing, use the admin's preview button. It signs a link at `/pages/<id>/` that shows
+the draft by its template with a notice that it is a draft and a no-index signal. The link lasts 1 hour
+unless Don asks for longer. A draft's own address answers not-found to everyone else. The admin's "View
+published" link for a page opens `/pages/<slug>`, which answers not-found; open the page at its own address.
+
+**Publish.** Publishing purges the `pages` tag and the entry's id, so the page, the menus and the sitemap draw
+it on the next request. Unpublishing does the same and the address answers not-found.
+
+**Add a page to a menu.** Open Menus, choose Header or Footer and add an item: pick the page (a link to a
+page follows the page's path if Don changes it) or type an address for a custom link. A link to a draft page
+is left out until the page is published. Saving the menu purges its tag, so every page shows it at once.
+
+**Where the migrated pages came from, and the model change.** The eight pages and the two menus are moved
+from files by `scripts/operations/migrate-pages.sh`, which Don runs in a real terminal (it asks for a typed
+`yes` before each round). It shares its guards, its read of one commit of `main` and its redaction with
+`migrate-posts.sh` and `migrate-projects.sh`: it prints the one commit it read, unpacks the page files (the `pages` folder of
+the content folder on `main`, which this branch no longer holds)
+and the home photo `src/assets/don-coleman.jpg` from it with `git archive`, creates drafts only, and is safe
+to run again. Each round has three steps, printed under "Preview round:" or "Production round:" and written
+to a log under `.cache/operations/` (named `migrate-pages-<time>.log`; no token, header value or preview
+address is written to it), so nothing is recorded by hand:
+
+1. The model step, `scripts/operations/page-model.ts`: it changes the pages' `path` rule to the new one
+   (adding `interactive`, `500` and `pages` to the refused words). EmDash's field update stores whatever
+   rule it is sent, so the step reads the stored rule and goes on only if it is one of the two earlier
+   committed rules (slice 6's, commit aeddbb98, or slice 8's, commit 2f32aa34) or already the new one,
+   sends the whole new rule, reads it back and stops the round if the read-back differs. The line reads
+   "Path rule: changed" or "Path rule: already set". This is the record of the model change: it is made
+   on each database by this script, because the seed only applies to a fresh database.
+2. The migration: the eight pages as drafts, then the header menu (Home, Writing, Projects, About, Contact)
+   and the footer menu (Privacy policy, Terms of use, Technology). Work with me is in neither menu. The
+   report gives each page's counts of paragraphs, headings, list items, links and pictures in the file and
+   in the entry; every difference is named with the change that accounts for it, and an unexplained one
+   stops the script.
+3. What is left for Don's hands, listed from the migration's report (a picture's missing alt text, a
+   construct the tool could not map).
+
+The order is the backup first (`bash scripts/operations/backup-content.sh`, backup A), then preview, a pause,
+then production, in one run. Production runs only after a preview round with no error and a typed `yes`, from the
+commit already read. Run it as
+`EMDASH_PREVIEW_URL=<branch preview alias> bash scripts/operations/migrate-pages.sh`, with the environment variables named in the script's header
+(`EMDASH_PREVIEW_TOKEN`, `EMDASH_PREVIEW_HEADERS`, `EMDASH_TOKEN`, `EMDASH_HEADERS`); "Getting the script
+through Cloudflare Access", above, says how to get the headers. If the run stops at the pause or the preview
+round fails, nothing touches production, and the next run starts again with the preview round, which skips
+what it already wrote. A page that exists is skipped even if its picture did not upload, so after a picture error or an unexplained
+count difference the script says to delete that draft and its menu link in the admin first and then run it again; a menu link whose
+page was deleted stops the menu step with `menu-stale` until its link is deleted too. After the switch merges, `main` holds no page files, so a later run names a commit
+that does (the merge's first parent). Page and menu edits are frozen from the production round until the
+address comparison after the deploy passes. After the pages are published on production, take backup B with
+the same backup script, before the merge.
+
+**Going back.** After the preview round: delete the preview drafts and menu items in the preview admin and
+run the round again, or roll the preview database back with Time Travel. After the production round and
+before the merge: delete the production drafts and menu items in the admin, or restore production to
+backup A (backup B once the pages are published) with Time Travel, and run the round again. Restoring is
+judged successful when the `pages` collection and both menus read back as they were (no page entries, no
+menu items). After the merge: revert the pull request in a normal pull request; it brings back the page
+files, the landing files, `public/_redirects` and the sitemap routes, and the entries stay in the database
+unread. A revert made after the freeze ended is made the same day as the failure it answers and carries
+that day's page or menu changes, copied from the public site into the files by an agent. The `path` rule can
+stay as it is after a revert: the old code does not read it. Once this slice has merged, reverting slice 10
+alone is no longer supported.

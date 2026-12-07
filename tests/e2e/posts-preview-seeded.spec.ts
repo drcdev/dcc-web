@@ -62,7 +62,8 @@ const PUBLIC_ROUTES = [
   { id: "R7", address: "/writing/text-only/question-source.json", entryTag: true },
   { id: "R8", address: "/" },
   { id: "R9", address: "/about/" },
-  { id: "R10", address: "/sitemap-writing.xml" },
+  // FR-016 (slice 9) changes R10: the writing sitemap is now the one /sitemap.xml.
+  { id: "R10", address: "/sitemap.xml" },
 ];
 
 test.describe("drafts for a visitor (V1, V3)", () => {
@@ -101,7 +102,7 @@ test.describe("drafts for a visitor (V1, V3)", () => {
       "/writing/topics/agentic-ai/",
       "/writing/topics/agentic-ai/2/",
       "/writing/rss.xml",
-      "/sitemap-writing.xml",
+      "/sitemap.xml",
       "/writing/fixture-post-02/",
       "/writing/fixture-post-05/",
       "/",

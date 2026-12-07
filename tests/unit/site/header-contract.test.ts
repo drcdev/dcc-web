@@ -36,7 +36,8 @@ describe("headersFor", () => {
 
   // H1, FR-008: the feed and the writing sitemap move from static files to on-demand responses and keep
   // the contract the static files had, which is the /* rule alone.
-  it.each(["/writing/rss.xml", "/sitemap-writing.xml", "/writing/a-post/", "/writing/all/2/", "/writing/topics/ai/"])(
+  // FR-016 (slice 9): the writing sitemap address is now /sitemap.xml.
+  it.each(["/writing/rss.xml", "/sitemap.xml", "/writing/a-post/", "/writing/all/2/", "/writing/topics/ai/"])(
     "gives the on-demand address %s exactly the /* rule (H1)",
     (path) => {
       expect([...headersFor(new URL(path, ORIGIN), rules)]).toEqual([...star()]);

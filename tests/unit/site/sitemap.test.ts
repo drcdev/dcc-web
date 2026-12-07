@@ -1,107 +1,152 @@
-// The sitemap integration as configured in astro.config.mjs (research R9;
-// contracts/head-metadata.md; FR-018): run its build hook against a fixed page
-// list and check the entries it writes. `@astrojs/sitemap` already drops the
-// exact `/404` status page; the configured `filter` must also drop anything
-// else under `/404` (for example `404.html` or a nested path), and every entry
-// must use the configured `site`. The paths are not the home page or another page that may be a
-// draft: the filter also drops draft pages (issue #119), and the build test covers that.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+// The site's own `/sitemap.xml` address list (slice 9, FR-016; contracts/public-routes.md G9; research R3). It
+// absorbs the writing sitemap's list (tests/unit/site/sitemap-writing.test.ts, deleted with the route in Phase 7)
+// and adds published pages, `/interactive/wayfinder/` and the leave-outs. This file replaces the old one that
+// ran the `@astrojs/sitemap` integration's build hook: that integration is removed by this slice (spec FR-016,
+// T009). Layer: unit; the readers are replaced by fakes, so the test needs no database.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { REDIRECT_LINES } from "../../fixtures/redirect-lines.ts";
 
-type Hook = (options: Record<string, unknown>) => Promise<void> | void;
-interface Integration {
-  name: string;
-  hooks: Record<string, Hook>;
+const { getPublishedPosts, getPublishedProjects, getPublishedPages, getTaxonomyTerms } = vi.hoisted(() => ({
+  getPublishedPosts: vi.fn(),
+  getPublishedProjects: vi.fn(),
+  getPublishedPages: vi.fn(),
+  getTaxonomyTerms: vi.fn(),
+}));
+vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
+vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
+vi.mock("../../../src/lib/cms/pages.ts", () => ({ getPublishedPages }));
+vi.mock("emdash", () => ({ getTaxonomyTerms, getEmDashCollection: vi.fn(), getEmDashEntry: vi.fn() }));
+
+const { getSitemap } = await import("../../../src/lib/cms/sitemap.ts");
+
+const PRODUCTION = "https://www.doncoleman.ca";
+const PREVIEW = "https://br-x-dcc-web.drc-dev.workers.dev";
+
+const post = (slug: string, topics: string[], date: string) => ({
+  slug,
+  href: `/writing/${slug}/`,
+  title: slug,
+  summary: slug,
+  date: new Date(date),
+  topics,
+  topicRefs: topics.map((id) => ({ id, label: id, series: id === "drift" || id === "convergence", freeForm: id === "cloud-cost" })),
+  featured: false,
+  draft: false,
+  minutesRead: 1,
+});
+const POSTS = [
+  ...Array.from({ length: 13 }, (_, i) => post(`p${i + 1}`, ["agentic-ai"], `2026-03-${String(i + 1).padStart(2, "0")}`)),
+  post("in-drift", ["drift"], "2026-02-01"),
+  post("in-cloud-cost", ["cloud-cost"], "2026-02-02"),
+];
+const project = (slug: string) => ({ slug, href: `/projects/${slug}/`, title: slug, problem: "A problem.", themes: [], minutesRead: 1 });
+const PROJECTS = ["every-part", "minimal"].map(project);
+const page = (path: string) => ({ id: `db${path}`, path, template: "default", title: path, description: "d", intro: { links: [] }, contactNote: [], content: [], contentAfter: [], isPreview: false });
+const PAGES = ["/", "/about/", "/contact/", "/work-with-me/", "/privacy/fixture-app/"].map(page);
+
+async function locations(origin = PRODUCTION): Promise<string[]> {
+  const { xml } = await getSitemap(origin);
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
 }
+const paths = async (origin = PRODUCTION) => (await locations(origin)).map((loc) => loc.replace(origin, ""));
 
-const ORIGINAL_ENV = { ...process.env };
-const logger = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
+beforeEach(() => {
+  getPublishedPosts.mockReset().mockResolvedValue({ posts: POSTS, cacheHint: { tags: ["posts"] } });
+  getPublishedProjects.mockReset().mockResolvedValue({ projects: PROJECTS, cacheHint: { tags: ["projects"] } });
+  getPublishedPages.mockReset().mockResolvedValue({ pages: PAGES, cacheHint: { tags: ["pages"] } });
+  getTaxonomyTerms.mockReset().mockResolvedValue([
+    { id: "t1", name: "agentic-ai", slug: "agentic-ai", label: "Agentic AI", count: 13 },
+    { id: "t2", name: "cloud-cost", slug: "cloud-cost", label: "Cloud cost", count: 1 },
+  ]);
+});
 
-async function buildSitemap(env: Record<string, string>, pathnames: string[]) {
-  vi.resetModules();
-  delete process.env.WORKERS_CI;
-  delete process.env.WORKERS_CI_BRANCH;
-  Object.assign(process.env, env);
-  const config = (await import("../../../astro.config.mjs")).default as unknown as {
-    site: string;
-    trailingSlash: string;
-    integrations: Integration[];
-  };
-  const sitemap = config.integrations.find((i) => i.name === "@astrojs/sitemap");
-  expect(sitemap, "the sitemap integration is registered").toBeDefined();
-
-  const dir = mkdtempSync(join(tmpdir(), "dcc-web-sitemap-"));
-  await sitemap!.hooks["astro:routes:resolved"]!({ routes: [] });
-  await sitemap!.hooks["astro:config:done"]!({
-    config: { site: config.site, base: "/", trailingSlash: config.trailingSlash, build: { format: "directory" } },
-  });
-  await sitemap!.hooks["astro:build:done"]!({
-    dir: pathToFileURL(`${dir}/`),
-    pages: pathnames.map((pathname) => ({ pathname })),
-    logger,
-  });
-  const xml = readFileSync(join(dir, "sitemap-0.xml"), "utf-8");
-  const index = readFileSync(join(dir, "sitemap-index.xml"), "utf-8");
-  rmSync(dir, { recursive: true, force: true });
-  const entries = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  return { site: config.site, entries, index };
-}
-
-describe("astro.config.mjs sitemap", () => {
-  beforeEach(() => {
-    process.env = { ...ORIGINAL_ENV };
-  });
-  afterEach(() => {
-    process.env = { ...ORIGINAL_ENV };
+describe("getSitemap addresses (G9)", () => {
+  it("lists every published page at its path, including nested ones", async () => {
+    const found = await paths();
+    for (const address of ["/", "/about/", "/contact/", "/work-with-me/", "/privacy/fixture-app/"]) expect(found, address).toContain(address);
   });
 
-  it("excludes every page whose pathname starts with /404", async () => {
-    const { site, entries } = await buildSitemap({}, ["contact/", "technology/", "404/", "404.html", "404/nested/"]);
-    expect(entries).toEqual([`${site}/contact/`, `${site}/technology/`]);
-    for (const entry of entries) expect(new URL(entry!).pathname.startsWith("/404")).toBe(false);
+  it("lists the writing listings with every page number, each series and topic, and every post", async () => {
+    const found = await paths();
+    for (const address of ["/writing/", "/writing/all/", "/writing/all/2/", "/writing/drift/", "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/", "/writing/topics/cloud-cost/"]) {
+      expect(found, address).toContain(address);
+    }
+    expect(found).not.toContain("/writing/all/1/");
+    expect(found).not.toContain("/writing/all/3/");
+    expect(found).not.toContain("/writing/topics/cloud-cost/2/");
+    for (const { slug } of POSTS) expect(found, slug).toContain(`/writing/${slug}/`);
   });
 
-  it("excludes the per-post question source files (specs/022 T023)", async () => {
-    const { site, entries } = await buildSitemap({}, ["contact/", "technology/", "technology/question-source.json"]);
-    expect(entries).toEqual([`${site}/contact/`, `${site}/technology/`]);
+  it("does not list a series' second page when its posts fit on one page", async () => {
+    const found = await paths();
+    expect(found).toContain("/writing/drift/");
+    expect(found).not.toContain("/writing/drift/2/");
   });
 
-  // The sitemap integration lists a route that is not prerendered too. The home page, About and every
-  // /writing/ and /projects/ page are drawn on request and listed by sitemap-writing.xml, so the built sitemap leaves
-  // them out and the two never overlap (slice 8, FR-026, R12). The assessment page is built, so it stays.
-  it("leaves out the pages drawn on request, and lists the assessment page", async () => {
-    const { site, entries } = await buildSitemap({}, [
-      "",
-      "about/",
-      "writing/",
-      "writing/all/2/",
-      "writing/topics/a-topic/",
-      "writing/a-post/",
-      "projects/",
-      "projects/a-story/",
-      "contact/",
-      "interactive/wayfinder/",
-    ]);
-    expect(entries).toEqual([`${site}/contact/`, `${site}/interactive/wayfinder/`]);
+  it("lists /projects/ with each published project, and /interactive/wayfinder/", async () => {
+    const found = await paths();
+    expect(found).toContain("/projects/");
+    for (const { slug } of PROJECTS) expect(found, slug).toContain(`/projects/${slug}/`);
+    expect(found).toContain("/interactive/wayfinder/");
   });
 
-  // EmDash injects its admin and visual-editing routes under /_emdash/, and the sitemap integration
-  // lists a route that is not prerendered. The admin is never a page to index (slice 5, R14).
-  it("excludes every route under /_emdash/", async () => {
-    const { site, entries } = await buildSitemap({}, ["contact/", "_emdash/visual-editing/comments/", "_emdash/admin/"]);
-    expect(entries).toEqual([`${site}/contact/`]);
+  it("lists /projects/ even when no project is published", async () => {
+    getPublishedProjects.mockResolvedValue({ projects: [], cacheHint: {} });
+    expect((await paths()).filter((address) => address.startsWith("/projects/"))).toEqual(["/projects/"]);
+  });
+
+  it("never lists the 404, the 500, a preview address, a sitemap or the admin", async () => {
+    const found = await paths();
+    for (const address of ["/404/", "/500/", "/sitemap.xml", "/robots.txt"]) expect(found, address).not.toContain(address);
+    expect(found.some((address) => address.includes("?") || address.startsWith("/pages/") || address.startsWith("/_emdash"))).toBe(false);
+  });
+
+  it("leaves out a page whose first segment is reserved (a path a code route owns)", async () => {
+    getPublishedPages.mockResolvedValue({ pages: [...PAGES, page("/writing/about-writing/"), page("/projects/old/"), page("/pages/x/"), page("/interactive/y/")], cacheHint: {} });
+    const found = await paths();
+    for (const address of ["/writing/about-writing/", "/projects/old/", "/pages/x/", "/interactive/y/"]) expect(found, address).not.toContain(address);
+    expect(found).toContain("/about/");
+  });
+
+  it("leaves out a page whose address equals a redirect source, with and without the trailing slash", async () => {
+    const sources = REDIRECT_LINES.map((line) => line.source).filter((source) => !source.includes("*") && !source.startsWith("/writing/") && !source.startsWith("/projects/"));
+    expect(sources.length).toBeGreaterThan(0);
+    const clashing = sources.map((source) => page(`${source.replace(/\/$/, "")}/`));
+    getPublishedPages.mockResolvedValue({ pages: [...PAGES, ...clashing], cacheHint: {} });
+    const found = await paths();
+    for (const { path } of clashing) expect(found, path).not.toContain(path);
+    expect(found).toContain("/about/");
+  });
+
+  it("holds addresses only, once each, in one urlset", async () => {
+    const { xml } = await getSitemap(PRODUCTION);
+    expect(xml).not.toMatch(/<(lastmod|changefreq|priority)>/);
+    expect(xml.match(/<urlset\b/g)).toHaveLength(1);
+    expect(xml).not.toContain("<sitemapindex");
+    const found = await locations();
+    expect(found.length).toBeGreaterThan(10);
+    expect(new Set(found).size).toBe(found.length);
+  });
+
+  it("is absolute on the production origin on production and on the served host elsewhere", async () => {
+    for (const origin of [PRODUCTION, PREVIEW]) {
+      const found = await locations(origin);
+      expect(found.length).toBeGreaterThan(10);
+      for (const loc of found) expect(loc.startsWith(`${origin}/`), loc).toBe(true);
+    }
+  });
+
+  it("names the pages, posts and projects collections in its cache hint (GC3)", async () => {
+    const { cacheHint } = await getSitemap(PRODUCTION);
+    expect([...(cacheHint.tags ?? [])].sort()).toEqual(expect.arrayContaining(["pages", "posts", "projects"]));
   });
 
   it.each([
-    ["local build", {}, "https://www.doncoleman.ca"],
-    ["main branch build", { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }, "https://www.doncoleman.ca"],
-  ])("uses the configured site for every entry (%s)", async (_label, env, origin) => {
-    const { site, entries, index } = await buildSitemap(env, ["contact/", "404/"]);
-    expect(site).toBe(origin);
-    expect(entries).toEqual([`${origin}/contact/`]);
-    expect(index).toContain(`<loc>${origin}/sitemap-0.xml</loc>`);
+    ["pages", () => getPublishedPages],
+    ["posts", () => getPublishedPosts],
+    ["projects", () => getPublishedProjects],
+  ])("throws when the %s read fails: never a short list", async (name, reader) => {
+    reader().mockRejectedValue(new Error(`${name}: D1 is unavailable`));
+    await expect(getSitemap(PRODUCTION)).rejects.toThrow(`${name}: D1 is unavailable`);
   });
 });

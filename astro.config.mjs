@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, envField, fontProviders } from "astro/config";
 
 import tailwindcss from "@tailwindcss/vite";
-import sitemap from "@astrojs/sitemap";
 import mdx from "@astrojs/mdx";
 import { satteri } from "@astrojs/markdown-satteri";
 import cloudflare from "@astrojs/cloudflare";
@@ -14,11 +13,10 @@ import react from "@astrojs/react";
 import emdash from "emdash/astro";
 
 import { cacheRouteRules } from "./src/config/cache.ts";
+import { redirects } from "./src/config/redirects.ts";
 import { emdashOptions } from "./src/lib/emdash-options.ts";
-import { imageFolderCheck } from "./src/lib/content/images.ts";
 import { pruneDraftAssets } from "./src/lib/prune-unreferenced-assets.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK, SYSTEM_FONT_STACK } from "./src/lib/fonts/charset.ts";
-import { unlistedPageAddresses } from "./src/lib/content/draft-pages.ts";
 import { resolveSiteOrigin } from "./src/lib/site-origin.ts";
 
 // Astro evaluates this file before loading .env files, so the build's own
@@ -29,20 +27,6 @@ import { resolveSiteOrigin } from "./src/lib/site-origin.ts";
 const setupConfigPath = fileURLToPath(new URL("./setup/config.json", import.meta.url));
 const setupConfig = JSON.parse(readFileSync(setupConfigPath, "utf-8"));
 const site = resolveSiteOrigin(process.env, setupConfig);
-
-// Pages drawn on request: the home page, About and every page under /writing/ and /projects/. They are listed by
-// sitemap-writing.xml, not by the sitemap integration, which also sees routes that are not prerendered.
-const drawnOnRequest = (/** @type {string} */ pathname) =>
-  pathname === "/" || pathname === "/about/" || pathname.startsWith("/writing/") || pathname.startsWith("/projects/");
-
-// Draft pages are built (notice and noindex) but left out of the sitemap, so the site does not
-// point search engines at pages it asks them to skip. The filter gets only a URL, so the draft
-// addresses are read here (docs.astro.build/en/guides/integrations-guide/sitemap/#filter).
-const draftPages = unlistedPageAddresses(fileURLToPath(new URL("./src/content/pages/", import.meta.url)));
-
-// The writing sitemap is drawn on request, so the sitemap integration cannot list it; its index names
-// it instead (docs.astro.build/en/guides/integrations-guide/sitemap/#customsitemaps; specs/054 R6, FR-026).
-const writingSitemaps = [new URL("/sitemap-writing.xml", site).href];
 
 // The pre-paint theme script is rendered with is:inline (src/layouts/BaseLayout.astro),
 // which Astro's CSP does not hash automatically, so its hash is computed here from
@@ -99,6 +83,10 @@ export default defineConfig({
   // src/config/cache.ts; specs/054-posts-from-emdash research R2).
   cache: { provider: cacheCloudflare() },
   routeRules: cacheRouteRules(),
+
+  // The old site's addresses answer 301 from Astro's own `redirects` config, one list shared with the tests and
+  // the sitemap (docs.astro.build/en/guides/routing/#configured-redirects; specs/055 FR-018, R9).
+  redirects,
 
   // EmDash serves uploaded media from /_emdash/api/media/file/. The image service may resize files
   // from that route on the site's own host and on a preview's address, over https, and from nowhere
@@ -228,32 +216,14 @@ export default defineConfig({
     },
   },
 
-  // The not-found page is not a public page (FR-017c, FR-018; research R9).
-  // pruneDraftAssets drops built assets that nothing refers to from the production build.
+  // The sitemap is the site's own route, /sitemap.xml, drawn on request (specs/055 FR-016, R3), so no sitemap
+  // integration is registered. pruneDraftAssets drops built assets that nothing refers to from the production build.
   integrations: [
-    sitemap({
-      customSitemaps: writingSitemaps,
-      filter: (page) => {
-        const { pathname } = new URL(page);
-        // The per-post question source files are data for the questions API, not pages (specs/022).
-        // EmDash's admin and editing routes under /_emdash/ are never pages to index.
-        // The pages drawn on request are left out (slice 8, FR-026, R12); the assessment page is built and stays.
-        return (
-          !drawnOnRequest(pathname) &&
-          !pathname.startsWith("/404") &&
-          !pathname.startsWith("/_emdash/") &&
-          !pathname.endsWith("/question-source.json") &&
-          !draftPages.has(pathname)
-        );
-      },
-    }),
     mdx(),
     // The admin is a React app; EmDash's islands need the renderer
     // (docs.astro.build/en/guides/integrations-guide/react/).
     react(),
     emdash(emdashOptions(setupConfig.accessTeamDomain)),
-    // Fails the build for an image outside its entry's folder or one no entry uses (#201).
-    imageFolderCheck(),
     pruneDraftAssets(process.env),
   ],
 });

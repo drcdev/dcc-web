@@ -1,0 +1,49 @@
+---
+// The contact template: the title, the note as one escaped paragraph per line group (markup stays text), the
+// unchanged contact form, and the privacy sentence the template owns, linking /privacy-policy/ (slice 9,
+// contracts/page-rendering.md T13, T15). Any page with this template draws one form. The page policy asks for
+// the Turnstile sources here, before the layout writes the policy <meta> into the head
+// (src/components/sections/contact-csp.ts).
+import PageLayout from "../PageLayout.astro";
+import ContactForm from "../../components/sections/ContactForm.astro";
+import { allowTurnstile } from "../../components/sections/contact-csp.ts";
+import type { PageView } from "../../lib/cms/pages.ts";
+import type { SiteNavigation } from "../../lib/cms/navigation.ts";
+
+export interface Props {
+  page: PageView;
+  navigation: SiteNavigation;
+}
+
+const { page, navigation } = Astro.props;
+allowTurnstile(Astro.csp);
+---
+
+<PageLayout page={page} navigation={navigation}>
+  {
+    page.contactNote.length > 0 ? (
+      <ContactForm>
+        <div slot="note">
+          {page.contactNote.map((paragraph) => <p>{paragraph}</p>)}
+        </div>
+        <p>
+          What you type here is emailed to me so I can reply. I keep it only as long as needed and delete it if you ask. The <a
+            href="/privacy-policy/"
+            target="_blank"
+            rel="noopener">privacy policy<span class="sr-only"> (opens in a new tab)</span></a
+          > explains where it goes and how to ask for it to be removed.
+        </p>
+      </ContactForm>
+    ) : (
+      <ContactForm>
+        <p>
+          What you type here is emailed to me so I can reply. I keep it only as long as needed and delete it if you ask. The <a
+            href="/privacy-policy/"
+            target="_blank"
+            rel="noopener">privacy policy<span class="sr-only"> (opens in a new tab)</span></a
+          > explains where it goes and how to ask for it to be removed.
+        </p>
+      </ContactForm>
+    )
+  }
+</PageLayout>

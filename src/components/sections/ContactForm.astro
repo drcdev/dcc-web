@@ -12,9 +12,6 @@ import GitHubIcon from "../../icons/github.svg";
 import LinkedInIcon from "../../icons/linkedin.svg";
 import MailIcon from "../../icons/mail.svg";
 import { allowTurnstile } from "./contact-csp.ts";
-import { checkSection } from "./validate.ts";
-
-checkSection("ContactForm", Astro.props, "", Astro.locals);
 
 // The page policy gets the Turnstile script and frame sources on this page only
 // (docs.astro.build/en/reference/api-reference/#csp).

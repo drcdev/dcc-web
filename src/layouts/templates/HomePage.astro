@@ -1,0 +1,27 @@
+---
+// The home template: the intro card (drawn by the layout), then the body only when it holds text, then Now,
+// Start here and Recent writing (slice 9, contracts/page-rendering.md T11). The three sections read their own
+// data beside the body, never inside it. The catch-all has already read the posts and projects they share, so
+// a failed read answered the error page before anything was drawn.
+import PageLayout from "../PageLayout.astro";
+import EntryBody from "../../lib/cms/EntryBody.astro";
+import { hasBodyText, type PageView } from "../../lib/cms/pages.ts";
+import type { SiteNavigation } from "../../lib/cms/navigation.ts";
+import Now from "../../components/sections/Now.astro";
+import RecentWriting from "../../components/sections/RecentWriting.astro";
+import StartHere from "../../components/sections/StartHere.astro";
+
+export interface Props {
+  page: PageView;
+  navigation: SiteNavigation;
+}
+
+const { page, navigation } = Astro.props;
+---
+
+<PageLayout page={page} navigation={navigation}>
+  {hasBodyText(page.content) && <EntryBody content={page.content} />}
+  <Now />
+  <StartHere />
+  <RecentWriting />
+</PageLayout>

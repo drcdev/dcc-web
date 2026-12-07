@@ -1,104 +1,34 @@
 // The shared content helper (tests/helpers/content.ts) reads src/content/** for the tests, so no
-// test needs to name a real page. Unit layer: it reads files and builds nothing. Each
-// assertion compares the helper with the files themselves, never with today's slugs.
-import { readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+// test needs to name real content. Unit layer: it reads files and builds nothing. Each assertion
+// compares the helper with the files themselves, never with today's copy. Pages, posts and projects
+// are in EmDash (slice 9, FR-026), so the helper no longer reads them.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { filesUnder } from "../../helpers/files.ts";
-import {
-  inBuild,
-  landingPages,
-  pages,
-  sitemapPaths,
-} from "../../helpers/content.ts";
+import { careerSteps, currentCareerStep, now, readingPaths } from "../../helpers/content.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
+const yamlIn = (dir: string) => readdirSync(join(root, dir)).filter((name) => /\.ya?ml$/.test(name)).sort();
 
-/** Every `.mdx` file path (below the collection folder) that is content: not `_*`, not under `images/`. */
-function filesIn(dir: string): string[] {
-  return filesUnder(dir)
-    .map((file) => relative(dir, file).split(sep).join("/"))
-    .filter((path) => {
-      const segments = path.split("/");
-      const name = segments.pop()!;
-      return name.endsWith(".mdx") && !name.startsWith("_") && !segments.includes("images");
-    });
-}
-
-const collections = { pages } as const;
-
-describe.each(Object.entries(collections))("the %s entries", (name, entries) => {
-  const dir = join(root, "src/content", name);
-  const files = filesIn(dir).map((file) => `src/content/${name}/${file}`);
-
-  it("holds every content file exactly once", () => {
-    // The landing files sit in the pages folder but are read as `landingPages`, not as pages.
-    const read = name === "pages" ? [...entries, ...landingPages] : entries;
-    expect(read.map((entry) => entry.file).sort()).toEqual([...files].sort());
-    expect(new Set(entries.map((entry) => entry.address)).size).toBe(entries.length);
+describe("the career steps and reading paths", () => {
+  it("hold every YAML file exactly once, in file-name order", () => {
+    expect(careerSteps.map((step) => `${step.id}.yaml`)).toEqual(yamlIn("src/content/career"));
+    expect(readingPaths.map((path) => `${path.id}.yaml`)).toEqual(yamlIn("src/content/reading-paths"));
   });
 
-  it("takes each draft flag from the file's draft line", () => {
-    for (const entry of entries) {
-      const source = readFileSync(join(root, entry.file), "utf-8");
-      const line = /^draft:\s*(true|false)\s*$/m.exec(source)?.[1];
-      expect(entry.draft, entry.file).toBe(line === "true");
-      if (entry.collection === "pages") {
-        const visible = /^visible:\s*(true|false)\s*$/m.exec(source)?.[1];
-        expect(entry.visible, entry.file).toBe(visible !== "false");
-      }
-      expect(entry.title, entry.file).toBeTruthy();
-      expect(entry.body.length, entry.file).toBeGreaterThan(0);
-    }
+  it("name the current role as the step with the latest start", () => {
+    const latest = [...careerSteps].map((step) => String(step.data.start)).sort().at(-1);
+    expect(String(currentCareerStep(careerSteps).data.start)).toBe(latest);
   });
 });
 
-describe("addresses", () => {
-  it("gives a page its own address, and a nested page its folder", () => {
-    for (const page of pages) {
-      const path = page.file.replace("src/content/pages/", "").replace(/\.mdx$/, "").replace(/\/?index$/, "");
-      expect(page.address).toBe(path === "" ? "/" : `/${path}/`);
-    }
-    expect(pages.some((page) => page.address.startsWith("/privacy/"))).toBe(true);
-  });
-});
-
-describe("build modes", () => {
-  it("leaves out the not-visible pages of a production build and keeps every page otherwise", () => {
-    expect(inBuild(pages, { production: true })).toEqual(pages.filter((page) => page.visible));
-    expect(inBuild(pages, { production: false })).toEqual(pages);
-    // Neutral stand-ins: a draft page stays in a production build, a not-visible one does not.
-    const stand = (visible: boolean, draft: boolean) => ({ ...pages[0]!, visible, draft });
-    const shown = stand(true, true);
-    const hidden = stand(false, false);
-    expect(inBuild([shown, hidden], { production: true })).toEqual([shown]);
-    expect(inBuild([shown, hidden], { production: false })).toEqual([shown, hidden]);
-  });
-
-  it("reads the landing files apart from the pages", () => {
-    expect(landingPages.length).toBeGreaterThan(0);
-    for (const landing of landingPages) expect(pages).not.toContain(landing);
-  });
-});
-
-describe("sitemapPaths", () => {
-  it("lists the built sitemap: the published pages not drawn on request and the self-assessment page, and no project address", () => {
-    for (const production of [true, false]) {
-      const paths = sitemapPaths({ production });
-      expect(new Set(paths).size).toBe(paths.length);
-      // A draft page is built with noindex and left out of the sitemap (issue #119).
-      // A page with visible: false is also left out (029; it is not built on production).
-      // The home page and About are drawn on request and listed by sitemap-writing.xml (slice 8, FR-026).
-      for (const page of pages) {
-        const drawnOnRequest = page.address === "/" || page.address === "/about/";
-        expect(paths.includes(page.address), page.address).toBe(!drawnOnRequest && !page.draft && (page.visible || !production));
-      }
-      expect(paths).toContain("/interactive/wayfinder/");
-      // The Projects page and the stories are drawn on request from EmDash and listed by sitemap-writing.xml (slice 10).
-      expect(paths.filter((path) => path.startsWith("/projects/"))).toEqual([]);
-      // Nothing under /writing/: those pages are drawn on request from EmDash.
-      expect(paths.filter((path) => path.startsWith("/writing/"))).toEqual([]);
-    }
+describe("the Now file", () => {
+  it("is read with its front matter and body, and shown at the home address", () => {
+    expect(now).toBeDefined();
+    expect(now!.address).toBe("/");
+    expect(now!.draft).toBe(false);
+    expect(readFileSync(join(root, now!.file), "utf-8")).toContain(now!.body.trim());
+    expect(now!.data.updated).toBeTruthy();
   });
 });

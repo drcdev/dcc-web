@@ -182,7 +182,7 @@ async function loadAndCollect(page: Page, path: string) {
   const requests: { url: string; hash: string }[] = [];
   const pending: Promise<void>[] = [];
   const offOrigin: string[] = [];
-  const origin = path.startsWith("http") ? new URL(path).origin : "http://127.0.0.1:4321";
+  const origin = path.startsWith("http") ? new URL(path).origin : FIXTURE_SITE;
   page.on("response", (response) => {
     const url = response.url();
     if (response.request().resourceType() !== "font" && !/\.(woff2?|ttf|otf)(\?|$)/.test(url)) return;

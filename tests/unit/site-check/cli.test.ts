@@ -51,11 +51,17 @@ afterAll(() => new Promise<void>((r) => server.close(() => r())));
 
 describe("parseArgs", () => {
   it("reads a mode and its flags", () => {
-    expect(parseArgs(["capture", "--base", "https://a.test", "--out", "dir"])).toMatchObject({
+    // `--redirects` is required for capture since slice 9 (T015): public/_redirects is gone, so no default.
+    expect(parseArgs(["capture", "--base", "https://a.test", "--out", "dir", "--redirects", "r.txt"])).toMatchObject({
       mode: "capture",
       base: "https://a.test",
       out: "dir",
     });
+  });
+
+  it("reads --accept for compare as a list of names", () => {
+    expect(parseArgs(["compare", "--base", "https://a.test", "--accept", "sitemap-move"])).toMatchObject({ accept: ["sitemap-move"] });
+    expect(parseArgs(["compare", "--base", "https://a.test"])).toMatchObject({ accept: [] });
   });
   it("rejects an unknown mode and a missing base", () => {
     expect(() => parseArgs(["fetch", "--base", "https://a.test"])).toThrow(/capture|compare/);

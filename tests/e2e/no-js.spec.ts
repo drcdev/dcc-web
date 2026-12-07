@@ -5,7 +5,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, TEMPLATES } from "./templates.ts";
+import { FIXTURE_SITE, MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, TEMPLATES } from "./templates.ts";
 
 const THEME_INIT = readFileSync(
   fileURLToPath(new URL("../../src/scripts/theme-init.js", import.meta.url)),
@@ -17,7 +17,8 @@ const WIDTHS = [
   { name: "desktop", width: 1280, height: 800 },
 ] as const;
 
-test.use({ javaScriptEnabled: false });
+// Slice 9 (T029): every page template is a seeded fixture page on 4322; `/` is the fixture home page.
+test.use({ baseURL: FIXTURE_SITE, javaScriptEnabled: false });
 
 for (const template of TEMPLATES) {
   for (const size of WIDTHS) {

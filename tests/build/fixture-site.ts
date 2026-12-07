@@ -1,31 +1,27 @@
 // Fixture-site harness for build-level tests (specs/003-standalone-pages/
 // research.md R14). Copies this repository's site source into a temporary
-// directory under .cache/, adds chosen fixture page files from
-// tests/fixtures/pages/ to its src/content/pages/, and runs Astro's programmatic
-// build() or sync() (docs.astro.build/en/reference/programmatic-reference/).
-// Posts are not files, so a fixture build holds none. The real post files (the migration's source)
-// are left out of the copy. Fixture pictures live in
-// tests/fixtures/<collection>/images/<entry>/; only the ones a copied file references are copied
-// (scripts/fixture-images.ts), so no build meets an unused image.
+// directory under .cache/, adds chosen fixture files (reading paths, career steps, a Now file,
+// assessments), and runs Astro's programmatic build() or sync()
+// (docs.astro.build/en/reference/programmatic-reference/).
+// The harness adds no page, post or project file (slice 9, FR-024: its page-file part is gone); the seeded
+// server holds them. The repository's own page files are copied with `src` until slice 9's deletion step.
 // The programmatic API is experimental; only tests use it.
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { fixtureCaches } from "../../scripts/build-fixture-site.ts";
-import { copyReferencedImages } from "../../scripts/fixture-images.ts";
 import { filesUnder } from "../helpers/files.ts";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
-const fixturesRoot = resolve(repoRoot, "tests/fixtures/pages");
 const assessmentFixturesRoot = resolve(repoRoot, "tests/fixtures/assessments");
 const readingPathFixturesRoot = resolve(repoRoot, "tests/fixtures/reading-paths");
 const nowFixturesRoot = resolve(repoRoot, "tests/fixtures/now");
 const careerFixturesRoot = resolve(repoRoot, "tests/fixtures/career");
 
-/** A fixture file: `from` is relative to tests/fixtures/pages/, `to` (default: the base name) to src/content/pages/. */
+/** A fixture file: `from` is relative to the collection's fixture folder, `to` (default: the base name) to its content folder. */
 export interface FixtureFile {
   from: string;
   to?: string;
@@ -63,8 +59,6 @@ export interface FixtureSiteOptions {
   career?: readonly (string | FixtureFile)[];
   /** A Now fixture file, relative to tests/fixtures/now/, installed as src/content/now/now.mdx in place of the default; `false` leaves the site with no Now file. */
   now?: string | false;
-  /** Page files to delete from the copied site, relative to src/content/pages/ (for example a landing file). */
-  removePages?: readonly string[];
   /** Extra files to write into the site, keyed by path relative to the site root (for example an oversized clip). */
   write?: Readonly<Record<string, string | Uint8Array>>;
 }
@@ -116,39 +110,13 @@ async function runAstro(root: string, mode: "build" | "sync", env: Record<string
   }
 }
 
-/** The fixture images folder of a content collection: where its files' pictures come from and go to. */
-interface ImageFolders {
-  from: string;
-  to: string;
-}
-
-/**
- * Copies fixture files from `fromRoot` into `into`, applying each file's `to` name and `replace`
- * edit. With `images`, the pictures a copied file references go along (after the edit, so a test's
- * replacement path decides what is copied) and its own image folder follows a `to` rename.
- */
-function copyFixtures(
-  files: readonly (string | FixtureFile)[],
-  fromRoot: string,
-  into: string,
-  images?: ImageFolders,
-): void {
+/** Copies fixture files from `fromRoot` into `into`, applying each file's `to` name and `replace` edit. */
+function copyFixtures(files: readonly (string | FixtureFile)[], fromRoot: string, into: string): void {
   for (const file of files) {
     const { from, to, replace } = typeof file === "string" ? ({ from: file } as FixtureFile) : file;
     const target = resolve(into, to ?? from.split("/").at(-1) ?? from);
     mkdirSync(dirname(target), { recursive: true });
-    if (images) {
-      let text = readFileSync(resolve(fromRoot, from), "utf-8");
-      if (replace) {
-        // One pair or a list of pairs; each replaces its first occurrence, in order.
-        const pairs = (typeof replace[0] === "string" ? [replace] : replace) as readonly (readonly [string, string])[];
-        for (const [search, replacement] of pairs) text = text.replace(search, replacement);
-      }
-      const sourceId = basename(from, extname(from));
-      const targetId = (to ?? from.split("/").at(-1) ?? from).replace(/\.mdx?$/, "");
-      text = copyReferencedImages({ text, sourceId, targetId, fromImages: images.from, toImages: images.to });
-      writeFileSync(target, text);
-    } else if (replace) {
+    if (replace) {
       // One pair or a list of pairs; each replaces its first occurrence, in order.
       const pairs = (typeof replace[0] === "string" ? [replace] : replace) as readonly (readonly [string, string])[];
       let text = readFileSync(resolve(fromRoot, from), "utf-8");
@@ -160,10 +128,7 @@ function copyFixtures(
   }
 }
 
-export async function buildFixtureSite(
-  files: readonly (string | FixtureFile)[],
-  options: FixtureSiteOptions = {},
-): Promise<FixtureSiteResult> {
+export async function buildFixtureSite(options: FixtureSiteOptions = {}): Promise<FixtureSiteResult> {
   const root = resolve(repoRoot, ".cache/fixture-tests", randomUUID());
   mkdirSync(root, { recursive: true });
   for (const entry of siteEntries) cpSync(resolve(repoRoot, entry), resolve(root, entry), { recursive: true });
@@ -202,16 +167,6 @@ export async function buildFixtureSite(
     mkdirSync(resolve(root, "src/content/now"), { recursive: true });
     copyFixtures([{ from: options.now, to: "now.mdx" }], nowFixturesRoot, resolve(root, "src/content/now"));
   }
-
-  const pagesDir = resolve(root, "src/content/pages");
-  mkdirSync(pagesDir, { recursive: true });
-  for (const name of options.removePages ?? []) {
-    rmSync(resolve(pagesDir, name), { force: true });
-    // A page's image folder is named after its id: the path without the extension, minus a trailing /index.
-    const id = name.replace(/\.mdx?$/, "").replace(/(^|\/)index$/, "");
-    if (id) rmSync(resolve(pagesDir, "images", id), { recursive: true, force: true });
-  }
-  copyFixtures(files, fixturesRoot, pagesDir, { from: resolve(fixturesRoot, "images"), to: resolve(pagesDir, "images") });
 
   if (options.assessments) {
     const assessmentsDir = resolve(root, "src/content/assessments");

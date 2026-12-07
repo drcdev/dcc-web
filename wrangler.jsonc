@@ -9,29 +9,10 @@
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
-    "not_found_handling": "404-page",
-    // The Worker runs first for the API, the admin, the image endpoint and every page drawn on request
-    // (contracts/public-routes.md W1). The assessment page stays a static asset, and the four negative
-    // patterns leave the old topic addresses to the redirect lines in public/_redirects.
-    "run_worker_first": [
-      "/api/*",
-      "/_emdash/*",
-      "/_image",
-      "/",
-      "/about",
-      "/about/",
-      "/writing",
-      "/writing/*",
-      "/sitemap-writing.xml",
-      "/projects",
-      "/projects/*",
-      "!/projects/tempo/privacy",
-      "!/projects/tempo/privacy/",
-      "!/writing/topics/drift",
-      "!/writing/topics/drift/*",
-      "!/writing/topics/convergence",
-      "!/writing/topics/convergence/*"
-    ]
+    // The Worker runs first for the API, the admin and the image endpoint only (specs/055 GW2). No public page
+    // is prerendered, so a request that matches no static file runs the Worker, which draws the page or the
+    // not-found answer (GW1); nothing is a static page that could answer ahead of it.
+    "run_worker_first": ["/api/*", "/_emdash/*", "/_image"]
   },
   // Resizes pictures for pages drawn on request (W3); the adapter's image service uses it.
   "images": { "binding": "IMAGES" },

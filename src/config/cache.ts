@@ -10,13 +10,13 @@ export const CACHE_LIFETIME = { maxAge: 300, swr: 60 } as const;
 
 /**
  * Astro route patterns (the same `[param]` and `[...rest]` syntax as file-based routing) of the
- * on-demand public routes R1 to R10. No catch-all and nothing under /_emdash/: the admin and the
+ * on-demand public routes, the page catch-all `/[...slug]` included (slice 9, GC1). Nothing under /_emdash/: the admin and the
  * API are never cached, and a route with no rule declares no cache intent, so the adapter marks its
  * response `no-store`.
  */
 export const CACHE_ROUTES: readonly string[] = [
-  "/",
-  "/about",
+  "/[...slug]",
+  "/interactive/wayfinder",
   "/projects",
   "/projects/[slug]",
   "/writing",
@@ -27,7 +27,8 @@ export const CACHE_ROUTES: readonly string[] = [
   "/writing/convergence/[...page]",
   "/writing/topics/[topic]/[...page]",
   "/writing/rss.xml",
-  "/sitemap-writing.xml",
+  "/sitemap.xml",
+  "/robots.txt",
 ];
 
 /** The `routeRules` value for astro.config.mjs: every route above with the one lifetime. */

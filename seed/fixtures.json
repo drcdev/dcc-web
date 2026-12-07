@@ -104,7 +104,7 @@
           "required": true,
           "unique": true,
           "validation": {
-            "pattern": "^\\/(?!(?:writing|projects|interactive|api|files|404)(?:\\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\\/)*$"
+            "pattern": "^\\/(?!(?:writing|projects|interactive|api|files|404|500|pages)(?:\\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\\/)*$"
           }
         },
         {
@@ -760,12 +760,72 @@
     {
       "name": "header",
       "label": "Header",
-      "items": []
+      "items": [
+        {
+          "type": "page",
+          "label": "Home",
+          "ref": "pages:home",
+          "collection": "pages"
+        },
+        {
+          "type": "page",
+          "label": "Work with me",
+          "ref": "pages:work-with-me",
+          "collection": "pages"
+        },
+        {
+          "type": "custom",
+          "label": "Writing",
+          "url": "/writing/"
+        },
+        {
+          "type": "custom",
+          "label": "Projects",
+          "url": "/projects/"
+        },
+        {
+          "type": "page",
+          "label": "About",
+          "ref": "pages:about",
+          "collection": "pages"
+        },
+        {
+          "type": "page",
+          "label": "Contact",
+          "ref": "pages:contact",
+          "collection": "pages"
+        },
+        {
+          "type": "page",
+          "label": "Fixture draft",
+          "ref": "pages:fixture-draft-page",
+          "collection": "pages"
+        }
+      ]
     },
     {
       "name": "footer",
       "label": "Footer",
-      "items": []
+      "items": [
+        {
+          "type": "page",
+          "label": "Privacy policy",
+          "ref": "pages:privacy-policy",
+          "collection": "pages"
+        },
+        {
+          "type": "page",
+          "label": "Terms of use",
+          "ref": "pages:terms-of-use",
+          "collection": "pages"
+        },
+        {
+          "type": "page",
+          "label": "Technology",
+          "ref": "pages:technology",
+          "collection": "pages"
+        }
+      ]
     }
   ],
   "content": {
@@ -5102,105 +5162,86 @@
     ],
     "pages": [
       {
-        "id": "pages:contact-form",
-        "slug": "contact-form",
+        "id": "pages:home",
+        "slug": "home",
         "status": "published",
         "data": {
-          "title": "Contact form",
-          "description": "The contact form on its own, for the visual and theme tests only.",
-          "path": "/contact-form/",
-          "template": "default",
+          "title": "Home",
+          "description": "The home page of the fixture site.",
+          "path": "/",
+          "template": "home",
+          "intro_photo": {
+            "provider": "external",
+            "id": "fixture-media-pages-sections-sample-png",
+            "src": "/fixture-media/pages/sections/sample.png",
+            "alt": "A plain fixture photograph"
+          },
+          "intro_name": "Fixture Name",
+          "intro_tagline": "A fixture tagline for the home page",
+          "intro_bio": "A short fixture biography that exists only in the test site.",
+          "intro_link_label": "Read the writing",
+          "intro_link_url": "/writing/",
+          "intro_second_link_label": "Get in touch",
+          "intro_second_link_url": "/contact/",
+          "content": []
+        }
+      },
+      {
+        "id": "pages:about",
+        "slug": "about",
+        "status": "published",
+        "data": {
+          "title": "About",
+          "description": "The About page of the fixture site.",
+          "path": "/about/",
+          "template": "about",
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-pages-sections-sample-png",
+            "src": "/fixture-media/pages/sections/sample.png",
+            "alt": "A plain blue-grey rectangle used as a feature image"
+          },
           "content": [
             {
               "_type": "block",
-              "_key": "kc2",
-              "style": "normal",
+              "_key": "p0h2",
+              "style": "h2",
               "markDefs": [],
               "children": [
                 {
                   "_type": "span",
-                  "_key": "kc1",
-                  "text": "This page holds the contact form on fixture content. It exists only in the test site.",
+                  "_key": "p0h3",
+                  "text": "About me",
                   "marks": []
                 }
               ]
             },
             {
               "_type": "block",
-              "_key": "kc4",
+              "_key": "p003",
               "style": "normal",
               "markDefs": [],
               "children": [
                 {
                   "_type": "span",
-                  "_key": "kc3",
-                  "text": "<div slot=\"note\">",
+                  "_key": "p004",
+                  "text": "Fixture text before the timeline. It exists only in the test site.",
                   "marks": []
                 }
               ]
-            },
+            }
+          ],
+          "content_after": [
             {
               "_type": "block",
-              "_key": "kc6",
+              "_key": "p005",
               "style": "normal",
               "markDefs": [],
               "children": [
                 {
                   "_type": "span",
-                  "_key": "kc5",
-                  "text": "Fixture note for the layout tests. It exists only in the test site.",
-                  "marks": []
-                }
-              ]
-            },
-            {
-              "_type": "block",
-              "_key": "kc8",
-              "style": "normal",
-              "markDefs": [],
-              "children": [
-                {
-                  "_type": "span",
-                  "_key": "kc7",
-                  "text": "</div>",
-                  "marks": []
-                }
-              ]
-            },
-            {
-              "_type": "block",
-              "_key": "kce",
-              "style": "normal",
-              "markDefs": [],
-              "children": [
-                {
-                  "_type": "span",
-                  "_key": "kc9",
-                  "text": "Fixture privacy paragraph. See the ",
-                  "marks": []
-                },
-                {
-                  "_type": "span",
-                  "_key": "kca",
-                  "text": "<a href=\"/privacy-policy/\">",
-                  "marks": []
-                },
-                {
-                  "_type": "span",
-                  "_key": "kcb",
-                  "text": "privacy policy",
-                  "marks": []
-                },
-                {
-                  "_type": "span",
-                  "_key": "kcc",
-                  "text": "</a>",
-                  "marks": []
-                },
-                {
-                  "_type": "span",
-                  "_key": "kcd",
-                  "text": ".",
+                  "_key": "p006",
+                  "text": "Fixture text after the timeline. It exists only in the test site.",
                   "marks": []
                 }
               ]
@@ -5209,13 +5250,632 @@
         }
       },
       {
-        "id": "pages:sections",
-        "slug": "sections",
+        "id": "pages:contact",
+        "slug": "contact",
         "status": "published",
         "data": {
-          "title": "Sections",
-          "description": "Every reusable section on one page, for tests only.",
-          "path": "/sections/",
+          "title": "Contact",
+          "description": "The contact page of the fixture site.",
+          "path": "/contact/",
+          "template": "contact",
+          "contact_note": "Fixture note on the contact page.\n\nA second fixture paragraph.",
+          "content": []
+        }
+      },
+      {
+        "id": "pages:work-with-me",
+        "slug": "work-with-me",
+        "status": "published",
+        "data": {
+          "title": "Work with me",
+          "description": "The work with me page of the fixture site.",
+          "path": "/work-with-me/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p007",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p008",
+                  "text": "Fixture text for the work with me page.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:privacy-policy",
+        "slug": "privacy-policy",
+        "status": "published",
+        "data": {
+          "title": "Privacy policy",
+          "description": "The privacy policy of the fixture site.",
+          "path": "/privacy-policy/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p009",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p010",
+                  "text": "Fixture privacy policy text.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:terms-of-use",
+        "slug": "terms-of-use",
+        "status": "published",
+        "data": {
+          "title": "Terms of use",
+          "description": "The terms of use of the fixture site.",
+          "path": "/terms-of-use/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p011",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p012",
+                  "text": "Fixture terms of use text.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:technology",
+        "slug": "technology",
+        "status": "published",
+        "data": {
+          "title": "Technology",
+          "description": "How the fixture site is built.",
+          "path": "/technology/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p013",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p014",
+                  "text": "Fixture technology text.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:fixture-home-text",
+        "slug": "fixture-home-text",
+        "status": "published",
+        "data": {
+          "title": "Home with text",
+          "description": "A home-template page with a body and partial intro fields.",
+          "path": "/fixture-home-text/",
+          "template": "home",
+          "intro_name": "Fixture Name",
+          "intro_bio": "A fixture biography.",
+          "intro_link_label": "A button with no address",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p015",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p016",
+                  "text": "A fixture body shown under the intro card.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:contact-form",
+        "slug": "contact-form",
+        "status": "published",
+        "data": {
+          "title": "Contact form",
+          "description": "The contact form on its own, for the visual and theme tests only.",
+          "path": "/contact-form/",
+          "template": "contact",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p001",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p002",
+                  "text": "This page holds the contact form on fixture content. It exists only in the test site.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "contact_note": "Fixture note for the layout tests. It exists only in the test site.\n\nA second fixture paragraph, to show two paragraphs in the note."
+        }
+      },
+      {
+        "id": "pages:built-in-blocks",
+        "slug": "built-in-blocks",
+        "status": "published",
+        "data": {
+          "title": "Built-in blocks",
+          "description": "A fixture page with one of each built-in block the site draws with EmDash's renderers, for the visual, accessibility and CSP checks only.",
+          "path": "/built-in-blocks/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "k1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "k0",
+                  "text": "This post exists only in the fixture seed. It holds a code block with a file name, a table and an image with a caption.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "code",
+              "_key": "k2",
+              "language": "ts",
+              "code": "export function greet(name: string): string {\n  return `Hello, ${name}`;\n}",
+              "filename": "src/example.ts"
+            },
+            {
+              "_type": "table",
+              "_key": "k3",
+              "hasHeaderRow": true,
+              "rows": [
+                {
+                  "_type": "tableRow",
+                  "_key": "k4",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "k6",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k5",
+                          "text": "Option",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "k8",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k7",
+                          "text": "Cost",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "ka",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "k9",
+                          "text": "Choice",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": true
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kb",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kd",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kc",
+                          "text": "Build it",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kf",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "ke",
+                          "text": "High",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kh",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kg",
+                          "text": "No",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "ki",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kk",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kj",
+                          "text": "Buy it",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "km",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kl",
+                          "text": "Medium",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "ko",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kn",
+                          "text": "No",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                },
+                {
+                  "_type": "tableRow",
+                  "_key": "kp",
+                  "cells": [
+                    {
+                      "_type": "tableCell",
+                      "_key": "kr",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "kq",
+                          "text": "Reuse it",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kt",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "ks",
+                          "text": "Low",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    },
+                    {
+                      "_type": "tableCell",
+                      "_key": "kv",
+                      "content": [
+                        {
+                          "_type": "span",
+                          "_key": "ku",
+                          "text": "Yes",
+                          "marks": []
+                        }
+                      ],
+                      "markDefs": [],
+                      "isHeader": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "image",
+              "_key": "kw",
+              "alt": "A plain blue-grey rectangle",
+              "asset": {
+                "url": "/fixture-media/assets/sample.png"
+              },
+              "caption": "A plain blue-grey rectangle used as a fixture picture"
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:fixture-app",
+        "slug": "fixture-app",
+        "status": "published",
+        "data": {
+          "title": "Fixture app privacy",
+          "description": "A nested fixture page.",
+          "path": "/privacy/fixture-app/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p017",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p018",
+                  "text": "Fixture nested page text.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:fixture-draft-page",
+        "slug": "fixture-draft-page",
+        "status": "draft",
+        "data": {
+          "title": "Fixture draft page",
+          "description": "A draft fixture page, never served to a visitor.",
+          "path": "/fixture-draft-page/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p019",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p020",
+                  "text": "Fixture draft text.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:fixture-no-alt-page",
+        "slug": "fixture-no-alt-page",
+        "status": "published",
+        "data": {
+          "title": "A page whose picture has no alt text",
+          "description": "A fixture page whose feature picture has no alt text, so the picture is decorative.",
+          "path": "/fixture-no-alt-page/",
+          "template": "default",
+          "feature_image": {
+            "provider": "external",
+            "id": "fixture-media-pages-sections-sample-png",
+            "src": "/fixture-media/pages/sections/sample.png"
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p021",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p022",
+                  "text": "Fixture text.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:fixture-h1-body",
+        "slug": "fixture-h1-body",
+        "status": "published",
+        "data": {
+          "title": "A page whose body starts with a heading",
+          "description": "A fixture page whose body starts with a level-1 heading.",
+          "path": "/fixture-h1-body/",
+          "template": "default",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p023",
+              "style": "h1",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p024",
+                  "text": "A level-1 heading in the body",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p025",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p026",
+                  "text": "Fixture text under the heading.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:fixture-about-short",
+        "slug": "fixture-about-short",
+        "status": "published",
+        "data": {
+          "title": "About without a closing text",
+          "description": "An About-template page with an empty content after the timeline.",
+          "path": "/fixture-about-short/",
+          "template": "about",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p027",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p028",
+                  "text": "Fixture text before the timeline.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "content_after": []
+        }
+      },
+      {
+        "id": "pages:fixture-contact-plain",
+        "slug": "fixture-contact-plain",
+        "status": "published",
+        "data": {
+          "title": "Contact without a note",
+          "description": "A contact-template page with no note.",
+          "path": "/fixture-contact-plain/",
+          "template": "contact",
+          "content": []
+        }
+      },
+      {
+        "id": "pages:fixture-missing-picture",
+        "slug": "fixture-missing-picture",
+        "status": "published",
+        "data": {
+          "title": "A page whose picture is missing",
+          "description": "A fixture page whose feature picture names a media record that is not in the library.",
+          "path": "/fixture-missing-picture/",
+          "template": "default",
+          "feature_image": {
+            "provider": "local",
+            "id": "fixture-absent-media-record"
+          },
+          "content": [
+            {
+              "_type": "block",
+              "_key": "p029",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p030",
+                  "text": "Fixture text.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "pages:fixture-rich-page",
+        "slug": "fixture-rich-page",
+        "status": "published",
+        "data": {
+          "title": "A page with pictures and a share image",
+          "description": "A default page with its own sharing image, a feature picture and captioned pictures, for tests only.",
+          "path": "/fixture-rich-page/",
           "template": "default",
           "content": [
             {
@@ -5227,7 +5887,7 @@
                 {
                   "_type": "span",
                   "_key": "kcf",
-                  "text": "This page uses every section once. It exists only in the test site.",
+                  "text": "This page has a sharing image, a feature picture and captioned pictures. It exists only in the test site.",
                   "marks": []
                 }
               ]
@@ -5365,6 +6025,140 @@
               ]
             },
             {
+              "_type": "block",
+              "_key": "kq01",
+              "style": "blockquote",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq02",
+                  "text": "A quoted line for the rich fixture page, set apart from the text around it.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "kq03",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq04",
+                  "text": "First bulleted item",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "kq05",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq06",
+                  "text": "Second bulleted item",
+                  "marks": []
+                }
+              ],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "kq07",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq08",
+                  "text": "First numbered item",
+                  "marks": []
+                }
+              ],
+              "listItem": "number",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "kq09",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq10",
+                  "text": "Second numbered item",
+                  "marks": []
+                }
+              ],
+              "listItem": "number",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "kq11",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "kq12",
+                  "text": "Some ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq13",
+                  "text": "bold",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq14",
+                  "text": " and ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq15",
+                  "text": "italic",
+                  "marks": [
+                    "em"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq16",
+                  "text": " words with ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq17",
+                  "text": "inline code",
+                  "marks": [
+                    "code"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "kq18",
+                  "text": " in one paragraph.",
+                  "marks": []
+                }
+              ]
+            },
+            {
               "_type": "image",
               "_key": "kd0",
               "alt": "A plain blue-grey rectangle in a figure",
@@ -5396,7 +6190,9 @@
             "provider": "external",
             "id": "fixture-media-pages-sections-sample-png",
             "src": "/fixture-media/pages/sections/sample.png",
-            "alt": "A plain blue-grey rectangle used as a sharing image"
+            "alt": "A plain blue-grey rectangle used as a sharing image",
+            "width": 1200,
+            "height": 675
           },
           "feature_image": {
             "provider": "external",

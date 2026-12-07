@@ -3,7 +3,7 @@
 // launch files to exist (at least one step, the launch content) are added with them (T018).
 import { describe, expect, it } from "vitest";
 import { orderSteps } from "../../../src/content/collections/career-rules.ts";
-import { careerSteps, currentCareerStep, pages } from "../../helpers/content.ts";
+import { careerSteps, currentCareerStep } from "../../helpers/content.ts";
 
 describe("the real career steps", () => {
   it("gives every step file an id, a start and an end", () => {
@@ -24,19 +24,6 @@ describe("the real career steps", () => {
     const b = { id: "a", file: "a", data: { start: "2020-01", end: "present" } };
     const c = { id: "z", file: "z", data: { start: "2010-01", end: "2012-01" } };
     expect(currentCareerStep([c, a, b])).toBe(a);
-  });
-});
-
-describe("the About page placement", () => {
-  it("places the timeline after the About me list and before Recognition, with no Leadership line (FR-016)", () => {
-    const about = pages.find((page) => page.slug === "about")!;
-    const body = about.body;
-    const timeline = body.indexOf("<CareerTimeline />");
-    expect(timeline).toBeGreaterThan(-1);
-    expect(body.indexOf("## About me")).toBeLessThan(timeline);
-    expect(timeline).toBeLessThan(body.indexOf("### Recognition"));
-    const list = body.slice(body.indexOf("## About me"), timeline);
-    expect(list).not.toMatch(/^- \*\*Leadership/m);
   });
 });
 

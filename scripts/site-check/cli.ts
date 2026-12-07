@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Address reference tooling for the posts switch (spec 054, FR-025).
-//   node scripts/site-check/cli.ts capture --base <origin> [--out <dir>] [--redirects <file>]
-//   node scripts/site-check/cli.ts compare --base <origin> [--reference <dir>]
+//   node scripts/site-check/cli.ts capture --base <origin> --redirects <file> [--out <dir>]
+//   node scripts/site-check/cli.ts compare --base <origin> [--reference <dir>] [--accept sitemap-move]
+// `capture` has no default redirects file: public/_redirects is deleted by slice 9 (specs/055), so the caller
+// names the copy to read (the final capture passes the one from origin/main).
 // Public GET requests only: no cookie, token or credential is sent, and the client name is generic.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,14 +11,16 @@ import type { FetchResult } from "./crawl.ts";
 import { capture, compare, formatComparison, REFERENCE_FILES } from "./reference.ts";
 
 const DEFAULT_DIR = "specs/054-posts-from-emdash/reference";
-const DEFAULT_REDIRECTS = "public/_redirects";
 
 export interface Args {
   mode: "capture" | "compare";
   base: string;
   out: string;
   reference: string;
-  redirects: string;
+  /** The redirect file `capture` reads; required for capture, unused by compare. */
+  redirects?: string;
+  /** Names of the differences `compare` accepts (reference.ts ACCEPTANCES). */
+  accept: string[];
 }
 
 export function parseArgs(argv: string[]): Args {
@@ -31,12 +35,15 @@ export function parseArgs(argv: string[]): Args {
   }
   const base = flags.get("--base");
   if (!base) throw new Error("--base <origin> is required.");
+  const redirects = flags.get("--redirects");
+  if (mode === "capture" && !redirects) throw new Error("--redirects <file> is required for capture.");
   return {
     mode,
     base,
     out: flags.get("--out") ?? DEFAULT_DIR,
     reference: flags.get("--reference") ?? DEFAULT_DIR,
-    redirects: flags.get("--redirects") ?? DEFAULT_REDIRECTS,
+    ...(redirects ? { redirects } : {}),
+    accept: (flags.get("--accept") ?? "").split(",").map((name) => name.trim()).filter((name) => name !== ""),
   };
 }
 
@@ -61,7 +68,7 @@ export async function run(argv: string[], io: { log: (line: string) => void } = 
   if (args.mode === "capture") {
     const result = await capture({
       base: args.base,
-      redirects: readFileSync(args.redirects, "utf-8"),
+      redirects: readFileSync(args.redirects!, "utf-8"),
       fetcher: publicFetch,
     });
     mkdirSync(args.out, { recursive: true });
@@ -73,6 +80,7 @@ export async function run(argv: string[], io: { log: (line: string) => void } = 
   const result = await compare({
     base: args.base,
     answers: readFileSync(join(args.reference, REFERENCE_FILES.answers), "utf-8"),
+    accept: args.accept,
     fetcher: publicFetch,
   });
   for (const line of formatComparison(result)) io.log(line);

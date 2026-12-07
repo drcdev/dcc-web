@@ -20,10 +20,10 @@ gate times (see "Measured gate times").
 | Build, `sync` | `pnpm run test:build`, Vitest `build` project, `buildFixtureSite(..., { mode: "sync" })` | That Astro runs a `src/content.config.ts` call site (collection schema, glob loader `generateId`) on real files and names the file in the error. About a second per run. | One broken file per run | Keep. Preferred over `build` wherever no HTML is read. |
 | Build, `build` | `pnpm run test:build`, Vitest `build` project, `buildFixtureSite(...)` (default mode) | What the real build does: route generation, `getStaticPaths()` checks, render-time component checks, Astro's own errors (body image import), draft exclusion per environment, CSP and indexing output, cross-page output. Tens of seconds per run. | One build per fixture set, many assertions read from it | Thin to what only a build can show. |
 | Worker integration | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with local D1 where one is used | Per endpoint | Keep. |
-| Real `astro build` | `tests/build/indexing.test.ts`, which runs `astro build` on the repository's own content in the main-branch and preview environments, plus `pnpm run build`, which runs in the `e2e` job in CI and in the local `verify` script. `indexing.test.ts` also runs on content-only changes, through `pnpm run test:build:content`. | That the real site builds and that its sitemap, robots and headers match the environment | Two environments | Keep. |
+| Real `astro build` | `tests/build/on-demand-routes.test.ts` and `local-site.test.ts`, which build the repository's own site, plus `pnpm run build`, which runs in the `e2e` job in CI and in the local `verify` script. The two files also run on a content-only change, through `pnpm run test:build:content`. | That the real site builds, that no public page is prerendered, that the page, sitemap and robots routes pull in nothing the Worker cannot run, and that every route EmDash, the adapter or Astro injects outside `/_emdash/` is classified in `src/config/injected-routes.ts` (an unclassified one fails the build test). The robots and sitemap answers per environment are held by the seeded specs and unit tests, not a build. | One real build | Keep. |
 | E2E | Playwright `e2e` and sibling projects, `pnpm run test:e2e` locally and `pnpm run test:e2e:parallel` in CI. Every project depends on `fixture-seed`, a setup project that seeds the fixture server first | Journeys in a real browser: navigation, theme, menu, contact submission, not-found, behaviour without JavaScript, layout geometry per template at 320, 390 and 1280 px (no sideways scroll, no element wider than the viewport, header and footer clear of the main content), the theme token each key component resolves to in both themes (`theme-tokens.spec.ts`) | Journeys, plus the template matrix | Keep journeys; review matrices (#40). |
 | Accessibility | Playwright `a11y` projects (axe), `pnpm run test:e2e` locally and `pnpm run test:e2e:parallel` in CI | WCAG 2.2 AA per template, both widths, both themes | Full template matrix | Keep (Principle X). |
-| Visual | Playwright `visual` project, `pnpm run test:e2e` locally and `pnpm run test:e2e:parallel` in CI | Pixel baselines of the design system: the shell (header, footer, open mobile menu), the not-found page, and on the fixture site the sections page, the post and story templates, the listing cards, the lead story, a series banner, four projects index rows (shipped, experiment, draft and in progress) and the contact form, and the built-in blocks page (code block, captioned image and table drawn by EmDash's renderers). Never real content. Text renders in self-hosted Inter and code in self-hosted JetBrains Mono, so the project waits for the fonts, including the code faces, before every shot (`tests/e2e/fonts.spec.ts` proves faces and requests). | Per platform | Keep, blocking. A diff is a design-system change, reviewed on its pull request. Real-content shots removed in #40 phase 1; fixture template shots added in phase 2; see "Visual coverage". |
+| Visual | Playwright `visual` project, `pnpm run test:e2e` locally and `pnpm run test:e2e:parallel` in CI | Pixel baselines of the design system: the shell (header, footer, open mobile menu) and the not-found page, taken on the fixture site (the real menus are in EmDash, so no shot reads them), and on the fixture site the post and story templates, the listing cards, the lead story, a series banner, four projects index rows (shipped, experiment, draft and in progress) and the contact form, and the built-in blocks page (code block, captioned image and table drawn by EmDash's renderers). Never real content. Text renders in self-hosted Inter and code in self-hosted JetBrains Mono, so the project waits for the fonts, including the code faces, before every shot (`tests/e2e/fonts.spec.ts` proves faces and requests). | Per platform | Keep, blocking. A diff is a design-system change, reviewed on its pull request. Real-content shots removed in #40 phase 1; fixture template shots added in phase 2; see "Visual coverage". |
 | Budget | Playwright `budget` project, `pnpm run test:budget` | LCP, CLS, long tasks and bytes under throttling | Per template, own invocation with one worker (`pnpm run test:budget`) | Keep. Slow by design. |
 | Preview site-check | `scripts/site-check`, run against the preview deployment | Sitemap and links on the deployed preview | Once per PR; the crawl runs in the `e2e` job on pull requests | Keep. |
 
@@ -31,7 +31,7 @@ gate times (see "Measured gate times").
 
 The site builds with the Cloudflare adapter. `pnpm run build` writes the pages and assets to
 `dist/client` and the Worker to `dist/server`; the build harness's `dist` is the client folder.
-The routes that read posts are drawn on request by the Worker: home, About, the `/writing/` routes, the writing sitemap, the feed and the error page. Every other route is prerendered, and `tests/unit/site/prerender.test.ts` holds that list.
+No public page is prerendered. Every page is an EmDash entry drawn on request by one catch-all route (`src/pages/[...slug].astro`), and the writing, project, assessment, not-found, error, sitemap, robots and feed routes are drawn on request too; `tests/unit/site/prerender.test.ts` holds the list and `tests/build/on-demand-routes.test.ts` holds that `dist/client` has no `.html` page. The Worker answers every address that has no static file (`wrangler.jsonc` has no `not_found_handling`), and the not-found page is drawn on request and never cached.
 
 - **E2E server (port 4321).** `scripts/e2e-wrangler-config.ts` makes `dist/server/wrangler.e2e.json`
   from the adapter's generated `dist/server/wrangler.json`, and `wrangler dev` serves it with local
@@ -39,16 +39,19 @@ The routes that read posts are drawn on request by the Worker: home, About, the 
 - **Fixture site (port 4322).** `scripts/build-fixture-site.ts` builds it with the same adapter and
   `wrangler dev --config .cache/fixture-site/dist/server/wrangler.json` serves it, so its static
   pages now carry the `public/_headers` headers. That config is the one the fixture root's
-  `wrangler.jsonc` produces, which declares only `CONTENT_DB`, `MEDIA` and the `nodejs_compat` flag
-  and has no `assets` rules, so there is no `not_found_handling` and a request that matches no
-  file reaches the Worker. The build also copies two server-rendered pages from
+  `wrangler.jsonc` produces (`FIXTURE_WRANGLER_CONFIG`), which declares production's Worker entry
+  (`src/worker.ts`, with the whole `worker/src` tree copied), `CONTENT_DB`, `MEDIA`, `IMAGES`, the
+  contact API's `send_email` binding, `TURNSTILE_SECRET_KEY` as its one required secret (so
+  `--env-file` binds it), a fixed preview-signing variable and the `nodejs_compat` flag, and has no
+  `assets` rules, so there is no `not_found_handling` and a request that matches no file reaches
+  the Worker. It declares no `DB` or `ai`: nothing only the questions API needs. The build also copies two server-rendered pages from
   `tests/fixtures/server/` into the site, `header-probe.astro` and `built-in-blocks.astro`, which
   exist only there.
 - **Fixture seed (#219).** The 4322 server is the one seeded Playwright server. `seed/fixtures.json`
   (the content model plus fixture content) is copied into the fixture build as `.emdash/seed.json`,
   the first place EmDash looks for a project's seed, so the setup call applies it there and the
   production build, which bundles `seed/seed.json`, never does. The fixture root has a generated
-  `wrangler.jsonc` that declares `CONTENT_DB`, `MEDIA` and the `nodejs_compat` flag. The Playwright
+  `wrangler.jsonc` (the item above says what it declares). The Playwright
   project `fixture-seed` (`tests/e2e/fixture-seed.setup.ts`) posts to `/_emdash/api/setup` until
   `seedComplete` is true, which takes two calls and about a second on a server that is ready in
   about 15 s. A second setup call answers 409, and the setup project accepts that only when
@@ -68,10 +71,30 @@ The routes that read posts are drawn on request by the Worker: home, About, the 
   and the terms equals `seed/seed.json`. Then run the seeded specs that name what you changed, because
   fixed expectations in `tests/e2e/*-seeded.spec.ts` and the component tests count its posts and
   pictures. It is not part of the gate beyond those tests.
-- **What each server holds (slice 8).** The 4321 real-content server holds no post in its local
-  database until a later slice moves the real posts there, so every test that needs a post runs on
-  the seeded 4322 server. The 4322 server has no `/api/*`: the questions API is a Worker route, not a
-  site page, and the tests that need it (`worker-entry.test.ts` and the Worker project) stub the site.
+- **Fixture pages and menus (slice 9).** `seed/fixtures.json` holds a published page for each address Don keeps
+  (`/`, `/about/`, `/contact/`, `/work-with-me/`, `/privacy-policy/`, `/terms-of-use/`, `/technology/`), the nested
+  `/privacy/fixture-app/`, a draft page, and pages made for one rule each (a home page with every intro field, a
+  contact page with a note, one without, a page whose feature picture has no alt text, one naming a missing
+  picture, a body that starts with a level-1 heading, `/fixture-rich-page/`, `built-in-blocks`). The header menu
+  holds Home, Work with me, Writing, Projects, About, Contact and a link to the draft page, and the footer holds
+  Privacy policy, Terms of use and Technology. The labels and addresses reproduce the shell the visual baselines
+  were taken on, so no shell shot moves. `seed/seed.json` holds no page and no menu link.
+- **What each server holds (slices 8 and 9).** The 4321 real-content server holds no post and no page in its local
+  database until the content is moved there, so every test that needs a post or a page runs on
+  the seeded 4322 server. It holds no menu item either (spec 055 FR-024), and since slice 9 the menus are EmDash menus
+  read on request, so every page it draws has an empty header and footer menu: no menu list and no menu button
+  (FR-007a, "An empty header menu draws no list"). The empty listing pages `blog-fixture.a11y.spec.ts` reads there
+  (landing, all posts, a series, a topic) are therefore checked with that empty-menu shell: axe at both widths in
+  both themes, an explicit "no menu button and no menu list" row in both themes, and axe without scripts. An empty
+  listing with the mobile menu open cannot be drawn by either server without seeding a menu on 4321 or emptying a
+  listing on 4322 (which would move the seeded counts and shots), so the open menu over each listing template is
+  scanned on 4322 by `a11y.spec.ts` (`writing-landing`, `writing-all`, `writing-topic` and both series templates)
+  and by the 4322 targets of `blog-fixture.a11y.spec.ts`. A test that needs a static file answered by the asset layer reads one from `public/`
+  on 4321. Since slice 9 the 4322 server runs production's Worker entry, so `/api/*`
+  reaches the API router: `contact.spec.ts` submits the seeded contact page's form to the real
+  contact API there (spec 055, FR-024). The questions API has no `DB` or `ai` binding on 4322, so
+  the panel journeys stub `/api/questions` in the browser, and the API itself is tested by the
+  Worker project and `worker-entry.test.ts`.
   Resized image addresses (`/_image?...`) are refused on 4322 because `localhost` is not an allowed
   image host, so a seeded page draws its stored pictures at their stored size. The budget project
   therefore measures those stored pictures, and the widths a card asks for are covered by component
@@ -104,12 +127,15 @@ The routes that read posts are drawn on request by the Worker: home, About, the 
   a server-rendered response and skips a prerendered one; both are functions, so they are unit
   tests. `tests/e2e/header-contract.spec.ts` (project `sections`) is the second layer, with its
   reason: only the running adapter build shows that Astro runs the middleware on an on-demand
-  response, that `_headers` does not also reach it, and that a static and a server-rendered page
-  end up with equal headers on the wire.
+  response, that `_headers` does not also reach it, and that a file the asset layer answers and a
+  server-rendered page end up with equal headers on the wire. No public page is prerendered since
+  slice 9, so the asset path is a real static file (`public/og-default.png`, answered on the
+  repository's server, port 4321) and the server path is the probe page on the fixture site (port
+  4322); the CSP of the server page is held against the contract.
 - **Unit runner.** `vitest.config.ts` drops Vite plugins named `cloudflare`, because the adapter's
   plugins make Node load the workerd builds of Sätteri and Shiki, which it cannot.
-- **`indexing.test.ts`** builds inside the repository (`.cache/build-env-*`), because the adapter's
-  prerender chunks cannot resolve `satteri` from the operating system's temp directory.
+- **Readiness poll.** Playwright polls `/writing/` on both servers, because `/` is a not-found on 4321 (it holds no
+  page) and on 4322 until the seed is applied.
 
 ## CI jobs
 
@@ -143,7 +169,7 @@ output, `tier`. A pull request is diffed against its first parent; a push is dif
 |---|---|---|---|
 | Skip-safe | Every changed file is `CLAUDE.md`, `VOICE.md`, any file under `.claude/` or `.specify/` that is not a code file (`.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.astro`, which `eslint .` and the type check read) and not under `.claude/skills/`, or a `.md`, `.yml`, `.yaml`, `.json`, `.sh`, `.py` or `.ps1` file under `specs/`. The constitution, agent settings and Spec Kit files run the skip-safe tier. `tier=skip-safe`. | secretlint only (`static`) and `verify` | `build-tests` and `e2e`, and the lint, type-check, unit and worker test steps of `static` |
 | Docs | Every changed file is skip-safe, a `.md` file under `docs/` (lower-case `.md` only; images, `.mdx` and other files under `docs/` are not documentation), or a non-code file under `.claude/skills/` (the pipeline skills and `_shared/`, which a unit test reads), with at least one such file. `tier=docs`. | secretlint and the unit and component tests (`static`) and `verify` | lint, type check and worker tests, `build-tests` and `e2e` |
-| Content-only | Every changed file is skip-safe, documentation or an `.mdx` file or an image or video file under `src/content/pages`, or a data file: a `.yaml` file directly under `src/content/career`, `src/content/reading-paths` or `src/content/assessments`, or `src/content/now/now.mdx`. `.md` files, schemas, `src/content.config.ts` and `public/` are not content-only. `tier=content-only`. | The whole gate, except that `build-tests` runs `pnpm run test:build:content` (`indexing.test.ts`, `local-site.test.ts`, `navigation.test.ts`, and `on-demand-routes.test.ts`, the build files that read real content by name) | The other build files (listed below) |
+| Content-only | Every changed file is skip-safe, documentation, or a data file: a `.yaml` file directly under `src/content/career`, `src/content/reading-paths` or `src/content/assessments`, or `src/content/now/now.mdx`. Pages are in the CMS since slice 9, so nothing under `src/content/pages` counts (the folder no longer exists). `.md` files, schemas, `src/content.config.ts` and `public/` are not content-only. `tier=content-only`. | The whole gate, except that `build-tests` runs `pnpm run test:build:content` (`local-site.test.ts` and `on-demand-routes.test.ts`, the build files that build the real site) | The other build files (listed below) |
 | Full | Everything else, an empty diff, and any failure to compute the diff. `tier=full`. | Every job and the whole `test:build` project | Nothing |
 
 Runs on `main` are never cancelled: each push gets its own concurrency group (by commit SHA), while a newer pull request run still cancels the older one for the same ref. Accepted risk: runs on `main` can queue for a runner behind other runs.
@@ -168,9 +194,9 @@ move that directory out of the docs tier.
 
 | Skipped on content-only | Why the guarantee holds |
 |---|---|
-| `drafts.test.ts`, `page-validation.test.ts` | They test the schema, loader, route and render machinery with fixture files. That machinery lives in `src/content/collections/**`, `src/content.config.ts`, `src/lib/**`, components and pages. None of those is content-only, so a change to them runs the full gate. That the real content still builds is proven by `pnpm run build` in `e2e`, and the unit tests that read the real content files still run in `test:unit`. |
+| `drafts.test.ts` | It tests the loader, route and render machinery with fixture files (a build for a main and a preview environment, and that every script and stylesheet the server code names is kept). That machinery lives in `src/content/collections/**`, `src/content.config.ts`, `src/lib/**`, components and pages. None of those is content-only, so a change to them runs the full gate. That the real content still builds is proven by `pnpm run build` in `e2e`, and the unit tests that read the real content files still run in `test:unit`. |
 | `fixture-site.test.ts` | Harness tests (`tests/build/fixture-site.ts`, not content-only). Its sync of the real pages is covered by the real `pnpm run build` in `e2e`. |
-| `career-timeline.test.ts`, `home-sections.test.ts`, `assessment-scripts.test.ts` | They test the career timeline, home sections and assessment scripts with fixture files. Their machinery (schemas, `src/content.config.ts`, `src/lib/**`, components) is not content-only. The real data files are parsed by `indexing.test.ts` (it runs `astro build`) and by `pnpm run build` in `e2e`, and the unit tests under `tests/unit/content/` that read the real data still run in `test:unit`. A future build test that reads a real data entry by name outside `test:build:content` would be skipped on a data edit, and `content-tier.test.ts` walks pages only; the rule against naming real entries in tests covers it. |
+| `career-timeline.test.ts`, `home-sections.test.ts`, `assessment-validation.test.ts` | They test the career timeline, home sections and assessment validation with fixture files. Their machinery (schemas, `src/content.config.ts`, `src/lib/**`, components) is not content-only. The real data files are parsed by `pnpm run build` in `e2e` (and the real site build in `local-site.test.ts`), and the unit tests under `tests/unit/content/` that read the real data still run in `test:unit`. A future build test that reads a real data entry by name outside `test:build:content` would be skipped on a data edit; `content-tier.test.ts` guards the list, and the rule against naming real entries in tests covers the rest. |
 
 `focus-pocus.test.ts` moved from `tests/build/` to `tests/unit/content/` in phase 4. It never
 ran a build, so it runs in `test:unit` on every non-skip-safe change.
@@ -181,13 +207,10 @@ when a build test outside that list names a real content entry. A dynamic read i
 (`fixture-site.test.ts`) escapes the guard; it is harness-only. A real-content
 build assertion belongs in a file listed in `test:build:content`.
 
-Residual risk: fixture builds copy the real `src/`, so the real pages are present
+Residual risk: fixture builds copy the real `src/`, so the real data files are present
 in them. A content edit whose text collides with a fixture assertion's string would show only
 on the push run on `main`, which runs the full gate only when the merge is not content-only or docs-only. A content-only merge therefore loses its full `main` backstop. That is a test-isolation flaw to
-fix, not a gap in the gate. One known case: `drafts.test.ts` reads the home page built from the
-real `src/content/pages/index.mdx` (its `<RecentWriting />` assertions, "mentions no draft ... home
-page" and "leaves the Recent writing section off the home page"), so a literal collision in that
-file would show only on a full-tier `main` push run.
+fix, not a gap in the gate. No known case is left: the fixture builds copy no page file (pages are in EmDash).
 
 ## Inner loop: `verify:quick`
 
@@ -204,6 +227,19 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
 - E2E is for journeys and for anything only a browser can show.
 - Build tests are for what only the real build shows: call-site wiring, Astro's own errors
   and output that spans pages.
+- A page, a menu, the sitemap, `robots.txt`, a redirect or the not-found page is proved on the seeded 4322
+  server, with a request that sends no cookies (a visitor's data path is not a mocked `locals.emdash`).
+  The pages, menus and chrome have these seeded specs: `pages-seeded.spec.ts` (a page at its address, each
+  template, pictures, headings, the header contract, the contact form's privacy link),
+  `pages-preview-seeded.spec.ts` (a draft opens only through the admin's signed link at `/pages/<id>/`, and
+  answers not-found otherwise), `chrome-seeded.spec.ts` (menus, the sitemap, `robots.txt`, redirects, the
+  not-found page and the no-index meta tag when `SITE_ENVIRONMENT` is unset; the header per environment is
+  `tests/unit/site/middleware.test.ts`) and `seo-seeded.spec.ts` (metadata for every address in
+  `/sitemap.xml`). The injected routes that must answer not-found are in `no-content-reads.spec.ts` and
+  `middleware.test.ts`. The per-menu and
+  per-page reads are unit-tested in `tests/unit/cms/pages.test.ts`, `navigation.test.ts`, `not-found.test.ts`
+  and `tests/unit/site/sitemap.test.ts`, `redirects.test.ts` and `site-environment.test.ts`; each template has a
+  component test under `tests/component/templates/`.
 - Accessibility and visual tests cover templates, not stories.
 - A second layer needs a reason, written in the test's comment.
 
@@ -221,15 +257,14 @@ configuration value, because Don reviews every pull request (#97).
 
 ### Real content in tests
 
-Tests never name a real project or page. They read the page files in `src/content/**` through
-`tests/helpers/content.ts`, so flipping a `draft` flag or rewriting a title never needs a test edit.
-Posts and projects are not in `src/content/`: they are in EmDash, and every test that needs one runs on
+Tests never name a real career step, reading path, Now entry or assessment. They read the data files in
+`src/content/**` through `tests/helpers/content.ts`, so rewriting a title never needs a test edit.
+Posts, projects and pages are not in `src/content/`: they are in EmDash, and every test that needs one runs on
 the seeded 4322 server (or in a unit test with inline data). Project behaviour is tested there: see
-"Projects (slice 10)" below.
+"Projects (slice 10)" below, and page behaviour under "Pages (slice 9)".
 
-- An expectation is computed from the frontmatter and the build mode (for example the sitemap
-  and the page listings), or written as a rule that runs over every entry of a kind (for example
-  "every draft shows the review notice").
+- An expectation is computed from the data files (for example the career timeline), or written as a
+  rule that runs over every entry of a kind.
 - A fixed literal is allowed only for content the test owns: the fixture site, the fixture
   seed's posts and projects, and inline strings in a unit test (use neutral
   example data).
@@ -237,15 +272,13 @@ the seeded 4322 server (or in a unit test with inline data). Project behaviour i
   projects in the seed, not in files. `seed/fixtures.json` holds 21 posts (20 published and the draft
   `fixture-draft`; among them `every-part`, `long-title`, `text-only`, `built-in-blocks`, the
   generated `fixture-post-01` to `-13`, one with both series, one with no picture alt text and one
-  at the reserved address `all`), 7 projects (6 published and the draft `draft`), 2 pages, 3 career steps, 2 reading paths and 1 Now
-  entry. No real post, project or the retired sample post is in it. The real pages are kept so the
-  shell and the home page are unchanged. Its specs expect fixed counts and an exact order.
+  at the reserved address `all`), 7 projects (6 published and the draft `draft`), the fixture pages and menus listed under "Fixture pages and
+  menus (slice 9)" above, 3 career steps, 2 reading paths and 1 Now
+  entry. No real post, project, page or the retired sample post is in it. Its specs expect fixed counts and an exact order.
 - `tests/unit/content/no-real-content-in-tests.test.ts` enforces this. It builds its needles from
-  the content (every real page address, entry file name and quoted title) and fails
+  the data files (career links and role names, reading path titles and Now links) and fails
   when a file under `tests/e2e/`, `tests/build/` or `tests/unit/content/` contains one. It needs
-  no upkeep when the content changes. It also builds needles from the pages (each external link
-  in a page body and each heading of two or more words, quoted). Page addresses, file names and
-  titles are routes and labels, so they are not needles.
+  no upkeep when the content changes.
 - A build test that imports the helper reads real content, so it belongs in
   `test:build:content` (the content-only CI tier). `tests/unit/ci/content-tier.test.ts` checks
   this.
@@ -268,7 +301,7 @@ The "Think while you read" panel and its API are covered once each, at the cheap
   and the trigger.
 - **E2E** `tests/e2e/questions.spec.ts` (project `sections`) runs the panel journeys and layout on
   the fixture site, with `/api/questions` stubbed by `tests/e2e/questions-stub.ts`; the fixture
-  site has no Worker.
+  site's Worker has no `DB` or `ai` binding for the questions API.
 - **Accessibility:** the post templates are scanned idle in `a11y.spec.ts`. The ready, limited
   and error states are scanned again in `blog-fixture.a11y.spec.ts`, because their markup exists
   only after a press (the second layer's written reason).
@@ -281,7 +314,7 @@ These files are not content-only: a change to any of them runs the full gate.
 The `visual` project snapshots the design system only: the shell (header, footer and the open
 mobile menu), the not-found page and fixture subjects on the fixture site. The real-content
 shots were removed in #40 phase 1, so a content edit cannot fail it. The geometry smoke test in
-`tests/e2e/geometry.spec.ts`, the shell snapshots, the sections fixture snapshot, the `a11y`
+`tests/e2e/geometry.spec.ts`, the shell snapshots, the `a11y`
 contrast checks and the existing e2e and build content tests took over what each one guarded.
 Phase 2 added element shots of the fixture post and story templates, the listing cards, the
 lead story, the Drift series banner, two projects index rows and the contact form. Each is an
@@ -297,7 +330,7 @@ Slice 6 (#219) added four more fixture subjects, `built-in-blocks-{phone,desktop
 on `/built-in-blocks/`, a fixture-only page. It draws the seed's code block with a file name, a
 captioned image and a table with EmDash's own renderers and the site's `BlockTable`, so the visual,
 accessibility and CSP checks run on them and an EmDash upgrade that changes their markup fails the
-gate. The project now has 70 subjects per platform, up from 66.
+gate. The project then had 70 subjects per platform; slice 9 removed the four `sections-*` subjects with the page they showed.
 The project also sets the footer year to 2026 before every shot (`tests/e2e/footer-year.ts`), so
 a new calendar year cannot fail it (the helper skips a page that has no footer); the real year is checked by `SiteFooter.test.ts` and
 `shell.spec.ts`.
@@ -331,9 +364,9 @@ and commit `public/og-default.png`.
 
 | Removed subject (4 images per platform) | Where its coverage lives now |
 |---|---|
-| `home` | Header, footer and menu: the kept shell snapshots, taken on `/`. Layout breakage: the geometry test. Contrast in both themes: `a11y` (axe on every template, both widths and themes). Introduction card: `pages.spec.ts` and the build tests. Copy: review only (#97). Home intro card pixels: review-only by decision (#40 phase 2): it is site copy, not a template. |
+| `home` | Header, footer and menu: the kept shell snapshots, taken on `/`. Layout breakage: the geometry test. Contrast in both themes: `a11y` (axe on every template, both widths and themes). Introduction card: `pages-seeded.spec.ts` (T11) on the fixture home page. Copy: review only (#97). Home intro card pixels: review-only by decision (#40 phase 2): it is site copy, not a template. |
 | `about` | Shell snapshots; geometry test; `a11y`; Copy: review only (#97). |
-| `contact` | Shell snapshots; geometry test; `a11y`; the form and its states: `contact.spec.ts`. The contact form's pixels: the `contact-form` snapshot of the fixture page `/contact-form/` (#40 phase 2). |
+| `contact` | Shell snapshots; geometry test; `a11y`; the form and its states: `contact.spec.ts`, which submits the seeded contact page's form to the real contact API on 4322. The contact form's pixels: the `contact-form` snapshot of the fixture page `/contact-form/` (#40 phase 2). |
 | `writing-landing` | Shell snapshots; geometry test; `a11y`; listing behaviour: the `sections` project's `posts-seeded.spec.ts`, `blog-seeded.spec.ts`, `blog-cards-seeded.spec.ts` and `blog-pagination.spec.ts`. Listing card pixels: `listing-cards`, the three fixture cards on `/writing/topics/fixture-cards/`. Lead-story pixels: `lead-story` on the fixture `/writing/`, whose lead is the fixture post `every-part` (dated 2099 so it is the lead). Card image widths and quality: component tests in `PostCard.test.ts`, E2E in the `sections` project's `blog-cards-seeded.spec.ts` (the seeded server does not resize pictures, so the widths are the component tests'). |
 | `writing-all` | As `writing-landing`, including the card snapshot. Pagination: `blog-pagination.spec.ts`. |
 | `writing-topic` | As `writing-landing`, including the card snapshot. |
@@ -348,7 +381,7 @@ Related posts are left out. `blog-cards-seeded.spec.ts` pins the lead, so a
 fixture change that moves it fails there with a named reason.
 
 `tests/e2e/theme-tokens.spec.ts` adds the token check that pixels cannot name. On three fixture
-pages (`/sections/`, `/writing/every-part/`, `/projects/every-part/`) it reads the computed
+pages (`/fixture-rich-page/`, `/writing/every-part/`, `/projects/every-part/`) it reads the computed
 colour of the key components (header, footer, pills, buttons, code block, table, quote, links
 and focus rings), compares each with the theme's token in both themes, and flips the `dark`
 class without a reload to prove the class alone drives the value. The site has no callout
@@ -368,15 +401,14 @@ need a colour theme before first paint share one helper, `tests/e2e/color-theme.
 A validation rule has two parts, and each is proven once.
 
 1. **Logic**: does this input produce this message? That belongs in the unit test of the plain
-   function or schema that decides it (`src/lib/content/`, `src/content/collections/`,
-   `src/components/sections/validate.ts`), or a component test when the check lives in a
+   function or schema that decides it (`src/lib/content/`, `src/content/collections/`), or a component test when the check lives in a
    component. Astro's `errorMap` is not a public export, so schema unit tests format zod's issues
    like Astro does (`<path>: <message>`) and assert the row's phrase against that text.
 2. **Wiring**: does Astro actually run that function on real files, and does its message reach
    the build output with the file name? One failing run per distinct call site:
    - **`sync`** for call sites in `src/content.config.ts`: the collection schema and the glob
      loader's `generateId`. `sync` runs `generateId`.
-   - **`build`** for call sites in route `getStaticPaths()` (`src/pages/[...slug].astro`), in render-time
+   - **`build`** for call sites in route `getStaticPaths()`, in render-time
      component checks, and for errors raised by Astro itself (an MDX body image that does not
      exist). Some checks pass `sync` and fail only a build, so they need a build.
 
@@ -386,65 +418,37 @@ error, so each failing run holds exactly one broken file.
 
 ## Contract-row mapping
 
-Where each row of the four `build-errors.md` contracts is asserted. Paths are relative to
+Where each row of the remaining `build-errors.md` contracts is asserted. Paths are relative to
 `tests/`. "Unit" is `tests/unit/content/`. A row with "build only" is proven by a build run and
 by no cheaper layer, because only a build can show it.
 
-### Page files: `specs/003-standalone-pages/contracts/build-errors.md`
+### Pages (slice 9)
 
-Call-site runs, all in `build/page-validation.test.ts`:
+Pages and the two menus are EmDash entries, not files, so the page rules (rows 1 to 17 of
+`specs/003-standalone-pages/contracts/build-errors.md` and V1 to V12 of
+`specs/029-page-visible-draft/contracts/page-settings.md`), the page and landing schemas, the page and body
+validators, the section components and their prop checks, and the file-format check for `.md` pages were
+deleted with the page machinery. EmDash's field rules replace the required fields and the address rule, and
+`docs/content-model.md` "Lost rules" says who covers each rule it cannot hold. A page that breaks one of
+those rules no longer fails a build. The page copes, and a test proves it on the seeded 4322 server:
 
-- **sync**: "rows 1 to 5: the pages schema is wired and Astro names the file";
-  "row 6: generateId runs assertImagesExist"; "row 17: generateId runs idFromPath"; "row 13:
-  generateId runs the twin check (x.mdx and x/index.mdx)".
-- **build**: "row 7: Astro rejects a body image that does not exist"; "row 14: the route checks
-  addresses over the src/pages route-file list (404.mdx against 404.astro)"; "rows 8 to 10 and
-  16: the route runs validatePageBody"; "rows 11 and 12: a section check names the section and the page file".
+| Rule that was a build error | Where it is proven now |
+|---|---|
+| Required title and description, the address (`path`) rule and its reserved first words, one address per page, a page at a route's address | `tests/unit/content-model/seed.test.ts` (the stored rule in `seed/seed.json` and `fixtures.json`, `PAGE_RESERVED_SEGMENTS` equal to the list in `src/lib/content-model.ts`, and every first segment of a route under `src/pages` in that list) and `fixture-seed.test.ts` |
+| Intro fields all or nothing (7), the home page always published (8) | Template: `tests/component/templates/HomePage.test.ts` and `pages-seeded.spec.ts` T11 (a card with whatever is filled in) |
+| Alt text required (9, 33), a missing picture (34) | Drawn as decorative, or left out: `tests/unit/cms/pages.test.ts` and `pages-seeded.spec.ts` T5 and T6 on the fixture pages for each case |
+| A level-1 heading in the body (32), headings that skip a level | Accepted: drawn as written (`pages-seeded.spec.ts` T1); heading advice is in `docs/content-model.md` |
+| An unknown or missing template | `tests/unit/cms/pages.test.ts` (falls to `default`) |
+| The menus of every kind of page, the order and labels, a link to a draft left out, an empty menu | `chrome-seeded.spec.ts` GM1 to GM3; `tests/unit/cms/navigation.test.ts` |
+| A draft never public | `pages-preview-seeded.spec.ts` G4 and T7; `chrome-seeded.spec.ts` G9 (not in the sitemap) |
+| The old redirects, the sitemap and `robots.txt` | `chrome-seeded.spec.ts` G9 to G13; `tests/unit/site/redirects.test.ts`, `sitemap.test.ts` |
+| The pages migrated as drafts, the per-page counts, the two menus | `tests/unit/migrate-content/` and `tests/unit/scripts/migrate-pages-round.test.ts`, with a temporary copy of the page files as input |
 
-| Row | Rule | Primary assertion | Call-site run |
-|---|---|---|---|
-| 1 | No `title` | `unit/content/collections/page-schema.test.ts` "row 1: a missing title names title" | sync, rows 1 to 5 |
-| 2 | No `description` | `unit/content/collections/page-schema.test.ts` "row 2: a missing description names description" | sync, rows 1 to 5 |
-| 3 | Wrong type | `unit/content/collections/page-schema.test.ts` "row 3: a wrong type for nav.position names position" | sync, rows 1 to 5 |
-| 4 | Misspelled key | `unit/content/collections/page-schema.test.ts` "row 4: a misspelled key is named in the issue text" | sync, rows 1 to 5 |
-| 5 | Image without alt | `unit/content/collections/page-schema.test.ts` "row 5: image and featureImage without alt name alt" | sync, rows 1 to 5 |
-| 6 | Missing frontmatter image | `unit/images.test.ts` "names the page file and the image path when a file is missing" | sync, row 6 |
-| 7 | Missing body image | `build/page-validation.test.ts` "row 7" (build only: Astro's own message, which may not name the page file) | build, row 7 |
-| 8 | Empty alt in the body | `unit/body.test.ts` "rejects an image with empty alt text" | build, rows 8 to 10 and 16 |
-| 9 | Empty body | `unit/body.test.ts` "rejects an empty body" | build, rows 8 to 10 and 16 |
-| 10 | Unknown section | `unit/body.test.ts` "rejects an unknown capitalised tag, naming the file, the tag and the valid sections" | build, rows 8 to 10 and 16 |
-| 11 | Section missing a prop | `component/sections/CallToAction.test.ts` "throws naming the section and the missing or invalid prop" | build, rows 11 and 12 (names the page file) |
-| 12 | Image section without image | `component/sections/Images.test.ts` "throws naming the section when there is no image", and `unit/section-schemas.test.ts` "says an image is needed" | build, rows 11 and 12 (same `checkSection` path) |
-| 13 | Two files, one address | `unit/addresses.test.ts` "fails for x.mdx together with x/index.mdx, with the same message from either entry (row 13)" (`assertNoTwin`) | sync, row 13 (`x.mdx` with `x/index.mdx`; `generateId` runs the twin check) |
-| 14 | Address used by a route | `unit/addresses.test.ts` "fails for a page against a route file in src/pages", "fails for a page against a generated route file such as robots.txt.ts", "fails for the home page against src/pages/index.astro", "fails for a page under the fixed prefix of a route with a variable part", and "row 14: page addresses against the real route files (/projects/ prefix)" (which also covers pages at `writing.mdx` and `projects.mdx` against the Writing and Projects route files); the route-file list at the call site: `build/page-validation.test.ts` "row 14" (a page at `404.mdx` against `src/pages/404.astro`) | build, row 14 (the route-file list, `assertPageAddressesFree` in the route) |
-| 15 (V6, V11) | Same navigation position or link text in one menu | `unit/navigation.test.ts` "fails when two pages use one position in a menu, naming both files in path order, the menu and the position" and "fails when two entries in one menu show the same link text" | `build/page-validation.test.ts` "V6" and "V11", and `build/navigation.test.ts` (the menus of every built page equal the menus from the page files) |
-| 16 | Level-1 heading | `unit/body.test.ts` "rejects a level-1 Markdown heading and an <h1>, saying to use ##" | build, rows 8 to 10 and 16 |
-| 17 | Bad file or folder name | `unit/addresses.test.ts` "addressFromPath" `it.each` over bad names (the rejects table) | sync, row 17 |
+An address that no page could hold (a dot, an upper-case letter, an empty segment) answers the not-found
+page without a database read (`tests/unit/cms/pages.test.ts` and `chrome-seeded.spec.ts` G6); the 404 render
+reads only the menus and the page list (`tests/unit/cms/not-found.test.ts`).
 
-### Page settings and menus: `specs/029-page-visible-draft/contracts/page-settings.md`
-
-Rows V1 to V12 replace row 15 above. Paths are relative to `tests/`; "Unit" is
-`tests/unit/content/`.
-
-| Row | Rule | Primary assertion | Call-site run |
-|---|---|---|---|
-| V1 | `visible` or `draft` not a boolean | `unit/content/collections/page-schema.test.ts` "V1" | `build/page-validation.test.ts` "V1" |
-| V2 | `nav.location` not header or footer | `unit/content/collections/page-schema.test.ts` "V2" | sync, via V1 run |
-| V3 | `nav` without `location`, or empty | `unit/content/collections/page-schema.test.ts` "V3" | sync, via V1 run |
-| V4 | `nav` without `position` | `unit/content/collections/page-schema.test.ts` "V4" | sync, via V1 run |
-| V5 | Home page not visible | `unit/content/collections/page-flags.test.ts` (`assertHomeVisible`) | `build/page-validation.test.ts` "V5" |
-| V6 | Position clash in one menu | `unit/content/navigation.test.ts` (position clash) | `build/page-validation.test.ts` "V6"; `build/navigation.test.ts` |
-| V7 | Landing file with extra keys | `unit/content/collections/page-schema.test.ts` "V7" | `build/page-validation.test.ts` "V7" |
-| V8 | Landing file with a body | `unit/content/collections/page-flags.test.ts` (`assertLandingBody`) | `build/page-validation.test.ts` "V8" |
-| V9 | Landing file missing | build only | `build/page-validation.test.ts` "V9" |
-| V10 | Landing file without `nav` | `unit/content/collections/page-schema.test.ts` "V10" | `build/page-validation.test.ts` "V10" |
-| V11 | Link text clash in one menu | `unit/content/navigation.test.ts` "V11" | `build/page-validation.test.ts` "V11" |
-| V12 | Landing file in the footer | `unit/content/collections/page-schema.test.ts` "V12" | `build/page-validation.test.ts` "V12" |
-
-Behaviour, not errors: not-visible pages (production omits, preview keeps) are in
-`build/drafts.test.ts`; the menus of every built page against the page files, and pages with no
-`nav`, are in `build/navigation.test.ts`; the footer with no page entries is
-`component/SiteFooter.test.ts`.
+The model step Don runs is tested in `tests/unit/scripts/page-model.test.ts`.
 
 ### Posts (slice 8)
 
@@ -515,14 +519,12 @@ the check can fail it, and a sync run per collection proves the loader calls the
 
 | Collection | Run |
 |---|---|
-| pages | `build/page-validation.test.ts` "a .md page fails, naming the file and saying to rename it to .mdx" |
-| landing | `build/page-validation.test.ts` "a .md landing file fails, naming the file and saying to rename it to .mdx" |
 | now | `build/home-sections.test.ts` "a now.md fails, naming the file and saying to rename it to .mdx" |
 | reading paths | `build/home-sections.test.ts` "a .yml reading path fails, naming the file and saying to rename it to .yaml" |
 | career | `build/career-timeline.test.ts` "a .yml career step fails, naming the file and saying to rename it to .yaml" |
 | assessments | `build/assessment-validation.test.ts` "a .yml assessment fails, naming the file and saying to rename it to .yaml" |
 
-Posts are not files any more, so they have no format check.
+Posts, projects and pages are not files any more, so they have no format check.
 
 ### Career timeline: `specs/041-career-timeline/contracts/build-errors.md`
 
@@ -549,22 +551,20 @@ in `pnpm test`. The target is **20 full builds or fewer**, and `sync` runs are l
 because a `sync` takes about a second where a build takes tens of seconds.
 
 **Counting rule.** Count each `buildFixtureSite(` call that runs in `mode: "build"` (the
-default), each real `astro build` in `indexing.test.ts`, and each call in `mode: "sync"`
+default), and each call in `mode: "sync"`
 separately. Expand `beforeAll` (one run per call, not per `it`), `describe.each` and
 `it.each` (one run per row when the run is inside the callback), and helpers such as
 `expectRejected(mode, ...)` (one run per call). Shared builds read many assertions from one
 run. Adding a build means updating this table.
 
-Counted on 2026-10-01 after phase 2:
+Counted on 2026-10-01 after phase 2, with the rows of `indexing.test.ts` and `page-validation.test.ts` (deleted in slice 9) removed and the totals reduced by their counts; the other rows are not recounted:
 
 | File | Builds | Syncs |
 |---|---|---|
 | `local-site.test.ts` | 3 (L1, L2, L3; the two code-colour builds were deleted with Shiki in slice 8) | 0 |
 | `drafts.test.ts` | 2 (production, preview) | 0 |
-| `indexing.test.ts` | 2 (real `astro build`, main-branch and preview environments) | 0 |
-| `page-validation.test.ts` | 5 | 3 |
 | `fixture-site.test.ts` | 0 | 2 |
-| **Total** | **12** | **5** |
+| **Total** | **5** | **2** |
 
 Feature 041 (career timeline) adds `career-timeline.test.ts`: 1 build (T09, the About page) and
 2 syncs (T01 and a site with no step files). The T10 and T11 rows reach the build through the same
@@ -575,8 +575,7 @@ table above. The table is not recounted here.
 
 Before phase 2 the project ran 144 runs: 132 full builds and 12 syncs.
 
-On a content-only change the project runs only `indexing.test.ts` (2), `local-site.test.ts`
-(5), `navigation.test.ts` and `on-demand-routes.test.ts`. `focus-pocus.test.ts` (0 and 0) moved to `tests/unit/content/` in
+On a content-only change the project runs only `local-site.test.ts` and `on-demand-routes.test.ts`. `focus-pocus.test.ts` (0 and 0) moved to `tests/unit/content/` in
 phase 4.
 
 ## Measured gate times

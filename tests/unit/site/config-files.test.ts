@@ -194,50 +194,32 @@ describe("wrangler.jsonc", () => {
     }
   });
 
-  it("has one Worker entry, and runs it only for /api/* and /_emdash/* (Principle VIII, W1)", () => {
+  // Slice 9 (specs/055-pages-from-emdash, GW1, GW2, research R6) replaces slice 8's W1 and slice 10's PW1/PW2:
+  // no public page is prerendered, so no built file can answer an address ahead of the Worker, and
+  // `not_found_handling` goes: a request that matches no static file runs the Worker.
+  it("has one Worker entry and no assets.not_found_handling (GW1)", () => {
     expect(config.main).toBe("./src/worker.ts");
-    // W1: the Worker runs for the API and the admin only; everything else is a static asset.
-    expect(config.assets?.not_found_handling).toBe("404-page");
+    expect(config.assets).not.toHaveProperty("not_found_handling");
   });
 
-  // W1 (slice 8, FR-031a): the Worker also runs for every on-demand page. The assessment page stays a
-  // static asset, and the redirect lines in public/_redirects stay on the asset layer, so the four
-  // negative patterns take the old topic addresses back out of `/writing/*`.
-  it("runs the Worker first for the API, the admin, the image endpoint and every on-demand page (W1, W2)", () => {
-    const rules: string[] = config.assets?.run_worker_first;
-    for (const rule of ["/api/*", "/_emdash/*", "/_image", "/", "/about", "/about/", "/writing", "/writing/*", "/sitemap-writing.xml", "/projects", "/projects/*"]) {
-      expect(rules, rule).toContain(rule);
-    }
-    expect(rules.filter((rule) => rule.startsWith("!")).sort()).toEqual(
-      [
-        "!/writing/topics/convergence",
-        "!/writing/topics/convergence/*",
-        "!/writing/topics/drift",
-        "!/writing/topics/drift/*",
-        // The two old privacy-page redirects stay on the asset layer (slice 10, research R4).
-        "!/projects/tempo/privacy",
-        "!/projects/tempo/privacy/",
-      ].sort(),
-    );
-    expect(rules.some((rule) => rule.includes("interactive"))).toBe(false);
-    expect(rules.length).toBeLessThanOrEqual(100);
-    expect(config.assets?.not_found_handling).toBe("404-page");
+  it("runs the Worker first for exactly /api/*, /_emdash/* and /_image (GW2)", () => {
+    expect([...config.assets.run_worker_first].sort()).toEqual(["/_emdash/*", "/_image", "/api/*"]);
   });
 
-  it("keeps the tempo privacy redirect lines on the asset layer (FR-003a, R4)", () => {
-    const redirects = readFileSync(fileURLToPath(new URL("../../../public/_redirects", import.meta.url)), "utf-8");
-    for (const from of ["/projects/tempo/privacy", "/projects/tempo/privacy/"]) {
-      expect(redirects, from).toContain(`${from} `);
-      expect(config.assets.run_worker_first, from).toContain(`!${from}`);
-    }
+  it("sets SITE_ENVIRONMENT to preview for every preview, and nowhere on production (GI1)", () => {
+    expect(config.previews.vars?.SITE_ENVIRONMENT).toBe("preview");
+    // Every named environment is a non-production one, so each must set it (a new block cannot forget).
+    const environments = Object.entries(config.env as Record<string, { vars?: Record<string, string> }>);
+    expect(environments.length).toBeGreaterThan(0);
+    for (const [name, block] of environments) expect(block.vars?.SITE_ENVIRONMENT, `env.${name}`).toBe("preview");
+    expect(config.vars ?? {}).not.toHaveProperty("SITE_ENVIRONMENT");
   });
 
-  it("keeps the redirect lines for the old topic addresses on the asset layer (FR-031a)", () => {
-    const redirects = readFileSync(fileURLToPath(new URL("../../../public/_redirects", import.meta.url)), "utf-8");
-    for (const from of ["/writing/topics/drift", "/writing/topics/drift/*", "/writing/topics/convergence", "/writing/topics/convergence/*"]) {
-      expect(redirects, from).toContain(`${from} `);
-      expect(config.assets.run_worker_first, from).toContain(`!${from}`);
-    }
+  // GW1, GW2: `assets` is not inherited into an environment as a different value by accident, so no block may
+  // override it: every deploy runs the Worker first for the same three paths and has no not_found_handling.
+  it("no environment block overrides assets (GW1, GW2)", () => {
+    expect(config.previews).not.toHaveProperty("assets");
+    for (const [name, block] of Object.entries(config.env as Record<string, object>)) expect(block, `env.${name}`).not.toHaveProperty("assets");
   });
 
   // W3: the Images binding the image endpoint resizes with; W4: not on the legacy preview block.
@@ -486,7 +468,7 @@ describe("playwright.config.ts", () => {
   // serves the fixture build the way the real site's test server does, compressed (#217).
   it("serves the fixture site with wrangler dev on the fixture build's generated config (#217)", async () => {
     const config = await loadConfig();
-    const fixture = config.webServer.find((server) => server.url.endsWith(":4322"));
+    const fixture = config.webServer.find((server) => /:4322(\/|$)/.test(server.url));
     expect(fixture, "a fixture-site server on port 4322").toBeDefined();
     expect(fixture!.command).toContain("pnpm run build:fixtures && pnpm exec wrangler dev");
     expect(fixture!.command).toContain("wrangler dev --config .cache/fixture-site/dist/server/wrangler.json");
@@ -498,7 +480,7 @@ describe("playwright.config.ts", () => {
   // setup call by the fixture-seed project.
   it("starts the fixture server on fresh persisted state, after the build, with the env file (#219, W6)", async () => {
     const config = await loadConfig();
-    const fixture = config.webServer.find((server) => server.url.endsWith(":4322"))!;
+    const fixture = config.webServer.find((server) => /:4322(\/|$)/.test(server.url))!;
     const command = fixture.command;
     expect(command).toMatch(/^rm -rf \.cache\/fixture-state && pnpm run build:fixtures && /);
     expect(command).toContain("--persist-to .cache/fixture-state");

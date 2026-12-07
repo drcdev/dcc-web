@@ -5,6 +5,7 @@
 // This file keeps the journey and what only a browser can show (focus, the spoken status message, copy, print,
 // layout, the network and the policy). Scoring, the result-link grammar and the markup are checked below E2E,
 // in tests/unit/assessment/ and tests/component/assessment/.
+import { createHash } from "node:crypto";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { readAssessment } from "../helpers/content.ts";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
@@ -634,5 +635,54 @@ test.describe("without JavaScript (FR-019, U18)", () => {
     await expect(statements).toHaveCount(STATEMENT_COUNT);
     for (const li of await statements.all()) await expect(li).toBeVisible();
     await expect(block.locator("input:visible, button:visible, form:visible, select:visible")).toHaveCount(0);
+  });
+});
+
+// Ported from tests/build/assessment-scripts.test.ts (slice 9, T058, FR-024). The assessment page is drawn on request
+// since Phase 6 (T049), so no built page holds it and the build test could not read one. The same three rows now read the
+// served pages: no cookies, on the seeded server. Reason for the browser-free layer here: only a served response shows
+// what each page references and the policy it carries on the wire.
+test.describe("assessment assets (A5, FR-008, SC-005)", () => {
+  const MARKER = "data-assessment";
+  const urlsOf = (html: string) => [...new Set([...html.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="(\/_astro\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]!))];
+
+  test("are referenced by the assessment page, which holds the form", async ({ request }) => {
+    const html = await (await request.get(PATH)).text();
+    expect(html).toContain(`${MARKER}-form`);
+    let loader = false;
+    for (const url of urlsOf(html).filter((item) => item.endsWith(".js"))) if ((await (await request.get(url)).text()).includes(MARKER)) loader = true;
+    const inline = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].some((m) => m[1]!.includes(MARKER));
+    expect(loader || inline, "a script of this page carries the assessment loader").toBe(true);
+  });
+
+  test("are absent from every other page in the sitemap", async ({ request }) => {
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    const addresses = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname).filter((path) => path !== PATH);
+    expect(addresses.length).toBeGreaterThan(20);
+    const checked = new Map<string, boolean>();
+    for (const address of addresses) {
+      const html = await (await request.get(address)).text();
+      expect(html, address).not.toContain(MARKER);
+      for (const url of urlsOf(html)) {
+        if (!checked.has(url)) checked.set(url, (await (await request.get(url)).text()).includes(`[${MARKER}`));
+        expect(checked.get(url), `${address} loads ${url}`).toBe(false);
+      }
+    }
+  });
+
+  test("are covered by the page's policy: every inline script's hash is in its script-src, and no handler or style attribute (FR-008)", async ({ request }) => {
+    const response = await request.get(PATH);
+    const html = await response.text();
+    const policies = (response.headers()["content-security-policy"] ?? "").split(/[,\n]/).map((part) => part.trim());
+    const scriptSrc = policies.map((policy) => /script-src([^;]*)/.exec(policy)?.[1] ?? "").join(" ");
+    expect(scriptSrc, "the page carries its policy").toMatch(/'sha256-/);
+    const inlineScripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
+    expect(inlineScripts.length, "the page has an inline script to check, such as the theme script").toBeGreaterThan(0);
+    for (const match of inlineScripts) {
+      const hash = createHash("sha256").update(match[1]!).digest("base64");
+      expect(scriptSrc, `inline script ${match[1]!.slice(0, 40)}`).toContain(`'sha256-${hash}'`);
+    }
+    expect(html).not.toMatch(/\son[a-z]+="/i);
+    expect(html).not.toMatch(/<[a-z][^>]*\sstyle="/i);
   });
 });

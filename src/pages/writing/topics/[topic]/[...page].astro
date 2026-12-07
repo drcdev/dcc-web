@@ -13,20 +13,21 @@ import Pagination from "../../../../components/post/Pagination.astro";
 import TopicBanner from "../../../../components/post/TopicBanner.astro";
 import { blog } from "../../../../config/blog.ts";
 import { findTopic, topics } from "../../../../config/topics.ts";
-import { cacheForPosts } from "../../../../lib/cms/cache.ts";
+import { cacheWithShell } from "../../../../lib/cms/cache.ts";
 import { answerNotFound, answerReadFailure } from "../../../../lib/cms/failure.ts";
 import { pageNumber, paginate } from "../../../../lib/cms/pagination.ts";
 import { getPublishedPosts } from "../../../../lib/cms/posts.ts";
 import { isInTopic, topicPageIds } from "../../../../lib/cms/topics.ts";
 import { topicLabel } from "../../../../lib/content/topic-ids.ts";
-import { getNavigation } from "../../../../lib/pages";
+import { getSiteNavigation } from "../../../../lib/cms/navigation.ts";
 
 const id = Astro.params.topic ?? "";
 const number = pageNumber(Astro.params.page);
 if (number === undefined) return answerNotFound(Astro);
 let read: Awaited<ReturnType<typeof getPublishedPosts>>;
+let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
 try {
-  read = await getPublishedPosts();
+  [read, navigationRead] = await Promise.all([getPublishedPosts(), getSiteNavigation()]);
 } catch (error) {
   return answerReadFailure(Astro, error);
 }
@@ -37,10 +38,10 @@ const page = paginate(
 );
 if (!page) return answerNotFound(Astro);
 
-cacheForPosts(Astro.cache, read.cacheHint);
+cacheWithShell(Astro.cache, read.cacheHint, ["posts"], navigationRead.cacheHint);
 const topic = findTopic(id);
 const name = topic?.name ?? topicLabel(id);
-const navigation = await getNavigation();
+const navigation = navigationRead.navigation;
 const suffix = page.page > 1 ? `, page ${page.page}` : "";
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 ---

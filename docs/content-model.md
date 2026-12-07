@@ -10,8 +10,9 @@ The seed holds the model only. It has no posts, no pages, no categories or tags 
 The content arrives through the admin and the migration scripts, a collection at a time, in the slices
 of `docs/emdash-roadmap.md`. Posts are filled (slice 8: the four real posts are in the production
 database and the site draws them from it). Project stories are filled (slice 10: the site draws them from the database, and Don moves the six real
-stories in with a script, `scripts/operations/migrate-projects.sh`). Pages arrive in slice 9, and career
-steps, reading paths and Now in slice 11.
+stories in with a script, `scripts/operations/migrate-projects.sh`). Pages and the two menus are filled (slice 9:
+the site draws every page and both menus from the database, and Don moves the eight real pages in with a script,
+`scripts/operations/migrate-pages.sh`). Career steps, reading paths and Now arrive in slice 11.
 
 Fixture content for the Playwright server lives in `seed/fixtures.json`, never in `seed/seed.json`.
 
@@ -86,13 +87,14 @@ is in `docs/operations.md`, "Writing and publishing a post".
 ## Pages (`pages`)
 
 Pages with an address of their own: Home, About, Contact, Work with me, privacy pages. Filled in
-slice 9. A page has no automatic address. Its `path` is its address.
+slice 9. A page has no automatic address. Its `path` is its address. Every page is drawn on request by
+one route, with the layout its `template` names, and is cached at the edge.
 
 | Field | Purpose and where it shows | Empty | Rule |
 |---|---|---|---|
 | `title` | The page heading and the browser tab. | A page needs one. | Required. |
 | `description` | One sentence under the heading and in search results. | A page needs one. | Required. |
-| `path` | The page's whole address, for example `/about/` or `/privacy/tempo/`. The address EmDash makes from the title cannot hold a slash, so it is only the entry's name in the admin (for example `privacy-tempo`). | A page needs one. | Required. Unique. Lower-case words joined by hyphens, each ending in a slash. Refused when it starts with `writing`, `projects`, `interactive`, `api`, `files` or `404`, which code routes own. |
+| `path` | The page's whole address, for example `/about/` or `/privacy/tempo/`. The address EmDash makes from the title cannot hold a slash, so it is only the entry's name in the admin (for example `privacy-tempo`). | A page needs one. | Required. Unique. Lower-case words joined by hyphens, each ending in a slash. Refused when it starts with `writing`, `projects`, `interactive`, `api`, `files`, `404`, `500` or `pages`, which code routes own. |
 | `template` | Which page layout draws it: `default`, `home`, `about` or `contact`. | `default`. | Required. One of the four. |
 | `share_image` | The picture shown when the page is shared. | The site's default share picture. | Optional. Rule lost: alt text required (9). |
 | `feature_image` | A large picture at the top of the page. | No picture. | Optional. Rule lost: alt text required (9). |
@@ -114,7 +116,44 @@ slice 9. A page has no automatic address. Its `path` is its address.
 - The intro fields are all optional. Today the introduction is all or nothing, and that rule is
   lost (7). The home page draws the card with whatever is filled in.
 - Menus replace the page settings that put a page in the header or footer. See "Menus".
-- The home page must always be published. Nothing checks it now (8).
+- The home page must always be published. Nothing checks it now (8). With no published page at `/`,
+  the home address answers the not-found page and the rest of the site works.
+- **Draft and published.** A page's `visible` and `draft` settings are now EmDash's two states. A draft
+  answers the not-found page to everyone, and is in no menu, no sitemap and no cache tag. Don opens it
+  through the admin's preview button, a signed link at `/pages/<id>/` that lasts an hour and shows the
+  page by its template with a draft notice and a no-index signal.
+
+**Reserved page addresses.** The first word of a path may not be `writing`, `projects`, `interactive`,
+`api`, `files`, `404`, `500` or `pages`, because code routes own those addresses. The list is
+`PAGE_RESERVED_SEGMENTS` in `src/lib/content-model.ts`, the stored rule in `seed/seed.json` matches it, and a
+test fails if a new route under `src/pages` has a first word that is not in it. The admin refuses a path that
+starts with one.
+
+**Addresses Don keeps.** These stay as they are because other sites, search engines and the site itself link to
+them: `/` (home), `/contact/` (the contact page, which the home page's Now section links to)
+and `/privacy-policy/` (linked from the contact form). `/about/`, `/work-with-me/`, `/terms-of-use/`,
+`/technology/` and `/privacy/tempo/` are the others the site uses today. Changing a page's path leaves menu
+links to the page correct (they follow the path) but does not forward the old address.
+
+**Redirect sources to avoid.** An old address that the site forwards (`src/config/redirects.ts`) wins over a
+page at the same address, so the page would be unreachable and the sitemap leaves it out. Do not give a page
+the address `/drift/`, `/convergence/`, `/news/`, `/contact-thank-you/` or `/cookie-policy/`, or one of the
+three old post addresses under `/drift/`, `/convergence/` and `/news/` in that file. Nothing checks this on
+save; it is a follow-up if it matters.
+
+**What a page body uses.** The body (`content`, and `content_after` on About) is EmDash's built-in blocks:
+paragraphs, headings, block quotes, bulleted and numbered lists, links and inline marks, captioned
+pictures, code blocks with a file name and tables. The isolated HTML block and embeds are not used, as for
+posts: no body may bring a `style` attribute, inline script or inline event handler onto a public page, and
+a test draws every one of these blocks to prove it. The special sections the old page files used (`SideImage`,
+`Lead`, `CallToAction`, `WideImage`, `FullImage`) are gone. A picture beside text is now a picture followed by
+text, and the migration tool turned About's three Recognition entries into that.
+
+**Headings.** The page title is the only level-1 heading. Start the body at level 2 and skip no level. The
+page draws what Don writes, so a level-1 heading in the body is drawn as one (lost rule 32).
+
+**Job title.** Don's job title appears only on the About page. Everywhere else, describe what he leads. No test
+checks the pages any more, because they are in EmDash, so the care is Don's when he edits.
 
 ## Project stories (`projects`)
 
@@ -245,7 +284,8 @@ start with no terms, so slices 8 and 10 add them.
 
 ## Menus
 
-Menus start with no links. They replace the settings that place a page in the header or footer.
+Menus start with no links in the seed. Since slice 9 the site draws its header and footer from them, and Don moves the real
+links in with `scripts/operations/migrate-pages.sh`. They replace the settings that place a page in the header or footer.
 
 | Name | What it is |
 |---|---|
@@ -253,6 +293,11 @@ Menus start with no links. They replace the settings that place a page in the he
 | `footer` | The links in the site footer. |
 
 Order is the menu's own drag order. Rule lost: two links cannot share a position (10).
+
+A link to a page follows the page's path, so a changed path needs no edit in the menu; a link to a page that is a draft or
+no longer exists is left out, an outside `https://` link and a custom address are kept as written, and a child link is drawn
+flat after its parent. Saving a menu clears its cache tag, so the change shows on every page within about a minute (six minutes
+at worst). An empty menu draws no list.
 
 ## Relations
 
@@ -294,14 +339,6 @@ the setting.
 
 | Today | Becomes |
 |---|---|
-| `pages.title` | Field `title` of `pages` |
-| `pages.description` | Field `description` of `pages` |
-| `pages.image` | Field `share_image` of `pages` |
-| `pages.featureImage` | Field `feature_image` of `pages` |
-| `pages.nav` | Menu `header` or `footer` |
-| `pages.visible` | Built in: the draft and published state |
-| `pages.draft` | Built in: the draft state |
-| `pages.intro` | Field `intro_name` of `pages`, with the other `intro_` fields |
 | `career.role` | Field `role` of `career_steps` |
 | `career.organization` | Field `organization` of `career_steps` |
 | `career.start` | Field `start` of `career_steps` |
@@ -325,8 +362,6 @@ the setting.
 | `now.reading` | Field `reading` of `now` |
 | `now.mbaResearch` | Field `mba_research` of `now` |
 | `now.aiExperiments` | Field `ai_experiments` of `now` |
-| `landing.title` | Stays in code: the route owns its heading |
-| `landing.nav` | Menu `header` |
 | `assessments.title` | Stays in code: the self-assessment definition |
 | `assessments.intro` | Stays in code: the self-assessment definition |
 | `assessments.post` | Stays in code: the self-assessment definition |
@@ -349,9 +384,9 @@ item is the item number in the roadmap's list of lost rules.
 | 4 | posts, topics (Categories) | at most one series | 1 | Template (one series marker, the first in topic-settings order); done in slice 8 |
 | 5 | posts, topics (Categories) | near-miss typo check | 1 | Replaced: terms are picked from the list |
 | 6 | posts, `feature_image` | alt text required | 1 | Template: a picture with no alt text is drawn as decorative (settled in slice 8) |
-| 7 | pages, intro fields | all or nothing | 1 | Template, slice 9 (leaves out what is missing) |
-| 8 | pages, home | always visible | 2 | Editor (the home page is published) |
-| 9 | pages, `share_image`, `feature_image`, `intro_photo` | alt text required | 1 | Slice 9 decides (spec follow-up) |
+| 7 | pages, intro fields | all or nothing | 1 | Template, done in slice 9 (leaves out what is missing, and a button with only one of its label and address) |
+| 8 | pages, home | always visible | 2 | Editor (the home page is published); with none at `/` the home address answers the not-found page |
+| 9 | pages, `share_image`, `feature_image`, `intro_photo` | alt text required | 1 | Template, done in slice 9 (a picture with no alt text is drawn as decorative) |
 | 10 | menus | positions cannot clash | 2 | Replaced: the menu's own order |
 | 11 | projects, themes (Tags) | one to four themes | 1 | Template (shows the tags it has); done in slice 10 |
 | 12 | projects, themes (Tags) | no spelling variant twice | 1 | Replaced: terms are picked from the list |
@@ -374,7 +409,7 @@ item is the item number in the roadmap's list of lost rules.
 | 29 | now | exactly one entry | 2 | Template, slice 11 (copes with none or several) |
 | 30 | now, `updated` | not in the future | 1 | Editor |
 | 31 | now, body | one paragraph | 1 | Replaced: two fields |
-| 32 | every body | no level-1 heading | 1 | Editor for posts and projects (the body is drawn as written); pages are decided in slice 9 |
-| 33 | every body | alt text on every image | 1 | Template for posts and projects (a picture with no alt text is drawn as decorative); pages are decided in slice 9 |
+| 32 | every body | no level-1 heading | 1 | Editor for posts, projects and pages (the body is drawn as written); see "Pages" for the heading advice |
+| 33 | every body | alt text on every image | 1 | Template for posts, projects and pages (a picture with no alt text is drawn as decorative) |
 | 34 | every image | the file exists | 1 | Template drops a missing image |
 | 35 | every date | a real calendar date written one way | 1 | Replaced: the date picker |

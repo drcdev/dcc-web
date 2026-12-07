@@ -4,6 +4,12 @@
 // to challenges.cloudflare.com.
 import { test, expect, type Page } from "@playwright/test";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
+import { FIXTURE_SITE } from "./templates.ts";
+
+// Slice 9 (T029): the form is submitted from the seeded fixture contact page (4322), drawn by the contact template
+// from the `pages` collection, exactly as the page file drew it. A real browser and the Turnstile stub are
+// needed, so this stays a browser test (second layer; the markup is tests/component/templates/ContactPage.test.ts).
+test.use({ baseURL: FIXTURE_SITE });
 
 async function fillValid(page: Page) {
   await page.getByLabel("Name", { exact: true }).fill("Ada Lovelace");
@@ -42,12 +48,14 @@ test.describe("valid send", () => {
   });
 
   test("/contact/ allows the Turnstile host in its CSP and the home page does not", async ({ request }) => {
-    const contact = await (await request.get("/contact/")).text();
-    const home = await (await request.get("/")).text();
-    const policy = (html: string) => /http-equiv="content-security-policy"\s+content="([^"]*)"/i.exec(html)?.[1] ?? "";
-    expect(policy(contact)).toContain("https://challenges.cloudflare.com");
-    expect(policy(contact)).toMatch(/frame-src[^;]*https:\/\/challenges\.cloudflare\.com/);
-    expect(policy(home)).not.toContain("challenges.cloudflare.com");
+    // A page drawn on request carries its policies in response headers (the meta tag is for prerendered pages;
+    // tests/e2e/projects-seeded.spec.ts PH2 reads them the same way).
+    const policy = async (address: string) => ((await request.get(address)).headers()["content-security-policy"] ?? "");
+    const contact = await policy("/contact/");
+    const home = await policy("/");
+    expect(contact).toContain("https://challenges.cloudflare.com");
+    expect(contact).toMatch(/frame-src[^;]*https:\/\/challenges\.cloudflare\.com/);
+    expect(home).not.toContain("challenges.cloudflare.com");
   });
 
   test("keeps the tab order Name, Email, Organization, Message, consent, privacy link, Send", async ({ page }) => {

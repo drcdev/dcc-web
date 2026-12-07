@@ -29,3 +29,12 @@ export function cacheForCollections(cache: RouteCache | undefined, hint: CmsCach
 export function cacheForPosts(cache: RouteCache | undefined, hint: CmsCacheHint): void {
   cacheForCollections(cache, hint, ["posts"]);
 }
+
+/**
+ * Tags the route's response with its own collections and with what the shell reads: the `pages` tag and both menu
+ * tags (slice 9, GC2). Every page draws the header and the footer, so a change to a menu or to a published page's
+ * address purges every page.
+ */
+export function cacheWithShell(cache: RouteCache | undefined, hint: CmsCacheHint, collections: readonly string[], shell: { tags: readonly string[] }): void {
+  cache?.set(withCollectionTags({ ...hint, tags: [...(hint.tags ?? []), ...shell.tags] }, collections));
+}

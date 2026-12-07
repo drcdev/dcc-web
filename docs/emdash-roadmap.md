@@ -805,14 +805,15 @@ definition stays a file until slice 11. The sample post is retired. `CodeBlock`,
 link to the assessment are deleted, and syntax highlighting, the copy button and heading ids go
 with them.
 
-**Slice 9, pages, menus and site chrome.** Page entries with a template choice (default, home,
+**Slice 9, pages, menus and site chrome.** It ran after slice 10, by Don's choice on 2026-12-05
+(slice 10's status says why). Page entries with a template choice (default, home,
 About, contact); the home intro as fields; About's body as two fields, one each side of the
 career timeline, with its three Recognition entries as ordinary images and text; Work with me
 rewritten without `Lead` and `CallToAction` (decision 15); header
 and footer menus as EmDash menus, replacing
 the `nav` fields and the two landing files; `visible` and `draft` collapse into EmDash's draft
-and published states; the nested privacy page; the sitemap and `robots.txt` from EmDash (the
-sitemap address changes to `/sitemap.xml`); old-site redirects moved from `public/_redirects` to
+and published states; the nested privacy page; the sitemap and `robots.txt` as the site's own on-request routes, which replace
+EmDash's (the sitemap address changes to `/sitemap.xml`); old-site redirects moved from `public/_redirects` to
 Astro's `redirects` config so they stay reviewed code; the 404 page; site-wide `noindex` on
 previews decided at request time from `SITE_ENVIRONMENT`, not at build.
 
@@ -905,7 +906,8 @@ project files, their schema and validators, the story components, the project fi
 and `pnpm run fonts:diagrams` are deleted. Don ran the migration against the preview and production,
 published the six stories on both, and approved. The address comparison after the deploy passed (below).
 Open: the six diagrams, which Don left out of both rounds and can add in the admin without a pull
-request, and his cache check on production after the merge.
+request. His cache check on production after the merge passed on 2026-12-06 (recorded as a comment on
+PR #247).
 
 **What slice 10 found**
 
@@ -966,10 +968,103 @@ request, and his cache check on production after the merge.
   production without uploading the diagrams. No test needs them, so nothing was red, and the preview
   check that an SVG is served unchanged and draws with its text is not recorded as walked. Slices 11 to 13
   should not assume a diagram is live until one is placed and seen.
-- **What is still Don's.** Uploading and placing the six diagrams on production, and the cache check
-  after the merge: a scratch draft project through its signed preview link, a publish that shows on the
-  story, the Projects page, a neighbour, the home page and the sitemap within a minute, and unpublishing
-  it.
+- **What is still Don's.** Uploading and placing the six diagrams on production. The cache check after the
+  merge (a scratch draft project through its signed preview link, a publish that shows on the story, the
+  Projects page, a neighbour, the home page and the sitemap within a minute, and unpublishing it) passed
+  on 2026-12-06 and is recorded as a comment on PR #247.
+
+### Slice 9 status
+
+**Built, not yet merged (2026-12-06, pull request for #222).** Every page is an EmDash entry with a template
+(default, home, About or contact), drawn on request by one catch-all route and cached at the edge under the
+`pages` tag and both menu tags. The header and footer are EmDash menus: saving a menu clears its tag
+(`emdash:menu:<name>`), so a change shows within about a minute, and in six minutes at worst. `visible` and
+`draft` became EmDash's draft and published states, a page's address is its `path`, and a draft opens through the
+admin's signed preview link. The site serves its own `/sitemap.xml` and `robots.txt` on request; the three old
+sitemap addresses forward to `/sitemap.xml` with a 301. The old-site redirects moved from `public/_redirects`
+into `src/config/redirects.ts`, and the 404 and assessment pages are drawn on request. `not_found_handling` is
+gone from `wrangler.jsonc`, so the Worker answers every address that has no static file. `noindex` on previews is
+decided per request from `SITE_ENVIRONMENT`. The page files, the two landing files, their schemas and validators,
+the page body components, `docs/pages.md` and `public/_redirects` are deleted. The tests moved to the seeded server.
+
+Open: the merge; Don's backup and the preview and production rounds of `scripts/operations/migrate-pages.sh`;
+publishing the seven pages on the preview (Work with me stays a draft); the
+address comparison after the deploy; the live check; Don's Search Console step (submit `/sitemap.xml` once after the
+merge); the three preview checks (the contact form on the preview, the admin's preview button for a draft page, and a menu
+change on the preview); and the preview check on the answer in the last finding below.
+
+**What slice 9 found**
+
+- **A prerendered page cannot read menus from the database.** The 404 and assessment pages still drew the old
+  file-based menus at build time, so they had to move on request before the seeded server could even start. Without
+  that, a prerendered `/404` made Astro throw "unable to find a component instance for route /404", and every readiness
+  poll got a 500. Any later page that wants EmDash data must be on request too.
+- **The readiness poll is `/writing/`.** `/` is a not-found on the 4321 server (it holds no page) and on 4322 until the
+  seed is applied, so Playwright polls `/writing/` on both.
+- **The production prune step would have deleted the fonts.** The build removes files nothing names. With no
+  prerendered page, only the server code names the font faces, so the step deleted them and production would have
+  shown every page without its font. It now keeps scripts, stylesheets and font files the server code names.
+- **A splat redirect was broken.** Astro drops a rest parameter's trailing slash, and the adapter wrote a broken splat
+  line into `dist/client/_redirects`, so the two paged topic sources (`/writing/topics/drift/` and
+  `/writing/topics/convergence/` with a page number) are small on-request routes instead of config entries. Every
+  other old-site redirect is in `src/config/redirects.ts`, and a test holds it to a copy of the old file's lines.
+- **Routes became reachable when the Worker began answering every address.** EmDash, the adapter and Astro inject
+  routes outside `/_emdash/` (for example the OAuth discovery documents and the server-island route). While
+  `not_found_handling` caught unmatched paths, such a route that no spec made public answered the static 404. `src/config/injected-routes.ts` now
+  classifies each as served or not-found, a build test fails on an unclassified one, and the header middleware
+  answers the not-found ones with the site's own page. EmDash has no setting that leaves out the OAuth discovery
+  routes when `mcp` is off; asking upstream is a follow-up.
+- **The page catch-all also matches addresses under `/_emdash/`.** An address there that no EmDash route serves (such
+  as `/_emdash/api/mcp`, which `mcp: false` leaves out) used to get the static 404; now it resolves to `/[...slug]`, and
+  EmDash's sign-in check, which goes by the address, answered it 401 before the page could. The header middleware now
+  answers any address under `/_emdash/` that resolved to the catch-all with the site's not-found page, before EmDash
+  runs, and every route EmDash serves there is untouched (research R6).
+- **The seeded server has the real contact API (Don's decision, 2026-12-06).** It is built with production's Worker
+  entry, a local `send_email` binding and Cloudflare's Turnstile test secret, so the contact form's submit rows
+  reach the real API. The questions API has no database or `ai` binding there, so the panel tests stub it. The
+  fixture build went from 6 s to 7 s on warm caches, and start-up to ready stayed at 2 s.
+- **Query counts.** Measured on the seeded server under `wrangler dev` with `EMDASH_QUERY_LOG=1`, one uncached
+  request with no cookies each: the privacy page 10, home 12, About 11, not-found 9, sitemap 4. The limit is 15
+  (Workers Free allows 50). The not-found render is no higher than a default page, and it reads only the menus
+  and the page list. An address the `path` rule could never hold gets the
+  not-found page without a database read.
+- **The menu purge is by tag.** A page's menu items resolve to `/pages/<slug>`, which the site maps to the page's
+  `path`. Saving a menu clears `emdash:menu:<name>`, and every page carries both menu tags, so one save reaches
+  every cached page.
+- **The sitemap is the site's own.** One `urlset` of addresses, with the `pages`, `posts` and `projects` tags and the
+  5-minute lifetime, so a publish clears what it lists. A page at a reserved address or at an old redirect source is
+  left out because the code route or redirect wins.
+- **The admin's "View published" link points at `/pages/<slug>`, which answers 404.** Checked in the installed
+  `@emdash-cms/admin` 1.7.0: its `contentUrl()` builds `/<collection>/<slug>` for a collection with no URL pattern, and
+  `pages` has none (a pattern cannot hold a nested address). The catch-all answers `/pages/<slug>` with the shared
+  not-found page without a page query, because `pages` is a reserved first segment. The site's pages answer at their
+  `path`. The link is EmDash's; a friendlier answer is a follow-up (plan.md lists it). Draft preview links are at
+  `/pages/<id>/` and work, because the site draws them.
+- **The migration report counts six things, table rows included.** Paragraphs, headings, list items, links,
+  pictures and table rows (a table's header row counts, its `| --- |` line does not). A table that lost or gained a
+  row between the file and the entry is a `count-mismatch` error unless an accepted change explains it. The
+  Technology page's table is the one the counts were added for.
+- **Open preview check (finding M10): a redirect may carry no `X-Robots-Tag` on a preview host.** The Worker answers first only for `/api/*`, `/_emdash/*` and `/_image`, so the asset layer answers a redirect source from
+  `dist/client/_redirects` before the Worker runs, so the middleware's header does not reach it, and nothing read here
+  shows whether `public/_headers`' preview rule is attached to such a response. The risk is small (a 301 with no body
+  behind Access). Don can check with `curl -sI` on a redirect source on a preview host and look for `x-robots-tag`. If
+  it is missing, the fix is a Worker-first rule for the redirect sources, in a later change.
+- **Tests.** Every page test runs on the seeded 4322 server; the 4321 server holds no page. The header-contract spec
+  now compares a static file the asset layer answers on 4321 (`public/og-default.png`) with the probe page on 4322.
+  The `sections-*` baselines were deleted with the page they showed. The visual comparison on the finished branch
+  matched 69 shots and moved 14, in four groups, none a regression: the home shot's introduction card and the phone
+  career-timeline shot used to show the real home and About page files, which the fixture site copied, and now show
+  seeded fixture text; the contact-form shot shows the contact template's own privacy sentence and a two-paragraph
+  note; the built-in-blocks shot is now a seeded page inside the default page template, not a bare probe page. Those
+  14 were regenerated on both platforms. The header, open menu, not-found, assessment and every post and project
+  shot stayed byte-identical. The visual project now shoots no real page text at all.
+- **What was lost, by decision 15.** The page body components (`SideImage`, `Lead`, `CallToAction`, `WideImage`,
+  `FullImage`), the picture beside each of About's Recognition entries (they are now a picture followed by text, and
+  lose their small size and place), the rule that the home page's introduction is all or nothing, the check that a
+  page's pictures carry alt text, and the position and link-text clash checks of the menus. Work with me was rewritten
+  without `Lead` and `CallToAction`. `docs/content-model.md` "Lost rules" says who covers each.
+- **Still to come.** The address comparison after the deploy, as slices 8 and 10 recorded theirs, goes in a
+  docs-only follow-up pull request.
 
 ### Slice 12: test suite consolidation
 

@@ -10,17 +10,17 @@
 // show the button before first paint, with no layout shift when the bundled
 // script below arrives (docs.astro.build/en/guides/client-side-scripts/).
 import { site } from "../config/site";
-import type { NavigationItem } from "../config/navigation";
+import type { MenuLink } from "../lib/cms/navigation.ts";
 import { isCurrent, isInSection } from "../lib/nav";
 import MenuIcon from "../icons/menu.svg";
 
-// The items come from the `navigation` prop, built by buildMenus() from
-// the page files (src/lib/pages.ts; FR-025). The current page is marked on its
+// The items come from the `navigation` prop: the header menu EmDash holds, read by getSiteNavigation()
+// (src/lib/cms/navigation.ts; slice 9, S1). Target, title and class settings of an item are ignored. The current page is marked on its
 // exact address (FR-025b); a link to a section is also marked, with
 // aria-current="true", on every address inside it (spec 008 FR-004; a project
 // story under /projects/ keeps Projects marked the same way, spec 009 US4).
 export interface Props {
-  navigation: NavigationItem[];
+  navigation: MenuLink[];
 }
 const { navigation } = Astro.props;
 const pathname = Astro.url.pathname;
@@ -32,46 +32,52 @@ const pathname = Astro.url.pathname;
       <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <a href="/" class="text-2xl font-semibold text-dusk-900 dark:text-white">{site.name}</a>
 
-        <button
-          type="button"
-          aria-controls="primary-nav-list"
-          aria-expanded="false"
-          class="hidden js:max-md:inline-flex items-center gap-2 p-2 text-dusk-600 hover:text-dusk-900 dark:text-dusk-400 dark:hover:text-white motion-safe:transition-colors"
-          data-menu-button
-        >
-          <MenuIcon class="size-5" aria-hidden="true" />
-          <span class="sr-only">Menu</span>
-        </button>
+        {
+          navigation.length > 0 && (
+            <>
+            <button
+              type="button"
+              aria-controls="primary-nav-list"
+              aria-expanded="false"
+              class="hidden js:max-md:inline-flex items-center gap-2 p-2 text-dusk-600 hover:text-dusk-900 dark:text-dusk-400 dark:hover:text-white motion-safe:transition-colors"
+              data-menu-button
+            >
+              <MenuIcon class="size-5" aria-hidden="true" />
+              <span class="sr-only">Menu</span>
+            </button>
 
-        <ul
-          id="primary-nav-list"
-          class="flex flex-wrap items-center gap-x-8 gap-y-2 js:max-md:hidden js:max-md:data-open:flex js:max-md:w-full js:max-md:flex-col js:max-md:items-start js:max-md:gap-y-4 js:max-md:border-t js:max-md:border-dusk-200 js:max-md:pt-4 dark:js:max-md:border-dusk-600"
-        >
-          {
-            navigation.map((item) => {
-              const current = isCurrent(pathname, item.href);
-              // Inside a section (the blog's posts, listings and topics, a project story) the link stays marked and
-              // shows the same current style, with "true" because the page itself is another one.
-              const inSection = !current && isInSection(pathname, item.href);
-              return (
-                <li>
-                  <a
-                    href={item.href}
-                    aria-current={current ? "page" : inSection ? "true" : undefined}
-                    class:list={[
-                      "font-medium motion-safe:transition-colors",
-                      current || inSection
-                        ? "underline decoration-2 underline-offset-4 text-rust-700 dark:text-rust-400"
-                        : "text-dusk-900 hover:text-rust-700 dark:text-white dark:hover:text-rust-400",
-                    ]}
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              );
-            })
-          }
-        </ul>
+            <ul
+              id="primary-nav-list"
+              class="flex flex-wrap items-center gap-x-8 gap-y-2 js:max-md:hidden js:max-md:data-open:flex js:max-md:w-full js:max-md:flex-col js:max-md:items-start js:max-md:gap-y-4 js:max-md:border-t js:max-md:border-dusk-200 js:max-md:pt-4 dark:js:max-md:border-dusk-600"
+            >
+              {
+                navigation.map((item) => {
+                  const current = isCurrent(pathname, item.href);
+                  // Inside a section (the blog's posts, listings and topics, a project story) the link stays marked and
+                  // shows the same current style, with "true" because the page itself is another one.
+                  const inSection = !current && isInSection(pathname, item.href);
+                  return (
+                    <li>
+                      <a
+                        href={item.href}
+                        aria-current={current ? "page" : inSection ? "true" : undefined}
+                        class:list={[
+                          "font-medium motion-safe:transition-colors",
+                          current || inSection
+                            ? "underline decoration-2 underline-offset-4 text-rust-700 dark:text-rust-400"
+                            : "text-dusk-900 hover:text-rust-700 dark:text-white dark:hover:text-rust-400",
+                        ]}
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  );
+                })
+              }
+            </ul>
+            </>
+          )
+        }
       </div>
     </div>
   </nav>

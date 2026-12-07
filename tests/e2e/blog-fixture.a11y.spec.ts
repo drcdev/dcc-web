@@ -6,6 +6,12 @@
 //   (b) the empty landing, all posts, series and topic pages, on the 4321 server, whose local content
 //       database holds no posts. That emptiness is what these targets need (the empty states); the
 //       first slice that puts posts in that database must move them (docs/testing.md, "Servers").
+//       Since slice 9 the header and footer menus are EmDash menus, and that database holds no menu item
+//       either (spec 055 FR-024), so these pages are met with an empty header menu: no list and no menu
+//       button (FR-007a, "An empty header menu draws no list"). Their rows hold that shell explicitly; the
+//       listing templates with the mobile menu open, in both themes and without scripts, are scanned on
+//       the seeded 4322 server by a11y.spec.ts (writing-landing, writing-all, writing-topic and the two
+//       series templates) and by the fixture-site targets below.
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
@@ -27,6 +33,11 @@ interface Target {
   url: string;
   /** The exact document title. */
   title: string;
+  /**
+   * Whether the server holds a header menu. The 4321 server's database holds no menu item (spec 055 FR-024), so
+   * its pages draw no menu list and no menu button (FR-007a); the seeded 4322 server holds the fixture menus.
+   */
+  menu: boolean;
 }
 
 const EMPTY = "http://127.0.0.1:4321";
@@ -36,24 +47,28 @@ const TARGETS: Target[] = [
     name: "all posts page 2 (fixture site)",
     url: "http://localhost:4322/writing/all/2/",
     title: `All posts, page 2${SUFFIX}`,
+    menu: true,
   },
   {
     name: "page 2 of a topic (fixture site)",
     url: "http://localhost:4322/writing/topics/agentic-ai/2/",
     title: `Agentic AI in legacy environments, page 2${SUFFIX}`,
+    menu: true,
   },
   {
     name: "free-form topic page (fixture site)",
     url: "http://localhost:4322/writing/topics/cloud-cost/",
     title: `Cloud cost${SUFFIX}`,
+    menu: true,
   },
-  { name: "empty series page", url: `${EMPTY}/writing/drift/`, title: `Drift${SUFFIX}` },
-  { name: "empty landing", url: `${EMPTY}/writing/`, title: `Writing${SUFFIX}` },
-  { name: "empty all posts", url: `${EMPTY}/writing/all/`, title: `All posts${SUFFIX}` },
+  { name: "empty series page", url: `${EMPTY}/writing/drift/`, title: `Drift${SUFFIX}`, menu: false },
+  { name: "empty landing", url: `${EMPTY}/writing/`, title: `Writing${SUFFIX}`, menu: false },
+  { name: "empty all posts", url: `${EMPTY}/writing/all/`, title: `All posts${SUFFIX}`, menu: false },
   {
     name: "empty topic page",
     url: `${EMPTY}/writing/topics/agentic-ai/`,
     title: `Agentic AI in legacy environments${SUFFIX}`,
+    menu: false,
   },
 ];
 
@@ -86,24 +101,51 @@ for (const target of TARGETS) {
       }
     }
 
-    for (const theme of THEMES) {
-      test(`has zero axe violations with the mobile menu open in the ${theme} theme`, async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
-        await setTheme(page, theme);
-        await open(page, target);
-        const button = page.locator(MENU_BUTTON);
-        await button.click();
-        await expect(button).toHaveAttribute("aria-expanded", "true");
-        await expectNoAxeViolations(page);
-      });
+    if (target.menu) {
+      for (const theme of THEMES) {
+        test(`has zero axe violations with the mobile menu open in the ${theme} theme`, async ({ page }) => {
+          await page.setViewportSize({ width: 390, height: 844 });
+          await setTheme(page, theme);
+          await open(page, target);
+          const button = page.locator(MENU_BUTTON);
+          await button.click();
+          await expect(button).toHaveAttribute("aria-expanded", "true");
+          await expectNoAxeViolations(page);
+        });
+      }
+    } else {
+      // An empty header menu (FR-007a): the `nav` landmark keeps the site name linked home and draws no list and no
+      // menu button, so there is no open menu to scan. The page itself is scanned at both widths in both themes above.
+      for (const theme of THEMES) {
+        test(`draws no menu button and no menu list at phone width in the ${theme} theme (empty header menu)`, async ({ page }) => {
+          await page.setViewportSize({ width: 390, height: 844 });
+          await setTheme(page, theme);
+          await open(page, target);
+          await expectThemeClass(page, theme);
+          const nav = page.getByRole("navigation", { name: "Main" });
+          await expect(nav).toHaveCount(1);
+          await expect(nav.getByRole("link")).toHaveCount(1);
+          await expect(nav.getByRole("link")).toHaveAttribute("href", "/");
+          await expect(page.locator(MENU_BUTTON)).toHaveCount(0);
+          await expect(page.locator("#primary-nav-list")).toHaveCount(0);
+          await expectNoAxeViolations(page);
+        });
+      }
     }
 
     test("has zero axe violations without scripts at phone width", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       // axe needs script execution, so the response is served with its scripts removed (as a11y.spec.ts does).
       await open(page, target, { stripped: true });
-      await expect(page.locator(MENU_BUTTON)).toBeHidden();
-      await expect(page.locator("#primary-nav-list")).toBeVisible();
+      if (target.menu) {
+        await expect(page.locator(MENU_BUTTON)).toBeHidden();
+        await expect(page.locator("#primary-nav-list")).toBeVisible();
+      } else {
+        // Empty header menu (FR-007a): nothing to hide or show; the site name is the nav's one link.
+        await expect(page.locator(MENU_BUTTON)).toHaveCount(0);
+        await expect(page.locator("#primary-nav-list")).toHaveCount(0);
+        await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveAttribute("href", "/");
+      }
       await expectNoAxeViolations(page);
     });
 

@@ -8,8 +8,8 @@ import { parseArgs } from "node:util";
  * `docs/` and non-code files under `.claude/skills/`, which unit tests read), content-only (the
  * full gate, but the build tests that read real content by name instead of the whole build
  * project) and full. A path is skip-safe only when no check reads it, and content-only only when
- * it is an `.mdx` file or an image under pages, or a data file (a `.yaml` file
- * directly under career, reading-paths or assessments, or `now/now.mdx`). Anything not positively
+ * it is a data file (a `.yaml` file directly under career, reading-paths or assessments, or
+ * `now/now.mdx`). Pages live in the CMS (slice 9), so a file under `src/content/pages` is not content. Anything not positively
  * recognised runs the full gate (fail closed).
  *
  * Under `.claude/` and `.specify/` every file is skip-safe (only the local Claude Code harness and
@@ -64,11 +64,6 @@ export function isSkipSafe(path: string): boolean {
   return false;
 }
 
-export const CONTENT_FILE =
-  /^src\/content\/pages\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\.mdx$/;
-export const CONTENT_IMAGE =
-  /^src\/content\/pages\/images\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+\.(avif|gif|jpe?g|mp4|png|svg|webm|webp)$/;
-
 // Data collections: a `.yaml` file directly in the folder (no sub-folders), and the Now note by
 // exact name. Their schemas and loaders are code and stay full tier.
 export const CONTENT_DATA =
@@ -76,7 +71,7 @@ export const CONTENT_DATA =
 
 export function isContentOnly(path: string): boolean {
   if (isMalformed(path)) return false;
-  return CONTENT_FILE.test(path) || CONTENT_IMAGE.test(path) || CONTENT_DATA.test(path);
+  return CONTENT_DATA.test(path);
 }
 
 /**

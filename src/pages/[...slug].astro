@@ -1,40 +1,67 @@
 ---
-export const prerender = true;
-// The one route for every page file in src/content/pages/ except the home page and About, which are
-// drawn on request (src/pages/index.astro, src/pages/about.astro; slice 8, research R10)
-// (spec FR-002, FR-003). getStaticPaths() checks the whole set of page files, then makes one
-// path per entry (docs.astro.build/en/guides/content-collections/#generating-routes-from-content).
-import PageEntry from "../components/page/PageEntry.astro";
-import { assertPageAddressesFree } from "../lib/content/addresses";
-import { validatePageBody } from "../lib/content/body";
-import { ON_DEMAND_PAGES } from "../lib/on-demand-pages";
-import { fileOf, getPages } from "../lib/pages";
+export const prerender = false;
+// The one route for every page EmDash holds, drawn on request (slice 9; contracts/public-routes.md G1 to G5,
+// G7, GC2, GC4; contracts/page-rendering.md T1 to T15; research R1, R4, R5, R7). The path is looked up among the
+// published pages by `getPageByPath()`, the only reader for a visitor. The entry's `template` chooses the
+// layout (an unknown value draws the default). One `getSiteNavigation()` read gives both menus. No entry, a
+// draft and an address no page could hold answer the same shared not-found page; a failed read answers the
+// site's error page and never a short or empty page (G7). Neither answer is cached.
+// A request at `/pages/<id>/` with `_preview` is a signed draft preview, the address EmDash's admin signs
+// (R5). EmDash's request middleware verifies the token and scopes it to one entry; `getEmDashEntry()` reports
+// `isPreview` only for a valid token on that entry, so an altered, expired or other entry's token reads as no
+// preview and answers the shared 404. A preview is drawn with the draft notice and `noindex`, is never stored
+// (EmDash opts it out of the route cache and `header-middleware.ts` marks it `private, no-store, no-transform`),
+// carries no cache tag, and its canonical is the page's own path. Nothing here logs the address.
+import AboutPage from "../layouts/templates/AboutPage.astro";
+import ContactPage from "../layouts/templates/ContactPage.astro";
+import DefaultPage from "../layouts/templates/DefaultPage.astro";
+import HomePage from "../layouts/templates/HomePage.astro";
+import { cacheWithShell } from "../lib/cms/cache.ts";
+import { answerNotFound, answerReadFailure } from "../lib/cms/failure.ts";
+import { getSiteNavigation } from "../lib/cms/navigation.ts";
+import { getPageByPath, getPagePreview, type PageTemplate } from "../lib/cms/pages.ts";
+import { postsForRequest, projectsForRequest } from "../lib/cms/request-posts.ts";
 
-export async function getStaticPaths() {
-  // File lists come from the file system, not the collection. Two files with one address are
-  // caught earlier, in generateId (src/content.config.ts). The landing files are menu settings,
-  // not pages, so they are left out of the address check, and so are the pages that have a route
-  // of their own.
-  const pageFiles = Object.keys(import.meta.glob("/src/content/pages/**/*.{md,mdx}", { query: "?url" })).map(
-    (path) => path.slice("/src/content/pages/".length),
-  ).filter((path) => !/^(writing|projects)\.mdx?$/.test(path) && !ON_DEMAND_PAGES.has(path.replace(/\.mdx?$/, "")));
-  const routeFiles = Object.keys(import.meta.glob("./**/*.{astro,md,mdx,ts,js}"))
-    .map((path) => path.slice(2))
-    .filter((path) => path !== "[...slug].astro");
-  assertPageAddressesFree({ pageFiles, routeFiles });
+const templates = { default: DefaultPage, home: HomePage, about: AboutPage, contact: ContactPage } satisfies Record<PageTemplate, unknown>;
 
-  const entries = await getPages();
-  // Every page body is checked at build time, the ones drawn on request too.
-  for (const entry of entries) validatePageBody(fileOf(entry), entry.body ?? "");
-  return entries
-    .filter((entry) => !ON_DEMAND_PAGES.has(entry.id))
-    .map((entry) => ({
-      params: { slug: entry.id === "index" ? undefined : entry.id },
-      props: { entry },
-    }));
+const previewId = Astro.url.searchParams.has("_preview") ? /^\/pages\/([^/]+)\/?$/.exec(Astro.url.pathname)?.[1] : undefined;
+
+let read: Awaited<ReturnType<typeof getPageByPath>>;
+let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
+try {
+  read = await (previewId === undefined ? getPageByPath(Astro.url.pathname) : getPagePreview(decodeURIComponent(previewId)));
+  if (read.page) navigationRead = await getSiteNavigation();
+} catch (error) {
+  return answerReadFailure(Astro, error);
+}
+const { page } = read;
+if (!page) return answerNotFound(Astro);
+
+// The sections on the home page and About read posts, and Start here names projects, so those reads are made
+// before anything is drawn: a failed read answers the error page, never a page cut short after it was tagged,
+// and a good one adds its tags (posts and projects ids) to the page's (GC2).
+const collections = ["pages"];
+const hints = [read.cacheHint];
+try {
+  if (page.template === "home") {
+    const [posts, projects] = await Promise.all([postsForRequest(Astro.request), projectsForRequest(Astro.request)]);
+    collections.push("posts", "projects");
+    hints.push(posts.cacheHint, projects.cacheHint);
+  } else if (page.template === "about") {
+    const posts = await postsForRequest(Astro.request);
+    collections.push("posts");
+    hints.push(posts.cacheHint);
+  }
+} catch (error) {
+  return answerReadFailure(Astro, error);
 }
 
-const { entry } = Astro.props;
+// A preview is never tagged or stored.
+if (!page.isPreview) {
+  const tags = [...new Set(hints.flatMap((hint) => hint.tags ?? []))];
+  cacheWithShell(Astro.cache, { tags, ...(read.cacheHint.lastModified ? { lastModified: read.cacheHint.lastModified } : {}) }, collections, navigationRead!.cacheHint);
+}
+const Template = templates[page.template] ?? DefaultPage;
 ---
 
-<PageEntry entry={entry} />
+<Template page={page} navigation={navigationRead!.navigation} />

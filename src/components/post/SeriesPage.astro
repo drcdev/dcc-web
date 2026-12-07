@@ -10,7 +10,7 @@ import Pagination from "./Pagination.astro";
 import SeriesBanner from "./SeriesBanner.astro";
 import { blog } from "../../config/blog.ts";
 import { findTopic } from "../../config/topics.ts";
-import { getNavigation } from "../../lib/pages";
+import type { SiteNavigation } from "../../lib/cms/navigation.ts";
 import type { Page } from "../../lib/cms/pagination.ts";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
 
@@ -19,12 +19,13 @@ export interface Props {
   series: string;
   /** The page of this series' posts (src/lib/cms/pagination.ts). */
   page: Page<PostSummary>;
+  /** Header and footer links, read once by the route with the cache tags it sets (slice 9). */
+  navigation: SiteNavigation;
 }
 
-const { series: id, page } = Astro.props;
+const { series: id, page, navigation } = Astro.props;
 const series = findTopic(id);
 if (!series) throw new Error(`SeriesPage: no series "${id}" in src/config/topics.ts.`);
-const navigation = await getNavigation();
 const suffix = page.page > 1 ? `, page ${page.page}` : "";
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 ---

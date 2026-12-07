@@ -3,9 +3,10 @@
 // FR-007a; research R6). The menu is a disclosure, not a modal: it never traps
 // focus.
 import { test, expect, type Page } from "@playwright/test";
-import { MENU_BUTTON, NAV_LIST } from "./templates.ts";
+import { FIXTURE_SITE, MENU_BUTTON, NAV_LIST } from "./templates.ts";
 
-test.use({ viewport: { width: 390, height: 844 } });
+// Slice 9 (T029): the mobile menu is checked on the seeded fixture home page (4322), whose menu comes from EmDash.
+test.use({ baseURL: FIXTURE_SITE, viewport: { width: 390, height: 844 } });
 
 const button = (page: Page) => page.locator(MENU_BUTTON);
 const list = (page: Page) => page.locator(NAV_LIST);

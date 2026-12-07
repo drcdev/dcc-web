@@ -263,22 +263,25 @@ test.describe("feed, sitemap, redirect", () => {
     expect(xml).not.toContain("A draft post");
   });
 
-  test("R10 R11 the sitemap index names the built sitemap and sitemap-writing.xml", async ({ request }) => {
-    const response = await request.get("/sitemap-index.xml");
-    expect(response.status()).toBe(200);
-    const xml = await response.text();
-    expect(xml).toContain(`${ORIGIN}/sitemap-0.xml`);
-    expect(xml).toContain(`${ORIGIN}/sitemap-writing.xml`);
+  // FR-016 (slice 9) changes R10, R11 and R12: the sitemap index, the built sitemap and sitemap-writing.xml become
+  // one `/sitemap.xml`, and the three old addresses forward to it. Every address the old rows proved listed is
+  // still proved listed, here and in chrome-seeded.spec.ts G9.
+  test("R10 R11 (FR-016) the old sitemap index, built sitemap and writing sitemap addresses forward to /sitemap.xml", async ({ request }) => {
+    for (const address of ["/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-writing.xml"]) {
+      const response = await request.get(address, { maxRedirects: 0 });
+      expect(response.status(), address).toBe(301);
+      expect(new URL(response.headers()["location"]!, "http://localhost:4322").pathname, address).toBe("/sitemap.xml");
+    }
   });
 
-  test("R10 FR-026 sitemap-writing.xml lists the home, About, every listing, series and topic page with page numbers, every published post, the Projects page and every published project, addresses only", async ({
+  test("R10 FR-026 (FR-016) /sitemap.xml lists the home, About, every listing, series and topic page with page numbers, every published post, the Projects page and every published project, addresses only", async ({
     request,
   }) => {
-    const response = await request.get("/sitemap-writing.xml");
+    const response = await request.get("/sitemap.xml");
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("xml");
     const xml = await response.text();
-    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]!).sort();
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]!);
     const expected = [
       "/",
       "/about/",
@@ -294,29 +297,24 @@ test.describe("feed, sitemap, redirect", () => {
       "/writing/topics/technology-teams/",
       "/writing/topics/cloud-cost/",
       "/writing/topics/fixture-cards/",
-      // Slice 10 (PR4): the Projects page and the six published projects join the writing sitemap.
+      // Slice 10 (PR4): the Projects page and the six published projects.
       "/projects/",
       ...["minimal", "every-part", "every-setting", "retired", "retired-named", "retired-to-draft"].map((slug) => `/projects/${slug}/`),
       ...paths(PUBLISHED),
-    ]
-      .map((address) => `${ORIGIN}${address}`)
-      .sort();
-    expect(locs).toEqual(expected);
+    ].map((address) => `${ORIGIN}${address}`);
+    // The one sitemap also lists the published pages, so each address the old row listed is present (the exact
+    // list is chrome-seeded.spec.ts G9).
+    const origin = new URL(locs[0]!).origin;
+    for (const address of expected) expect(locs, address).toContain(address.replace(ORIGIN, origin));
     // Addresses only: no last-modified, change-frequency or priority.
     expect(xml).not.toContain("<lastmod>");
     expect(xml).not.toContain("fixture-draft");
   });
 
-  test("R12 the built sitemap lists the self-assessment page and sitemap-writing.xml does not", async ({ request }) => {
-    const built = await (await request.get("/sitemap-0.xml")).text();
-    expect(built).toContain(`${ORIGIN}/interactive/wayfinder/`);
-    const writing = await (await request.get("/sitemap-writing.xml")).text();
-    expect(writing).not.toContain("/interactive/wayfinder/");
-    // The two sitemaps do not overlap.
-    const builtLocs = [...built.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]!);
-    for (const loc of [...writing.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]!)) {
-      expect(builtLocs, loc).not.toContain(loc);
-    }
+  test("R12 (FR-016) /sitemap.xml lists the self-assessment page", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]!).pathname);
+    expect(locs).toContain("/interactive/wayfinder/");
   });
 
   test("R13 FR-031 the old address of a renamed post answers 301 to the new address, with no query string", async ({ request }) => {

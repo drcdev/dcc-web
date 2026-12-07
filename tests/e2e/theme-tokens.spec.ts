@@ -9,7 +9,7 @@
 // colour: axe (the `a11y` project) checks contrast ratios, and a wrong token can still pass
 // contrast; the visual snapshots fail on any pixel change but do not say which token moved. A
 // failure here names the component, the property, the theme and the token. The heading colours
-// of the sections page are already checked in sections.spec.ts and are not repeated.
+// of a page body were checked in sections.spec.ts, which slice 9 deleted with the components it showed.
 //
 // How a value is checked: the expected colour is the computed colour of a probe element given
 // `var(--color-<token>)`, so the test follows the stylesheet and holds no colour literal. A token
@@ -28,10 +28,9 @@
 //   unknown section tag), so the prose blockquote, the one set-apart block of text a post
 //   renders, stands in for "callouts".
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { FIXTURE_SITE } from "./templates";
+import { FIXTURE_HOME_BUTTON, FIXTURE_SITE } from "./templates";
 import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { findTopic, pillRowTopics, seriesIds } from "../../src/config/topics.ts";
-import { homeCtaHref } from "../helpers/content";
 
 /** A token name (`dusk-200` is `--color-dusk-200`) or the literal `transparent`. */
 type Token = string;
@@ -59,7 +58,7 @@ interface Page_ {
 
 const PAGES: Page_[] = [
   {
-    path: "/sections/",
+    path: "/fixture-rich-page/",
     ready: async (page) => {
       await expect(page.locator("[data-theme-switch]")).toBeVisible();
     },
@@ -71,6 +70,19 @@ const PAGES: Page_[] = [
           "background-color": ["white", "dusk-800"],
           "border-top-color": ["dusk-200/80", "dusk-700/80"],
         },
+      },
+      // Ported from sections.spec.ts (deleted in slice 9): the design-system heading colours of a page body
+      // (FR-024, FR-007a): h2 rust, h3 sage, h4 lavender.
+      { name: "body h2 (ported from sections.spec.ts)", selector: "#content-section h2", props: { color: ["rust-600", "rust-400"] } },
+      { name: "body h3 (ported from sections.spec.ts)", selector: "#content-section h3", props: { color: ["sage-700", "sage-400"] } },
+      { name: "body h4 (ported from sections.spec.ts)", selector: "#content-section h4", props: { color: ["lavender-600", "lavender-300"] } },
+      // Ported from sections.spec.ts: an inline body link keeps the site's focus ring (solid, 2px, offset 2px).
+      {
+        name: "body inline link focus ring (ported from sections.spec.ts)",
+        selector: "#content-section a",
+        hasText: "Architecture reviews",
+        focus: true,
+        props: { "outline-color": ["accent-500", "accent-400"] },
       },
       { name: "page background", selector: "body", props: { "background-color": ["white", "dusk-BASE"] } },
       {
@@ -99,21 +111,6 @@ const PAGES: Page_[] = [
         first: true,
         props: { color: ["mauve-600", "mauve-400"] },
       },
-      {
-        name: "CTA button",
-        selector: "main a",
-        hasText: "Get in touch",
-        first: true,
-        props: { "background-color": ["rust-600", "rust-300"], color: ["white", "dusk-900"] },
-      },
-      {
-        name: "CTA button focus ring",
-        selector: "main a",
-        hasText: "Get in touch",
-        first: true,
-        focus: true,
-        props: { "outline-color": ["accent-500", "accent-400"] },
-      },
     ],
   },
   {
@@ -124,9 +121,19 @@ const PAGES: Page_[] = [
     probes: [
       {
         name: "home intro CTA button",
-        selector: `main section a[href="${homeCtaHref}"]`,
+        selector: `main section a[href="${FIXTURE_HOME_BUTTON}"]`,
         first: true,
         props: { "background-color": ["rust-600", "rust-300"], color: ["white", "dusk-900"] },
+      },
+      // The "CTA button" and "CTA button focus ring" rows read a call-to-action button in a page body, a
+      // component slice 9 deleted (T074); the same rust button is the home intro's, so both rows are read here
+      // (research R14, S2).
+      {
+        name: "CTA button focus ring",
+        selector: `main section a[href="${FIXTURE_HOME_BUTTON}"]`,
+        first: true,
+        focus: true,
+        props: { "outline-color": ["accent-500", "accent-400"] },
       },
     ],
   },
@@ -359,6 +366,14 @@ for (const { path, ready, probes } of PAGES) {
     });
   }
 }
+
+// Ported from sections.spec.ts (deleted in slice 9; FR-024, FR-007a): a link in a page body is underlined.
+test("links in a page body are underlined (ported from sections.spec.ts)", async ({ page }) => {
+  await page.goto(`${FIXTURE_SITE}/fixture-rich-page/`);
+  const link = page.locator("#content-section a", { hasText: "Architecture reviews" });
+  await expect(link).toHaveCount(1);
+  expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain("underline");
+});
 
 // Series and card outlines (spec 025 US3; FR-010, FR-011, FR-013, FR-017). Only a browser
 // resolves the computed edge per theme. Tokens come from the stylesheet, not from literals.

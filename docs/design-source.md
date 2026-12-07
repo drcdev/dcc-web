@@ -31,7 +31,7 @@ owns it.
 | `--font-mono` | Self-hosted JetBrains Mono 2.304 through Astro's Fonts API, system monospace stack as fallback (feature 019) | Foundation |
 | `@custom-variant dark`, `.prose-accent`, heading colours (H1/H2 rust, H3 sage, H4 lavender), `.table-wrapper`, focus rings | Global styles, as-is | Foundation |
 | Prism token colours + `kg-code-card` | EmDash's built-in code block, restyled in `src/styles/built-in-blocks.css`: a dark block in both themes with its file name above it and no syntax colours. The Shiki colour theme, its `hl-*` classes and the `CodeBlock` component were deleted in slice 8 (decision 15; a copy button and highlighting are follow-up work) | Blog |
-| `kg-width-wide` / `kg-width-full` + `content-feature-image.hbs` | `WideImage` and `FullImage` sections, `FeatureImage` page component, and `.kg-width-*` rules in `src/styles/global.css` (done) | Pages |
+| `kg-width-wide` / `kg-width-full` + `content-feature-image.hbs` | The `.kg-width-*` rules in `src/styles/global.css` stay, but no component sets those classes now: the `WideImage` and `FullImage` sections and the `FeatureImage` component were deleted in slice 9, and a page body's wide pictures are capped by `capWideImages` in `src/lib/cms/body-images.ts`, with the feature picture drawn by the page templates in `src/layouts/templates/` | Pages |
 | `table-wrapper.js` | `BlockTable` in `src/components/portable-text/`, which draws EmDash's table block inside a focusable, scrolling region named "Table n"; no client script. It replaced the `ScrollTable` component, deleted in slice 8 | Blog |
 | `theme-toggle.js` + `ui-theme-toggle.hbs` | Inline head script + toggle component | Foundation |
 | `navigation-toggle.js` | Native HTML if accessible, else tiny script; progressive enhancement per spec (tiny script chosen, research R6) | Foundation |
@@ -52,31 +52,27 @@ siblings to these paths instead of new conventions.
 
 | Path | Holds | Later features add |
 |---|---|---|
-| `src/content.config.ts` | Every file-based collection definition (`pages`, `landing`, `assessments`, `now`, `readingPaths` and `career`; posts and projects are in EmDash, so there is no `posts` or `projects` collection) | Nothing; add a collection here |
+| `src/content.config.ts` | Every file-based collection definition (`assessments`, `now`, `readingPaths` and `career`; pages, posts and projects are in EmDash, so there is no `pages`, `landing`, `posts` or `projects` collection) | Nothing; add a collection here |
 | `src/content/collections/` | One `<name>-rules.ts` per collection: its schema, build-time checks and limits | A new collection adds its own rules file |
-| `src/lib/content/schema-fields.ts` | Reusable Zod pieces: `imageWithAlt`, `seoFields`, `navField` | Nothing; reuse |
-| `src/content/pages/` (+ `images/<entry>/`) | Page files and their images, one folder per entry | Nothing; add a file |
+| `src/lib/content/schema-fields.ts` | The link-target rule (`linkTarget`) the seed repeats | Nothing; reuse |
 | `src/components/project/` (`BuildLinks`, `ProjectInvitation`, `StoryHeader`, `StoryNav`, `ProjectRow`) | The project story furniture; the story body is drawn from EmDash by `src/lib/cms/EntryBody.astro` | Reused |
 | `src/pages/projects/` | The Projects index and the one story route `[slug].astro` | Nothing |
 | `src/components/Pill.astro` and `src/components/post/TopicPill.astro` | Two pills on purpose, not one: `Pill` is the bordered rectangular text label the portfolio uses for a project's status and themes (`project/StatusPill.astro`, `project/ThemePills.astro`), with a decorative tone (the Retired status alone uses the filled mauve tone, the other statuses stay bordered) and an optional link; `TopicPill` is the blog's rounded, topic-coloured link to a topic page (`post/topic-styles.ts`), used on post cards, the post header and the topic pill row | Reuse the one that matches: a label takes `Pill`, a topic link takes `TopicPill` |
 | `src/lib/content/project-status.ts` | Project status labels and pill tones; the project reader is `src/lib/cms/projects.ts` | Reused |
-| `src/components/sections/` | Sections usable in any MDX body: one `.astro` file each, `index.ts` (the registry, a closed list of names) and `schemas.ts` (prop rules) | New sections register in `index.ts` and `schemas.ts` |
-| `src/components/page/` | `HomeIntro`, `FeatureImage`, `DraftNotice` | Post and project furniture in `src/components/post/` and similar |
+| `src/components/sections/` | The widgets the page templates place beside a body: `Now`, `StartHere`, `RecentWriting`, `CareerTimeline` and `ContactForm`, one `.astro` file each | A new widget is placed by a template |
+| `src/components/page/` | `HomeIntro`, `ContentCard`, `DraftNotice` | Post and project furniture in `src/components/post/` and similar |
 | `src/layouts/PageLayout.astro` | Standard page layout inside `BaseLayout` | `PostLayout`, `ProjectLayout` |
-| `src/lib/content/` | Checks shared by several collections (`addresses.ts`, `body.ts`, `navigation.ts`, `images.ts`, `errors.ts`, `file-format.ts`, `dates.ts`), which raise `PageContentError`, plus view and display helpers | Reused for posts and projects |
-| `src/pages/[...slug].astro` | The one route that renders every page file | `src/pages/writing/` and `src/pages/projects/` routes; the address check reserves their addresses |
-| `docs/pages.md` | Don's authoring guide for pages. Posts and projects are written in the EmDash admin, so their guide is `docs/content-model.md` "Posts" and "Projects", and `docs/operations.md` "Writing and publishing a post" and "Writing and publishing a project story" | Nothing; add a guide beside them |
+| `src/lib/content/` | Checks shared by several collections (`addresses.ts`, `errors.ts`, `file-format.ts`, `dates.ts`), which raise `PageContentError`, plus view and display helpers | Reused for posts and projects |
+| `src/pages/[...slug].astro` | The one route that renders every page, read from EmDash by its `path`; `src/layouts/templates/` holds the four templates | `src/pages/writing/` and `src/pages/projects/` routes; the address check reserves their addresses |
+| `docs/content-model.md` and `docs/operations.md` | The guide for pages, posts and projects, all written in the EmDash admin: `docs/content-model.md` "Pages", "Posts" and "Projects", and `docs/operations.md` "Writing and publishing a page", "a post" and "a project story" | Nothing; add a guide beside them |
 
 Test support for this structure:
 
 - `tests/build/` holds the fixture-site harness (`fixture-site.ts`, `run-astro.ts`) and the
-  build-level tests (`page-validation.test.ts`, `local-site.test.ts`; see [testing.md](testing.md)).
-  The harness copies the site into `.cache/`, adds fixture page files and runs an Astro build or sync.
-- `tests/fixtures/pages/` holds the fixture pages: `sections.mdx`, `workshops.mdx`, and
-  `broken/` with the files that must fail the build. `pnpm run build:fixtures` builds the site with
-  the sections fixture for the `sections` Playwright project. That Playwright fixture site
-  (`scripts/build-fixture-site.ts`) holds fixture projects only, plus the real
-  pages for the shell. Its posts come from the seed (`seed/fixtures.json`), not from files.
+  build-level tests (`local-site.test.ts`, `on-demand-routes.test.ts`; see [testing.md](testing.md)).
+  The harness copies the site into `.cache/` and runs an Astro build or sync.
+- The Playwright fixture site (`scripts/build-fixture-site.ts`, the `sections` project) holds no page, post
+  or project file: its pages, menus, posts and projects come from the seed (`seed/fixtures.json`).
 
 ### Flux deviations
 

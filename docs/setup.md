@@ -725,8 +725,10 @@ the bare-domain redirect then carries no HSTS, and the setup check reports this 
    show `pending` for a few minutes while the `www` certificate issues; run it again. About 3
    minutes, including one rerun.
 7. Search Console → the domain property → Sitemaps → submit
-   `https://www.doncoleman.ca/sitemap-index.xml`. Precondition: step 6 is complete. Done when: the
-   sitemap shows as submitted. About 2 minutes, and it is not part of the downtime or sitting budget.
+   `https://www.doncoleman.ca/sitemap.xml`. Precondition: step 6 is complete. Done when: the
+   sitemap shows as submitted. About 2 minutes, and it is not part of the downtime or sitting budget. Since the
+   pages move to EmDash (slice 9) the site's one sitemap is `/sitemap.xml`, and the three old sitemap addresses
+   forward to it with a 301, so a property that still holds the old address is submitted again once, after that merge.
 
 Expected downtime: `www` between steps 2 and 3, at most 15 minutes; the bare domain between steps 4
 and 5, at most 5 minutes.

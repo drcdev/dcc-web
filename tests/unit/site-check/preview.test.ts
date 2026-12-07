@@ -247,6 +247,36 @@ describe("run", () => {
     }
   });
 
+  it("the job summary and the log list every visited page path (FR-020 step 3)", async () => {
+    const { mkdtempSync, readFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const summaryFile = join(mkdtempSync(join(tmpdir(), "preview-summary-")), "summary.md");
+    stubFetch((url) => {
+      const { origin, pathname } = new URL(url);
+      if (pathname === "/robots.txt") return new Response(`Sitemap: ${origin}/sitemap.xml\n`, { status: 200 });
+      if (pathname === "/sitemap.xml") {
+        const locs = ["/", "/about/", "/contact/"].map((p) => `<url><loc>${origin}${p}</loc></url>`).join("");
+        return new Response(`<urlset>${locs}</urlset>`, { status: 200 });
+      }
+      return new Response("<p>page</p>", { status: 200, headers: { "x-robots-tag": "noindex" } });
+    });
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((m: string) => void logs.push(String(m)));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const code = await run({ ...env, ...secrets, GITHUB_STEP_SUMMARY: summaryFile });
+
+    expect(code).toBe(0);
+    const log = logs.join("\n");
+    const summary = readFileSync(summaryFile, "utf-8");
+    for (const text of [log, summary]) {
+      for (const path of ["/", "/about/", "/contact/"]) expect(text.split("\n")).toContain(`- ${path}`);
+      expect(text).not.toContain(ID);
+      expect(text).not.toContain(SECRET);
+    }
+  });
+
   it("fails with the address message and makes no request when the branch name is unusable", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const errors: string[] = [];

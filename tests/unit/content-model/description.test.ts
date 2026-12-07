@@ -4,12 +4,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { z } from "astro/zod";
-import { pageSchema } from "../../../src/content/collections/page-rules.ts";
 import { careerSchema } from "../../../src/content/collections/career-rules.ts";
 import { readingPathSchema } from "../../../src/content/collections/reading-path-rules.ts";
 import { nowSchema } from "../../../src/content/collections/now-rules.ts";
-import { landingSchema } from "../../../src/content/collections/landing-rules.ts";
 import { assessmentSchema } from "../../../src/content/collections/assessment-rules.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
@@ -59,13 +56,10 @@ const section = (match: RegExp) => {
 /** First-column names of a section's table rows: `| \`name\` | ...`. */
 const names = (lines: string[]) => lines.flatMap((l) => (/^\|\s*`([^`]+)`\s*\|/.exec(l) ? [/^\|\s*`([^`]+)`\s*\|/.exec(l)![1]!] : []));
 
-const image = () => z.any();
 const fileSchemas: Record<string, { shape: Record<string, unknown> }> = {
-  pages: pageSchema({ image: image as never }) as never,
   career: careerSchema() as never,
   readingPaths: readingPathSchema() as never,
   now: nowSchema() as never,
-  landing: landingSchema as never,
   assessments: assessmentSchema as never,
 };
 

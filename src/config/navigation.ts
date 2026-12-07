@@ -1,6 +1,5 @@
-// The shape of the site's navigation and the social links (data-model.md NavigationItem and
-// SiteNavigation; FR-005, FR-006). The header and footer entries are not listed here: they come from
-// the `nav` setting of each page file (src/lib/content/navigation.ts).
+// The shape of a navigation item and the social links (data-model.md NavigationItem; FR-005, FR-006). The header
+// and footer menus are not listed here: they come from EmDash (src/lib/cms/navigation.ts, slice 9).
 
 export interface NavigationItem {
   /** Plain-language link text (or accessible name, for icon links). */
@@ -12,19 +11,6 @@ export interface NavigationItem {
   position?: number;
   /** Page-sourced items only: the page file that defines the entry, for error messages. */
   source?: string;
-}
-
-/**
- * The addresses of the pages that code routes build (the blog and project listings). Their menu
- * entries are settings in landing files in src/content/pages/ (`writing.mdx`, `projects.mdx`);
- * getNavigation() fails the build when one is missing (FR-005, FR-010).
- */
-export const landingPages: readonly string[] = ["/writing/", "/projects/"];
-
-/** The two menus, each in position order, built from the page files by buildMenus(). */
-export interface SiteNavigation {
-  header: NavigationItem[];
-  footer: NavigationItem[];
 }
 
 export const socialNavigation: readonly NavigationItem[] = [

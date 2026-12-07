@@ -5,17 +5,15 @@ import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  FIXTURE_PAGES,
   fixtureCaches,
   lowerFilterThreshold,
   prepareFixtureSite,
 } from "../../../scripts/build-fixture-site.ts";
+import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
 
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const tempRoot = resolve(repoRoot, ".cache/fixture-tests");
 const siteRoot = resolve(tempRoot, "fixture-site-content");
-
-const mdxNames = (dir: string) => readdirSync(dir).filter((name) => name.endsWith(".mdx")).sort();
 
 describe("the fixture site's content", () => {
   beforeAll(() => {
@@ -34,10 +32,10 @@ describe("the fixture site's content", () => {
     expect(existsSync(resolve(siteRoot, "src/content/projects"))).toBe(false);
   });
 
-  it("keeps the real pages and adds the fixture pages", () => {
-    const names = mdxNames(resolve(siteRoot, "src/content/pages"));
-    expect(names).toContain("index.mdx");
-    for (const page of FIXTURE_PAGES) expect(names).toContain(page);
+  // Pages come from the seed too (slice 9, FR-024, T016): no page file, real or fixture, is copied, and the
+  // fixture pages (`sections`, `contact-form`, `built-in-blocks`) are seeded entries in seed/fixtures.json.
+  it("holds no page file: pages come from the seed", () => {
+    expect(existsSync(resolve(siteRoot, "src/content/pages"))).toBe(false);
   });
 });
 
@@ -127,11 +125,40 @@ describe("the fixture site's seed", () => {
     const config = JSON.parse(read(resolve(root, "wrangler.jsonc")) || "{}") as Record<string, unknown>;
     expect(((config.d1_databases ?? []) as Array<{ binding: string }>).map((d) => d.binding)).toEqual(["CONTENT_DB"]);
     expect(((config.r2_buckets ?? []) as Array<{ binding: string }>).map((r) => r.binding)).toEqual(["MEDIA"]);
-    expect(Object.keys(config).filter((key) => !["compatibility_flags", "d1_databases", "images", "r2_buckets", "vars"].includes(key))).toEqual([]);
+    // Slice 9 (Don, 2026-12-06; FR-024): `main`, `send_email` and `secrets` are added so the seeded server runs the real
+    // contact API. Nothing the questions API needs (`DB`, `ai`) is declared: no seeded test reaches it.
+    expect(
+      Object.keys(config).filter(
+        (key) => !["compatibility_flags", "d1_databases", "images", "main", "r2_buckets", "secrets", "send_email", "vars"].includes(key),
+      ),
+    ).toEqual([]);
+    expect(config).not.toHaveProperty("ai");
     expect(config.compatibility_flags).toEqual(["nodejs_compat"]);
     // W5: the seeded server's /_image resizes through the Images binding.
     expect(config.images).toEqual({ binding: "IMAGES" });
     expect(config).not.toHaveProperty("assets");
+  });
+
+  // Slice 9 (Don, 2026-12-06; FR-024): the seeded server is built with production's Worker entry, so `/api/*` reaches the
+  // API router and contact.spec.ts submits to the real contact API, with the email binding restricted as on production.
+  it("builds the production Worker entry with the whole Worker package and the contact email binding", () => {
+    const config = JSON.parse(read(resolve(root, "wrangler.jsonc")) || "{}") as Record<string, unknown>;
+    const real = JSON.parse(stripJsonc(read(resolve(repoRoot, "wrangler.jsonc")))) as { main: string; send_email: unknown };
+    expect(config.main).toBe(real.main);
+    expect(config.main).toBe("./src/worker.ts");
+    expect(read(resolve(root, "src/worker.ts"))).toBe(read(resolve(repoRoot, "src/worker.ts")));
+    expect(config.send_email).toEqual(real.send_email);
+    // `wrangler dev --env-file` binds a value from the file only when `secrets.required` names it, so the Turnstile
+    // test secret is named here (the 4321 server gets it the same way from the real config's list).
+    expect(config.secrets).toEqual({ required: ["TURNSTILE_SECRET_KEY"] });
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => relative(dir, resolve(entry.parentPath, entry.name)))
+        .sort();
+    const source = files(resolve(repoRoot, "worker/src"));
+    expect(source.length).toBeGreaterThan(5);
+    expect(files(resolve(root, "worker/src"))).toEqual(source);
   });
 
   it("sets a fixed preview-signing secret as a plain variable, for the signed-preview tests (T029)", () => {

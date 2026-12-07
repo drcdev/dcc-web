@@ -3,15 +3,11 @@
 // R4; FR-006, FR-009).
 import { describe, expect, it } from "vitest";
 import * as navigation from "../../../src/config/navigation.ts";
-import { landingPages, socialNavigation } from "../../../src/config/navigation.ts";
+import { socialNavigation } from "../../../src/config/navigation.ts";
 import { isCurrent, isInSection } from "../../../src/lib/nav.ts";
 
 describe("the code no longer lists menu entries (FR-005)", () => {
-  it("names only the two landing pages, whose files hold their menu settings", () => {
-    expect([...landingPages]).toEqual(["/writing/", "/projects/"]);
-  });
-
-  it("no longer exports the fixed header list, the footer list or the config path", () => {
+  it("no longer exports the fixed header list, the footer list, or the config path", () => {
     for (const name of ["fixedPrimaryNavigation", "footerNavigation", "navigationSource"]) {
       expect(name in navigation, name).toBe(false);
     }

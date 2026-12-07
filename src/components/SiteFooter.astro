@@ -3,15 +3,16 @@
 // links (port of Flux layout-footer.hbs; contracts/shell-dom.md "Footer";
 // research R4, R15; FR-008, FR-008a, FR-010a). The year is the build year.
 import { site } from "../config/site";
-import { socialNavigation, type NavigationItem } from "../config/navigation";
+import { socialNavigation } from "../config/navigation";
+import type { MenuLink } from "../lib/cms/navigation.ts";
 import ThemeToggle from "./ThemeToggle.astro";
 import GitHubIcon from "../icons/github.svg";
 import LinkedInIcon from "../icons/linkedin.svg";
 
-// The page links come from the `navigation` prop: the footer menu built from the page files
-// (src/lib/content/navigation.ts). With none, the list is left out (FR-006a).
+// The page links come from the `navigation` prop: the footer menu EmDash holds (src/lib/cms/navigation.ts).
+// With none, the list is left out.
 export interface Props {
-  navigation: NavigationItem[];
+  navigation: MenuLink[];
 }
 const { navigation } = Astro.props;
 

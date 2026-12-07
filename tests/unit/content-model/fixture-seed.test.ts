@@ -41,6 +41,12 @@ const model = read("seed/seed.json");
 const fixtures = read("seed/fixtures.json");
 const content = fixtures.content ?? {};
 
+// data-model.md section 5 (slice 9): every page the fixture seed holds.
+const PAGE_SLUGS = [
+  "home", "about", "contact", "work-with-me", "privacy-policy", "terms-of-use", "technology",
+  "fixture-home-text", "contact-form", "built-in-blocks", "fixture-app", "fixture-draft-page", "fixture-no-alt-page",
+  "fixture-h1-body", "fixture-about-short", "fixture-contact-plain", "fixture-missing-picture", "fixture-rich-page",
+].sort();
 const COLLECTIONS = ["posts", "pages", "projects", "career_steps", "reading_paths", "now"];
 const field = (collection: string, slug: string) => fixtures.collections.find((c) => c.slug === collection)?.fields.find((f) => f.slug === slug);
 const mediaUrls = (value: unknown): string[] => {
@@ -63,7 +69,8 @@ describe("seed/fixtures.json", () => {
   });
 
   it("holds the content model of seed/seed.json unchanged, so the model has one source", () => {
-    const withoutTerms = (seed: Seed) => ({ ...seed, content: undefined, redirects: undefined, taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
+    // The fixture seed fills the menus (data-model.md section 5); the model's menus stay empty, so compare names and labels.
+    const withoutTerms = (seed: Seed) => ({ ...seed, content: undefined, redirects: undefined, menus: (seed.menus as Array<{ name: string; label: string }>).map((m) => ({ name: m.name, label: m.label })), taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
     expect(fixtures.collections.length).toBeGreaterThan(0);
     expect(withoutTerms(fixtures)).toEqual(withoutTerms(model));
   });
@@ -80,7 +87,7 @@ describe("seed/fixtures.json", () => {
     expect(content.posts).toHaveLength(21);
     expect(slugs("posts").filter((slug) => slug?.startsWith("fixture-post-"))).toHaveLength(13);
     expect(content.projects).toHaveLength(7);
-    expect(slugs("pages").sort()).toEqual(["contact-form", "sections"]);
+    expect(slugs("pages").sort()).toEqual(PAGE_SLUGS);
     expect(content.career_steps).toHaveLength(3);
     expect(content.reading_paths).toHaveLength(2);
     expect(content.now).toHaveLength(1);
@@ -131,7 +138,12 @@ describe("seed/fixtures.json", () => {
               expect(Array.isArray(value), where).toBe(true);
               break;
             case "image":
-              expect(value, where).toMatchObject({ provider: "external", src: expect.stringMatching(/^\/fixture-media\//) });
+              // The one picture naming a media record that is not in the library (data-model.md section 5).
+              if (entry.slug === "fixture-missing-picture" && key === "feature_image") {
+                expect(value, where).toMatchObject({ provider: "local", id: expect.stringMatching(/^fixture-absent-/) });
+              } else {
+                expect(value, where).toMatchObject({ provider: "external", src: expect.stringMatching(/^\/fixture-media\//) });
+              }
               break;
             case "reference":
               expect(typeof value === "string" || Array.isArray(value), where).toBe(true);
@@ -199,10 +211,10 @@ describe("seed/fixtures.json", () => {
     }
   });
 
-  it("publishes every entry except the two drafts (the fixture draft post and the draft project)", () => {
+  it("publishes every entry except the three drafts (the fixture draft post, the draft project and the draft page)", () => {
     const statuses = Object.values(content).flat().map((entry) => entry.status);
     expect(statuses.length).toBeGreaterThan(0);
-    expect(statuses.filter((status) => status === "draft").length).toBeLessThanOrEqual(2);
+    expect(statuses.filter((status) => status === "draft").length).toBeLessThanOrEqual(3);
     for (const status of statuses) expect(["published", "draft"]).toContain(status);
   });
 
@@ -357,5 +369,92 @@ describe("seed/fixtures.json", () => {
     expect(images[0]!.caption).toEqual(expect.any(String));
     expect(images[0]!.caption).not.toBe("");
     expect((images[0]!.asset as { url: string }).url).toMatch(/^\/fixture-media\//);
+  });
+});
+
+describe("seed/fixtures.json pages and menus (data-model.md section 5, FR-015, FR-024)", () => {
+  const PAGE_PATH_RULE = String.raw`^\/(?!(?:writing|projects|interactive|api|files|404|500|pages)(?:\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)*$`;
+  const pages = content.pages ?? [];
+  const page = (slug: string) => pages.find((entry) => entry.slug === slug);
+  const data = (slug: string) => page(slug)?.data ?? {};
+  const textOf = (blocks: unknown) =>
+    ((blocks as Array<{ children?: Array<{ text?: string }> }>) ?? []).map((b) => (b.children ?? []).map((c) => c.text ?? "").join("")).join("\n");
+  type Item = { type: string; ref?: string; url?: string; label?: string; children?: Item[] };
+  const menu = (name: string) => ((fixtures.menus as Array<{ name: string; items: Item[] }>) ?? []).find((m) => m.name === name);
+
+  it("holds the same path rule as the model", () => {
+    expect(field("pages", "path")?.validation).toMatchObject({ pattern: PAGE_PATH_RULE });
+  });
+
+  it("holds the published pages at their addresses and the draft one as a draft", () => {
+    const addresses: Record<string, string> = {
+      home: "/", about: "/about/", contact: "/contact/", "work-with-me": "/work-with-me/", "privacy-policy": "/privacy-policy/",
+      "terms-of-use": "/terms-of-use/", technology: "/technology/", "fixture-home-text": "/fixture-home-text/",
+      "built-in-blocks": "/built-in-blocks/", "fixture-app": "/privacy/fixture-app/", "fixture-draft-page": "/fixture-draft-page/",
+      "fixture-about-short": "/fixture-about-short/", "fixture-contact-plain": "/fixture-contact-plain/", "fixture-missing-picture": "/fixture-missing-picture/",
+    };
+    for (const [slug, path] of Object.entries(addresses)) expect(data(slug).path, slug).toBe(path);
+    for (const entry of pages) expect(entry.status, entry.slug).toBe(entry.slug === "fixture-draft-page" ? "draft" : "published");
+    expect(new Set(pages.map((e) => e.data.path)).size).toBe(pages.length);
+  });
+
+  it("holds the home page with every intro field and an empty body, and a second home page with a body and partial intro", () => {
+    expect(data("home").template).toBe("home");
+    for (const key of ["intro_photo", "intro_name", "intro_tagline", "intro_bio", "intro_link_label", "intro_link_url", "intro_second_link_label", "intro_second_link_url"]) {
+      expect(data("home")[key], key).toBeTruthy();
+    }
+    expect(textOf(data("home").content).trim()).toBe("");
+    const second = data("fixture-home-text");
+    expect(second.template).toBe("home");
+    expect(textOf(second.content).trim()).not.toBe("");
+    expect(second.intro_tagline ?? "").toBe("");
+    expect(second.intro_link_label).toBeTruthy();
+    expect(second.intro_link_url ?? "").toBe("");
+  });
+
+  it("holds the contact pages: one with a two-paragraph note, one with none", () => {
+    expect(data("contact-form").template).toBe("contact");
+    expect(String(data("contact-form").contact_note).split(/\n\s*\n/)).toHaveLength(2);
+    expect(data("fixture-contact-plain").template).toBe("contact");
+    expect(data("fixture-contact-plain").contact_note ?? "").toBe("");
+  });
+
+  it("holds the About pages: one with content after the timeline, one with none", () => {
+    expect(data("about").template).toBe("about");
+    expect(textOf(data("about").content_after).trim()).not.toBe("");
+    expect(data("fixture-about-short").template).toBe("about");
+    expect(textOf(data("fixture-about-short").content_after).trim()).toBe("");
+  });
+
+  it("holds the picture cases: no alt text, a body that starts with an h1, a missing media id", () => {
+    const noAlt = data("fixture-no-alt-page").feature_image as { src?: string; alt?: string };
+    expect(noAlt.src).toMatch(/^\/fixture-media\//);
+    expect(noAlt.alt ?? "").toBe("");
+    const first = (data("fixture-h1-body").content as Array<{ style?: string }>)[0];
+    expect(first?.style).toBe("h1");
+    expect(data("fixture-missing-picture").feature_image).toMatchObject({ provider: "local", id: expect.stringMatching(/^fixture-absent-/) });
+    expect(data("built-in-blocks").template).toBe("default");
+    expect(textOf(data("built-in-blocks").content).length).toBeGreaterThan(0);
+  });
+
+  it("holds the header menu: Home, Work with me, Writing, Projects, About, Contact, then the draft page", () => {
+    const items = menu("header")?.items ?? [];
+    expect(items.map((i) => [i.type, i.label, i.ref ?? i.url])).toEqual([
+      ["page", "Home", "pages:home"],
+      ["page", "Work with me", "pages:work-with-me"],
+      ["custom", "Writing", "/writing/"],
+      ["custom", "Projects", "/projects/"],
+      ["page", "About", "pages:about"],
+      ["page", "Contact", "pages:contact"],
+      ["page", "Fixture draft", "pages:fixture-draft-page"],
+    ]);
+  });
+
+  it("holds the footer menu: Privacy policy, Terms of use, Technology", () => {
+    expect((menu("footer")?.items ?? []).map((i) => [i.type, i.label, i.ref])).toEqual([
+      ["page", "Privacy policy", "pages:privacy-policy"],
+      ["page", "Terms of use", "pages:terms-of-use"],
+      ["page", "Technology", "pages:technology"],
+    ]);
   });
 });

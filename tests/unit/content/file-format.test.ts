@@ -5,7 +5,6 @@ import { PageContentError, type ErrorKind } from "../../../src/lib/content/error
 import { assertFileFormat } from "../../../src/lib/content/file-format.ts";
 
 const MDX: [ErrorKind, string, string][] = [
-  ["page", "src/content/pages/about", "a page"],
   ["now", "src/content/now/now", "the Now file"],
 ];
 const YAML: [ErrorKind, string, string][] = [

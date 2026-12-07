@@ -7,10 +7,11 @@
 
 /**
  * The first segment of a page address that a code route owns: the routes under src/pages, the
- * directories under public, and `api`, which the Worker answers itself. A test holds this list equal
- * to those directories.
+ * directories under public, `api`, which the Worker answers itself, and `pages`, EmDash's preview
+ * address. The list is stated here, the one place it is held; a test checks every route's first
+ * segment is in it.
  */
-export const PAGE_RESERVED_SEGMENTS = ["writing", "projects", "interactive", "api", "files", "404"] as const;
+export const PAGE_RESERVED_SEGMENTS = ["writing", "projects", "interactive", "api", "files", "404", "500", "pages"] as const;
 
 /**
  * A page address: `/`, or one or more lower-case segments each ending in a slash, never starting

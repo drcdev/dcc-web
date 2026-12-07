@@ -8,7 +8,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
-import type { MappedEntry } from "./entries.ts";
+import { countMetrics, type MappedEntry, type PageCounts } from "./entries.ts";
 
 type TermInfo = { id: string; slug: string; label: string };
 
@@ -61,13 +61,87 @@ export interface SummaryReportLine {
 	message: string;
 }
 
+/** One page's counts in the file and in the entry, and each difference with the change that accounts for it. */
+export interface PageComparison {
+	slug: string;
+	file: PageCounts;
+	entry: PageCounts;
+	differences: Array<{ metric: keyof PageCounts; file: number; entry: number; reason: string }>;
+}
+
 export interface WriteSummary {
 	created: Array<{ collection: string; slug: string; id: string }>;
 	skipped: Array<{ collection: string; slug: string }>;
 	uploaded: number;
 	termsCreated: number;
 	report: SummaryReportLine[];
+	/** What stops the round: a picture that did not upload, a count no accepted change explains. Also in `report`. */
+	errors: SummaryReportLine[];
+	/** Per page, the counts of the file against the entry (SC-002). */
+	pages: PageComparison[];
+	/** Entry id by `collection/slug`, for every collection the run looked at. */
+	ids: Record<string, string>;
 }
+
+/** Counts the entry-side of a page from the data that is written (or, in a dry run, mapped). */
+export function countEntryData(data: Record<string, unknown>, fieldPictures: number): PageCounts {
+	const counts: PageCounts = { paragraphs: 0, headings: 0, listItems: 0, links: 0, pictures: fieldPictures, tableRows: 0 };
+	for (const value of Object.values(data)) {
+		if (!Array.isArray(value)) continue;
+		for (const block of value as Blocks) {
+			if (block._type === "image") {
+				counts.pictures++;
+			} else if (block._type === "table") {
+				counts.tableRows += Array.isArray(block.rows) ? block.rows.length : 0;
+			} else if (block._type === "block") {
+				const style = String(block.style ?? "normal");
+				if (/^h[1-6]$/.test(style)) counts.headings++;
+				else if (block.listItem) counts.listItems++;
+				else counts.paragraphs++;
+				counts.links += ((block.markDefs as Array<{ _type?: string }> | undefined) ?? []).filter((d) => d._type === "link").length;
+			}
+		}
+	}
+	if (typeof data.contact_note === "string") {
+		const parts = data.contact_note.split(/\n[ \t]*\n/).filter((p) => p.trim() !== "");
+		counts.paragraphs += parts.length;
+	}
+	return counts;
+}
+
+/**
+ * Compares a page's file counts with its entry counts. A difference that the accepted changes of
+ * FR-012 explain exactly is named with its reason; any other difference is an error (SC-002).
+ */
+export function comparePage(entry: MappedEntry, data: Record<string, unknown>, fieldPictures: number): { page: PageComparison; errors: string[] } | undefined {
+	if (!entry.pageReport) return undefined;
+	const file = entry.pageReport.file;
+	const counted = countEntryData(data, fieldPictures);
+	const page: PageComparison = { slug: entry.slug, file, entry: counted, differences: [] };
+	const errors: string[] = [];
+	for (const metric of countMetrics) {
+		const actual = counted[metric] - file[metric];
+		if (actual === 0) continue;
+		const accepted = entry.pageReport.accepted.filter((a) => a.metric === metric);
+		const expected = accepted.reduce((sum, a) => sum + a.delta, 0);
+		if (expected === actual) {
+			page.differences.push({ metric, file: file[metric], entry: counted[metric], reason: accepted.map((a) => a.reason).join("; ") });
+		} else {
+			errors.push(
+				`${metric}: the file has ${file[metric]} and the entry has ${counted[metric]}${expected ? `, and the accepted changes explain ${expected > 0 ? "+" : ""}${expected}` : ", and no accepted change explains it"}`,
+			);
+		}
+	}
+	return { page, errors };
+}
+
+/** Counts the picture fields (`{ provider: "local", ... }`) in written data. */
+function pictureFields(data: Record<string, unknown>): number {
+	return Object.values(data).filter((v) => v && typeof v === "object" && !Array.isArray(v) && (v as { provider?: string }).provider === "local").length;
+}
+
+const describeCounts = (c: PageCounts): string =>
+	`paragraphs ${c.paragraphs}, headings ${c.headings}, list items ${c.listItems}, links ${c.links}, pictures ${c.pictures}, table rows ${c.tableRows}`;
 
 const CONTENT_TYPES: Record<string, string> = {
 	".png": "image/png",
@@ -94,7 +168,7 @@ export async function writeEntries(
 	options: WriteOptions = {},
 ): Promise<WriteSummary> {
 	const read = options.readFile ?? ((path: string) => readFile(path));
-	const summary: WriteSummary = { created: [], skipped: [], uploaded: 0, termsCreated: 0, report: [] };
+	const summary: WriteSummary = { created: [], skipped: [], uploaded: 0, termsCreated: 0, report: [], errors: [], pages: [], ids: {} };
 
 	// Slug to id per collection, loaded once and kept current as entries are created.
 	const known = new Map<string, Map<string, string>>();
@@ -157,6 +231,10 @@ export async function writeEntries(
 
 	const note = (entry: MappedEntry, kind: string, message: string) =>
 		summary.report.push({ collection: entry.collection, slug: entry.slug, kind, message });
+	const fail = (entry: MappedEntry, kind: string, message: string) => {
+		note(entry, kind, message);
+		summary.errors.push({ collection: entry.collection, slug: entry.slug, kind, message });
+	};
 
 	async function write(entry: MappedEntry): Promise<void> {
 		const ids = await idsIn(entry.collection);
@@ -179,7 +257,7 @@ export async function writeEntries(
 			try {
 				item = await upload(image.src, image.alt, image.caption);
 			} catch (error) {
-				note(entry, "image-missing", `${image.field}: ${basename(image.src)} could not be uploaded (${(error as Error).message})`);
+				fail(entry, "image-missing", `${image.field}: ${basename(image.src)} could not be uploaded (${(error as Error).message})`);
 				dropped.add(image.src);
 				continue;
 			}
@@ -189,6 +267,7 @@ export async function writeEntries(
 				provider: "local",
 				id: item.id,
 				src: item.url,
+				...(item.width && item.height ? { width: item.width, height: item.height } : {}),
 				...(image.alt ? { alt: image.alt } : {}),
 				...(image.caption ? { caption: image.caption } : {}),
 			};
@@ -227,6 +306,16 @@ export async function writeEntries(
 			if (resolved.length) references[relation.field] = resolved;
 		}
 
+		const compared = comparePage(entry, data, pictureFields(data));
+		if (compared) {
+			summary.pages.push(compared.page);
+			note(entry, "counts", `file: ${describeCounts(compared.page.file)}; entry: ${describeCounts(compared.page.entry)}`);
+			for (const d of compared.page.differences) {
+				note(entry, "count-difference", `${d.metric}: file ${d.file}, entry ${d.entry}: ${d.reason}`);
+			}
+			for (const message of compared.errors) fail(entry, "count-mismatch", message);
+		}
+
 		const created = await client.create(entry.collection, {
 			slug: entry.slug,
 			status: "draft",
@@ -250,5 +339,6 @@ export async function writeEntries(
 		for (const entry of batch) await write(entry);
 		pending = pending.filter((e) => !batch.includes(e));
 	}
+	for (const [collection, ids] of known) for (const [slug, id] of ids) summary.ids[`${collection}/${slug}`] = id;
 	return summary;
 }

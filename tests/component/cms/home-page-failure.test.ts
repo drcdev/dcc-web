@@ -1,8 +1,10 @@
-// The home page when the project read fails (slice 10, T080; Edge Cases "The content database is unavailable",
-// FR-002a). The seeded server cannot make its database fail, so the failure answer is checked here, through the
-// Container API with the readers stubbed. Posts read well and projects throw; Start here is the section that
-// reads the projects. The page must answer the site's error page (status 500, never cached, no cache tag)
-// before anything is drawn, not throw inside the section after the response was tagged for the cache.
+// The home page when the project read fails (slice 10, T080, rewritten for slice 9, T030; Edge Cases "The
+// content database is unavailable", FR-002a, G7). The seeded server cannot make its database fail, so the
+// failure answer is checked here, through the Container API with the readers stubbed. The home page is now the
+// catch-all route drawing the `home` template from a `PageView`. Posts read well and projects throw; Start here
+// is the section that reads the projects. The page must answer the site's error page (status 500, never cached,
+// no cache tag) before anything is drawn, not throw inside the section after the response was tagged for the
+// cache. It mocks the post and project readers and the page and menu readers, never `locals.emdash`.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import ServerError from "../../../src/pages/500.astro";
@@ -22,13 +24,31 @@ vi.mock("astro:content", () => ({
     },
   ],
 }));
-vi.mock("../../../src/lib/pages", () => ({
-  getPages: async () => [{ id: "index", body: "", data: { title: "Home" } }],
-  getNavigation: async () => ({ header: [{ label: "Home", href: "/", kind: "primary" }], footer: [] }),
+vi.mock("../../../src/lib/cms/navigation.ts", () => ({ getSiteNavigation: async () => ({
+    navigation: { header: [{ label: "Home", href: "/", external: false }], footer: [] },
+    cacheHint: { tags: ["emdash:menu:header", "emdash:menu:footer", "pages"] },
+  }) }));
+vi.mock("../../../src/lib/cms/pages.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getPageByPath: async () => ({
+    page: {
+      id: "01HOME",
+      path: "/",
+      template: "home",
+      title: "Home",
+      description: "The home page.",
+      intro: { name: "A name", links: [] },
+      contactNote: [],
+      content: [],
+      contentAfter: [],
+      isPreview: false,
+    },
+    cacheHint: { tags: ["pages", "01HOME"] },
+  }),
+  getPagePreview: async () => ({ page: null, cacheHint: { tags: [] } }),
 }));
-vi.mock("../../../src/components/page/PageEntry.astro", async () => ({ default: (await import("./StartHereEntry.astro")).default }));
 
-import HomePage from "../../../src/pages/index.astro";
+import CatchAll from "../../../src/pages/[...slug].astro";
 
 const ORIGIN = "https://www.doncoleman.ca";
 
@@ -42,7 +62,7 @@ describe("the home page when the project read fails", () => {
     const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
     container.insertPageRoute("/500", ServerError);
     // A draw that throws mid-render rejects here; report it as a plain status so the assertion below names it.
-    response = await container.renderToResponse(HomePage, { request: new Request(`${ORIGIN}/`) }).catch((error: unknown) => new Response(String(error), { status: 599 }));
+    response = await container.renderToResponse(CatchAll, { request: new Request(`${ORIGIN}/`), params: { slug: undefined } }).catch((error: unknown) => new Response(String(error), { status: 599 }));
     body = await response.text();
   });
 

@@ -1,28 +1,51 @@
 ---
-export const prerender = true;
-// The self-assessment's own page (slice 8, FR-019; contracts/post-rendering.md A1 to A7). It is built ahead
-// of time from the assessment file, which stays a file until slice 11. `/interactive/` is where the site's
+export const prerender = false;
+// The self-assessment's own page (slice 8, FR-019; contracts/post-rendering.md A1 to A7). Since slice 9 it is drawn
+// on request (R13, G8) so its header and footer show the current menus; it reads its definition from the
+// assessment file's bundled data store, which stays a file until slice 11, and never the file-content render path.
+// It carries the `pages` and both menu tags and the shared lifetime. A failed menu read answers the error page.
+// `/interactive/` is where the site's
 // interactive custom components are to be gathered; this slice puts only this one there. The page shows a
 // title, a short introduction written here and a link to the Wayfinder post (the address is the assessment
 // file's `post`), then the assessment. It has no menu entry: the post links to it, so nothing under
-// src/content/ navigation names it. It is listed in the built sitemap and open to search engines, with the
+// src/content/ navigation names it. It is listed in the sitemap and open to search engines, with the
 // page's own address as its canonical link (Seo.astro).
 import PageLayout from "../../layouts/PageLayout.astro";
 import SelfAssessment from "../../components/assessment/SelfAssessment.astro";
 import { resolveAssessment } from "../../lib/assessment/lookup.ts";
-import { getNavigation } from "../../lib/pages";
+import type { PageView } from "../../lib/cms/pages.ts";
+import { cacheWithShell } from "../../lib/cms/cache.ts";
+import { answerReadFailure } from "../../lib/cms/failure.ts";
+import { getSiteNavigation } from "../../lib/cms/navigation.ts";
 
 const file = "src/pages/interactive/wayfinder.astro";
 const assessment = await resolveAssessment(file, "wayfinder");
 Astro.locals.pageFile = file;
-const navigation = await getNavigation();
+let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
+try {
+  navigationRead = await getSiteNavigation();
+} catch (error) {
+  return answerReadFailure(Astro, error);
+}
+cacheWithShell(Astro.cache, {}, ["pages"], navigationRead.cacheHint);
+const navigation = navigationRead.navigation;
+// PageLayout draws a `PageView` (slice 9, T036); this page has no EmDash entry, so it makes the one it needs.
+const page: PageView = {
+  id: "wayfinder",
+  path: "/interactive/wayfinder/",
+  template: "default",
+  title: "Systems leadership self-assessment",
+  description:
+    "Fifteen statements about the five mindset shifts in the Systems Leadership Wayfinder post. Answer them to see where you sit on each shift.",
+  intro: { links: [] },
+  contactNote: [],
+  content: [],
+  contentAfter: [],
+  isPreview: false,
+};
 ---
 
-<PageLayout
-  title="Systems leadership self-assessment"
-  description="Fifteen statements about the five mindset shifts in the Systems Leadership Wayfinder post. Answer them to see where you sit on each shift."
-  navigation={navigation}
->
+<PageLayout page={page} navigation={navigation}>
   <p>This self-assessment goes with the Systems Leadership Wayfinder post. It asks about the five mindset shifts the post describes.</p>
   <p><a href={assessment.post}>Read the Wayfinder post</a></p>
   <SelfAssessment assessment="wayfinder" data={assessment} />

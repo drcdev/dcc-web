@@ -38,6 +38,36 @@ test("the MCP endpoint is not there (L2)", async ({ request }) => {
   expect(response.status()).toBe(404);
 });
 
+// Slice 9 (spec 055 research R6, "Addresses under /_emdash/ that no EmDash route serves"): the page catch-all
+// `/[...slug]` matches every address no other route serves, those under /_emdash/ included, and EmDash's sign-in
+// check goes by the address, so it answered an unserved /_emdash/api/ address 401 before the page could answer. Such an
+// address answers the site's not-found page with the public headers, as the static 404 did before this slice, and a
+// route EmDash serves is still refused as it was.
+test.describe("addresses under /_emdash/ that no EmDash route serves (L2, R6)", () => {
+  for (const path of ["/_emdash/api/no-such-route", "/_emdash/no-such-page/"]) {
+    test(`${path} answers the site's not-found page with the public headers`, async ({ request }) => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(404);
+      expect(await response.text()).toContain("<h1>Page not found</h1>");
+      const csp = response.headers()["content-security-policy"] ?? "";
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).not.toContain("'unsafe-inline'");
+      expect(response.headers()["x-frame-options"]).toBe("DENY");
+      // The same answer an unknown public address gets.
+      const unknown = await request.get("/no-such-page/", { maxRedirects: 0 });
+      for (const name of ["content-security-policy", "x-frame-options", "cache-control", "cloudflare-cdn-cache-control"]) {
+        expect(response.headers()[name], name).toBe(unknown.headers()[name]);
+      }
+    });
+  }
+
+  test("a route EmDash serves under /_emdash/api/ still answers 401 with no Access token", async ({ request }) => {
+    const response = await request.get("/_emdash/api/manifest", { maxRedirects: 0 });
+    expect(response.status()).toBe(401);
+    expect(await response.text()).not.toMatch(/"collections"|Page not found/);
+  });
+});
+
 test.describe("response policies (L3)", () => {
   for (const path of ["/_emdash/api/manifest", "/_emdash/admin/setup"]) {
     test(`${path} carries EmDash's own policy, not the public one`, async ({ request }) => {

@@ -1,24 +1,16 @@
-// Builds the fixture site used by the browser tests: this repository's site code and real pages
-// with fixture content only (issue #69), so the specs that run on it own every item they assert
-// on. The fixture pages are added as extra pages (FIXTURE_PAGES:
-// the sections page, specs/003-standalone-pages/tasks.md, T004, T005, and a page holding the
-// contact form). Posts are not files: they come from the fixture seed (seed/fixtures.json), which
-// the setup call loads into the local EmDash database. Each fixture file brings only the pictures
-// it references, from tests/fixtures/<collection>/images/<entry>/ (scripts/fixture-images.ts), so
-// the build meets no unused image. Written to .cache/fixture-site/dist/client and dist/server; served by `wrangler dev`
+// Builds the fixture site used by the browser tests: this repository's site code with fixture
+// content only (issue #69), so the specs that run on it own every item they assert on. Posts,
+// project stories and pages are not files: they come from the fixture seed (seed/fixtures.json),
+// which the setup call loads into the local EmDash database (slice 9, FR-024: no page file, real or
+// fixture, is copied). Each fixture data file brings only the pictures it references, from
+// tests/fixtures/<collection>/images/<entry>/ (scripts/fixture-images.ts), so the build meets no
+// unused image. Written to .cache/fixture-site/dist/client and dist/server; served by `wrangler dev`
 // from dist/server/wrangler.json, the adapter's default config (playwright.config.ts).
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "astro";
-import { copyReferencedImages } from "./fixture-images.ts";
-
-/**
- * Fixture pages copied from tests/fixtures/pages/ into src/content/pages/ (with the pictures they
- * reference in tests/fixtures/pages/images/<page>/). The contact form has its own page so that adding it does not
- * change the sections page: its baselines and its no-JavaScript script count stay as they are.
- */
-export const FIXTURE_PAGES = ["sections.mdx", "contact-form.mdx"] as const;
+import { CONTACT_DESTINATION, CONTACT_SENDER } from "../worker/src/contact/email.ts";
 
 /** The projects filter threshold in the fixture site: any non-empty index shows the filter. */
 export const FIXTURE_FILTER_THRESHOLD = 0;
@@ -33,25 +25,6 @@ export function lowerFilterThreshold(text: string): string {
 }
 
 /**
- * Copies fixture files from `fromDir` into `toDir`, and the pictures each one references from
- * `fromImages` (default: `fromDir/images`) into `toDir/images/<entry>/`, never a whole images tree.
- */
-function copyWithImages(names: readonly string[], fromDir: string, toDir: string, fromImages = resolve(fromDir, "images")): void {
-  mkdirSync(toDir, { recursive: true });
-  for (const name of names) {
-    const id = basename(name, ".mdx");
-    const text = copyReferencedImages({
-      text: readFileSync(resolve(fromDir, name), "utf8"),
-      sourceId: id,
-      targetId: id,
-      fromImages,
-      toImages: resolve(toDir, "images"),
-    });
-    writeFileSync(resolve(toDir, name), text);
-  }
-}
-
-/**
  * Where a fixture site's Astro and Vite caches go: a folder beside the site root, one per site so
  * parallel builds never share one. A build scans its root for class names, and the caches (or a
  * node_modules link) inside it made a fixture build read EmDash's sources: about 10 GB and 30 s a
@@ -63,12 +36,26 @@ export function fixtureCaches(siteRoot: string): { base: string; cacheDir: strin
 }
 
 /**
- * The fixture root's Wrangler config: the two local stores EmDash needs and the Node built-ins its
- * runtime needs in workerd (as the repository's own config sets them), and nothing else, so the
- * adapter's defaults (assets, sessions, images) stay as they are. The ids are placeholders: local
- * state lives in the folder `wrangler dev --persist-to` names.
+ * The fixture root's Wrangler config: production's Worker entry, the two local stores EmDash needs, the
+ * contact API's email binding and the Node built-ins its runtime needs in workerd (as the repository's own
+ * config sets them), and nothing else, so the adapter's defaults (assets, sessions, images) stay as they
+ * are. The ids are placeholders: local state lives in the folder `wrangler dev --persist-to` names.
  */
 export const FIXTURE_WRANGLER_CONFIG = {
+  // Production's entry (Don, 2026-12-06; specs/055 FR-024): `/api/*` goes to the API router in worker/src and
+  // everything else to EmDash, so contact.spec.ts submits to the real contact API on this server. The Turnstile
+  // test secret comes from tests/fixtures/worker/e2e.env and ALLOW_TURNSTILE_TESTING from the server command's
+  // `--var`, as on the 4321 server. Nothing only the questions API needs (`DB`, `ai`) is declared: the entry
+  // loads without it, and the seeded panel tests stub /api/questions.
+  main: "./src/worker.ts",
+  // The binding wrangler.jsonc declares, restricted to the one destination. `wrangler dev` writes a sent
+  // message to a local file and sends nothing.
+  send_email: [
+    { name: "CONTACT_EMAIL", destination_address: CONTACT_DESTINATION, allowed_sender_addresses: [CONTACT_SENDER] },
+  ],
+  // `wrangler dev --env-file` binds a value from the file only when this list names it (the 4321 server gets the
+  // Turnstile test secret the same way, from wrangler.jsonc's list). Only the contact API's secret is named.
+  secrets: { required: ["TURNSTILE_SECRET_KEY"] },
   compatibility_flags: ["nodejs_compat"],
   d1_databases: [{ binding: "CONTENT_DB", database_name: "fixture-content", database_id: "fixture-content" }],
   r2_buckets: [{ binding: "MEDIA", bucket_name: "fixture-media" }],
@@ -84,7 +71,6 @@ export const FIXTURE_WRANGLER_CONFIG = {
 /** Lays out the fixture site's source tree in `siteRoot` (everything but the Astro build). */
 export function prepareFixtureSite(siteRoot: string): void {
   const repoRoot = fileURLToPath(new URL("../", import.meta.url));
-  const pageFixtures = resolve(repoRoot, "tests/fixtures/pages");
 
   rmSync(siteRoot, { recursive: true, force: true });
   mkdirSync(siteRoot, { recursive: true });
@@ -98,6 +84,7 @@ export function prepareFixtureSite(siteRoot: string): void {
   for (const entry of ["src", "public", "setup", "astro.config.mjs", "tsconfig.json", "package.json"]) {
     cpSync(resolve(repoRoot, entry), resolve(siteRoot, entry), copyOptions);
   }
+  // Pages come from the seed (slice 9), and the repository holds no page file, so the site holds none.
   // The fixture index keeps the filter, whatever the repository's threshold is.
   const thresholdFile = resolve(siteRoot, "src/config/projects.ts");
   writeFileSync(thresholdFile, lowerFilterThreshold(readFileSync(thresholdFile, "utf8")));
@@ -126,17 +113,9 @@ export function prepareFixtureSite(siteRoot: string): void {
   // No node_modules link: packages resolve by walking up to the repository's own, and a link in
   // the root made the build scan every dependency's sources (fixtureCaches).
 
-  // The contact form imports the shared limits from the Worker package.
-  mkdirSync(resolve(siteRoot, "worker/src/contact"), { recursive: true });
-  cpSync(resolve(repoRoot, "worker/src/contact/rules.ts"), resolve(siteRoot, "worker/src/contact/rules.ts"));
-  // The question source builder imports the input cap from the questions config.
-  mkdirSync(resolve(siteRoot, "worker/src/questions"), { recursive: true });
-  cpSync(resolve(repoRoot, "worker/src/questions/config.ts"), resolve(siteRoot, "worker/src/questions/config.ts"));
-
-  if (FIXTURE_PAGES.some((name) => existsSync(resolve(pageFixtures, name)))) {
-    mkdirSync(resolve(siteRoot, "src/content/pages"), { recursive: true });
-    copyWithImages(FIXTURE_PAGES.filter((name) => existsSync(resolve(pageFixtures, name))), pageFixtures, resolve(siteRoot, "src/content/pages"));
-  }
+  // The whole Worker package source: src/worker.ts (production's entry, FIXTURE_WRANGLER_CONFIG.main) imports
+  // its API router, and the contact form and the question source builder import its limits.
+  cpSync(resolve(repoRoot, "worker/src"), resolve(siteRoot, "worker/src"), copyOptions);
 
   // The header probe is the one server-rendered page, here only: no real route is server-rendered
   // in this slice and the real build must not change (tests/e2e/header-contract.spec.ts).
@@ -151,16 +130,11 @@ export function prepareFixtureSite(siteRoot: string): void {
   cpSync(resolve(repoRoot, "tests/fixtures/seed/media"), resolve(siteRoot, "public/fixture-media"), copyOptions);
   // The two local stores the setup call fills; the adapter generates the rest of the Worker's config.
   writeFileSync(resolve(siteRoot, "wrangler.jsonc"), `${JSON.stringify(FIXTURE_WRANGLER_CONFIG, null, 2)}\n`);
-  // The page that draws the seed's built-in blocks with EmDash's renderers (a server-rendered page,
-  // here only, like the header probe). Its source (tests/fixtures/server/) arrives with its own work
-  // item, so it is copied only when it exists.
   // The page that signs a preview link for a seeded draft (a server-rendered endpoint, here only: it would
   // let anyone open a draft, so it must never reach the production or preview-deploy build; FR-015, T061).
   cpSync(resolve(repoRoot, "tests/fixtures/server/preview-link.ts"), resolve(siteRoot, "src/pages/preview-link.ts"));
   // The page that inserts the one media record the seeded unsized picture names (fixture only, like the one above; issue #244).
   cpSync(resolve(repoRoot, "tests/fixtures/server/media-record.ts"), resolve(siteRoot, "src/pages/media-record.ts"));
-  const blocksPage = resolve(repoRoot, "tests/fixtures/server/built-in-blocks.astro");
-  if (existsSync(blocksPage)) cpSync(blocksPage, resolve(siteRoot, "src/pages/built-in-blocks.astro"));
 }
 
 async function buildSite(): Promise<void> {

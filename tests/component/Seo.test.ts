@@ -1,12 +1,22 @@
 // Component tests for src/components/Seo.astro (contracts/head-metadata.md;
 // data-model.md PageMetadata/SiteConfig; FR-017, FR-017b, FR-017c, FR-019).
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Seo from "../../src/components/Seo.astro";
 import { site } from "../../src/config/site.ts";
+import DefaultPage from "../../src/layouts/templates/DefaultPage.astro";
 import { byName, meta, textOf } from "./html.ts";
+import { NAVIGATION, draw, pageView } from "./templates/helpers.ts";
 
 const ORIGIN = "https://example.test";
+
+// The Worker's environment (slice 9, FR-019, GI1): the default noindex follows SITE_ENVIRONMENT, read per request
+// from `cloudflare:workers`, never the build variables. Unset is production.
+const { mockEnv } = vi.hoisted(() => ({ mockEnv: {} as Record<string, string | undefined> }));
+vi.mock("cloudflare:workers", () => ({ env: mockEnv }));
+beforeEach(() => {
+  for (const key of Object.keys(mockEnv)) delete mockEnv[key];
+});
 
 async function render(props: Record<string, unknown> = {}, path = "/about/") {
   const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
@@ -64,16 +74,19 @@ describe("Seo with defaults", () => {
     expect(content(html, "property", "og:url")).toBe(`${ORIGIN}/about/`);
   });
 
-  it("asks search engines not to index the page in a build that is not production (FR-019)", async () => {
-    const html = await render();
-    expect(content(html, "name", "robots")).toBe("noindex");
+  it("asks search engines not to index the page when SITE_ENVIRONMENT is set, and not otherwise (FR-019, GI1, GI2)", async () => {
+    mockEnv.SITE_ENVIRONMENT = "preview";
+    expect(content(await render(), "name", "robots")).toBe("noindex");
+    delete mockEnv.SITE_ENVIRONMENT;
+    expect(meta(await render(), "name", "robots")).toHaveLength(0);
   });
 
-  it("links the sitemap index", async () => {
+  // Slice 9 (FR-016, G9): the one sitemap is /sitemap.xml; the index of the build-time sitemap is gone.
+  it("links the sitemap at /sitemap.xml", async () => {
     const html = await render();
     const sitemap = byName(html, "link").filter((l) => l.attrs.rel === "sitemap");
     expect(sitemap).toHaveLength(1);
-    expect(sitemap[0]!.attrs.href).toBe("/sitemap-index.xml");
+    expect(sitemap[0]!.attrs.href).toBe("/sitemap.xml");
   });
 });
 
@@ -104,7 +117,8 @@ describe("Seo with overrides", () => {
   });
 
   it("omits canonical and og:url when canonical is false (not-found page, FR-017c)", async () => {
-    const html = await render({ title: "Page not found", canonical: false }, "/404/");
+    // The not-found page passes noindex itself: the default follows the environment, which is production here (FR-019).
+    const html = await render({ title: "Page not found", canonical: false, noindex: true }, "/404/");
     expect(byName(html, "link").filter((l) => l.attrs.rel === "canonical")).toHaveLength(0);
     expect(meta(html, "property", "og:url")).toHaveLength(0);
     expect(content(html, "name", "robots")).toBe("noindex");
@@ -159,33 +173,55 @@ describe("Seo canonical link and a query string (FR-008a)", () => {
   });
 });
 
-// The default follows the build decision (isIndexableBuild); an explicit noindex wins (FR-010d).
-describe("Seo robots meta follows the build", () => {
+// The default follows SITE_ENVIRONMENT (FR-019, GI1); an explicit noindex wins (the 404, the 500 and a draft preview).
+describe("Seo robots meta follows the environment", () => {
   afterEach(() => {
-    vi.doUnmock("astro:env/server");
+    vi.doUnmock("cloudflare:workers");
     vi.resetModules();
   });
 
-  async function renderIn(env: { WORKERS_CI?: string; WORKERS_CI_BRANCH?: string }, props: Record<string, unknown> = {}) {
+  async function renderIn(env: Record<string, string>, props: Record<string, unknown> = {}) {
     vi.resetModules();
-    vi.doMock("astro:env/server", () => env);
+    vi.doMock("cloudflare:workers", () => ({ env }));
     const { default: FreshSeo } = await import("../../src/components/Seo.astro");
     const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
     return container.renderToString(FreshSeo, { props, request: new Request(`${ORIGIN}/about/`) });
   }
 
-  it("leaves the robots meta tag out of a main build", async () => {
-    const html = await renderIn({ WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" });
-    expect(meta(html, "name", "robots")).toHaveLength(0);
+  it("leaves the robots meta tag out when SITE_ENVIRONMENT is unset or empty (production)", async () => {
+    expect(meta(await renderIn({}), "name", "robots")).toHaveLength(0);
+    expect(meta(await renderIn({ SITE_ENVIRONMENT: "" }), "name", "robots")).toHaveLength(0);
   });
 
-  it("adds noindex to a preview branch build", async () => {
-    const html = await renderIn({ WORKERS_CI: "1", WORKERS_CI_BRANCH: "042-sample-feature" });
-    expect(content(html, "name", "robots")).toBe("noindex");
+  it("is not decided by the build variables: a main Workers Builds build with no SITE_ENVIRONMENT is production", async () => {
+    expect(meta(await renderIn({ WORKERS_CI: "1", WORKERS_CI_BRANCH: "042-sample-feature" }), "name", "robots")).toHaveLength(0);
   });
 
-  it("lets an explicit noindex win in a main build (draft pages, not-found page)", async () => {
-    const html = await renderIn({ WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }, { noindex: true });
-    expect(content(html, "name", "robots")).toBe("noindex");
+  it.each(["preview", "previw"])("adds noindex when SITE_ENVIRONMENT is %s", async (value) => {
+    expect(content(await renderIn({ SITE_ENVIRONMENT: value }), "name", "robots")).toBe("noindex");
+  });
+
+  it("lets an explicit noindex win on production (draft preview, 404, 500)", async () => {
+    expect(content(await renderIn({}, { noindex: true }), "name", "robots")).toBe("noindex");
+  });
+});
+
+describe("a page's share picture (FR-008, contract T3)", () => {
+  it("is a 1200-wide JPEG address through the image endpoint, as the page layout draws it", async () => {
+    const share = {
+      provider: "external",
+      id: "share",
+      src: "https://example.test/_emdash/api/media/file/share.png",
+      alt: "A share picture",
+      width: 2400,
+      height: 1350,
+    };
+    const html = await draw(DefaultPage as never, { page: pageView({ title: "Shared", shareImage: share as never }), navigation: NAVIGATION });
+    const address = content(html, "property", "og:image")!;
+    expect(address).toContain("/_image");
+    const url = new URL(address);
+    expect(url.searchParams.get("w")).toBe("1200");
+    expect(url.searchParams.get("h")).toBe("675");
+    expect(url.searchParams.get("f")).toBe("jpeg");
   });
 });

@@ -1,49 +1,61 @@
 ---
 // Home introduction card (port of Flux layout-author-hero.hbs; contracts/page-dom.md
-// "Home page"). The name is the page's `<h1>`; the photo is optimised by
-// `<Image />` from astro:assets (docs.astro.build/en/guides/images/#astro-components-for-images).
-// The social links are the footer's list (GitHub, LinkedIn) and the Subscribe
-// button is replaced by the call to action from the page file (FR-016, FR-017).
+// "Home page"; slice 9, contracts/page-rendering.md T11). It draws the page's `intro` as `PageView` holds it:
+// an optional photo, name, tagline and bio, and 0 to 2 buttons that already hold both a label and an address.
+// A field that is not set leaves its element out (Principle VI). The name is the page's `<h1>`; the photo goes
+// through Astro's <Image /> at the 512 px it has always been drawn at, with the stored width and height so nothing
+// shifts (docs.astro.build/en/guides/images/#astro-components-for-images). A photo with no stored size cannot be
+// resized, so it is a plain <img>. The social links are the footer's list (GitHub, LinkedIn).
 import { Image } from "astro:assets";
-import type { ImageMetadata } from "astro";
+import type { PageView } from "../../lib/cms/pages.ts";
+import { mediaSource, pixels } from "../../lib/cms/media.ts";
 import { socialNavigation } from "../../config/navigation";
 import GitHubIcon from "../../icons/github.svg";
 import LinkedInIcon from "../../icons/linkedin.svg";
 
 export interface Props {
-  intro: {
-    photo: { src: ImageMetadata; alt: string };
-    name: string;
-    tagline: string;
-    bio: string;
-    cta: { label: string; href: string };
-    secondaryCta?: { label: string; href: string };
-  };
+  intro: PageView["intro"];
 }
 
 const { intro } = Astro.props;
 const icons = { GitHub: GitHubIcon, LinkedIn: LinkedInIcon } as const;
+const [main, second] = intro.links;
+const photo = intro.photo;
+const photoSource = photo ? mediaSource(photo, Astro.url.origin) : undefined;
+const storedWidth = pixels(photo?.width);
+const storedHeight = pixels(photo?.height);
+const photoHeight = storedWidth && storedHeight ? Math.round((512 * storedHeight) / storedWidth) : undefined;
+const photoClass = "aspect-square w-full shrink-0 object-cover sm:aspect-auto sm:h-full sm:w-48 md:w-64";
+const photoSizes = "(min-width: 768px) 256px, (min-width: 640px) 192px, 100vw";
 ---
+
 
 <section class="mx-auto mb-8 max-w-screen-lg">
   <div
     class="rounded-xl bg-gradient-to-br from-rust-400 via-sage-400 to-lavender-400 p-[2px] shadow-lg motion-safe:transition-shadow motion-safe:duration-300 motion-safe:hover:shadow-xl"
   >
     <div class="flex flex-col overflow-hidden rounded-xl bg-white sm:flex-row dark:bg-dusk-800">
-      <Image
-        src={intro.photo.src}
-        alt={intro.photo.alt}
-        width={512}
-        format="webp"
-        loading="eager"
-        fetchpriority="high"
-        sizes="(min-width: 768px) 256px, (min-width: 640px) 192px, 100vw"
-        class="aspect-square w-full shrink-0 object-cover sm:aspect-auto sm:h-full sm:w-48 md:w-64"
-      />
+      {
+        photo && photoSource && (photoHeight ? (
+          <Image
+            src={photoSource}
+            alt={photo.alt ?? ""}
+            width={512}
+            height={photoHeight}
+            format="webp"
+            loading="eager"
+            fetchpriority="high"
+            sizes={photoSizes}
+            class={photoClass}
+          />
+        ) : (
+          <img src={photoSource} alt={photo.alt ?? ""} loading="eager" fetchpriority="high" class={photoClass} />
+        ))
+      }
       <div class="flex flex-1 flex-col items-center justify-center p-6 text-center sm:items-start sm:text-left">
-        <h1 class="text-xl font-bold text-dusk-900 sm:text-2xl dark:text-white">{intro.name}</h1>
-        <p class="mt-1 text-xs text-mauve-600 italic sm:text-sm dark:text-mauve-400">{intro.tagline}</p>
-        <p class="mt-3 text-sm leading-relaxed text-dusk-600 sm:text-base dark:text-mist-400">{intro.bio}</p>
+        {intro.name && <h1 class="text-xl font-bold text-dusk-900 sm:text-2xl dark:text-white">{intro.name}</h1>}
+        {intro.tagline && <p class="mt-1 text-xs text-mauve-600 italic sm:text-sm dark:text-mauve-400">{intro.tagline}</p>}
+        {intro.bio && <p class="mt-3 text-sm leading-relaxed text-dusk-600 sm:text-base dark:text-mist-400">{intro.bio}</p>}
         <div class="mt-4 flex w-full flex-col items-center gap-4 sm:items-start">
           <ul class="flex items-center justify-center gap-3 sm:justify-start">
             {
@@ -63,24 +75,28 @@ const icons = { GitHub: GitHubIcon, LinkedIn: LinkedInIcon } as const;
               })
             }
           </ul>
-          <div class="grid w-full auto-rows-fr gap-3 sm:flex sm:w-auto sm:flex-row">
-            <a
-              href={intro.cta.href}
-              class="inline-flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-rust-600 px-4 py-2 text-sm font-medium text-white hover:bg-rust-700 motion-safe:transition-colors dark:bg-rust-300 dark:text-dusk-900 dark:hover:bg-rust-200"
-            >
-              {intro.cta.label}
-            </a>
-            {
-              intro.secondaryCta && (
+          {
+            main && (
+              <div class="grid w-full auto-rows-fr gap-3 sm:flex sm:w-auto sm:flex-row">
                 <a
-                  href={intro.secondaryCta.href}
-                  class="inline-flex min-h-11 items-center justify-center rounded-lg border border-dusk-500 px-4 py-2 text-sm font-medium text-dusk-800 hover:bg-mist-200 motion-safe:transition-colors dark:border-dusk-400 dark:text-mist-200 dark:hover:bg-dusk-700"
+                  href={main.href}
+                  class="inline-flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-rust-600 px-4 py-2 text-sm font-medium text-white hover:bg-rust-700 motion-safe:transition-colors dark:bg-rust-300 dark:text-dusk-900 dark:hover:bg-rust-200"
                 >
-                  {intro.secondaryCta.label}
+                  {main.label}
                 </a>
-              )
-            }
-          </div>
+                {
+                  second && (
+                    <a
+                      href={second.href}
+                      class="inline-flex min-h-11 items-center justify-center rounded-lg border border-dusk-500 px-4 py-2 text-sm font-medium text-dusk-800 hover:bg-mist-200 motion-safe:transition-colors dark:border-dusk-400 dark:text-mist-200 dark:hover:bg-dusk-700"
+                    >
+                      {second.label}
+                    </a>
+                  )
+                }
+              </div>
+            )
+          }
         </div>
       </div>
     </div>

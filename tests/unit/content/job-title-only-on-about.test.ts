@@ -14,11 +14,11 @@ const src = filesUnder(fileURLToPath(new URL("../../../src/", import.meta.url)))
   .map((path) => ({ file: relative(root, path), text: readFileSync(path, "utf-8") }));
 
 describe("the career files stay with the About page", () => {
-  it("puts the current role's title in no src file except the About page and the career files", () => {
+  it("puts the current role's title in no src file except the career files (the About page is in EmDash since slice 9)", () => {
     const title = String(currentCareerStep(careerSteps).data.role);
     expect(title.length).toBeGreaterThan(0);
     const found = src
-      .filter(({ file, text }) => text.includes(title) && file !== "src/content/pages/about.mdx" && !file.startsWith("src/content/career/"))
+      .filter(({ file, text }) => text.includes(title) && !file.startsWith("src/content/career/"))
       .map(({ file }) => file);
     expect(found).toEqual([]);
   });

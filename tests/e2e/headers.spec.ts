@@ -1,5 +1,5 @@
 // What `wrangler dev` serves from the production build matches public/_headers, and the page
-// CSP meta tag holds on the home page (contracts/http-responses.md; research R8; FR-010d,
+// CSP holds on a page drawn on request (the fixture site, port 4322, project `sections`; slice 9, T057) (contracts/http-responses.md; research R8; FR-010d,
 // FR-024, FR-024a, FR-024c). Expected values are read from public/_headers, so this spec
 // restates none; the unit tests hold the rules themselves.
 import { test, expect } from "@playwright/test";
@@ -10,7 +10,7 @@ const rules = headerRules();
 const allPaths = rules.get("/*")!;
 const astroCache = rules.get("/_astro/*")!.get("cache-control")!;
 
-test("a built page is served with the /* rule and a page CSP that holds", async ({ page }) => {
+test("a page is served with the /* rule and a page CSP that holds", async ({ page }) => {
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   page.on("console", (message) => {
@@ -21,43 +21,41 @@ test("a built page is served with the /* rule and a page CSP that holds", async 
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await recordCspViolations(page);
 
-  // A built page: the pages drawn on request (the home page, About, every post) carry their policy in a
-  // response header, which posts-preview-seeded.spec.ts checks against the same contract.
+  // Every page is drawn on request since slice 9 (FR-024): it carries its hash-built policy in a response header
+  // beside the contract's, where a prerendered page carried it in a meta tag. pages-seeded.spec.ts (T4) and
+  // posts-preview-seeded.spec.ts check the same contract on more addresses.
   const response = (await page.goto("/contact/"))!;
   expect(response.status()).toBe(200);
   const headers = response.headers();
-  for (const [name, value] of allPaths) expect(headers[name], name).toBe(value);
+  for (const [name, value] of allPaths) {
+    if (name === "content-security-policy") continue;
+    expect(headers[name], name).toBe(value);
+  }
   // The noindex header is a host rule for the workers.dev preview host; this
-  // host (wrangler dev on 127.0.0.1) is not it (FR-010d).
+  // host (wrangler dev on localhost) is not it (FR-010d).
   expect(headers["x-robots-tag"]).toBeUndefined();
   expect(headers["set-cookie"]).toBeUndefined();
   // The HTML is not fingerprinted, so an over-broad cache rule would cache pages for a year.
   expect(headers["cache-control"] ?? "").not.toContain("immutable");
 
-  const meta = page.locator('meta[http-equiv="content-security-policy"]');
-  await expect(meta).toHaveCount(1);
-  const content = (await meta.getAttribute("content")) ?? "";
-  expect(content).not.toContain("unsafe-inline");
-  const scriptSrc = content
+  const policies = (headers["content-security-policy"] ?? "").split(/[,\n]/).map((part) => part.trim());
+  expect(policies).toContain(allPaths.get("content-security-policy"));
+  for (const policy of policies) expect(policy).not.toContain("unsafe-inline");
+  const scriptSrc = policies
+    .find((policy) => /script-src[^;]*'sha(256|384|512)-/.test(policy))!
     .split(";")
     .map((d) => d.trim().split(/\s+/))
     .find(([name]) => name === "script-src")!;
 
-  // Astro injects the meta tag just before the stylesheet, so the pre-paint theme script
-  // (FR-013) is the one script ahead of it, and its hash is in the policy.
-  const before = await page.evaluate(() => {
-    const all = [...document.querySelectorAll("meta, script")];
-    const metaAt = all.findIndex((el) => el.getAttribute("http-equiv") === "content-security-policy");
-    return all
-      .slice(0, metaAt)
-      .filter((el) => el.tagName === "SCRIPT")
-      .map((el) => el.textContent ?? "");
-  });
-  expect(before).toHaveLength(1);
+  // The pre-paint theme script (FR-013) is the one inline classic script in the head, and its hash is in the policy.
+  const inline = await page.evaluate(() =>
+    [...document.head.querySelectorAll("script:not([src]):not([type=module])")].map((el) => el.textContent ?? ""),
+  );
+  expect(inline).toHaveLength(1);
   const digest = await page.evaluate(async (text) => {
     const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
     return btoa(String.fromCharCode(...bytes));
-  }, before[0]!);
+  }, inline[0]!);
   expect(scriptSrc).toContain(`'sha256-${digest}'`);
 
   // Let the page's own scripts run, then check nothing was refused.

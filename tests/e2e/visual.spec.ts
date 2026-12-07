@@ -1,9 +1,8 @@
 // Visual baselines for the design system and the templates, never for real
-// content. Phone (390) and desktop (1280) widths, dark and light themes - 66
+// content. Phone (390) and desktop (1280) widths, dark and light themes - 82
 // images per platform:
 //   - the header, the footer and the open mobile menu from `/` (the menu at
 //     phone width only), and the full not-found page;
-//   - the sections fixture page on the fixture site (port 4322), full page;
 //   - eleven fixture-site subjects, each an element shot: the post template, the
 //     project-story template, the lead story, the listing cards, a series
 //     banner, four project index rows (minimal, every-setting, in
@@ -26,10 +25,17 @@
 // page it also waits for the element's own JetBrains Mono face to load (feature 019, FR-015).
 //
 // The footer year is frozen to 2026 before every shot (freezeFooterYear), so a
-// new calendar year cannot fail the shell, not-found or sections shots (issue #45).
+// new calendar year cannot fail the shell or not-found shots (issue #45).
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { freezeFooterYear } from "./footer-year";
+
+// Slice 9 (T034): the shell shots (header, footer, open menu, not-found) are taken on the seeded fixture home and a
+// seeded not-found address (4322), whose menus come from EmDash's `header` and `footer` menus. The shell baselines stay
+// byte-identical (research R14): the seed's menus are today's six header links and three footer links. The home,
+// contact-form, built-in-blocks and phone career-timeline shots were regenerated in slice 9, because their subject
+// pages became seeded pages (research R14, "Result").
+const SEEDED = "http://localhost:4322";
 
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },
@@ -128,17 +134,22 @@ async function settleImages(page: Page) {
 for (const size of WIDTHS) {
   for (const theme of THEMES) {
     test(`header — ${size.name} — ${theme}`, async ({ page }) => {
-      await open(page, "/", size.width, size.height, theme);
+      await open(page, `${SEEDED}/`, size.width, size.height, theme);
       await expect(page.locator("header").first()).toHaveScreenshot(`header-${size.name}-${theme}.png`);
     });
 
     test(`footer — ${size.name} — ${theme}`, async ({ page }) => {
-      await open(page, "/", size.width, size.height, theme);
+      // The footer is a whole 189 px (phone) and 117 px (desktop) tall on every seeded page, but an element shot clips to
+      // whole pixel rows, so its height depends on whether the page above leaves the footer at a fractional offset.
+      // The baselines (taken on the old home, 190 and 117 rows) match the seeded home on a phone (offset .75) and a
+      // short seeded page on desktop (offset 0); the seeded home is at .98 on desktop (118 rows) and a short page at 0
+      // on a phone (189 rows). So each width reads the page that gives the baseline's rows; nothing differs in the footer.
+      await open(page, `${SEEDED}${size.name === "phone" ? "/" : "/privacy-policy/"}`, size.width, size.height, theme);
       await expect(page.locator("footer").first()).toHaveScreenshot(`footer-${size.name}-${theme}.png`);
     });
 
     test(`not-found page — ${size.name} — ${theme}`, async ({ page }) => {
-      await open(page, "/nope/", size.width, size.height, theme);
+      await open(page, `${SEEDED}/nope/`, size.width, size.height, theme);
       await expect(page).toHaveScreenshot(`not-found-${size.name}-${theme}.png`, { fullPage: true });
     });
   }
@@ -146,23 +157,12 @@ for (const size of WIDTHS) {
 
 for (const theme of THEMES) {
   test(`mobile menu open — phone — ${theme}`, async ({ page }) => {
-    await open(page, "/", 390, 844, theme);
+    await open(page, `${SEEDED}/`, 390, 844, theme);
     const button = page.locator('button[aria-controls="primary-nav-list"]');
     await button.click();
     await expect(button).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("header").first()).toHaveScreenshot(`menu-open-phone-${theme}.png`);
   });
-}
-
-// The sections fixture page (built into the fixture site on port 4322 by the
-// Playwright config's second web server), full page, both sizes and themes.
-for (const size of WIDTHS) {
-  for (const theme of THEMES) {
-    test(`sections fixture — ${size.name} — ${theme}`, async ({ page }) => {
-      await open(page, "http://localhost:4322/sections/", size.width, size.height, theme);
-      await expect(page).toHaveScreenshot(`sections-${size.name}-${theme}.png`, { fullPage: true });
-    });
-  }
 }
 
 // The fixture home page: intro, Now, Start here and Recent writing (spec 040), full page.
@@ -311,8 +311,9 @@ const FIXTURE_SUBJECTS = [
     // upgrade that changes their markup or default styles would break, and only a snapshot shows it
     // (template rule, Principle X; roadmap, "Built-in blocks are tested as a reader sees them").
     // Slice 8 writes the real block CSS and refreshes these four.
+    // Slice 9 (T034): the page is the seeded `built-in-blocks` page, drawn by the default page template with the
+    // site's shell, so its footer year is frozen like any other page's.
     prefix: "built-in-blocks",
-    footer: false,
     title: "fixture built-in-blocks article",
     path: "/built-in-blocks/",
     locator: (page: Page) => page.locator("main > article"),

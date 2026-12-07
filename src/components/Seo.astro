@@ -5,8 +5,7 @@
 // absolute address is built against Astro's `site`, which astro.config.mjs
 // resolves from the build environment (contracts/site-origin.md).
 import { site } from "../config/site.ts";
-import { WORKERS_CI, WORKERS_CI_BRANCH } from "astro:env/server";
-import { isIndexableBuild } from "../lib/build-mode.ts";
+import { isPreviewEnvironment } from "../lib/site-environment.ts";
 import { isoDate } from "../lib/format-date.ts";
 
 export interface Props {
@@ -19,6 +18,8 @@ export interface Props {
   type?: "website" | "article";
   /** False on the not-found page: no canonical link and no og:url. */
   canonical?: boolean;
+  /** The address the canonical link names when it is not the one requested: a signed preview link is served at `/pages/<id>/`, and its canonical is the page's own path (slice 9, T2). */
+  canonicalPath?: string;
   noindex?: boolean;
   /** Article only: when the post was published and last updated (spec 008 FR-030). */
   publishedTime?: Date;
@@ -32,7 +33,8 @@ const {
   imageAlt = image === site.defaultImage ? site.defaultImageAlt : undefined,
   type = "website",
   canonical = true,
-  noindex = !isIndexableBuild({ WORKERS_CI, WORKERS_CI_BRANCH }),
+  canonicalPath,
+  noindex = isPreviewEnvironment(),
   publishedTime,
   modifiedTime,
 } = Astro.props;
@@ -46,7 +48,7 @@ if (!imageAlt) {
 
 const documentTitle = title ? `${title} · ${site.name}` : site.name;
 const shareTitle = title ?? site.name;
-const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const pageUrl = new URL(canonicalPath ?? Astro.url.pathname, Astro.site).href;
 const imageUrl = new URL(image, Astro.site).href;
 ---
 
@@ -54,7 +56,7 @@ const imageUrl = new URL(image, Astro.site).href;
 <meta name="description" content={description} />
 {canonical && <link rel="canonical" href={pageUrl} />}
 {noindex && <meta name="robots" content="noindex" />}
-<link rel="sitemap" href="/sitemap-index.xml" />
+<link rel="sitemap" href="/sitemap.xml" />
 <meta property="og:title" content={shareTitle} />
 <meta property="og:description" content={description} />
 <meta property="og:type" content={type} />

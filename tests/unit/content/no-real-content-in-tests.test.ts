@@ -1,32 +1,32 @@
-// Guard: tests read real pages through tests/helpers/content.ts and never name their copy,
-// so rewriting a page never needs a test edit. Unit layer: it reads files and
+// Guard: tests read the real content files (the career steps, the reading paths, the Now file) through
+// tests/helpers/content.ts and never name their copy, so rewriting one never needs a test edit. Pages, posts
+// and projects are in EmDash, and their tests use fixtures from the seed (slice 9, FR-026). Unit layer: it reads files and
 // builds nothing. The needles come from the content, so the guard needs no upkeep.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { pages } from "../../helpers/content.ts";
+import { careerSteps, now, readingPaths } from "../../helpers/content.ts";
 import { filesUnder } from "../../helpers/files.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const thisFile = fileURLToPath(import.meta.url);
 
 /**
- * Page copy that a test must not restate: each external link in a page body (as a plain substring) and each body
- * heading of two words or more (as a quoted string literal). Page addresses, file names, titles and single-word
- * headings are not needles. They are routes and navigation labels ("About", "Contact", "/privacy-policy/", the site
- * name) that shell and navigation tests use as site configuration, and comments reuse the same words. Unquoted
- * heading text is left out because comments reuse those phrases ("The contact form").
+ * Content copy that a test must not restate: each external link a career step or the Now body names (as a plain
+ * substring), and each multi-word career role and reading-path title (as a quoted string literal). Addresses,
+ * file names and single-word labels are not needles: they are routes and navigation labels that shell tests use
+ * as site configuration, and comments reuse the same words.
  */
-export function pageNeedles(): string[] {
+export function contentNeedles(): string[] {
   const needles: string[] = [];
-  for (const page of pages) {
-    for (const match of page.body.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)) needles.push(match[1]);
-    for (const match of page.body.matchAll(/^#{2,6}\s+(.+?)\s*#*\s*$/gm)) {
-      const heading = match[1].replace(/\*/g, "").trim();
-      if (heading.split(/\s+/).length < 2) continue;
-      for (const quote of ['"', "'", "`"]) needles.push(`${quote}${heading}${quote}`);
-    }
+  const links = (text: string) => [...text.matchAll(/(?:\]\(|href:\s*"?)(https?:\/\/[^)\s"]+)/g)].map((match) => match[1]);
+  for (const step of careerSteps) needles.push(...links(readFileSync(join(root, step.file), "utf-8")));
+  if (now) needles.push(...links(now.body));
+  const phrases = [...careerSteps.map((step) => step.data.role), ...readingPaths.map((path) => path.data.title)];
+  for (const phrase of phrases) {
+    if (typeof phrase !== "string" || phrase.split(/\s+/).length < 2) continue;
+    for (const quote of ['"', "'", "`"]) needles.push(`${quote}${phrase}${quote}`);
   }
   return [...new Set(needles)];
 }
@@ -41,13 +41,13 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("no real content named in tests", () => {
-  const needles = pageNeedles();
+  const needles = contentNeedles();
 
-  it("flags a snippet that quotes a real page heading or names a real page link", () => {
-    const heading = pageNeedles().find((needle) => needle.startsWith('"'));
-    const link = pageNeedles().find((needle) => needle.startsWith("http"));
-    expect(heading, "a real page has a multi-word heading").toBeDefined();
-    expect(link, "a real page has an external link").toBeDefined();
+  it("flags a snippet that quotes a real title or names a real link", () => {
+    const heading = contentNeedles().find((needle) => needle.startsWith('"'));
+    const link = contentNeedles().find((needle) => needle.startsWith("http"));
+    expect(heading, "a real content file has a multi-word title").toBeDefined();
+    expect(link, "a real content file has an external link").toBeDefined();
     expect(findNeedles(`getByText(${heading})`, needles)).toContain(heading);
     expect(findNeedles(`href="${link}"`, needles)).toContain(link);
     expect(findNeedles('getByText("An example heading")', needles)).toEqual([]);
@@ -61,7 +61,7 @@ describe("no real content named in tests", () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  it.each(files.map((file) => relative(root, file)))("%s names no real page content", (file) => {
+  it.each(files.map((file) => relative(root, file)))("%s names no real content", (file) => {
     const found = findNeedles(readFileSync(join(root, file), "utf8"), needles);
     expect(
       found,

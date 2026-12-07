@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { capture, parseRedirectSources, REFERENCE_FILES } from "../../../scripts/site-check/reference.ts";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "../../../scripts/site-check/cli.ts";
 import type { FetchResult } from "../../../scripts/site-check/crawl.ts";
 
 const BASE = "https://site.test";
@@ -121,5 +124,23 @@ describe("capture", () => {
     };
     await capture({ base: BASE, redirects: REDIRECTS, fetcher: fetcher as never });
     expect(seen.every((a) => a.length === 1)).toBe(true);
+  });
+});
+
+// Slice 9 (FR-021, T015): `public/_redirects` is deleted by this slice, so `capture` takes its redirect sources only
+// from the file `--redirects` names (the capture in the final phase passes the copy from `origin/main`).
+describe("capture's redirect sources", () => {
+  it("refuses to run without --redirects, and takes the named file", () => {
+    expect(() => parseArgs(["capture", "--base", "https://a.test"])).toThrow(/--redirects/);
+    expect(parseArgs(["capture", "--base", "https://a.test", "--redirects", "/tmp/r"])).toMatchObject({ redirects: "/tmp/r" });
+  });
+
+  it("does not need --redirects to compare", () => {
+    expect(() => parseArgs(["compare", "--base", "https://a.test"])).not.toThrow();
+  });
+
+  it("names no default redirects file", () => {
+    const source = readFileSync(fileURLToPath(new URL("../../../scripts/site-check/cli.ts", import.meta.url)), "utf-8");
+    expect(source).not.toMatch(/DEFAULT_REDIRECTS|["']public\/_redirects["']/);
   });
 });

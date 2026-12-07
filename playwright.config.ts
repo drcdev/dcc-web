@@ -2,7 +2,6 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Specs that run on the fixture site (port 4322, the `sections` project) and never in `e2e`.
 const FIXTURE_SITE_SPECS = [
-  /sections\.spec\.ts$/,
   /blog-pagination\.spec\.ts$/,
   /blog-cards-seeded\.spec\.ts$/,
   /projects-seeded\.spec\.ts$/,
@@ -24,6 +23,18 @@ const FIXTURE_SITE_SPECS = [
   /blog-forced-colors\.spec\.ts$/,
   /blog-seeded\.spec\.ts$/,
   /seo-seeded\.spec\.ts$/,
+  /pages-seeded\.spec\.ts$/,
+  /pages-preview-seeded\.spec\.ts$/,
+  /chrome-seeded\.spec\.ts$/,
+  // Slice 9 (T057, T056): the 4321 server serves no page (FR-024), so every spec that opens a page runs here.
+  /headers\.spec\.ts$/,
+  /geometry\.spec\.ts$/,
+  /content-card\.spec\.ts$/,
+  /theme\.spec\.ts$/,
+  /fonts\.spec\.ts$/,
+  /analytics\.spec\.ts$/,
+  /site-links\.spec\.ts$/,
+  /no-content-reads\.spec\.ts$/,
 ];
 
 // E2E always runs against the production build served by Cloudflare's own
@@ -47,25 +58,32 @@ export default defineConfig({
       // Fresh local D1 state on every start, then the site plus the Worker (research R4).
       command:
         "rm -rf .cache/e2e-state && node scripts/e2e-wrangler-config.ts && pnpm exec wrangler d1 migrations apply DB --local --config dist/server/wrangler.e2e.json --persist-to .cache/e2e-state && pnpm exec wrangler dev --config dist/server/wrangler.e2e.json --ip 127.0.0.1 --port 4321 --persist-to .cache/e2e-state --env-file tests/fixtures/worker/e2e.env --var ALLOW_TURNSTILE_TESTING:true",
-      url: "http://127.0.0.1:4321",
+      // Polls a route the server answers with an empty database. `/` is a page EmDash serves, and this server holds
+      // none (slice 9, FR-024), so it answers 404 and Playwright would wait out its timeout.
+      url: "http://127.0.0.1:4321/writing/",
       reuseExistingServer: !process.env.CI,
       timeout: 120 * 1000,
       env: { WRANGLER_SEND_METRICS: "false" },
     },
-    // Fixture site for the section-component tests (tests/e2e/sections.spec.ts):
-    // the repository's site plus tests/fixtures/pages/sections.mdx, built by
+    // Fixture site (the project is still named `sections`): the repository's site, built by
     // scripts/build-fixture-site.ts and served by `wrangler dev` from the build's own generated
-    // config (its `wrangler.jsonc` declares only the two stores and the flag, with no `assets` rules,
-    // so no `not_found_handling` and the probe page reaches the Worker), so every Playwright run has
+    // config (its `wrangler.jsonc`, FIXTURE_WRANGLER_CONFIG, declares production's Worker entry, the content stores and the
+    // contact API's email binding and secret, with no `assets` rules, so no `not_found_handling` and every address reaches
+    // the Worker), so every Playwright run has
     // it without any other script or workflow change.
     // Local D1 and R2 start empty on every run (`rm -rf .cache/fixture-state`) and the `fixture-seed`
     // project loads seed/fixtures.json through EmDash's setup route before any other project runs (#219).
+    // `ALLOW_TURNSTILE_TESTING` is set as it is on the 4321 server, because contact.spec.ts submits the form from the
+    // fixture contact page (slice 9, T029) to the real contact API (T060a): Cloudflare's always-pass test keys are
+    // accepted only with it.
     // Not `astro preview`: under the adapter it sends every response uncompressed, which put the
     // budget project's fixture pages at four times what production sends (#217).
     {
       command:
-        "rm -rf .cache/fixture-state && pnpm run build:fixtures && pnpm exec wrangler dev --config .cache/fixture-site/dist/server/wrangler.json --ip 127.0.0.1 --port 4322 --persist-to .cache/fixture-state --env-file tests/fixtures/worker/e2e.env",
-      url: "http://localhost:4322",
+        "rm -rf .cache/fixture-state && pnpm run build:fixtures && pnpm exec wrangler dev --config .cache/fixture-site/dist/server/wrangler.json --ip 127.0.0.1 --port 4322 --persist-to .cache/fixture-state --env-file tests/fixtures/worker/e2e.env --var ALLOW_TURNSTILE_TESTING:true",
+      // Polls `/writing/`, which answers 200 before the seed is applied; `/` is a page EmDash serves and answers 404
+      // until then (slice 9, FR-024), which Playwright does not take as ready.
+      url: "http://localhost:4322/writing/",
       reuseExistingServer: !process.env.CI,
       timeout: 300 * 1000,
       env: { WRANGLER_SEND_METRICS: "false" },

@@ -36,6 +36,8 @@ export interface CrawlFailure {
 export interface CrawlResult {
   declaredOrigin: string | null;
   pagesChecked: number;
+  /** The sorted, de-duplicated paths of the pages the sitemap listed and the crawl requested (FR-020 step 3). */
+  pagesVisited: string[];
   linksChecked: number;
   failures: CrawlFailure[];
 }
@@ -99,7 +101,7 @@ export async function crawl(options: CrawlOptions): Promise<CrawlResult> {
   const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY;
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const failures: CrawlFailure[] = [];
-  const result: CrawlResult = { declaredOrigin: null, pagesChecked: 0, linksChecked: 0, failures };
+  const result: CrawlResult = { declaredOrigin: null, pagesChecked: 0, pagesVisited: [], linksChecked: 0, failures };
 
   type Outcome = { ok: true; res: FetchResult } | { ok: false };
 
@@ -123,7 +125,7 @@ export async function crawl(options: CrawlOptions): Promise<CrawlResult> {
     failures.push({ linkedFrom: [], ...f });
 
   // 1. robots.txt, then the sitemap index.
-  let indexPath = "/sitemap-index.xml";
+  let indexPath = "/sitemap.xml";
   const robots = await get("/robots.txt");
   if (robots.ok && robots.res.status === 200) {
     const line = robots.res.body.match(/^\s*Sitemap:\s*(\S+)/im);
@@ -228,6 +230,7 @@ export async function crawl(options: CrawlOptions): Promise<CrawlResult> {
     okPages.set(path, res.body);
   });
   result.pagesChecked = new Set(pages).size;
+  result.pagesVisited = [...new Set(pages)].sort();
 
   // 5. Links.
   if (options.checkLinks) {

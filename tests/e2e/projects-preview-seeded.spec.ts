@@ -36,7 +36,8 @@ function altered(path: string): string {
 test.describe("a draft project for a visitor (PV1, PV3)", () => {
   test("PV1 the draft's address answers 404 with no link to it anywhere a visitor can read", async ({ request }) => {
     expect((await request.get(DRAFT)).status()).toBe(404);
-    for (const address of ["/projects/", "/", "/sitemap-writing.xml", "/projects/minimal/", "/projects/retired-to-draft/"]) {
+    // FR-016 (slice 9): the draft must be absent from the one /sitemap.xml (it was /sitemap-writing.xml).
+    for (const address of ["/projects/", "/", "/sitemap.xml", "/projects/minimal/", "/projects/retired-to-draft/"]) {
       const text = await (await request.get(address)).text();
       expect(text, address).not.toContain(DRAFT);
       expect(text, address).not.toContain(DRAFT_TITLE);
