@@ -106,11 +106,14 @@ mr_guards() {
 mr_tmp=""
 mr_cleanup() { [ -z "$mr_tmp" ] || rm -rf "$mr_tmp"; }
 
-# mr_source <named commit or empty> <script file name> <group>: resolves ONE commit of main (or the
-# named one), unpacks src/content/<group> from it with `git archive` into a temporary folder that is
-# removed on exit, on failure and on interrupt, and sets `commit` and `content_root`.
+# mr_source <named commit or empty> <script file name> <group> [extra path...]: resolves ONE commit of
+# main (or the named one), unpacks src/content/<group> from it, and any extra paths named after the
+# group (a file outside the content folder that a page names, such as the home photo in src/assets),
+# with `git archive` into a temporary folder that is removed on exit, on failure and on interrupt, and
+# sets `commit` and `content_root`.
 mr_source() {
   local named_commit="$1" script_name="$2" group="$3"
+  shift 3
   trap mr_cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
@@ -126,7 +129,7 @@ mr_source() {
   fi
 
   mr_tmp="$(mktemp -d "${TMPDIR:-/tmp}/migrate-$group.XXXXXX")"
-  git archive "$commit" "src/content/$group" | tar -x -C "$mr_tmp"
+  git archive "$commit" "src/content/$group" "$@" | tar -x -C "$mr_tmp"
   content_root="$mr_tmp/src/content"
 
   say "${mr_title} files read from commit: $commit"
