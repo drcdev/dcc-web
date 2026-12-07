@@ -1,6 +1,8 @@
 // Redirects as Astro `redirects` config (slice 9, FR-018; research R9; data-model.md section 4). One entry per
 // source of the old public/_redirects with the slash pair collapsed, because `trailingSlash` is `ignore`.
-// Astro's adapter emits them with status 301. tests/unit/site/redirects.test.ts holds this list to
+// Astro's adapter emits them with status 301. The two old topic splat lines (`/writing/topics/<series>/*`) are not
+// here: Astro fills a rest parameter without its trailing slash, where the old `:splat` kept it, so they are on-request
+// routes (src/lib/topic-redirects.ts; T060c). tests/unit/site/redirects.test.ts holds this list to
 // tests/fixtures/redirect-lines.ts, a copy of the old file, so it cannot drift. Plain data with no imports, so
 // astro.config.mjs and the sitemap read the same list.
 export const redirects: Record<string, string | { status: 301; destination: string }> = {
@@ -14,8 +16,6 @@ export const redirects: Record<string, string | { status: 301; destination: stri
   "/contact-thank-you": { status: 301, destination: "/contact/" },
   "/cookie-policy": { status: 301, destination: "/privacy-policy/" },
   "/writing/topics/drift": { status: 301, destination: "/writing/drift/" },
-  "/writing/topics/drift/[...page]": { status: 301, destination: "/writing/drift/[...page]" },
   "/writing/topics/convergence": { status: 301, destination: "/writing/convergence/" },
-  "/writing/topics/convergence/[...page]": { status: 301, destination: "/writing/convergence/[...page]" },
   "/projects/tempo/privacy": { status: 301, destination: "/privacy/tempo/" },
 };

@@ -8,6 +8,7 @@ import { pages } from "../../helpers/content";
 import { GHOST_PROBE } from "../../../scripts/setup-check/checks/live-hosts.ts";
 import { REDIRECT_LINES } from "../../fixtures/redirect-lines.ts";
 import { redirects as redirectConfig } from "../../../src/config/redirects.ts";
+import { TOPIC_FORWARD_SERIES, topicForwardTarget } from "../../../src/lib/topic-redirects.ts";
 
 interface Rule {
   from: string;
@@ -186,9 +187,15 @@ describe("src/config/redirects.ts (G12)", () => {
   }));
   const find = (from: string) => entries.find((entry) => entry.from === from);
 
-  it("has an entry for every source line of today's file, answering 301 with the same destination", () => {
-    expect(REDIRECT_LINES.length).toBeGreaterThan(0);
-    for (const line of REDIRECT_LINES) {
+  // Changed row (T060c): Astro's rest parameter drops a trailing slash, so the two splat lines are answered by the
+  // on-request routes of src/lib/topic-redirects.ts, not by config entries; "the served target" below holds every
+  // line's exact target, splat lines included.
+  const exactLines = REDIRECT_LINES.filter((line) => !line.source.endsWith("*"));
+  const splatLines = REDIRECT_LINES.filter((line) => line.source.endsWith("*"));
+
+  it("has an entry for every source line of today's file but the splat lines, answering 301 with the same destination", () => {
+    expect(exactLines.length).toBeGreaterThan(0);
+    for (const line of exactLines) {
       const entry = find(key(line.source));
       expect(entry, `${line.source} (as ${key(line.source)})`).toBeDefined();
       expect(entry?.status, line.source).toBe(line.status);
@@ -197,12 +204,13 @@ describe("src/config/redirects.ts (G12)", () => {
   });
 
   it("has no entry beyond those lines, one entry for each slash pair", () => {
-    expect(entries.map((entry) => entry.from).sort()).toEqual([...new Set(REDIRECT_LINES.map((line) => key(line.source)))].sort());
+    expect(entries.map((entry) => entry.from).sort()).toEqual([...new Set(exactLines.map((line) => key(line.source)))].sort());
   });
 
-  it("keeps the rest of the address for the two topic sources", () => {
-    expect(find("/writing/topics/drift/[...page]")?.to).toBe("/writing/drift/[...page]");
-    expect(find("/writing/topics/convergence/[...page]")?.to).toBe("/writing/convergence/[...page]");
+  it("answers the two splat sources by a topic forward route each, not by a config entry", () => {
+    expect(splatLines.map((line) => line.source)).toEqual(["/writing/topics/drift/*", "/writing/topics/convergence/*"]);
+    expect([...TOPIC_FORWARD_SERIES].sort()).toEqual(splatLines.map((line) => line.source.split("/")[3]).sort());
+    expect(entries.filter((entry) => entry.from.includes("[")), "no dynamic config entry").toEqual([]);
   });
 
   it("sends /projects/tempo/privacy to /privacy/tempo/", () => {
@@ -215,6 +223,56 @@ describe("src/config/redirects.ts (G12)", () => {
       expect(entry.from, entry.from).not.toContain("?");
       const target = entry.to.replace("[...page]", "x");
       expect(sources.has(target.replace(/(.)\/$/, "$1")), `${entry.from} -> ${entry.to}`).toBe(false);
+    }
+  });
+});
+
+// T060c (FR-018, FR-021, G12): the address each old line's request is sent to now must be exactly the one
+// public/_redirects sent, trailing slash included. Expected targets come from the old file's lines
+// (tests/fixtures/redirect-lines.ts, read with Cloudflare's first-match and `:splat` rules above). The served target
+// is modelled from the site's own parts in Astro's order: a static config entry (one per slash pair, `trailingSlash`
+// is `ignore`), then the topic forward routes (src/pages/writing/topics/<series>/[...page].ts), then a dynamic config
+// entry filled as Astro fills a rest parameter, which has no trailing slash. tests/e2e/chrome-seeded.spec.ts G12 asks
+// the seeded server the same addresses.
+describe("the served target of every old line (T060c)", () => {
+  const entries = Object.entries(redirectConfig).map(([from, to]) => ({
+    from,
+    status: typeof to === "string" ? 301 : to.status,
+    to: typeof to === "string" ? to : to.destination,
+  }));
+
+  function served(pathname: string): { status: number; location: string } | undefined {
+    const bare = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+    const exact = entries.find((entry) => entry.from === bare);
+    if (exact) return { status: exact.status, location: exact.to };
+    for (const series of TOPIC_FORWARD_SERIES) {
+      if (pathname.startsWith(`/writing/topics/${series}/`)) return { status: 301, location: topicForwardTarget(series, pathname) };
+    }
+    for (const entry of entries.filter((e) => e.from.endsWith("/[...page]"))) {
+      const prefix = entry.from.slice(0, -"[...page]".length);
+      if (pathname.startsWith(prefix)) {
+        return { status: entry.status, location: entry.to.replace("[...page]", pathname.slice(prefix.length).replace(/\/$/, "")) };
+      }
+    }
+    return undefined;
+  }
+
+  const RESTS = ["", "2", "2/", "99/", "rest/of/it", "rest/of/it/"];
+  const requests = REDIRECT_LINES.flatMap((line) =>
+    line.source.endsWith("*") ? RESTS.map((rest) => line.source.slice(0, -1) + rest) : [line.source],
+  );
+
+  it.each(requests)("%s is sent exactly where the old file sent it", (request) => {
+    const expected = resolve(request);
+    expect(expected, "the old file answers it").toBeDefined();
+    expect(served(request)).toEqual(expected);
+  });
+
+  it("covers every line, in both slash forms for the exact sources", () => {
+    expect(requests.length).toBe(REDIRECT_LINES.filter((l) => !l.source.endsWith("*")).length + 2 * RESTS.length);
+    for (const line of REDIRECT_LINES.filter((l) => !l.source.endsWith("*"))) {
+      const other = line.source.endsWith("/") ? line.source.slice(0, -1) : `${line.source}/`;
+      expect(requests, line.source).toContain(other);
     }
   });
 });

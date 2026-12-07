@@ -206,6 +206,18 @@ test.describe("redirects (G12, G13)", () => {
     });
   }
 
+  // T060c: a splat source asked with a trailing slash keeps it, as the old `:splat` did (`2/` stays `2/`).
+  for (const line of REDIRECT_LINES.filter((l) => l.source.endsWith("*"))) {
+    test(`G12 ${line.source} with a trailing-slash rest answers ${line.status} to the same rest, slash kept`, async ({ request }) => {
+      const rest = "rest/of/it/";
+      const response = await request.get(line.source.replace("*", rest), { maxRedirects: 0 });
+      expect(response.status()).toBe(line.status);
+      expect(new URL(response.headers()["location"]!, LOCAL).pathname).toBe(line.destination.replace(":splat", rest));
+      expect(response.headers()["cache-tag"], "a redirect carries no Cache-Tag").toBeUndefined();
+      expect(response.headers()["set-cookie"]).toBeUndefined();
+    });
+  }
+
   test("G13 an old address with no mapping answers 404", async ({ request }) => {
     for (const address of ["/convergence/2025/no-such-ghost-post/", "/drift/2025/no-such-ghost-post", "/news/2025/no-such-ghost-post/"]) {
       expect((await request.get(address, { maxRedirects: 0 })).status(), address).toBe(404);
@@ -358,17 +370,13 @@ for (const [from, to] of [
   test(`G12 topic address ${from} answers 301 to ${to}`, async ({ request }) => {
     const response = await request.get(from, { maxRedirects: 0 });
     expect(response.status()).toBe(301);
-    // Changed row: the Astro redirect `/writing/topics/drift/[...page]` drops the trailing slash of a paged address
-    // (`/writing/drift/2`, not `/writing/drift/2/`), which the old `_redirects` splat kept. The page answers at both
-    // forms (`trailingSlash: "ignore"`), so only the final slash is compared loosely. Reported as an open point.
-    const strip = (path: string) => (path.length > 1 ? path.replace(/\/$/, "") : path);
-    expect(strip(new URL(response.headers().location!, LOCAL).pathname)).toBe(strip(to));
+    // Exact, trailing slash included, as the old `_redirects` splat answered (FR-018, T060c).
+    expect(new URL(response.headers().location!, LOCAL).pathname).toBe(to);
   });
 }
 
 test("G12 following the redirect for a page past the last ends on the not-found page with status 404", async ({ request }) => {
   const response = await request.get("/writing/topics/drift/99/");
   expect(response.status()).toBe(404);
-  // Changed row: the final address has no trailing slash (see the topic address rows above).
-  expect(new URL(response.url()).pathname.replace(/\/$/, "")).toBe("/writing/drift/99");
+  expect(new URL(response.url()).pathname).toBe("/writing/drift/99/");
 });

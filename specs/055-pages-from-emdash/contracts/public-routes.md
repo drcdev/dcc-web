@@ -21,7 +21,7 @@ applied. Every row about a visitor is tested with a request that sends **no cook
 | G9 | `/sitemap.xml` | on request | one `urlset` (R3): published pages by `path` (minus a path a code route or redirect owns), published posts, `/writing/` and every listing, series and topic page with its page numbers, `/projects/` and published projects, `/interactive/wayfinder/`; no draft, 404, 500, preview or redirect source; addresses only, absolute on `https://www.doncoleman.ca` on production and on the served host elsewhere; any failed read: uncached 503 |
 | G10 | `/sitemap-index.xml`, `/sitemap-0.xml`, `/sitemap-writing.xml` | `src/pages/sitemap-[collection].xml.ts` | 301 to `/sitemap.xml`; any other `/sitemap-<name>.xml`: uncached 404 (EmDash's per-collection child is not injected) |
 | G11 | `/robots.txt` | on request | `User-agent: *`, `Allow: /`, `Sitemap: <origin>/sitemap.xml`; no `Disallow` |
-| G12 | every source line of today's `public/_redirects` | Astro `redirects` (`src/config/redirects.ts`) | the same status (301) and destination as today, slash and no-slash forms; the two topic sources keep the rest of the address |
+| G12 | every source line of today's `public/_redirects` | Astro `redirects` (`src/config/redirects.ts`) for the exact sources; the two splat sources are on-request routes `src/pages/writing/topics/<series>/[...page].ts` (T060c) | the same status (301) and destination as today, slash and no-slash forms; the two topic sources keep the rest of the address |
 | G13 | an old address with no mapping (an unmapped Ghost address) | G1 | 404 |
 
 Removed routes: `src/pages/index.astro`, `src/pages/about.astro`, the built `[...slug].astro`,

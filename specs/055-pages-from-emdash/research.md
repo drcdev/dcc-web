@@ -383,6 +383,17 @@ The splat redirects need the target route's parameter name: the source `[...rest
 unfilled (`/writing/drift/%5B...rest%5D`) because Astro generates the destination from the target route
 `/writing/drift/[...page]`, so the entries use `[...page]`.
 
+**What T060c found (2026-12-06).** Even with `[...page]` the targets were not today's: Astro fills a rest parameter
+without its trailing slash (`/writing/topics/drift/2/` went to `/writing/drift/2`, where the old `:splat` kept `2/`), and
+`trailingSlash` does not change a redirect destination. Worse, the adapter wrote the two entries to
+`dist/client/_redirects` as `/writing/topics/drift/* /writing/drift/*/index.html`, which the asset layer answers before
+the Worker in production. Astro's `redirects` has no form that keeps the rest exactly, so the two splat sources are
+on-request routes, `src/pages/writing/topics/drift/[...page].ts` and `convergence/[...page].ts` (helper
+`src/lib/topic-redirects.ts`: 301 to `/writing/<series>/` plus the rest as asked, `no-store`, no cache tag), the
+fallback this slice already uses for the old sitemap addresses. The bare `/writing/topics/<series>` stays a static
+config entry, which Astro ranks ahead of the route. `src/config/redirects.ts` holds only exact sources, and
+`tests/build/on-demand-routes.test.ts` holds `dist/client/_redirects` to them.
+
 **Alternatives.** Keeping `public/_redirects`: FR-018 moves them into reviewed config. EmDash's redirect
 table: content, not reviewed code, and editable in the admin.
 

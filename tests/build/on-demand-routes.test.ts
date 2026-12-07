@@ -309,3 +309,26 @@ describe("routes the build gets from integrations and Astro (053 FR-015, FR-006a
     for (const route of ["/sitemap.xml", "/sitemap-[collection].xml", "/robots.txt"]) expect(external, route).not.toContain(route);
   });
 });
+
+// T060c (FR-018, G12): the adapter writes the configured redirects to dist/client/_redirects, and in production the asset
+// layer answers them before the Worker runs (research R9, "What T050 found"). So the file must send every exact source
+// line of the old public/_redirects exactly where it went, slash and no-slash, and hold no splat line: Astro turned a
+// `[...page]` redirect into `/writing/topics/drift/* /writing/drift/*/index.html`, which is not the old `:splat`. The two
+// splat sources are on-request routes (src/lib/topic-redirects.ts).
+describe("the redirects the asset layer answers (T060c, G12)", () => {
+  it("are exactly the old file's exact source lines, with no splat line", async () => {
+    const { REDIRECT_LINES } = await import("../fixtures/redirect-lines.ts");
+    const lines = readFileSync(join(site.dist, "_redirects"), "utf-8")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "" && !line.startsWith("#"))
+      .map((line) => line.split(/\s+/).join(" "));
+    // Each exact source in both slash forms. The old file listed `/writing/topics/<series>` without the slash only, and its
+    // slash form went through the splat with an empty rest to the same `/writing/<series>/`, which is what the file says.
+    const both = (source: string) => [source.replace(/\/$/, ""), source.endsWith("/") ? source : `${source}/`];
+    const expected = new Set(
+      REDIRECT_LINES.filter((line) => !line.source.endsWith("*")).flatMap((line) => both(line.source).map((source) => `${source} ${line.destination} ${line.status}`)),
+    );
+    expect([...lines].sort()).toEqual([...expected].sort());
+  });
+});

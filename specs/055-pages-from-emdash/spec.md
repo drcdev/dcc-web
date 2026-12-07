@@ -606,7 +606,9 @@ run the full release gate.
 - **FR-018**: The old-site redirects MUST move from `public/_redirects` to Astro's `redirects`
   configuration, so they stay reviewed code, and each MUST answer exactly as today: the same
   status (301), the same destination, for every source line in its slash and no-slash forms,
-  including the two topic addresses that forward with the rest of the address kept. Query strings
+  including the two topic addresses that forward with the rest of the address kept exactly, its
+  trailing slash included (those two are small on-request routes, because Astro's `redirects` drop
+  a rest parameter's trailing slash; research R9). Query strings
   are outside "as today": no old source is linked with one, and neither the reference nor the tests
   compare them. A redirect outranks the page catch-all (FR-014), so a page Don gives a redirect's
   source address is never reached, which is why he avoids those addresses (Edge Cases).
