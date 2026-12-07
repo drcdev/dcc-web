@@ -557,3 +557,40 @@ describe("run: nothing secret is printed or saved (FR-020a)", () => {
 		expect(result.failed).toBe(true);
 	});
 });
+
+// A round that stops part way says what it created before the error (spec 057 FR-019a, T083).
+describe("run: a create that throws part way", () => {
+	it("reports failure, names each entry created before the error and the error, and saves the created list", async () => {
+		const printed: string[] = [];
+		const saved: Record<string, string> = {};
+		const fake = fakeClient();
+		const realCreate = fake.client.create;
+		let calls = 0;
+		fake.client.create = async (collection, input) => {
+			if (++calls === 2) throw new Error("the second create broke");
+			return realCreate(collection, input);
+		};
+		const root = join(dir, "content3");
+		mkdirSync(join(root, "pages"), { recursive: true });
+		for (const name of ["one", "two", "three"]) {
+			writeFileSync(join(root, "pages", `${name}.mdx`), `---\ntitle: ${name}\ndescription: D.\n---\n\nBody.\n`);
+		}
+		const result = await run(["--collection", "pages", "--content-root", root], {
+			env: { EMDASH_URL: "https://x.example.com", EMDASH_TOKEN: "tok-not-printed" },
+			print: (line) => printed.push(line),
+			save: (file, text) => {
+				saved[file] = text;
+			},
+			makeClients: () => ({ writer: fake.client, menus: undefined }),
+		});
+		expect(result.failed).toBe(true);
+		const text = printed.join("\n");
+		expect(text).toMatch(/Created before the error: pages\/\w+/);
+		expect(text).toContain("the second create broke");
+		expect(text).toMatch(/Created 1, skipped 0/);
+		expect(calls).toBe(2);
+		const report = JSON.parse(saved[".cache/migrate-content/report.json"]!) as { created: Array<{ collection: string; slug: string }> };
+		expect(report.created).toHaveLength(1);
+		expect(report.created[0]!.collection).toBe("pages");
+	});
+});

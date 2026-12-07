@@ -174,9 +174,13 @@ mr_exec() {
     exec "$@"
   ) 2>&1 )" || mr_rc=$?
   mr_out="$(mr_redact "$mr_out")"
-  # The CLI's own "Created ..." line is not echoed: mr_round prints it once, with the error count.
-  local shown
-  shown="$(printf '%s\n' "$mr_out" | grep -v '^Created ' || true)"
+  # On success the CLI's own "Created ..." line is not echoed: mr_round prints it once, with the error count.
+  # A failed round never reaches that summary, so its "Created ..." lines (what it made before it stopped,
+  # FR-019a) are shown and logged here.
+  local shown="$mr_out"
+  if [ "$mr_rc" -eq 0 ]; then
+    shown="$(printf '%s\n' "$mr_out" | grep -v '^Created ' || true)"
+  fi
   printf '%s\n' "$shown" | sed 's/^/  /'
   if [ -n "$MR_LOG" ]; then
     local line

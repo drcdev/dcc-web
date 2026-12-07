@@ -54,6 +54,12 @@ appendFileSync(process.env.STUB_DIR + "/calls.jsonl", JSON.stringify({
 }) + "\\n");
 if (process.env.STUB_ECHO) console.log("request to " + process.env.EMDASH_URL + " with " + token + " and " + (process.env.EMDASH_HEADERS ?? ""));
 if (process.env.STUB_CLI_FAIL) { console.error("stub cli failure"); process.exit(1); }
+if (process.env.STUB_CLI_PARTIAL) {
+  console.log("Created 1, skipped 0, uploaded 0, terms created 0.");
+  console.log("Created before the error: career_steps/01-first-role");
+  console.log("ERROR [create-failed] career_steps/02-second-role: the second create broke");
+  process.exit(1);
+}
 mkdirSync(".cache/migrate-content", { recursive: true });
 const report = [
   { collection: "reading_paths", slug: "start-here", kind: "path-item", message: "item 3: post gone-post is missing on the target site, so it is not linked" },
@@ -386,6 +392,17 @@ describe("migrate-home-about.sh production-only and the preview record (MR3)", (
 });
 
 describe("migrate-home-about.sh log and secrets (MR5)", () => {
+  it("lists what a round that stopped part way created, on the screen and in the log, with no token (FR-019a)", () => {
+    const r = run({ env: { STUB_CLI_PARTIAL: "1" } });
+    expect(r.status).not.toBe(0);
+    for (const text of [r.out, r.log ?? ""]) {
+      expect(text).toContain("Created 1, skipped 0, uploaded 0, terms created 0.");
+      expect(text).toContain("Created before the error: career_steps/01-first-role");
+      expect(text).not.toContain(PREVIEW_TOKEN);
+      expect(text).not.toContain(PROD_TOKEN);
+    }
+  });
+
   it("writes the commit and the summary lines to .cache/operations/migrate-home-about-<UTC>.log", () => {
     const head = git(main, "rev-parse", "HEAD").stdout.trim();
     const r = run();
