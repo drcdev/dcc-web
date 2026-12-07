@@ -266,7 +266,7 @@ test.describe("Recent writing", () => {
   });
 });
 
-// Moved from pages.spec.ts, which ran on the 4321 server, whose database holds no posts (slice 8, FR-028).
+// Moved from pages.spec.ts, which ran on the retired empty server, whose database held no posts (slice 8, FR-028).
 // The case "Recent writing comes after the body content" there repeated "sits after the intro and before
 // Start here" above and was removed.
 test("home Recent writing names the series and links to both (US5)", async ({ page }) => {

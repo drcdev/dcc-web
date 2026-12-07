@@ -1,9 +1,9 @@
 ---
 // A server-rendered page for tests/e2e/header-contract.spec.ts, copied into the fixture site only
-// (scripts/build-fixture-site.ts). No real route is server-rendered in this slice, and the real
-// build must not change: a page here would change every page's CSP and the sitemap.
-// It imports no site code, because an on-demand route that reaches the Markdown processor does
-// not bundle under the adapter, and it has no script or style, so it adds no CSP hash.
+// (scripts/build-fixture-site.ts). The real build must not change: a page here would change every
+// page's CSP and the sitemap, so it exists in the fixture build only.
+// It imports no site code and has no script or style, so it adds no CSP hash and stays the plainest
+// possible server-rendered response.
 // eslint-disable-next-line astro/no-prerender-export-outside-pages -- copied into src/pages of the fixture site
 export const prerender = false;
 ---

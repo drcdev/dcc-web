@@ -34,7 +34,7 @@ export const FIXTURE_HOME_SECOND_BUTTON: string = homeButtons.second;
 
 // Every template that shows a post (the post page, the listings, the series and topic pages, and the home
 // and About pages that draw from posts) is on the seeded fixture site, whose database holds the posts
-// (slice 8, FR-028). The 4321 server's local database holds none. Its addresses are absolute.
+// (slice 8, FR-028). The empty server that used to share that port held none, and is retired. Its addresses are absolute.
 export const TEMPLATES = [
   { name: "home", path: `${FIXTURE_SITE}/`, built: true },
   { name: "not-found", path: `${FIXTURE_SITE}/nope/`, built: true },

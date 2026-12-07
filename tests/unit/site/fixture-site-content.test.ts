@@ -164,7 +164,7 @@ describe("the fixture site's seed", () => {
     expect(read(resolve(root, "src/worker.ts"))).toBe(read(resolve(repoRoot, "src/worker.ts")));
     expect(config.send_email).toEqual(real.send_email);
     // `wrangler dev --env-file` binds a value from the file only when `secrets.required` names it, so the Turnstile
-    // test secret is named here (the 4321 server gets it the same way from the real config's list).
+    // test secret is named here (the real Worker gets it the same way from the real config's list).
     expect(config.secrets).toEqual({ required: ["TURNSTILE_SECRET_KEY"] });
     const files = (dir: string): string[] =>
       readdirSync(dir, { recursive: true, withFileTypes: true })

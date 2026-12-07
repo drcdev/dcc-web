@@ -43,7 +43,7 @@ export const FIXTURE_WRANGLER_CONFIG = {
   // Production's entry (Don, 2026-12-06; specs/055 FR-024): `/api/*` goes to the API router in worker/src and
   // everything else to EmDash, so contact.spec.ts submits to the real contact API on this server. The Turnstile
   // test secret comes from tests/fixtures/worker/e2e.env and ALLOW_TURNSTILE_TESTING from the server command's
-  // `--var`, as on the 4321 server. Nothing only the questions API needs (`DB`, `ai`) is declared: the entry
+  // `--var`. Nothing only the questions API needs (`DB`, `ai`) is declared: the entry
   // loads without it, and the seeded panel tests stub /api/questions.
   main: "./src/worker.ts",
   // The binding wrangler.jsonc declares, restricted to the one destination. `wrangler dev` writes a sent
@@ -51,8 +51,8 @@ export const FIXTURE_WRANGLER_CONFIG = {
   send_email: [
     { name: "CONTACT_EMAIL", destination_address: CONTACT_DESTINATION, allowed_sender_addresses: [CONTACT_SENDER] },
   ],
-  // `wrangler dev --env-file` binds a value from the file only when this list names it (the 4321 server gets the
-  // Turnstile test secret the same way, from wrangler.jsonc's list). Only the contact API's secret is named.
+  // `wrangler dev --env-file` binds a value from the file only when this list names it (the real Worker gets the
+  // Turnstile secret the same way, from wrangler.jsonc's list). Only the contact API's secret is named.
   secrets: { required: ["TURNSTILE_SECRET_KEY"] },
   compatibility_flags: ["nodejs_compat"],
   d1_databases: [{ binding: "CONTENT_DB", database_name: "fixture-content", database_id: "fixture-content" }],
@@ -95,8 +95,8 @@ export function prepareFixtureSite(siteRoot: string): void {
   // its API router, and the contact form and the question source builder import its limits.
   cpSync(resolve(repoRoot, "worker/src"), resolve(siteRoot, "worker/src"), copyOptions);
 
-  // The header probe is the one server-rendered page, here only: no real route is server-rendered
-  // in this slice and the real build must not change (tests/e2e/header-contract.spec.ts).
+  // The header probe is a server-rendered page, here only: it gives header-contract.spec.ts a response that takes
+  // the middleware path, and the real build must not change (tests/e2e/header-contract.spec.ts).
   cpSync(resolve(repoRoot, "tests/fixtures/server/header-probe.astro"), resolve(siteRoot, "src/pages/header-probe.astro"));
 
   // The probe for the browser scan of the empty listing states (fixture only, like the one above; slice 11, T082). It renders

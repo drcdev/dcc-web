@@ -22,13 +22,12 @@ test.describe("the admin with no Access token (L1)", () => {
     });
   }
 
-  test("/_emdash/admin gives no admin page: it is refused or redirected", async ({ request }) => {
+  // Slice 11 (T089; FR-027): on the set-up seeded database the answer is exactly 401 with no Location (observed on the
+  // seeded server, 2026-12-06). It is never a redirect to /_emdash/admin/setup or to an admin page.
+  test("/_emdash/admin gives no admin page: it is refused with 401 and sends nowhere", async ({ request }) => {
     const response = await request.get("/_emdash/admin", { maxRedirects: 0 });
-    if (response.status() >= 400) {
-      expect(response.status()).toBeLessThan(500);
-    } else {
-      expect(response.status()).toBe(302);
-    }
+    expect(response.status()).toBe(401);
+    expect(response.headers()["location"]).toBeUndefined();
     expect(await response.text()).not.toMatch(/astro-island|<div id="root"/);
   });
 });
