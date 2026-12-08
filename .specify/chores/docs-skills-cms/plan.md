@@ -257,7 +257,7 @@ cites `docs/design/`, drop that citation (W7 deletes the folder).
 **Test:** existing: `tests/unit/setup-check` and `tests/unit/site-check` under the guard (they read anchors and
 items). No new test.
 
-### W4 Retire `/content` and update the pipeline skills and `_shared/`
+### W4 Retire `/content` and update the pipeline skills and `_shared/` [x]
 
 **Files:** `.claude/skills/content/` (delete), `.claude/skills/_shared/{open-pr,preview-check,verify-gate,visual-baselines}.md`,
 `.claude/skills/{chore,deliver,tweak,squash}/SKILL.md`.

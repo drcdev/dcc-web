@@ -1,6 +1,6 @@
 # Visual baselines (shared)
 
-Included by `/deliver`, `/tweak`, `/squash`, `/chore` and `/content`, and pointed to from `CLAUDE.md`. These
+Included by `/deliver`, `/tweak`, `/squash` and `/chore`, and pointed to from `CLAUDE.md`. These
 rules are **mandatory** for the orchestrator and for every subagent told to read this file. Do not
 paraphrase them into a subagent prompt; pass them by reference.
 
