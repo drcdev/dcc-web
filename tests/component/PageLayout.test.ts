@@ -97,5 +97,7 @@ describe("PageLayout with an intro (home)", () => {
       intro: { photo: picture("Don, smiling") as never, name: "Don Coleman", tagline: "Tagline", bio: "Bio", links: [{ label: "Help", href: "/services/" }] },
     });
     expect(byName(html, "h1")).toHaveLength(1);
+    expect(html).toContain("bg-gradient-to-br");
+    expect(html).not.toContain("text-5xl");
   });
 });

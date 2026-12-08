@@ -5,7 +5,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import HomeIntro from "../../src/components/page/HomeIntro.astro";
 import SiteFooter from "../../src/components/SiteFooter.astro";
-import { byName, focusable, tags, textOf, type Tag } from "./html.ts";
+import { byName, classList, focusable, tags, textOf, type Tag } from "./html.ts";
 
 // Slice 9 (T030, contracts/page-rendering.md T11): the card takes the page's `intro` as `PageView` holds it:
 // an optional photo, name, tagline and bio, and 0 to 2 links that already hold both a label and an address
@@ -170,6 +170,14 @@ describe("HomeIntro second link", () => {
 
   it("renders the second link after the main", () => {
     expect(both.indexOf('href="/writing/"')).toBeGreaterThan(both.indexOf('href="/work-with-me/"'));
+  });
+
+  it("gives both a 44 px minimum, a real border and reduced-motion-safe transitions", () => {
+    for (const href of ["/work-with-me/", "/writing/"]) {
+      const c = classList(button(both, href));
+      for (const k of ["min-h-11", "border", "motion-safe:transition-colors"]) expect(c, href).toContain(k);
+    }
+    expect(classList(button(both, "/work-with-me/"))).toContain("border-transparent");
   });
 
   it("puts the social list before the button group and names the link by its label", () => {

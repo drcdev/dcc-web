@@ -4,7 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import SeriesMarker from "../../../src/components/post/SeriesMarker.astro";
 import { findTopic, seriesIds } from "../../../src/config/topics.ts";
-import { byName } from "../html.ts";
+import { byName, classList } from "../html.ts";
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -25,4 +25,18 @@ describe("SeriesMarker", () => {
       expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()).toBe(`Series: ${name}`);
     },
   );
+
+  it("has no transition or animation", async () => {
+    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" } });
+    const cls = classList(byName(html, "a")[0]!);
+    expect(cls.filter((c) => /transition|animate|duration/.test(c))).toEqual([]);
+  });
+
+  it("has a target of at least 24 by 24 CSS px (padding plus text-sm line height and a 2px border)", async () => {
+    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" } });
+    const cls = classList(byName(html, "a")[0]!);
+    expect(cls).toContain("inline-block");
+    expect(cls).toContain("py-1");
+    expect(cls).toContain("text-sm");
+  });
 });

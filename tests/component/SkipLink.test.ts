@@ -30,6 +30,13 @@ describe("SkipLink", () => {
     expect(classes).toContain("focus:not-sr-only");
   });
 
+  it("appears at the top of the page, above other content, when focused", () => {
+    const classes = classList(byName(html, "a")[0]!);
+    expect(classes.some((c) => c === "focus:fixed" || c === "focus:absolute")).toBe(true);
+    expect(classes.some((c) => c === "focus:top-0" || /^focus:top-\d/.test(c))).toBe(true);
+    expect(classes.some((c) => /^focus:z-/.test(c))).toBe(true);
+  });
+
   it("has no tabindex (keeps natural order) and no aria-hidden", () => {
     const link = byName(html, "a")[0]!;
     expect(link.attrs.tabindex).toBeUndefined();

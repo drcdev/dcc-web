@@ -49,6 +49,12 @@ describe("BaseLayout document", () => {
     expect(classList(root!)).toContain("dark");
   });
 
+  it("uses motion-safe smooth scrolling on <html> (FR-021)", () => {
+    const [root] = byName(html, "html");
+    expect(classList(root!)).toContain("motion-safe:scroll-smooth");
+    expect(classList(root!)).not.toContain("scroll-smooth");
+  });
+
   it("has exactly one header, one Main nav, one main#main[tabindex=-1] and one footer", () => {
     expect(byName(html, "header")).toHaveLength(1);
     const navs = byName(html, "nav");
