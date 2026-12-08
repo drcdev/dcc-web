@@ -26,8 +26,8 @@ Mechanical checks, run from the worktree root:
    the Release Gate; II. Human Review of Every Change; III. First-Party Before Custom; IV. Architecture;
    V. Content in the CMS, Code in Git; VI. Privacy and Secrets; VII. Access and Security; VIII. Cost
    Ceiling; IX. Accessible, Fast and Private.
-3. `wc -l .specify/memory/constitution.md` is between 140 and 200 (before: 347; the issue's target is
-   about 150, see "Notes for W1").
+3. `wc -l .specify/memory/constitution.md` is at most 230 lines at a 100-column wrap (before: 347).
+   The review's "about 150" was an estimate, and keeping every control came first.
 4. The constitution contains none of: `prerender`, `both Workers`, `emdash-roadmap`, `Constitution
    Check`, `NEEDS`, `TODO`, `Fly.io`, `Spec Kit's built-in process`.
 5. Stale-citation grep is empty:
