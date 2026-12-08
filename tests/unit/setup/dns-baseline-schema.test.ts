@@ -55,25 +55,43 @@ describe("dnsBaselineSchema record-level rules", () => {
 });
 
 describe("setup/dns-baseline.json: must-exist records", () => {
-  type Record_ = { type: string; name: string; content: string };
+  type Record_ = { type: string; name: string; content: string; priority: number | null };
   const records = (readBaseline() as { records: Record_[] }).records;
   const zone = "doncoleman.ca";
   const apexTxt = records.filter((r) => r.type === "TXT" && r.name === zone);
 
-  it("has an MX to each iCloud mail host", () => {
-    for (const host of ["mx01.mail.icloud.com", "mx02.mail.icloud.com"]) {
-      expect(records.some((r) => r.type === "MX" && r.name === zone && r.content === host)).toBe(true);
-    }
+  it("has the Thundermail MX, at priority 10", () => {
+    const mx = records.filter((r) => r.type === "MX" && r.name === zone && r.content === "mail.thundermail.com");
+    expect(mx).toHaveLength(1);
+    expect(mx[0]?.priority).toBe(10);
   });
 
-  it("has the apex SPF, apple-domain and Google verification TXT records", () => {
-    expect(apexTxt.some((r) => r.content.startsWith("v=spf1") && r.content.includes("include:icloud.com"))).toBe(true);
-    expect(apexTxt.some((r) => r.content.startsWith("apple-domain="))).toBe(true);
+  it("has the apex SPF and Google verification TXT records", () => {
+    expect(apexTxt.some((r) => r.content.startsWith("v=spf1") && r.content.includes("include:spf.thundermail.com"))).toBe(true);
     expect(apexTxt.some((r) => r.content.startsWith("google-site-verification="))).toBe(true);
   });
 
-  it("has the iCloud DKIM CNAME", () => {
-    expect(records.some((r) => r.type === "CNAME" && r.name === `sig1._domainkey.${zone}`)).toBe(true);
+  it("has the Thundermail DKIM CNAMEs", () => {
+    for (const selector of ["tm1", "tm2", "tm3"]) {
+      expect(
+        records.some(
+          (r) => r.type === "CNAME" && r.name === `${selector}._domainkey.${zone}` && r.content.endsWith(".dkim.thunderhosted.com"),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("has the Thundermail service SRV records", () => {
+    for (const service of ["_caldavs._tcp", "_carddavs._tcp", "_imaps._tcp", "_jmap._tcp", "_submission._tcp"]) {
+      expect(
+        records.some((r) => r.type === "SRV" && r.name === `${service}.${zone}` && r.content.endsWith(" mail.thundermail.com")),
+      ).toBe(true);
+    }
+  });
+
+  it("has the MTA-STS and TLS-RPT TXT records", () => {
+    expect(records.some((r) => r.type === "TXT" && r.name === `_mta-sts.${zone}` && r.content.startsWith("v=STSv1;"))).toBe(true);
+    expect(records.some((r) => r.type === "TXT" && r.name === `_smtp._tls.${zone}` && r.content.startsWith("v=TLSRPTv1;"))).toBe(true);
   });
 
   it("has the DMARC and CAA records, so dns-records-parity guards them (#93)", () => {

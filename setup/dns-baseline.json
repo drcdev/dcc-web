@@ -3,28 +3,14 @@
     {
       "type": "MX",
       "name": "doncoleman.ca",
-      "content": "mx02.mail.icloud.com",
-      "priority": 0,
-      "ttl": 1
-    },
-    {
-      "type": "MX",
-      "name": "doncoleman.ca",
-      "content": "mx01.mail.icloud.com",
-      "priority": 0,
+      "content": "mail.thundermail.com",
+      "priority": 10,
       "ttl": 1
     },
     {
       "type": "TXT",
       "name": "doncoleman.ca",
-      "content": "apple-domain=9VwD5sulsuHIiPsJ",
-      "priority": null,
-      "ttl": 1
-    },
-    {
-      "type": "TXT",
-      "name": "doncoleman.ca",
-      "content": "v=spf1 include:icloud.com ~all",
+      "content": "v=spf1 include:spf.thundermail.com -all",
       "priority": null,
       "ttl": 1
     },
@@ -39,6 +25,20 @@
       "type": "TXT",
       "name": "_dmarc.doncoleman.ca",
       "content": "v=DMARC1; p=none; rua=mailto:a689ba2b4e8e46018da5c62d5df6361c@dmarc-reports.cloudflare.net",
+      "priority": null,
+      "ttl": 1
+    },
+    {
+      "type": "TXT",
+      "name": "_mta-sts.doncoleman.ca",
+      "content": "v=STSv1; id=18139500144460329770",
+      "priority": null,
+      "ttl": 1
+    },
+    {
+      "type": "TXT",
+      "name": "_smtp._tls.doncoleman.ca",
+      "content": "v=TLSRPTv1; rua=mailto:postmaster@doncoleman.ca",
       "priority": null,
       "ttl": 1
     },
@@ -72,9 +72,58 @@
     },
     {
       "type": "CNAME",
-      "name": "sig1._domainkey.doncoleman.ca",
-      "content": "sig1.dkim.doncoleman.ca.at.icloudmailadmin.com",
+      "name": "tm1._domainkey.doncoleman.ca",
+      "content": "tm1.doncoleman.ca.dkim.thunderhosted.com",
       "priority": null,
+      "ttl": 1
+    },
+    {
+      "type": "CNAME",
+      "name": "tm2._domainkey.doncoleman.ca",
+      "content": "tm2.doncoleman.ca.dkim.thunderhosted.com",
+      "priority": null,
+      "ttl": 1
+    },
+    {
+      "type": "CNAME",
+      "name": "tm3._domainkey.doncoleman.ca",
+      "content": "tm3.doncoleman.ca.dkim.thunderhosted.com",
+      "priority": null,
+      "ttl": 1
+    },
+    {
+      "type": "SRV",
+      "name": "_caldavs._tcp.doncoleman.ca",
+      "content": "1 443 mail.thundermail.com",
+      "priority": 0,
+      "ttl": 1
+    },
+    {
+      "type": "SRV",
+      "name": "_carddavs._tcp.doncoleman.ca",
+      "content": "1 443 mail.thundermail.com",
+      "priority": 0,
+      "ttl": 1
+    },
+    {
+      "type": "SRV",
+      "name": "_imaps._tcp.doncoleman.ca",
+      "content": "1 993 mail.thundermail.com",
+      "priority": 0,
+      "ttl": 1
+    },
+    {
+      "type": "SRV",
+      "name": "_jmap._tcp.doncoleman.ca",
+      "content": "1 443 mail.thundermail.com",
+      "priority": 0,
+      "ttl": 1
+    },
+    {
+      "type": "SRV",
+      "name": "_submission._tcp.doncoleman.ca",
+      "content": "1 587 mail.thundermail.com",
+      "priority": 0,
       "ttl": 1
     },
     {

@@ -158,7 +158,7 @@ the gate (locally only the setup and setup-check unit tests and `verify:quick`).
 
 ### W1 — Rewrite the baseline's guard test, then the baseline
 
-- [ ] W1 done
+- [x] W1 done
 
 - **Files:** `tests/unit/setup/dns-baseline-schema.test.ts` (the "must-exist records" block),
   then `setup/dns-baseline.json`.
