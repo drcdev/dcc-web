@@ -192,7 +192,7 @@ the gate (locally only the setup and setup-check unit tests and `verify:quick`).
 
 ### W2 — Provider-neutral `nextAction` in `mail-records`
 
-- [ ] W2 done
+- [x] W2 done
 
 - **Files:** `tests/unit/setup-check/checks/mail-records.test.ts` (line ~114–117: test title and
   the verbatim assertion), then `scripts/setup-check/checks/mail-records.ts` (line ~60).
