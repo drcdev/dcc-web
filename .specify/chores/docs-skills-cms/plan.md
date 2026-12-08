@@ -358,7 +358,7 @@ links to `docs/design/` or the roadmap. Record before/after counts in this plan'
 
 **Test:** existing: the acceptance item 9 Vitest command under the guard.
 
-### W9 Re-scope the content issues, comment on #122 and #216, and open the agent-account follow-up
+### W9 Re-scope the content issues, comment on #122 and #216, and open the agent-account follow-up [x]
 
 **Files:** none in the repository except this plan ("Issue actions" list). GitHub issues only. Run
 `gh auth switch --user drc-agents` before the first write and `gh auth switch --user drcdev` straight after the
@@ -468,3 +468,12 @@ roadmap keep their original citations (Worker Previews: <https://developers.clou
 
 None. No page, header, route or build output changes (W6 and W7 edit comments only), so there is nothing to look
 at on the preview.
+
+## Issue actions
+
+Done 2026-12-08 from `drc-agents` (active account restored to `drcdev`). Earlier wording is in each issue's edit history.
+
+- Body rewritten to the plan's text, plus the comment "Re-scoped for the CMS in #226...": #160, #161, #164, #168, #170, #171, #178, #189.
+- Comment only (issue stays open): #122, #216.
+- New issue: #254 "Draft-only CMS account for agents" (https://github.com/drcdev/dcc-web/issues/254), no label (the repository has no chore label). Add it to the PR body's follow-ups.
+- Note: #161's new text drops the old sentence naming where records come from (the Inter font project and shareable healthcare data work); the plan's text was used verbatim.
