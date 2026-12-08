@@ -70,7 +70,11 @@ Gate time (the target is a full-tier gate shorter than today's, in CI and locall
 
 ## Decision
 
-**[NEEDS DECISION] The `build` Vitest project.** The roadmap says "no `build` Vitest project", on the ground that
+**Decided 2026-12-07 by Don: option A.** Keep the `build` Vitest project, cut to one production-mode build in one
+file. Don also approved the full local `verify` for W0 and has started Apple `container` (W10 still checks
+`container system status` first and stops and reports if it fails). The options as put to him follow.
+
+**The `build` Vitest project.** The roadmap says "no `build` Vitest project", on the ground that
 its builds "exist to prove that file rules are wired into the loader". That is no longer what is left in it.
 The three remaining files (`tests/build/local-site.test.ts`, `on-demand-routes.test.ts`,
 `production-build.test.ts`; five Astro builds, 48 s of the CI `build-tests` job in run 47988143044) hold
@@ -85,7 +89,7 @@ allowed `fs`; every route EmDash, the adapter or Astro injects outside `/_emdash
 production-only step deleted the admin's files); the eight font faces are emitted byte-identical with no stray
 font file. Deleting them without a new home would weaken real checks.
 
-- **A (recommended).** Keep the `build` project, thinned to one file and **one** production-mode build
+- **A (recommended; chosen).** Keep the `build` project, thinned to one file and **one** production-mode build
   (`WORKERS_CI=1`, `WORKERS_CI_BRANCH=main`, the repository's `wrangler.jsonc` written into the copy). Source-only
   checks move to the unit project; the preview build's "it builds" moves to the Workers Builds preview build,
   which `scripts/site-check/preview.ts` already waits for and fails closed on in every PR's `e2e` job. Five builds
@@ -129,7 +133,6 @@ the live fixture machinery (`scripts/build-fixture-site.ts`, `seed/fixtures.json
   `--shard`), its own chore.
 - Slice 13 (#226): retire `/content` and its mentions in `_shared/`, the writing guide, the `docs/operations.md`
   overhaul, deleting the roadmap.
-- If option B or C is chosen later: its own chore.
 
 ## Constitution Check
 
@@ -463,7 +466,7 @@ behaviour: n/a (measurement).
 
 ## Risks
 
-- **The decision.** If Don picks B or C, W5 and W6 are replaced, and the roadmap/testing docs say so. Recommended A
+- **The decision.** Don chose A (2026-12-07). A
   keeps the build-tests job; it is off the CI critical path, so its cost is runner minutes, not wall time.
 - **CI time may not drop visibly.** The `e2e` job is the long pole and varied 7:36 to 10:34 across the last four
   runs. The plan moves 10 s off it and measures honestly; sharding is the named follow-up.
