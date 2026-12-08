@@ -272,16 +272,16 @@ W2); their rows tested deleted code. The live helpers keep their rows.
 
 Write each moved assertion first in its new file and see it pass, then delete the old row in W6.
 
-- [ ] `tests/unit/site/headers.test.ts` (or `csp.test.ts`, whichever already reads `public/_headers`): no
+- [x] `tests/unit/site/headers.test.ts` (or `csp.test.ts`, whichever already reads `public/_headers`): no
       `frame-src` and no `drc.dev` in `public/_headers` (from `local-site.test.ts` "the page policy"). Layer unit: it
       reads a source file.
-- [ ] `tests/unit/site/prerender.test.ts` (it owns the route list): `src/pages/_emdash` does not exist, and
+- [x] `tests/unit/site/prerender.test.ts` (it owns the route list): `src/pages/_emdash` does not exist, and
       `src/pages/{preview-link.ts,media-record.ts,empty-listing-probe.astro}` do not exist (from `on-demand-routes.test.ts`).
       Layer unit: a file-system fact of the repository.
-- [ ] `tests/unit/site/fixture-site-content.test.ts`: `prepareFixtureSite` copies `preview-link.ts`, `media-record.ts`
+- [x] `tests/unit/site/fixture-site-content.test.ts`: `prepareFixtureSite` copies `preview-link.ts`, `media-record.ts`
       and `empty-listing-probe.astro` into the site's `src/pages/` (from `on-demand-routes.test.ts` "is copied into the
       fixture build"; the file already covers the probe; add the other two). Layer unit: a function over a temp folder.
-- [ ] Run the three files.
+- [x] Run the three files.
 
 Files: the three unit test files. Test: new rows written first (moved, see W6 mapping).
 

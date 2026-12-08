@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -20,6 +20,13 @@ describe("src/pages", () => {
   // sitemap and robots are on request too.
   it("adds no route file under src/pages/_emdash (the admin's routes come from the integration, FR-019)", () => {
     expect(pageFiles.filter((file) => file.startsWith("_emdash/"))).toEqual([]);
+    expect(existsSync(join(pagesDir, "_emdash"))).toBe(false);
+  });
+
+  // FR-015, FR-006a: the fixture-only pages are copied into the fixture site's src/pages and never live in the real one.
+  it.each(["preview-link.ts", "media-record.ts", "empty-listing-probe.astro"])("has no fixture-only page %s", (page) => {
+    expect(pageFiles).not.toContain(page);
+    expect(existsSync(join(pagesDir, page))).toBe(false);
   });
 
   it.each(pageFiles)("%s is drawn on request", (file) => {

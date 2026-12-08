@@ -29,6 +29,11 @@ describe("the fixture site's empty-listing probe", () => {
     );
     expect(existsSync(resolve(repoRoot, "src/pages/empty-listing-probe.astro"))).toBe(false);
   });
+
+  // The signed-link page (FR-015) and the media-record page (issue #244) are fixture-only too.
+  it.each(["preview-link.ts", "media-record.ts"])("copies %s into src/pages", (page) => {
+    expect(existsSync(resolve(root, "src/pages", page))).toBe(true);
+  });
 });
 
 describe("the fixture site's filter threshold", () => {
