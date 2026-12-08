@@ -4,8 +4,9 @@ Working notes for agents in this repository. The constitution at
 `.specify/memory/constitution.md` governs what gets built and how it is reviewed; this file
 records the local conventions that are not written down anywhere else. When the two conflict,
 the constitution wins.
-Constitution 5.0.1 governs a site whose content lives in EmDash. The move of content into the CMS is done,
-and the writing guide and the pipeline skills describe it as it is now.
+Constitution 6.0.0 governs a site whose content lives in EmDash. The move of content into the CMS is done,
+and the writing guide and the pipeline skills describe it as it is now. How the site runs, route by
+route and binding by binding, is in `docs/architecture.md`.
 
 ## Local toolchain
 
@@ -85,8 +86,8 @@ the point of use, and no skill restates it; the Local toolchain rules live above
 Content lives in the EmDash admin: the production database is `dcc-web-content` and the media bucket is
 `dcc-web-media`. Don writes and publishes there. Agents have no CMS account, never sign in to the admin,
 never publish and never edit an entry. An agent drafts text in the conversation or a scratch file
-for Don to put in. If an account is added later, it is a Contributor machine account with the MCP endpoint
-off. The author guide is `docs/writing.md`, the fields are in `docs/content-model.md`, and backups, purges
+for Don to put in. The constitution permits one Contributor machine account that drafts only (it cannot
+publish or change a published entry), with the MCP endpoint off. None exists until #254 is done. The author guide is `docs/writing.md`, the fields are in `docs/content-model.md`, and backups, purges
 and the resources above are in `docs/operations.md`.
 
 Previews are one Worker: every non-`main` branch is a Worker Preview of `dcc-web` behind Access, at

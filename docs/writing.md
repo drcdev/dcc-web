@@ -15,8 +15,9 @@ instead of guessing.
 ## What agents may do
 
 Agents have no CMS account. They never sign in to the admin, never publish and never edit an entry. An agent
-drafts text in the conversation or in a scratch file, and Don puts it into the admin. If an account is added
-later, it is a Contributor machine account with the MCP endpoint off. EmDash's roles page says a Contributor
+drafts text in the conversation or in a scratch file, and Don puts it into the admin. The constitution permits one Contributor
+machine account that drafts only and cannot publish or change a published entry, with the MCP endpoint
+off. None exists until #254 is done. EmDash's roles page says a Contributor
 creates content and edits its own drafts and needs approval to publish. It does not say whether a Contributor
 can edit published content, or who approves, so this site treats a Contributor as able to draft new entries only.
 

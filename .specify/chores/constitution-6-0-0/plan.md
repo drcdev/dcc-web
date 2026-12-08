@@ -583,10 +583,10 @@ together. Each implement subagent re-greps its files before editing; line number
 
 ### W2 docs/architecture.md and the agent-account wording
 
-- [ ] Write `docs/architecture.md` from the outline above, checking each statement against the file it
+- [x] Write `docs/architecture.md` from the outline above, checking each statement against the file it
   names. Add one line to `CLAUDE.md` (Content section, or just after the constitution line) pointing to
   it. Change `CLAUDE.md:7` to "Constitution 6.0.0".
-- [ ] Make the agent-account sentence agree with the decision in four places, minimal edits:
+- [x] Make the agent-account sentence agree with the decision in four places, minimal edits:
   `CLAUDE.md:86-89`, `docs/writing.md:17-21`, `docs/operations.md:26`, `docs/setup.md:987-992`. Each
   says: no agent CMS account exists today (keep "Agents have no CMS account" in `docs/writing.md`); the
   constitution permits one Contributor machine account that drafts only and cannot publish or change a
