@@ -42,10 +42,10 @@ says why and lists what is and is not available. In short:
 
 - Start headings at level 2, because the title is the page's only level-1 heading. A heading has no id, so a
   link to a heading opens the page at the top.
-- A table is the built-in table, styled by the site. A wide one scrolls inside its own region.
+- A table is the built-in table, drawn by the site as a labelled scroll region that takes keyboard focus. A wide one scrolls inside it.
 - A lead paragraph, a button or a side image is an ordinary paragraph, link or image.
 - Inline HTML and footnotes are not available in the editor.
-- The markup and default styles of code, tables and pictures come from EmDash and can change in a minor release.
+- The markup and default styles of code and pictures come from EmDash and can change in a minor release.
 
 ## Pictures and alt text
 
@@ -121,7 +121,8 @@ removed in slice 12; its record is in git history. Posts were under an edit free
 until the address comparison passed. The freeze is over.
 
 **Getting through Cloudflare Access.** A tool that calls the admin from a terminal needs the headers of a
-sign-in with `cloudflared`. The commands are written out in full under "Editing Now, a reading path or a career
+sign-in with `cloudflared`. The preview and production sign-ins are separate: a sign-in for one does not open
+the other. A request sent without the headers its site needs fails at the sign-in page and changes nothing. The commands are written out in full under "Editing Now, a reading path or a career
 step".
 
 ## Writing and publishing a project story

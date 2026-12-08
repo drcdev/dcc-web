@@ -242,13 +242,13 @@ does not say something, say so.
 **Test:** no behaviour: n/a (new prose; no test reads `docs/operations.md` or `docs/writing.md`). Run
 `tests/unit/content-model` once in case a link edit touched `docs/content-model.md`.
 
-**Coverage mapping for the test move (recorded in W8).** W2 moved five `it` blocks (four named in the task,
+**Coverage mapping for the test move (recorded in W8).** W2 moved four `it` blocks (the three named in the task,
 plus the Slice 11 T086 corrections block that sat beside them) out of
 `tests/unit/site/docs-operations-structure.test.ts` into the new
 `tests/unit/site/docs-writing-structure.test.ts`. The assertions are copied verbatim; the only change is that
 the one cross-document check (`After a publish` has the `projects` tag) now reads the section from
 `docs/operations.md` through `opsDoc()`. `docs-operations-structure.test.ts` keeps its own `After a publish`
-and tag checks. Every removed assertion has an equal destination; none needed adding.
+and tag checks. Every removed assertion has an equal destination; the two document-wide checks below were added in review round 1.
 
 | Removed from `docs-operations-structure.test.ts` | Now asserted by (in `docs-writing-structure.test.ts`) |
 | --- | --- |
@@ -256,6 +256,8 @@ and tag checks. Every removed assertion has an equal destination; none needed ad
 | "tells Don how to write, publish and move project stories, and how to go back (spec 056, FR-024b)" | same name, on "Writing and publishing a project story"; the `projects` tag check reads `docs/operations.md` "After a publish" |
 | "tells Don how to edit Now, a reading path or a career step, and what is no longer checked (slice 11, FR-029)" | same name, on "Editing Now, a reading path or a career step" |
 | "follows a rename, states the freeze and what is not edited while reverted, and writes the Access commands out in full" | same name, same section |
+| "keeps the secrets out of the record" (whole `docs/operations.md`, which then held the four writing sections) | same name, run on the whole of `docs/writing.md` (added in review round 1) |
+| "names only pnpm scripts that exist" (whole `docs/operations.md`) | same name, run on `docs/writing.md`, without the `content:pull` line because that guide does not name the script (added in review round 1) |
 
 ### W3 Rewrite the stale parts of `docs/setup.md` and the setup walkthrough [x]
 
@@ -477,3 +479,15 @@ Done 2026-12-08 from `drc-agents` (active account restored to `drcdev`). Earlier
 - Comment only (issue stays open): #122, #216.
 - New issue: #254 "Draft-only CMS account for agents" (https://github.com/drcdev/dcc-web/issues/254), no label (the repository has no chore label). Add it to the PR body's follow-ups.
 - Note: #161's new text drops the old sentence naming where records come from (the Inter font project and shareable healthcare data work); the plan's text was used verbatim.
+
+## Review round 1 fixes
+
+Closed from `report.md`:
+
+- HIGH-1: `docs/operations.md` heading restored to `## Backups`; the headings test now also requires each heading alone on its line.
+- HIGH-2: `docs/content-model.md` ("What a body may contain", table row, Lost guarantees row 37) and `docs/writing.md` now say tables are the one renderer the site has: `BlockTable` draws them as a labelled scroll region that takes keyboard focus.
+- HIGH-3: `docs/operations.md` states the purge rate limit and silent failure ("After a publish") and the Cloudflare Images free allowance ("Known risks"); mapping row 33 corrected. Current Cloudflare docs say the purge limit is 5 a minute (burst 25) on Free only, with higher limits on paid plans, so "on any plan" is dropped; the docs do not say a refused purge is silent, so that stays as the earlier build finding. Images: 5,000 unique transformations a month, error 9422 past it, no charge, unchanged.
+- HIGH-4: the two document-wide checks were added to `tests/unit/site/docs-writing-structure.test.ts` (each seen to fail on an offending line and pass once removed); mapping row added above.
+- LOW-1 (four `it` blocks), LOW-2 (comments say "the chosen blog layout" in `TopicBanner.astro` and `PostLayout.astro`), LOW-3 (diagram goes through the `diagram` field in `content-model.md`), LOW-4 (one agent-rule phrasing in `CLAUDE.md`, `docs/writing.md`, `docs/operations.md`, `docs/setup.md`), LOW-5 (service-token policy removed from `docs/setup.md`), LOW-6 (Access paragraph in `docs/writing.md` restored), LOW-9 (`scripts/content-pull.ts` cites "Why the site is set up this way").
+
+Not closed: LOW-7 and LOW-8 (left for the PR body).

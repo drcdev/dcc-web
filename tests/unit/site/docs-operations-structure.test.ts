@@ -28,6 +28,7 @@ const headings = [
 describe("docs/operations.md structure", () => {
   it("has each required section, in order", () => {
     const text = doc();
+    for (const h of headings) expect(text, `"${h}" alone on its line`).toMatch(new RegExp(`^## ${h}$`, "m"));
     const positions = headings.map((h) => text.indexOf(`\n## ${h}`));
     positions.forEach((p, i) => expect(p, `"${headings[i]}" heading`).toBeGreaterThanOrEqual(0));
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);

@@ -326,10 +326,11 @@ as text) is not used.
 ## What a body may contain
 
 A body is rich text made of EmDash's built-in blocks, drawn by EmDash's own `<PortableText>` and styled by site CSS.
-The site adds no custom block, no plugin and no renderer of its own. A page template may still place a single-use
+The site adds no custom block and no plugin, and the one renderer it has is for tables (below). A page template may still place a single-use
 widget beside a body (the home page's Now, Start here and Recent writing, About's career timeline and the contact
 form). One exception is allowed: if a built-in block fails the strict CSP or the accessibility gate, that one block
-gets a site renderer, because those gates outrank this rule.
+gets a site renderer, because those gates outrank this rule. Tables are that exception: the built-in table failed
+the strict CSP, so the site's `BlockTable` draws every table.
 
 What a writer has, and does not have:
 
@@ -337,12 +338,12 @@ What a writer has, and does not have:
 |---|---|
 | A picture with a caption | The built-in image block. The alt text and caption are on the picture in the media library. |
 | Code | The built-in code block, with a file name when the code has one. It has no syntax highlighting and no copy button. |
-| A table | The built-in table block, styled by site CSS. A wide table scrolls inside EmDash's own wrapper. |
+| A table | The built-in table block, drawn by the site's `BlockTable` as a labelled scroll region that takes keyboard focus. A wide table scrolls inside it. |
 | A heading | A built-in heading. It has no id, so a link to a heading opens the page at the top. |
 | A lead paragraph, a button, a side image | An ordinary paragraph, an ordinary link and an ordinary image. |
 | Inline HTML and footnotes | Not available in the editor. |
 | A project story | One plain body after a short form for the settings. The four parts are ordinary headings, the comparison is an ordinary table and the pictures sit in the text. |
-| A project diagram | Uploaded to the media library like any other picture. The six existing diagrams carry their own Inter glyphs. |
+| A project diagram | Uploaded through the project's `diagram` field, which also puts it in the media library. The six existing diagrams carry their own Inter glyphs. |
 | The self-assessment | Its own page, a code route. The Wayfinder post links to it in plain prose. |
 
 The four answers that settled this:
@@ -488,7 +489,7 @@ means nothing covers it.
 |---|---|---|---|
 | 35 | Each part of a project story was a section with a picture beside it, and the comparison had a tick, a tilde or a cross beside each answer, a "Chosen" label and a caption. | One column of prose. The comparison is a plain table with each answer as a word and the chosen option in bold. | Site CSS styles the built-in table. Accepted. |
 | 36 | The self-assessment sat inside the Wayfinder post. | The assessment has its own page, and the post links to it. A result link shared before the move opens the post and shows no result. | Accepted. New result links point at the new page. |
-| 37 | A wide table scrolled inside a labelled region that took keyboard focus, and body images were served at widths tuned to the budget. | EmDash's table has its own scroll wrapper, and EmDash's image block chooses its own widths. | A block that fails the accessibility gate gets a site renderer. |
+| 37 | A wide table scrolled inside a labelled region that took keyboard focus, and body images were served at widths tuned to the budget. | The site's `BlockTable` draws a table as a labelled scroll region that takes keyboard focus, and EmDash's image block chooses its own widths. | A block that fails the strict CSP or the accessibility gate gets a site renderer; the table did, and `BlockTable` is covered by the accessibility and component tests. |
 | 38 | The markup of every block in a body was this site's code and changed only in a reviewed pull request. | The markup and default styles of code, tables and images come from EmDash and can change in a minor release. | The fixture seed holds one of each built-in block in use, so the visual, accessibility and CSP checks run on them at every upgrade. |
 
 Guarantees about serving, performance, security, previews and workflow are written as current fact in

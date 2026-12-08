@@ -993,12 +993,11 @@ Access admits becomes its one Admin. Setup is done on the preview database after
 before the merge), and on production straight after the merge, on the same day. Choose "include
 sample content" **off** on both.
 
-The admin has one account: Don's, the Admin. Agents have no account in it, never sign in to the
-admin and never publish; an agent drafts text for Don to put in (see `docs/writing.md`). A person
+The admin has one account: Don's, the Admin. Agents have no CMS account, never sign in to the
+admin, never publish and never edit an entry; an agent drafts text for Don to put in (see `docs/writing.md`). A person
 Access admits who has no account gets the lowest role (Subscriber, `defaultRole` in
 `src/lib/emdash-options.ts`). If agents ever need one, it would be a Contributor machine account:
-it can draft new entries only, cannot publish or edit a published entry, and would have its own
-Access service-token policy. No such account or token exists now, and `mcp` is off in
+it can draft new entries only, cannot publish or edit a published entry. No such account or token exists now, and `mcp` is off in
 `src/lib/emdash-options.ts`.
 
 **Where to do it**

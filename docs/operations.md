@@ -46,6 +46,10 @@ These choices still govern the site. Each one is a fact about how it runs today.
   they can drift. The committed baseline and "Changing the content model on production" are the cover.
 - **A bad publish has no gate.** A publish reaches production with no CI run. Templates leave out what they cannot
   use, revisions record changes, and a preview link shows a draft first.
+- **Cloudflare Images has a free allowance.** Pictures are resized on request by Cloudflare Images. The free
+  plan includes 5,000 unique transformations a month. Past it, new transformations fail with error 9422, ones
+  already cached keep working, and nothing is charged
+  (https://developers.cloudflare.com/images/pricing/). The site has few pictures, so watch the allowance.
 - **Cloudflare can refuse a save on Workers Free.** If it does, Don cannot save or publish until the plan changes.
 - **Worker Previews are in open beta.** A fault in the feature, or a mistake in the `previews` block of the Worker
   configuration, is closer to production than a separate preview Worker was.
@@ -56,7 +60,7 @@ There is no file content to return to. Recovery of content is a restore from bac
 all content to the chosen point, not one entry. A code change is reverted by pull request. A content-model change is
 undone by a further model change, made the way "Changing the content model on production" describes.
 
-## Backups## Backups
+## Backups
 
 What exists:
 
@@ -353,6 +357,14 @@ the change shows on the next request. Nothing is purged by hand.
   removing it does purge the `projects` tag.)
 - A change in code or files (topic settings, templates)
   arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
+- Restoring a revision purges nothing, and neither does changing media (see the first item above for alt text).
+  Such a page may stay stale until its cache lifetime ends.
+- A purge can be refused for rate. On Workers Free (this site's plan) Cloudflare allows 5 purge requests a
+  minute for the account, with a burst of 25; paid plans allow more
+  (https://developers.cloudflare.com/cache/how-to/purge-cache/). Cloudflare's page does not say what a refused
+  purge returns. The earlier build notes found that EmDash does not retry one and no error shows, so a page can
+  stay stale until its cache lifetime ends. Publish several entries in a row slowly, and if a page looks stale
+  after 6 minutes, publish it again.
 - A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
 - Worker Previews are never cached, so on a preview address every change shows on the next request.
 

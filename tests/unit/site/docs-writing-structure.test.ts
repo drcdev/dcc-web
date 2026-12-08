@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 
 const root = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 const doc = () => readFileSync(root("docs/writing.md"), "utf-8");
+const scripts = () =>
+  (JSON.parse(readFileSync(root("package.json"), "utf-8")) as { scripts: Record<string, string> })
+    .scripts;
 const opsDoc = () => readFileSync(root("docs/operations.md"), "utf-8");
 
 function section(text: string, heading: string): string {
@@ -109,5 +112,20 @@ describe("docs/writing.md structure", () => {
     expect(text).toMatch(/export EMDASH_PREVIEW_HEADERS="cf-access-token: \$\(cloudflared access token -app=https:\/\/<alias>-dcc-web\.drc-dev\.workers\.dev\)"/);
     expect(text).toMatch(/export EMDASH_HEADERS="cf-access-token: \$\(cloudflared access token -app=https:\/\/www\.doncoleman\.ca\/_emdash\/admin\)"/);
     expect(text).not.toContain("<site address>");
+  });
+
+  it("names only pnpm scripts that exist", () => {
+    const names = [...doc().matchAll(/pnpm (?:run )?([a-z][\w:-]*)/g)].map((m) => m[1]);
+    const known = scripts();
+    const skip = new Set(["exec", "install", "emdash"]);
+    for (const name of names.filter((n) => !skip.has(n))) {
+      expect(known, `pnpm script "${name}"`).toHaveProperty(name);
+    }
+  });
+
+  it("keeps the secrets out of the record", () => {
+    const text = doc();
+    expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
+    expect(text).not.toMatch(/\b[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}\b/);
   });
 });

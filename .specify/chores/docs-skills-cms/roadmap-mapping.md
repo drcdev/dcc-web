@@ -30,7 +30,7 @@ every row is "moved" or "history". The roadmap stays in git history.
 | Functionality that may be lost: Guarantees about content (1 to 6) | Moved: `docs/content-model.md` "Lost guarantees". |
 | Review, history and recovery (7 to 11) | Moved: `docs/content-model.md` "Lost guarantees". |
 | Writing features (12 to 18) | Moved: `docs/content-model.md` "Lost guarantees". |
-| Serving, performance and security (19 to 27) | Moved in part, as current fact: caching and purge (`docs/operations.md` "After a publish"), admin sign-in and plan (`docs/operations.md`), the header contract and CSP (`docs/testing.md`, the constitution). The rest is history. |
+| Serving, performance and security (19 to 27) | Moved in part, as current fact: caching and purge, including the purge rate limit and silent failure (`docs/operations.md` "After a publish"), the Cloudflare Images free allowance (`docs/operations.md` "Known risks"), admin sign-in and plan (`docs/operations.md`), the header contract and CSP (`docs/testing.md`, the constitution). The rest is history. |
 | Previews, tests and workflow (28 to 34) | Moved in part: shared preview content, the preview admin and Access (`docs/operations.md`), fixture-only CI (`docs/testing.md`). The rest is history. |
 | Body content after decision 15 (35 to 38) | Moved: `docs/content-model.md` "Lost guarantees" ("Body content"). |
 | What does not change | History. |
