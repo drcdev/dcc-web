@@ -59,7 +59,7 @@ async function runAstro(root: string, env: Record<string, string> = {}): Promise
     Object.entries(process.env).filter(([name]) => name !== "WORKERS_CI" && name !== "WORKERS_CI_BRANCH"),
   );
   try {
-    await run(process.execPath, [runner, root, "build"], {
+    await run(process.execPath, [runner, root], {
       cwd: repoRoot,
       maxBuffer: 16 * 1024 * 1024,
       // A Workers Builds build (WORKERS_CI=1) must be given the Turnstile site key (astro.config.mjs;

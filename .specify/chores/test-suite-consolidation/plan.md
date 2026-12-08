@@ -379,9 +379,9 @@ same specs run in one project instead of two.
 
 ### W9 — Fixture-site test tidy after the build change
 
-- [ ] If W6 dropped every `tests/build/` user of `fixtureCaches` other than `site-build.ts`, leave it (the build helper
+- [x] If W6 dropped every `tests/build/` user of `fixtureCaches` other than `site-build.ts`, leave it (the build helper
       and `build-fixture-site.ts` still use it); confirm `tests/helpers/files.ts` still has a user (`site-build.ts`).
-- [ ] Update `tests/unit/site/fixture-site-content.test.ts` header comment if it names the removed tests.
+- [x] Update `tests/unit/site/fixture-site-content.test.ts` header comment if it names the removed tests.
 
 Files: as found. Test: no behaviour: n/a (comments, dead-reference check); run `fixture-site-content.test.ts`.
 
