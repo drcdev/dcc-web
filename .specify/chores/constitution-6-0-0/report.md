@@ -245,3 +245,166 @@ against the issue's "about 150".
 - #254: confirm a Contributor cannot edit a published entry before making the account.
 - `speckit-plan` and `plan-template.md` may be overwritten by a Spec Kit upgrade, which would bring
   back the Constitution Check.
+
+## Round 2
+
+Fresh-eyes review of commit 4af725ab and the whole branch against `origin/main`, 2026-12-08.
+
+### Verdict
+
+Ready to merge. Every round-1 CRITICAL and HIGH is closed in the text. The fix round changes only
+the listed lines, adds no obligation and drops no rule (the deleted "Tests come before the
+implementation they cover" is the test-first bullet's own "seen to fail before the change is made").
+The `docs/setup.md` blocks now equal the registry item by item, and their explanatory sentences match
+`origin/main`. `docs/architecture.md` is true against the code. What is left is six LOW items: one stale
+citation the round-1 grep could not catch, three wording or layout fixes, one gap in the "Added" list,
+and one pre-existing code comment.
+
+Counts: 0 CRITICAL, 0 HIGH, 6 LOW.
+
+### Round-1 findings
+
+| Finding | Status | Evidence (current text) |
+|---|---|---|
+| C1 | closed | `constitution.md:49-50` "Every test task names its layer. A second layer needs a written reason."; `docs/testing.md:198` is true again |
+| H1 | closed | `:81-83` "Agents MUST consult them before an Astro choice and MUST NOT rely on memory … it MUST NOT proceed silently from memory." |
+| H2 | closed | `:38` "is checked against the spec where there is one". 5.0.1 had no qualifier, but chores and bugs have no spec, so the scope is the same |
+| H3 | closed | `:104-105` "Every page is rendered on request. A public page that shows CMS content is served from the edge cache" |
+| H4 | closed (removed) | `:35-36` ends at "Pixel comparison is not a test layer." |
+| H5 | closed (removed) | `:212` "A plan names any principle the change touches and says how it complies." 5.0.1's exception-in-the-complexity-section route goes with the checklist (listed under Removed) |
+| H6 | closed, one gap (N4) | `:12-22` "Added" names six items; "Follow-ups" names #260, C3, B4, C1, the two secrets and #254 |
+| H7 | closed | all 27 blocks checked with my own script (below) |
+| L2 | closed | `:63-64` "and every pull request follows the same flow" |
+| L3 | closed | `:89` "alone gets a site renderer" |
+| L6 | closed | `:6-11` old titles → new titles, VIII's split named, including V and VI |
+| L8 | closed | `docs/architecture.md:40-41` "Pages with a rule in `src/config/cache.ts` …; the 404 and 500 pages and the per-collection sitemap are not cached" |
+| L9 | closed | `CLAUDE.md:90-93` and `docs/writing.md:18-24` rewrapped (other long lines in those files were there before) |
+| L11 | partly | "Tests come before…" cut, and the Workflow placement bullet folded into I. The file is still 230 lines (see Measurement) |
+| L1 | out, by decision | — |
+| L4, L5, L10 | unchanged, PR-body notes | — |
+| L7 | gone | the Sync Impact Report no longer names old section titles |
+
+### Spot-check against 5.0.1 (Principles III, VII, VIII and the Security Baseline)
+
+- III: review, ruleset, CODEOWNERS, machine account, auto-merge, Don's checks of the body, only Don
+  publishes, MUST NOT publish, change or hold such a role. All present (`:63-75`). "Auto-merge is armed
+  on every pull request" now reads "after the final push", and the restored "every pull request follows
+  the same flow" covers it. The MCP-off clause is a tightening that the #259 decision comment records.
+- VII: contact-only personal data, minimal fields, no logging, never stored, fixed destination, no IP or
+  fingerprint, preview marking, privacy policy, CMS accounts, comments and forms off, secrets. All in VI
+  (`:148-160`), with "verified" and "no retrieval endpoint" added from 5.0.1 V and VIII.
+- VIII: best practices, config, migrations and crons through CI with the same three exceptions, model
+  changes, HTTPS, same-origin and bearer token, Turnstile, empty bucket, admin Access with a token check
+  on every request, previews behind Access with one service token, no production binding, Workers Free
+  and the move to Paid, indexed queries, verified destinations. All present. The first-serve gate is
+  gone, but `:164-165` puts the admin behind Access always, which covers any new database.
+- Security Baseline: header contract and parity test, hashed CSP, admin policy only under `/_emdash/`,
+  Access, Dependabot, ruleset, abuse limits, untrusted visitor data. All in VII and II. The
+  `public/_headers` mechanism moved to `docs/architecture.md:44`.
+- Technology Constraints: "Contact API … uses no Cron Trigger" is not stated, but a scheduled handler
+  is server-side code outside the three groups, so IV (`:107-108`) still makes it an amendment. The
+  drc.dev sending domain moved to `docs/architecture.md:62` as endpoint detail (A6).
+
+No binding 5.0.1 rule is weaker.
+
+### The "Added" items that go beyond #259's list (for Don)
+
+- "removing a test layer is its own reviewed change" (I): this follows from 5.0.1's "never weakened to
+  get a change through" and "fixing a wrong test is its own reviewed change". It is how B1 / #260 is
+  already planned (its own PR). A clarification, not a new rule.
+- "adding an /api/ endpoint is an amendment" (IV): 5.0.1 V named each endpoint and said "Adding to them
+  is an amendment". This restates it.
+- "the questions bucket fits the Workers AI free allocation" (VIII): this can be checked in the repo.
+  `worker/src/questions/config.ts:8-13` states the sizing rule against `FREE_NEURONS_PER_DAY`, and
+  `worker/test/questions-config.test.ts:35-37` asserts `2 x (capacity + refill) x worst case <= 10,000`.
+  It is existing practice, now written down.
+- The follow-ups keep one carried TODO (the two old secrets, from 4.0.0), although #259 says the
+  header's carried TODOs go. Round 1 asked for it so that the check is not lost. Don may prefer to
+  move it to an issue.
+
+None is a real new rule, so none is HIGH.
+
+### New findings
+
+#### LOW
+
+- **N1** `worker/src/contact/email.ts:1` says "(Constitution VII)". The fixed, verified destination is
+  now VI (Privacy and Secrets), and VII is Access and Security. The round-1 grep looks for "Principle"
+  and could not catch "Constitution VII". Fix: "(Constitution VI)". The PCRE grep
+  `(?i)constitution\W{1,3}(?:[a-z']+\W){0,3}(?:I|II|…|XI)\b` finds no other stale citation.
+- **N2** `constitution.md:38-41`: the H2 edit left a short line, "fail before the change is made. This
+  covers". Fix: reflow lines 37-41 to the 100-column wrap.
+- **N3** `constitution.md:80-81`: "for every Astro choice; Agents MUST consult" has a capital after a
+  semicolon. Fix: end the sentence with "…every Astro choice." and start "Agents MUST consult…".
+- **N4** `constitution.md:12-15`: "Added" leaves out three new or widened statements. "Data an endpoint
+  derives is kept in a database apart from the content database" (`:113-114`) generalises 5.0.1 V's
+  questions-only clause. The layer list now names build tests and the performance budget (`:47-48`),
+  which closes 5.0.1's carried TODO. "The CMS agent endpoint (MCP) stays off" (`:75`) is arguably
+  inside "the draft-only agent machine account". Fix: add "layers name build tests and the budget (I);
+  data an endpoint derives is kept apart from content (IV)".
+- **N5** `constitution.md:229-230`: the file ends with two extra blank lines (5.0.1 ended with one
+  newline). Fix: remove them; `wc -l` becomes 228.
+- **N6** (already there, not from this branch) `src/lib/worker-entry.ts:3-5` says
+  `run_worker_first` names "every page drawn on request" and that every other address "never reaches
+  this code". `wrangler.jsonc` lists only `/api/*`, `/_emdash/*` and `/_image`, and with no
+  `not_found_handling` every address without a file reaches the Worker (as `docs/architecture.md:17-20`
+  correctly says). Fix in D3 with the other stale prerender comments, not in this chore.
+
+### Checks
+
+- **`docs/setup.md`** (my own Node script, which pairs each `**Constitution principle**` block with its
+  heading, the registry and `origin/main`): there are 27 blocks on both sides. Every block with a
+  registry item (24) has numerals equal to `items.ts` `principles`, in order. Each sentence after the
+  dash is the same as on `origin/main`. The only change is Plan tier, where the sentence was in
+  parentheses and is now after a dash with the same words. The three blocks without an item: API
+  rate-limiting rule IV, VII plus the "A zone rule is not Worker configuration" sentence; HTTP DDoS
+  attack alert VII; Plan tier VIII. Each matches its subject.
+- **`docs/architecture.md`**: every statement matches the code on this branch.
+  - The Worker and its entry: `wrangler.jsonc` and `src/worker.ts`.
+  - Crons are `[]`, and there is no `scheduled` handler.
+  - `run_worker_first` is the three patterns, and there is no `not_found_handling`.
+  - All 19 files under `src/pages` export `prerender = false`, and the route list is complete.
+  - `CACHE_ROUTES` and `{maxAge: 300, swr: 60}`.
+  - 404 and 500 call `Astro.cache?.set(false)`, and the sitemap redirect is `no-store`.
+  - The router answers two paths, with a JSON 404 for any other.
+  - Contact: same-origin, a 10,240-byte cap, the trap field, Turnstile, the sender on drc.dev and one
+    log line per request.
+  - Questions: same-origin, `{slug, hash, fresh}`, the source fetched in-process through the `ASSETS`
+    stand-in, `DB`, `AI` and the config module.
+  - The bindings table and the three required secret names.
+  - EmDash options: `mcp`, `coEditing` and `registry` are false, and the default role is 10
+    (Subscriber).
+- **Scope** (`git diff origin/main...HEAD`): outside docs, skills, templates, the constitution,
+  `CLAUDE.md`, the CODEOWNERS comment and the chore directory, the only changes are:
+  - comments, including the `astro.config.mjs` comment, which is now true;
+  - the `ConstitutionPrinciple` type (`"X"` and `"XI"` removed);
+  - 24 `principles` arrays;
+  - two `items.test.ts` expectations;
+  - one `describe` label.
+  No `"X"` or `"XI"` is left in `scripts/` or the setup tests. No check is weakened or disabled.
+
+### Acceptance outputs
+
+- Version line: `grep -c '^\*\*Version\*\*: 6.0.0'` → 1. The Sync Impact Report says `5.0.1 → 6.0.0`.
+- `grep -c '^### '` → 9, from I. Tests and the Release Gate (NON-NEGOTIABLE) to IX. Accessible, Fast
+  and Private.
+- `wc -l`: 347 before, 230 after (228 without the two trailing blank lines, N5).
+- `awk 'length > 100'` on the constitution and `docs/architecture.md` → nothing.
+- Stale-citation grep: every numeral hit is a correct 6.0.0 citation. History hits in the
+  constitution's Sync Impact Report: 2 (`:3` and `:5`, "5.0.1"). There is one more hit,
+  `.specify/templates/constitution-template.md:38`, Spec Kit's placeholder example
+  "Development Workflow", which was there before and is not a citation. No "Security Baseline",
+  "Technology Constraints", "Constitution Check" or "Constitution 5" hits.
+- Vitest under the guard, run as `bash scripts/run-guarded.sh 400 pnpm exec vitest run
+  tests/unit/setup/ tests/unit/setup-check/ tests/unit/site/docs-writing-structure.test.ts
+  tests/unit/ci/changed-paths.test.ts`: 44 files, 707 tests passed, `RUN_PEAK_MB=1090`, `RUN_EXIT=0`.
+
+### Measurement
+
+| | Before (5.0.1) | After (6.0.0) |
+|---|---|---|
+| Lines (`wc -l`) | 347 | 230 (228 without trailing blanks; 205 without the 23-line Sync Impact Report) |
+| Principles | 11 | 9 |
+| Other sections | Technology Constraints, Security Baseline, Development Workflow, Governance | Workflow, Governance |
+
+The issue's estimate was "about 150". The plan's limit is 230, and the file is at that limit.
