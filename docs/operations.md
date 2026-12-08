@@ -34,8 +34,8 @@ These choices still govern the site. Each one is a fact about how it runs today.
 
 ## Known risks
 
-- **EmDash releases often.** A release comes every week or two. The markup and default styles of the built-in code,
-  table and image blocks come from EmDash and can change in a minor release. The fixture seed holds one of each
+- **EmDash releases often.** A release comes every week or two. The markup and default styles of the built-in code
+  and image blocks come from EmDash and can change in a minor release. The fixture seed holds one of each
   built-in block the site uses, so the visual, accessibility and CSP checks show a change at an upgrade. See
   "Upgrading EmDash".
 - **A built-in block can fail the strict CSP or the accessibility gate.** If one does, that one block gets a site
@@ -359,8 +359,8 @@ the change shows on the next request. Nothing is purged by hand.
   arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
 - Restoring a revision purges nothing, and neither does changing media (see the first item above for alt text).
   Such a page may stay stale until its cache lifetime ends.
-- A purge can be refused for rate. On Workers Free (this site's plan) Cloudflare allows 5 purge requests a
-  minute for the account, with a burst of 25; paid plans allow more
+- A purge can be refused for rate. On Cloudflare's Free plan (the zone's plan, setup item 3) Cloudflare allows 5 purge requests a
+  minute for the account, with a burst of 25. Workers Paid does not change this; Pro and higher zone plans allow more
   (https://developers.cloudflare.com/cache/how-to/purge-cache/). Cloudflare's page does not say what a refused
   purge returns. The earlier build notes found that EmDash does not retry one and no error shows, so a page can
   stay stale until its cache lifetime ends. Publish several entries in a row slowly, and if a page looks stale

@@ -351,7 +351,7 @@ The four answers that settled this:
 - A project story is one plain body, with a short form for the settings.
 - Project diagrams live in the media library.
 - The self-assessment has its own page.
-- None of the site's earlier renderers are kept. EmDash draws code, tables, images and headings.
+- No earlier renderer is kept except the table: EmDash draws code, images and headings, and the site's `BlockTable` draws tables.
 
 ## What stays in code
 
@@ -487,10 +487,10 @@ means nothing covers it.
 
 | # | Before the move | Now | Covered by |
 |---|---|---|---|
-| 35 | Each part of a project story was a section with a picture beside it, and the comparison had a tick, a tilde or a cross beside each answer, a "Chosen" label and a caption. | One column of prose. The comparison is a plain table with each answer as a word and the chosen option in bold. | Site CSS styles the built-in table. Accepted. |
+| 35 | Each part of a project story was a section with a picture beside it, and the comparison had a tick, a tilde or a cross beside each answer, a "Chosen" label and a caption. | One column of prose. The comparison is a plain table with each answer as a word and the chosen option in bold. | Site CSS styles the table that `BlockTable` draws. Accepted. |
 | 36 | The self-assessment sat inside the Wayfinder post. | The assessment has its own page, and the post links to it. A result link shared before the move opens the post and shows no result. | Accepted. New result links point at the new page. |
 | 37 | A wide table scrolled inside a labelled region that took keyboard focus, and body images were served at widths tuned to the budget. | The site's `BlockTable` draws a table as a labelled scroll region that takes keyboard focus, and EmDash's image block chooses its own widths. | A block that fails the strict CSP or the accessibility gate gets a site renderer; the table did, and `BlockTable` is covered by the accessibility and component tests. |
-| 38 | The markup of every block in a body was this site's code and changed only in a reviewed pull request. | The markup and default styles of code, tables and images come from EmDash and can change in a minor release. | The fixture seed holds one of each built-in block in use, so the visual, accessibility and CSP checks run on them at every upgrade. |
+| 38 | The markup of every block in a body was this site's code and changed only in a reviewed pull request. | The markup and default styles of code and images come from EmDash and can change in a minor release; the table's markup is the site's `BlockTable`. | The fixture seed holds one of each built-in block in use, so the visual, accessibility and CSP checks run on them at every upgrade. |
 
 Guarantees about serving, performance, security, previews and workflow are written as current fact in
 `docs/operations.md`, `docs/setup.md` and `docs/testing.md`. The guarantees kept here keep their original numbers, so 19

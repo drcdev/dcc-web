@@ -491,3 +491,10 @@ Closed from `report.md`:
 - LOW-1 (four `it` blocks), LOW-2 (comments say "the chosen blog layout" in `TopicBanner.astro` and `PostLayout.astro`), LOW-3 (diagram goes through the `diagram` field in `content-model.md`), LOW-4 (one agent-rule phrasing in `CLAUDE.md`, `docs/writing.md`, `docs/operations.md`, `docs/setup.md`), LOW-5 (service-token policy removed from `docs/setup.md`), LOW-6 (Access paragraph in `docs/writing.md` restored), LOW-9 (`scripts/content-pull.ts` cites "Why the site is set up this way").
 
 Not closed: LOW-7 and LOW-8 (left for the PR body).
+
+## Review round 2 fixes
+
+- HIGH-A: `docs/content-model.md` (renderer list, Lost guarantees row 38) and `docs/operations.md` (Known risks) no longer say EmDash draws or marks up tables; `BlockTable` is named as the table's markup. No other sentence in `docs/` or `CLAUDE.md` attributes table markup to EmDash.
+- HIGH-B: `docs/operations.md` ties the purge limit to the zone's Cloudflare Free plan (setup item 3, "Cloudflare zone"; item 2 is local credentials) and says Workers Paid does not change it.
+- LOW-1: row 35 of `docs/content-model.md` names `BlockTable`.
+- LOW-2: the comment in `tests/e2e/built-in-blocks.spec.ts` names the seeded page in `seed/fixtures.json` instead of a nonexistent fixture file.
