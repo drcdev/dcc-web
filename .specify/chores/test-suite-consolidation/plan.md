@@ -211,13 +211,13 @@ Coverage mapping:
 
 ### W2 — Delete the migration CLI, round scripts and their tests
 
-- [ ] Delete `scripts/migrate-content/` (body, cli, entries, menus, write), `scripts/operations/migrate-{posts,pages,projects,home-about}.sh`,
+- [x] Delete `scripts/migrate-content/` (body, cli, entries, menus, write), `scripts/operations/migrate-{posts,pages,projects,home-about}.sh`,
       `scripts/operations/lib/migrate-round.sh` (and `lib/` if it is then empty), `scripts/operations/{page-model,project-model}.ts`.
-- [ ] Delete `tests/unit/migrate-content/`, `tests/fixtures/migrate-content/`,
+- [x] Delete `tests/unit/migrate-content/`, `tests/fixtures/migrate-content/`,
       `tests/unit/scripts/{migrate-posts-round,migrate-pages-round,migrate-projects-round,migrate-home-about-round,page-model,project-model}.test.ts`.
-- [ ] `git grep` for any other importer of the deleted files (expect none outside `docs/`, `specs/`, `.specify/`,
+- [x] `git grep` for any other importer of the deleted files (expect none outside `docs/`, `specs/`, `.specify/`,
       `src/lib/content/addresses.ts` comments and `scripts/lib/content-pull.ts` help text, which W3 and W4 handle).
-- [ ] Run `pnpm run typecheck` and `pnpm run lint` under the guard, and `tests/unit/scripts/` and `tests/unit/site/`.
+- [x] Run `pnpm run typecheck` and `pnpm run lint` under the guard, and `tests/unit/scripts/` and `tests/unit/site/`.
 
 Files: as listed. Test: no behaviour: n/a (deleted tooling); existing tests must keep passing.
 
