@@ -952,8 +952,8 @@ figure; it is Don's to read, and a docs follow-up records it if it differs from 
 
 | Gate | Before | After |
 |---|---|---|
-| Local `pnpm run verify` | 303.22 s | AFTER-PENDING |
-| Local `pnpm run test` | 93.07 s | AFTER-PENDING |
+| Local `pnpm run verify` | 303.22 s | 268.44 s |
+| Local `pnpm run test` | 93.07 s | 70.18 s |
 | CI `verify`, full tier | 7:59 (run 47988143044); median of three pushes 10:06 | AFTER-PENDING |
 
 ### Slice 11 status

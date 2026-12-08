@@ -443,8 +443,14 @@ tests must keep passing. The figures are filled in after W12; write the rest fir
 
 ### W12 — After-measurement (orchestrator)
 
-- [ ] Local: the two timings from "Acceptance" on the final commit; record them in this item and in
+- [x] Local: the two timings from "Acceptance" on the final commit; record them in this item and in
       `docs/testing.md` and the roadmap status.
+
+Result, 2026-12-07, commit `2584f068` (every work item applied; only these figures were written after it):
+
+- `verify`: **real 268.44 s** (before 303.22 s), `RUN_EXIT=0`, no `RUN_KILLED=`. Load at start 1.40 2.42 5.65.
+  Vitest 190 files and 2922 tests, Worker 17 files and 247 tests, Playwright 2028 passed (2.9 min).
+- `test`: **real 70.18 s** (before 93.07 s), `RUN_EXIT=0`, no `RUN_KILLED=`. Load at start 6.88 5.93 6.40.
 - [ ] CI: after the PR's last green full-tier run, compute the wall time minus the preview-crawl step and record it
       with the run id; compare with 10:06 and 7:59.
 

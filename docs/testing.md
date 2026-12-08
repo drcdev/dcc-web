@@ -290,11 +290,11 @@ Each figure is one run on the day shown. Before is the base commit of slice 12 (
 
 | Gate | Before | After |
 |---|---|---|
-| Local `pnpm run verify`, Mac | 303.22 s | AFTER-PENDING |
-| Local `pnpm run test` (Vitest and Worker tests) | 93.07 s | AFTER-PENDING |
+| Local `pnpm run verify`, Mac | 303.22 s | 268.44 s |
+| Local `pnpm run test` (Vitest and Worker tests) | 93.07 s | 70.18 s |
 | CI `verify`, full tier, wall time | 7:59 (run 47988143044); median of the last three full-tier pushes to `main` 10:06 | AFTER-PENDING |
 
-The before runs were 208 Vitest files with 3335 tests, 17 Worker files with 247 tests and 2028 Playwright tests. CI per-job times in the before run: `changes` 0:08, `static` 2:18,
+The before runs were 208 Vitest files with 3335 tests, 17 Worker files with 247 tests and 2028 Playwright tests. The after runs were 190 Vitest files with 2922 tests, and the same Worker and Playwright counts. CI per-job times in the before run: `changes` 0:08, `static` 2:18,
 `build-tests` 1:21 and `e2e` 7:36 (of which the Playwright step 5:25, the budget project 0:54 and the gate's
 `pnpm run build` 0:10). `e2e` is the long pole, so a change that does not shorten it shortens `static` and
 `build-tests` only, which are off the critical path.
