@@ -296,7 +296,7 @@ it present.
 
 ### W3 — Worker `preview` test project reads `previews`
 
-- [ ] Done
+- [x] Done
 - Files: `worker/vitest.config.ts`, `worker/test/environments.test.ts` (header comment only).
 - Change: replace `databaseName(environment)` with a reader of the resolved config's top-level and
   `previews` `DB` names (the `unstable_readConfig` result exposes `previews`, already asserted in
