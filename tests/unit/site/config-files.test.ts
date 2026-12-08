@@ -14,22 +14,21 @@ describe("wrangler.jsonc", () => {
     expect(config.preview_urls).toBe(true);
   });
 
-  // `previews` inherits nothing from the top level, and `env.preview` is still the migrations target
-  // until slice 3 (#216) removes it, so the two must say the same thing on every key env.preview has
-  // (W3). Within d1_databases the comparison is by the `DB` entry: `previews` adds the content
-  // database (W4).
-  it("the previews block repeats env.preview's runtime bindings (#82, W3)", () => {
-    const previews = config.previews;
-    const envPreview = config.env.preview;
-    expect(previews).toBeDefined();
-    for (const key of ["vars", "ai", "send_email"]) {
-      expect(previews[key], key).toEqual(envPreview[key]);
-    }
-    const dbOf = (block: { d1_databases: { binding: string }[] }) => block.d1_databases.find((d) => d.binding === "DB");
-    expect(dbOf(previews)).toEqual(dbOf(envPreview));
-    expect(previews).not.toHaveProperty("routes");
-    expect(previews).not.toHaveProperty("triggers");
-    expect(previews.ai).not.toHaveProperty("remote");
+  // The retired preview Worker's `env.preview` is gone (#216): a future `env` block fails here and forces a review.
+  it("has no env block (#216)", () => {
+    expect(config).not.toHaveProperty("env");
+    expect(config.previews).toBeDefined();
+    expect(config.previews).not.toHaveProperty("routes");
+    expect(config.previews).not.toHaveProperty("triggers");
+  });
+
+  // `wrangler types` reads the top level and `env.*` only, so the Worker's types for the preview-only
+  // variables are declared by hand in worker/src/preview-vars.d.ts; this keeps them in step with the config.
+  it("declares every preview variable for the Worker's types (#216)", () => {
+    const declared = readFileSync(fileURLToPath(new URL("../../../worker/src/preview-vars.d.ts", import.meta.url)), "utf-8");
+    const vars = Object.entries(config.previews.vars as Record<string, string>);
+    expect(vars.length).toBeGreaterThan(0);
+    for (const [key, value] of vars) expect(declared, key).toContain(`${key}?: ${JSON.stringify(value)};`);
   });
 
   // W4: Wrangler 4.169.1 rejects `secrets` under `previews` (the secret lives in the Previews Base
@@ -48,14 +47,6 @@ describe("wrangler.jsonc", () => {
     expect(previews.kv_namespaces).toHaveLength(1);
     expect(previews.kv_namespaces[0].binding).toBe("SESSION");
     expect(previews.kv_namespaces[0].id).not.toBe(config.kv_namespaces[0].id);
-  });
-
-  // W5 (FR-024): the old preview Worker gets no CMS binding and so serves no admin.
-  it("gives env.preview no CMS binding (W5)", () => {
-    const preview = config.env.preview;
-    expect(preview).not.toHaveProperty("r2_buckets");
-    expect(preview).not.toHaveProperty("kv_namespaces");
-    expect(preview.d1_databases.map((d: { binding: string }) => d.binding)).toEqual(["DB"]);
   });
 
   // W2
@@ -92,7 +83,6 @@ describe("wrangler.jsonc", () => {
   // W7
   it("turns on nodejs_compat at the top level only (W7)", () => {
     expect(config.compatibility_flags).toContain("nodejs_compat");
-    expect(config.env.preview).not.toHaveProperty("compatibility_flags");
     expect(config.previews).not.toHaveProperty("compatibility_flags");
   });
 
@@ -100,7 +90,6 @@ describe("wrangler.jsonc", () => {
   it("sets the production origin as EMDASH_SITE_URL at the top level only (W9)", () => {
     expect(config.vars?.EMDASH_SITE_URL).toBe(FALLBACK_ORIGIN);
     expect(config.previews.vars).not.toHaveProperty("EMDASH_SITE_URL");
-    expect(config.env.preview.vars).not.toHaveProperty("EMDASH_SITE_URL");
   });
 
   // W11
@@ -108,7 +97,6 @@ describe("wrangler.jsonc", () => {
   it("has no worker loader, Durable Object or exports (W11)", () => {
     for (const key of ["worker_loaders", "durable_objects", "exports", "migrations"]) {
       expect(config, key).not.toHaveProperty(key);
-      expect(config.env.preview, key).not.toHaveProperty(key);
       expect(config.previews, key).not.toHaveProperty(key);
     }
   });
@@ -158,10 +146,6 @@ describe("wrangler.jsonc", () => {
 
   it("sets SITE_ENVIRONMENT to preview for every preview, and nowhere on production (GI1)", () => {
     expect(config.previews.vars?.SITE_ENVIRONMENT).toBe("preview");
-    // Every named environment is a non-production one, so each must set it (a new block cannot forget).
-    const environments = Object.entries(config.env as Record<string, { vars?: Record<string, string> }>);
-    expect(environments.length).toBeGreaterThan(0);
-    for (const [name, block] of environments) expect(block.vars?.SITE_ENVIRONMENT, `env.${name}`).toBe("preview");
     expect(config.vars ?? {}).not.toHaveProperty("SITE_ENVIRONMENT");
   });
 
@@ -169,14 +153,12 @@ describe("wrangler.jsonc", () => {
   // override it: every deploy runs the Worker first for the same three paths and has no not_found_handling.
   it("no environment block overrides assets (GW1, GW2)", () => {
     expect(config.previews).not.toHaveProperty("assets");
-    for (const [name, block] of Object.entries(config.env as Record<string, object>)) expect(block, `env.${name}`).not.toHaveProperty("assets");
   });
 
-  // W3: the Images binding the image endpoint resizes with; W4: not on the legacy preview block.
-  it("binds IMAGES at the top level and under previews, and not in env.preview (W3, W4)", () => {
+  // W3: the Images binding the image endpoint resizes with.
+  it("binds IMAGES at the top level and under previews (W3)", () => {
     expect(config.images).toEqual({ binding: "IMAGES" });
     expect(config.previews.images).toEqual({ binding: "IMAGES" });
-    expect(config.env.preview).not.toHaveProperty("images");
   });
 
   // The D1 assertions check shape and internal consistency, never live ids or names, so they hold
@@ -188,17 +170,16 @@ describe("wrangler.jsonc", () => {
     const production = (db(config)[0] as unknown as { database_name: string }).database_name;
     expect(typeof production).toBe("string");
     expect(production.length).toBeGreaterThan(0);
-    const preview = config.env?.preview;
-    expect(preview?.d1_databases).toHaveLength(1);
-    expect(preview.d1_databases[0]).toMatchObject({ binding: "DB", migrations_dir: "migrations" });
-    expect(preview.d1_databases[0].database_name).toBe(`${production}-preview`);
-    // Five: production's two, env.preview's one, and the previews block's two.
-    expect(JSON.stringify(config).match(/"database_name"/g)).toHaveLength(5);
+    const preview = db(config.previews);
+    expect(preview).toHaveLength(1);
+    expect(preview[0]).toMatchObject({ binding: "DB", migrations_dir: "migrations" });
+    expect((preview[0] as unknown as { database_name: string }).database_name).toBe(`${production}-preview`);
+    // Four: production's two and the previews block's two.
+    expect(JSON.stringify(config).match(/"database_name"/g)).toHaveLength(4);
   });
 
   it("never makes the AI binding remote in either environment", () => {
     expect(config.ai).not.toHaveProperty("remote");
-    expect(config.env.preview.ai ?? {}).not.toHaveProperty("remote");
     expect(config.previews.ai ?? {}).not.toHaveProperty("remote");
   });
 
@@ -209,7 +190,7 @@ describe("wrangler.jsonc", () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) &&
       !/^0{8}-0{4}-0{4}-0{4}-0{12}$|^00000000-0000-0000-0000-00000000000[0-9]$/.test(id);
     const production = config.d1_databases.find((d: { binding: string }) => d.binding === "DB").database_id;
-    const preview = config.env.preview.d1_databases[0].database_id;
+    const preview = config.previews.d1_databases.find((d: { binding: string }) => d.binding === "DB").database_id;
     expect(isAllowed(production)).toBe(true);
     expect(isAllowed(preview)).toBe(true);
     expect(production).not.toBe(preview);
@@ -243,11 +224,10 @@ describe("wrangler.jsonc", () => {
   // The cron list is present and empty, not omitted: an omitted list leaves the deployed cron in place.
   it("declares an empty cron list in both environments (no retention job, feature 033)", () => {
     expect(config.triggers?.crons).toEqual([]);
-    expect(config.env.preview.triggers?.crons).toEqual([]);
   });
 
   it("binds exactly one send_email binding, CONTACT_EMAIL, locked to the fixed destination and sender", () => {
-    for (const block of [config, config.env.preview, config.previews]) {
+    for (const block of [config, config.previews]) {
       expect(block.send_email).toHaveLength(1);
       expect(block.send_email[0]).toEqual({
         name: "CONTACT_EMAIL",
@@ -260,15 +240,13 @@ describe("wrangler.jsonc", () => {
     expect(CONTACT_SENDER).toBe("contact-form@drc.dev");
   });
 
-  // W8: the CMS secrets belong to the production Worker only; the old preview Worker serves no admin.
+  // W8: the CMS secrets belong to the production Worker only; a preview gets its secrets from the Previews Base config.
   it("requires the CMS secrets on production only (W8)", () => {
     expect([...config.secrets.required].sort()).toEqual(["CF_ACCESS_AUDIENCE", "EMDASH_ENCRYPTION_KEY", "TURNSTILE_SECRET_KEY"]);
-    expect(config.env.preview.secrets?.required).toEqual(["TURNSTILE_SECRET_KEY"]);
     expect(config.previews).not.toHaveProperty("secrets");
   });
 
   it("marks only the preview environment with SITE_ENVIRONMENT", () => {
-    expect(config.env.preview.vars?.SITE_ENVIRONMENT).toBe("preview");
     expect(config.previews.vars?.SITE_ENVIRONMENT).toBe("preview");
     expect(config.vars ?? {}).not.toHaveProperty("SITE_ENVIRONMENT");
   });
@@ -302,7 +280,7 @@ describe("wrangler.jsonc", () => {
 
   it("never declares the bare domain in any environment (#156)", () => {
     const bare = new URL(FALLBACK_ORIGIN).hostname.replace(/^www\./, "");
-    const scopes = [config, ...Object.values<{ routes?: unknown[] }>(config.env ?? {})];
+    const scopes = [config, config.previews as { routes?: unknown[] }];
     for (const scope of scopes) {
       for (const route of scope.routes ?? []) {
         const pattern = typeof route === "string" ? route : (route as { pattern: string }).pattern;
@@ -311,21 +289,9 @@ describe("wrangler.jsonc", () => {
     }
   });
 
-  it(
-    "keeps the preview Worker off the production Custom Domain (#156)",
-    async () => {
-      expect(config.env.preview.routes).toEqual([]);
-      const { unstable_readConfig } = await import("wrangler");
-      const resolved = unstable_readConfig({ config: wranglerPath, env: "preview" });
-      expect(resolved.routes ?? []).toEqual([]);
-    },
-    60_000,
-  );
-
   it("holds no secret-looking vars", () => {
     const vars = {
       ...(config.vars ?? {}),
-      ...(config.env?.preview?.vars ?? {}),
       ...(config.previews?.vars ?? {}),
     };
     for (const name of Object.keys(vars)) {

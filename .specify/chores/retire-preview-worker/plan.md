@@ -309,7 +309,7 @@ it present.
 
 ### W4 — Remove `env.preview`; types and config tests follow
 
-- [ ] Done
+- [x] Done
 - Files: `wrangler.jsonc` (delete `env`; reword the comment above `previews` so it no longer says
   it must match `env.preview`), `worker/worker-configuration.d.ts` (regenerate with
   `pnpm run types:worker`, pinned Wrangler), new `worker/src/preview-vars.d.ts`,

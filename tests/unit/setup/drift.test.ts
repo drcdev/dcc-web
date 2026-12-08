@@ -149,17 +149,12 @@ describe("committed ruleset is a complete PUT body", () => {
 describe("Worker secrets <-> manifest drift", () => {
   const config = JSON.parse(stripJsonc(read("wrangler.jsonc"))) as {
     secrets?: { required?: string[] };
-    env?: Record<string, { secrets?: { required?: string[] } }>;
   };
 
-  // S1: the old preview Worker serves no admin, so it needs neither CMS secret (W8, FR-024).
-  it("every secrets.required name in both environments is a secret in the manifest, and the preview needs production's minus the CMS secrets", () => {
+  it("every secrets.required name is a secret in the manifest", () => {
     const production = config.secrets?.required ?? [];
-    const preview = config.env?.preview?.secrets?.required ?? [];
     expect(production.length).toBeGreaterThan(0);
-    const cmsOnly = ["EMDASH_ENCRYPTION_KEY", "CF_ACCESS_AUDIENCE"];
-    expect([...preview].sort()).toEqual(production.filter((name) => !cmsOnly.includes(name)).sort());
-    for (const name of new Set([...production, ...preview])) {
+    for (const name of new Set(production)) {
       const entry = secretManifest.find((s) => s.name === name);
       expect(entry, `${name} is required by wrangler.jsonc but missing from the manifest`).toBeDefined();
       expect(entry!.kind, `${name} must be a secret in the manifest`).toBe("secret");
