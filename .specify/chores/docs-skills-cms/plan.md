@@ -1,8 +1,8 @@
 # Chore plan: docs-skills-cms (issue #226)
 
 Branch `chore/docs-skills-cms`. Slice 13 of `docs/emdash-roadmap.md` ("Slice 13: documentation, skills and
-issues", "Documentation overhaul"). The PR says `Closes #226` (and `Closes #122`, see W8). Compare against
-`origin/main`; the local `main` ref is stale in this worktree.
+issues", "Documentation overhaul"). The PR says `Closes #226` only; #122 stays open (Don's answer, see W9).
+Compare against `origin/main`; the local `main` ref is stale in this worktree.
 
 ## Goal
 
@@ -12,10 +12,12 @@ the how-to sections that now sit at the end of `docs/operations.md` (the three o
 earlier slices, so this is a new file, not a replacement). Move the roadmap's lasting content (the decisions
 still in force, the lost functions, the risks, going back, and one testing rule) into `docs/operations.md`,
 `docs/content-model.md` and `docs/testing.md`, then delete `docs/emdash-roadmap.md` and every pointer to it.
-Bring `docs/setup.md`, `docs/design-source.md`, the setup walkthrough, the four pipeline skills, `_shared/` and
-`CLAUDE.md` up to date; retire the `/content` skill. Record Don's decision on agent access to the CMS. Close
-#122 and re-scope #160, #161, #164, #168, #170, #171, #178 and #189 against the CMS. No user-visible
-behaviour changes: every file edited is documentation, a skill, a code comment or a GitHub issue.
+Delete the closed design comparisons in `docs/design/`. Bring `docs/setup.md`, `docs/design-source.md`, the
+setup walkthrough, the four pipeline skills, `_shared/` and `CLAUDE.md` up to date; retire the `/content`
+skill. Write down Don's decision on agent access to the CMS: no agent account or token yet. Leave #122 open
+with a comment listing the admin steps still to do, and re-scope #160, #161, #164, #168, #170, #171, #178 and
+#189 against the CMS by rewriting their bodies. No user-visible behaviour changes: every file edited is
+documentation, a skill, a code comment or a GitHub issue.
 
 ## Facts checked for this plan
 
@@ -24,9 +26,8 @@ behaviour changes: every file edited is documentation, a skill, a code comment o
   *D1 database* (preview questions cache) stays after #216 too, because D1 has no rename.
 - The constitution (5.0.1) already holds the review rule of decision 4: Principle III says only Don publishes,
   an agent may create a draft, and an agent MUST NOT publish, change a published entry, or hold an account or
-  token whose role allows either. Principle VII already allows a machine account for agents. The condition
-  decision 14 set for a draft-only token ("once the review rule is in the constitution") is met, and no option
-  for agent access needs a constitution amendment.
+  token whose role allows either. Principle VII already allows a machine account for agents. So the decision
+  below needs no constitution amendment.
 - `src/lib/emdash-options.ts` sets `mcp: false`.
 - `tests/unit/content-model/description.test.ts` reads `docs/content-model.md`: it needs exactly one
   `## From files` section (table keys as now), one `## Lost rules` section with 35 numbered rows whose fifth
@@ -40,15 +41,31 @@ behaviour changes: every file edited is documentation, a skill, a code comment o
   `scripts/content-pull.ts:5` ("roadmap decision 14"), and the roadmap rule "Built-in blocks are tested as a reader
   sees them" in `tests/component/portable-text/BlockTable.test.ts:1`, `tests/e2e/a11y.spec.ts:380`,
   `tests/e2e/built-in-blocks.spec.ts:1`, `tests/e2e/visual.spec.ts:312`. Six source comments cite
-  `docs/design/blog.md` or `docs/design/portfolio.md` (`FeaturedGrid.astro`, `LeadStory.astro`, `TopicBanner.astro`,
-  `PostLayout.astro`, `ProjectLayout.astro`, `src/pages/writing/index.astro`).
+  `docs/design/blog.md` or `docs/design/portfolio.md`: `src/components/post/FeaturedGrid.astro`,
+  `src/components/post/LeadStory.astro`, `src/components/post/TopicBanner.astro`, `src/layouts/PostLayout.astro`,
+  `src/layouts/ProjectLayout.astro`, `src/pages/writing/index.astro`.
 - CI tier (`scripts/ci/changed-paths.ts`): `docs/*.md` and non-code files under `.claude/skills/` are docs tier;
   `CLAUDE.md` and `.specify/` are skip-safe; any `.ts`/`.astro` file, and any non-`.md` file under `docs/` (the
-  `docs/design/` images), makes the run **full**. Repointing the code comments (W6) therefore makes this PR full
-  tier (see Risks).
+  `docs/design/` images), makes the run **full**. W6 and W7 therefore make this PR full tier (see Risks).
 - The home page's "See how I can help" button is content in the CMS (no match in `src/` or `seed/`), and the
   launch setup checks #122 mentions were retired (chore `retire-launch-checks`). Everything left in #122 is an
   admin action by Don.
+
+## Don's answers (2026-12-08)
+
+1. **Agent access to the CMS (decisions 4 and 14): (a).** No agent account or token yet. The docs
+   (`CLAUDE.md`, `docs/writing.md`, `docs/operations.md`, setup item 24) say that agents have no CMS account,
+   never sign in to the admin and never publish; an agent drafts text in the conversation or a scratch file and
+   Don puts it into the admin. They also say what a later account would be: a Contributor machine account, which
+   can draft new entries only (it cannot publish or edit a published entry, so edits to live entries stay Don's),
+   with the MCP endpoint still off. W9 opens a plain follow-up issue for it. No setup item, setup-check item or
+   configuration change is made.
+2. **`docs/design/*`: delete.** W7 deletes the folder and rewrites the six code comments that cite it.
+3. **Content issues: rewrite each body** to the CMS wording, plain and declarative (one short plain-language
+   description; no decision lists, file paths, field names or test inventories), plus a one-line comment that
+   it changed.
+4. **#122 stays open.** W9 comments the admin steps still to do (publish the page; point the home page's button
+   at it). The PR does not close #122.
 
 ## Acceptance
 
@@ -64,64 +81,71 @@ Run from the worktree root. Before-counts were taken on this branch at 26d9c69d.
    `git grep -nE "roadmap (decision|item)|roadmap, \"|roadmap \"" -- docs CLAUDE.md .claude/skills src scripts tests`
    prints nothing. Before: `docs/operations.md` 2, `scripts/content-pull.ts` 1, four test files 1 each.
    (The `Lost rules` column header "Roadmap item" is renamed; see W1.)
-3. **`/content` retired.** `test ! -e .claude/skills/content`, and
+3. **No design comparisons left.** `test ! -e docs/design`, and
+   `git grep -n "docs/design/" -- . ':!specs' ':!.specify/chores' ':!tests/unit/ci/changed-paths.test.ts'`
+   prints nothing. Before: 62 files under `docs/design/`, and 6 source comments plus the roadmap citing it.
+   (`changed-paths.test.ts` uses `docs/design/…` only as sample path strings.)
+4. **`/content` retired.** `test ! -e .claude/skills/content`, and
    `git grep -nE "(^|[^a-zA-Z_/-])/content([^a-zA-Z_/-]|$)" -- CLAUDE.md .claude docs` prints nothing.
    Before: 8 files (`_shared/{open-pr,preview-check,verify-gate,visual-baselines}.md`, `chore/SKILL.md`,
    `content/SKILL.md`, `tweak/SKILL.md`, `CLAUDE.md`), plus the roadmap.
-4. **Slice 13 is not described as future.** `git grep -n "slice 13" -- docs CLAUDE.md .claude/skills` prints
+5. **Slice 13 is not described as future.** `git grep -n "slice 13" -- docs CLAUDE.md .claude/skills` prints
    nothing. Before: `CLAUDE.md` 2, `content/SKILL.md` 1.
-5. **One writing guide.** `test -f docs/writing.md`, and
+6. **One writing guide.** `test -f docs/writing.md`, and
    `grep -cE "^## (Writing and publishing|Editing Now)" docs/operations.md` prints `0` (before: `4`).
    `grep -c "docs/writing.md" docs/operations.md CLAUDE.md` is at least 1 in each.
-6. **Stale skill wording gone.** `grep -n "content collection schema" .claude/skills/*/SKILL.md` prints nothing
-   (before: `tweak/SKILL.md:43`). `grep -n "serving static assets" docs/setup.md` prints nothing (before: line 156).
-7. **Agent access recorded.** `CLAUDE.md`, `docs/writing.md` and `docs/operations.md` each state the agent
-   access rule Don chose (see the `[NEEDS DECISION]` below), with no contradiction:
-   `grep -n "Contributor\|agent" CLAUDE.md docs/writing.md docs/operations.md` is read by the review phase.
-8. **Tests green, docs tier.** Under the guard:
-   `bash scripts/run-guarded.sh 600 pnpm exec vitest run tests/unit/content-model tests/unit/setup-check tests/unit/site-check tests/unit/ci`
-   is green, and the orchestrator's tiered gate is green. The tier is **full** because of W6's comment edits
-   (and W9 if Don chooses to delete `docs/design/`); see Risks for how the gate is run.
-9. **Issues.** #122 has a closing comment and is closed by the PR's `Closes #122`; each of #160, #161, #164,
-   #168, #170, #171, #178 and #189 carries the re-scope written in W8 (as a comment or body edit, per Don's
-   decision); #216 carries a comment that the roadmap is gone and the issue body is its whole spec.
-   Check: `gh issue view <n> --comments` for each.
+7. **Stale skill and setup wording gone.** `grep -n "content collection schema" .claude/skills/*/SKILL.md`
+   prints nothing (before: `tweak/SKILL.md:43`). `grep -n "serving static assets" docs/setup.md` prints nothing
+   (before: line 156).
+8. **Agent access written down as answer 1.** `CLAUDE.md`, `docs/writing.md`, `docs/operations.md` and
+   `docs/setup.md` item 24 each say agents have no CMS account and never publish, and that a later account would
+   be a Contributor's (`grep -n "Contributor" CLAUDE.md docs/writing.md docs/operations.md docs/setup.md` finds
+   each). `git diff origin/main -- src/lib/emdash-options.ts scripts/setup-check` shows no change other than
+   comments.
+9. **Tests green.** Under the guard:
+   `bash scripts/run-guarded.sh 600 pnpm exec vitest run tests/unit/content-model tests/unit/setup-check tests/unit/site-check tests/unit/ci tests/component/portable-text`
+   is green, and the orchestrator's tiered gate is green. The tier is **full** because of W6 and W7; see Risks
+   for how the gate is run.
+10. **Issues.** #122 is open, with a comment listing the two admin steps. Each of #160, #161, #164, #168, #170,
+    #171, #178 and #189 has the body written in W9 and a one-line comment that it changed. #216 has a comment
+    that the roadmap is gone and its body is its whole spec. One new follow-up issue for a draft-only agent
+    account exists. Check: `gh issue view <n> --comments` for each; every URL is listed under "Issue actions".
 
 ## Scope
 
 **In:** `docs/writing.md` (new), `docs/operations.md`, `docs/content-model.md`, `docs/testing.md` (one rule),
 `docs/setup.md`, `docs/design-source.md` ("Content structure"), `docs/emdash-roadmap.md` (deleted),
-`CLAUDE.md`, `.claude/skills/{chore,deliver,tweak,squash,setup-walkthrough}/SKILL.md`,
+`docs/design/` (deleted), `CLAUDE.md`, `.claude/skills/{chore,deliver,tweak,squash,setup-walkthrough}/SKILL.md`,
 `.claude/skills/_shared/*.md`, `.claude/skills/content/` (deleted), the code comments listed above, and the
-GitHub issues named above. `docs/design/*` only if Don chooses deletion.
+GitHub issues named above.
 
 **Out:**
 - `specs/` and `.specify/chores/`: history, left as they are.
 - `VOICE.md`: no change (roadmap).
 - The constitution: no edit (see "Decisions made").
 - Slice 3 (#216): retiring the `dcc-web-preview` Worker and the docs lines that name it is #216's work.
-- Any agent account, token, MCP endpoint or setup-check item, unless Don chooses option (b) below; option (c)
-  is never in this chore.
+- Any agent account, token, MCP endpoint or setup-check item (answer 1).
+- Closing #122 (answer 4).
 - Building any of the re-scoped features.
 - Sharding the `e2e` job (slice 12 follow-up, its own chore).
 
 **Follow-ups for the PR body:** #216 (retire `dcc-web-preview`, then drop its lines from `docs/setup.md`, the
-walkthrough and `CLAUDE.md`); the agent-access follow-up issue if Don picks (a); the `e2e` sharding chore.
+walkthrough and `CLAUDE.md`); #122 (Don's two admin steps); the new draft-only agent account issue from W9; the
+`e2e` sharding chore.
 
 ## Constitution Check
 
 - I. Test-First: no behaviour changes; the existing doc-reading unit tests (content model, setup check, changed
-  paths) stay green and are not weakened. No new test is needed for prose. Pass.
-- II. Automated Release Gate: the PR runs the tiered gate in CI; nothing bypasses it. Pass.
+  paths) stay green and are not weakened. No new test is needed for prose or comments. Pass.
+- II. Automated Release Gate: the PR runs the tiered gate in CI (full tier); nothing bypasses it. Pass.
 - III. Human Review: one PR from `drc-agents`, Don approves. The docs restate III's rule (only Don publishes; an
-  agent may draft and never publishes or edits a published entry). Issue edits are outward actions done only as
-  planned in W8. Pass.
+  agent may draft and never publishes or edits a published entry) and add that agents have no CMS account yet.
+  Issue edits are outward actions done only as Don answered. Pass.
 - IV. First-Party Before Custom: the writing guide describes EmDash's own admin features and built-in blocks,
   cited from the EmDash docs; nothing custom is added. Pass.
 - V. Cached by Default: unchanged; `docs/operations.md` "After a publish" stays as the cache description. Pass.
 - VI. Content in the CMS, Code in Git: the docs now say where content lives and who publishes it. Pass.
-- VII. Private Data: no account is added unless Don picks (b), which VII already allows as a machine account
-  holding no personal data. No secret is printed. Pass.
+- VII. Private Data: no account is added. No secret is printed. Pass.
 - VIII. Cloudflare Best Practices: no configuration change; setup docs keep the Cloudflare citations they have.
   Pass.
 - IX. Cost Ceiling: no new resource or cost. Pass.
@@ -133,9 +157,6 @@ walkthrough and `CLAUDE.md`); the agent-access follow-up issue if Don picks (a);
 - **The constitution's one mention of the roadmap stays.** It is in the dated Sync Impact Report (an HTML
   comment recording the 5.0.0 → 5.0.1 amendment), which is history, like `specs/`. Changing it would need the
   `speckit-constitution` skill and a version bump for no change in any rule.
-- **Close #122.** The page, its menu link and the home button are all CMS content now, and the launch checks it
-  mentions are retired, so nothing in it is pipeline work. The closing comment lists the two admin steps (publish
-  Work with me; point the home page's button at it) so the reminder is not lost.
 - **Repoint the code comments that cite the roadmap** rather than leave dangling paths. They are comment-only
   edits with no behaviour change; they make the CI tier full (see Risks).
 - **#216 is not re-scoped**, only told that its body is now its whole spec, because its body already is.
@@ -145,60 +166,13 @@ walkthrough and `CLAUDE.md`); the agent-access follow-up issue if Don picks (a);
   as dated history once the roadmap is gone, and changing it would mean editing the test, which this chore does
   not need.
 
-## [NEEDS DECISION] Agent access to the CMS (decisions 4 and 14)
-
-Question: Do agents get a CMS account for drafting now, now that the constitution holds the review rule?
-
-- **(a) Recommended: no agent account or token yet; write the rule down.** The docs (`CLAUDE.md`,
-  `docs/writing.md`, `docs/operations.md`) say that agents have no CMS account, never sign in to the admin and
-  never publish; an agent drafts text in the conversation or a scratch file and Don pastes it into the admin.
-  The docs also say what a later account would be: a Contributor machine account, which can draft new entries
-  only (it cannot publish or edit a published entry, so edits to live entries stay Don's), with the MCP endpoint
-  still off. W8 opens a plain follow-up issue for it. This chore stays documentation only.
-- **(b) A Contributor machine account and API token now, MCP off.** Don creates the account and token in the
-  admin; agents create drafts through EmDash's REST API with the token from a gitignored `.env` entry. This chore
-  then also adds a setup item 25 to `docs/setup.md` and a step to the setup walkthrough, and a setup-check item
-  that confirms the account exists with the Contributor role (code: a new unit test first, full tier). Before
-  any of that, the item must confirm from the EmDash docs that a Contributor's token cannot publish or change a
-  published entry (Principle III's MUST); if the docs do not say so, the item stops and reports. Adds one work
-  item (W10) and a Don step.
-- **(c) As (b), and turn the MCP endpoint on.** `mcp: true` in `src/lib/emdash-options.ts` adds a signed-in
-  server endpoint (Principles V and VIII), so it is a feature with its own spec, tests and preview check, not
-  this chore. Choosing (c) means doing (a) here and running (c) later through `/deliver`.
-
-No option needs a constitution amendment: Principles III and VII already cover a Contributor machine account.
-
-## [NEEDS DECISION] `docs/design/*` (the roadmap says "Proposal: delete. Don's call")
-
-Question: Delete the closed design comparisons `docs/design/blog.md`, `docs/design/portfolio.md` and their 60
-images?
-
-- **(a) Recommended: keep them.** Six layout and component comments cite them as the reason for the current
-  design ("Direction A of docs/design/blog.md", "Direction C, docs/design/portfolio.md"), so they are still the
-  design rationale of live code. Only their old preview addresses are stale; W4 adds one line at the top of each
-  saying those addresses no longer answer. No image is touched.
-- **(b) Delete them.** W9 deletes `docs/design/` and rewrites the six code comments to state the chosen
-  direction in a sentence, naming the pull request where the comparison is kept in history. It also removes the
-  design rows from the roadmap mapping. Same full tier as W6 already causes.
-
-## [NEEDS DECISION] How the content issues are re-scoped
-
-Question: Re-scope #160, #161, #164, #168, #170, #171, #178 and #189 by a comment or by editing the body?
-
-- **(a) Recommended: a comment on each, body untouched.** The body stays Don's words; a short plain comment from
-  `drc-agents` says how the issue now sits against the CMS (W8 gives each text). `/deliver` and `/chore` already
-  read an issue's comments. Bodies that state something now false (#171's "static pages", #189's file paths) keep
-  it, with the comment correcting it.
-- **(b) Edit the body to the CMS wording, and comment that it changed.** Each body becomes the plain description
-  in W8 (GitHub keeps the edit history). The issue then reads correctly on its own, at the cost of rewriting
-  Don's text.
-
 ## Work items
 
-Order: W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8 (→ W9, W10 only if chosen). W1 and W2 move content before W6
-deletes the roadmap; W6 deletes it and fixes every remaining reference in one sitting. Each item reads
-`CLAUDE.md`, `VOICE.md` and the files it names; keeps the repository's plain style (short declarative sentences,
-no marketing words); makes no behaviour change; and commits nothing (the orchestrator commits).
+Final execution order: W1 → W9, one at a time. W1 and W2 move content before W6 deletes the roadmap; W6
+deletes it and fixes every remaining reference in one sitting; W7 deletes the design docs; W8 sweeps; W9 acts on
+GitHub. Each item reads `CLAUDE.md`, `VOICE.md` and the files it names; keeps the repository's plain style
+(short declarative sentences, no marketing words); makes no behaviour change; and commits nothing (the
+orchestrator commits).
 
 ### W1 Move the roadmap's lasting content into the operations, content-model and testing docs
 
@@ -211,17 +185,18 @@ confidence". Move what still governs the site, written as current fact (not as a
 
 - `docs/operations.md`, new section "Why the site is set up this way" (after the intro): one short paragraph
   or row each for decision 2 (server-rendered, edge-cached, purge on publish; point to "After a publish"),
-  4 (only Don publishes; wording per the agent-access decision), 5 (no git mirror; backups cover recovery),
-  6 (stays on Workers Free, Workers Paid USD 5 is the fallback), 7 (Access on the admin and on every preview,
-  CI crawl with a service token), 8 (previews on `workers.dev`), 9 (one shared preview database, a copy of
-  production refreshed by `content:pull` when Don chooses; the preview admin is a place to test, not to write),
-  10 (separate content database; the questions database is separate), 13 (`dcc-web-preview` kept until #216),
-  14 (agent access, per the decision). Add "Known risks" (the roadmap's Risks rows that still apply: EmDash
-  upgrade pace and built-in block markup, a built-in block failing CSP or accessibility, project stories drifting
-  from the four-part shape, model drift between databases, a bad publish, a refused save on Workers Free, Worker
-  Previews in beta) and "Going back" (after slice 11 there is no file content to return to: recovery is a
-  restore from backup, and a code change is reverted by pull request). Replace the intro's "roadmap decision 14"
-  and the "Production content is filling slice by slice…" paragraph with current fact.
+  4 and 14 (only Don publishes; agents have no CMS account yet, and a later one would be a Contributor machine
+  account with MCP off: answer 1), 5 (no git mirror; backups cover recovery), 6 (stays on Workers Free, Workers
+  Paid USD 5 is the fallback), 7 (Access on the admin and on every preview, CI crawl with a service token),
+  8 (previews on `workers.dev`), 9 (one shared preview database, a copy of production refreshed by
+  `content:pull` when Don chooses; the preview admin is a place to test, not to write), 10 (separate content
+  database; the questions database is separate), 13 (`dcc-web-preview` kept until #216). Add "Known risks" (the
+  roadmap's Risks rows that still apply: EmDash upgrade pace and built-in block markup, a built-in block failing
+  CSP or accessibility, project stories drifting from the four-part shape, model drift between databases, a bad
+  publish, a refused save on Workers Free, Worker Previews in beta) and "Going back" (there is no file content to
+  return to: recovery is a restore from backup, and a code change is reverted by pull request). Replace the
+  intro's "roadmap decision 14" and the "Production content is filling slice by slice…" paragraph with current
+  fact.
 - `docs/content-model.md`: a section "What a body may contain" (decision 15's rule and the "After" column of its
   component table, as current fact; the four follow-up answers); a section "Lost guarantees" holding the roadmap's
   "Functionality that may be lost" rows that still describe the site (Guarantees about content, Review/history and
@@ -252,10 +227,11 @@ for testing only) and publish in the admin; what each field is for (point to `do
 collection rather than restating it); which built-in blocks the site styles (from W1's "What a body may
 contain"); images and alt text (a picture with no alt text is drawn as decorative); code blocks (file name, no
 highlighting, no copy button); drafts; the usual four-part shape of a project story and the `project-story`
-reusable section; what agents may do (per the agent-access decision); and that the change shows per "After a
-publish" in `docs/operations.md`. `docs/operations.md` keeps "After a publish" and gains one line pointing to
-`docs/writing.md`; its intro stops promising the writing sections. Cite the EmDash docs pages it relies on
-(see "Docs citations"), reading them first (Principle IV); where a docs page does not say something, say so.
+reusable section; what agents may do (answer 1: no CMS account; they draft text and Don puts it in the admin);
+and that the change shows per "After a publish" in `docs/operations.md`. `docs/operations.md` keeps "After a
+publish" and gains one line pointing to `docs/writing.md`; its intro stops promising the writing sections. Cite
+the EmDash docs pages it relies on (see "Docs citations"), reading them first (Principle IV); where a docs page
+does not say something, say so.
 
 **Test:** no behaviour: n/a (new prose; no test reads `docs/operations.md` or `docs/writing.md`). Run
 `tests/unit/content-model` once in case a link edit touched `docs/content-model.md`.
@@ -271,11 +247,12 @@ database and preview secrets, analytics on `www` only). `dcc-web-preview` the Wo
 named with #216; `dcc-web-preview` the D1 database stays as the preview questions database. Items 19–24 already
 exist: check each against `wrangler.jsonc` and `src/lib/emdash-options.ts` and correct only what is wrong. Keep
 every heading's number, title shape and `{#anchor}`, and the What/Where/How confirmed/Principle/Secrets layout.
-Add the agent-access line to item 24 (admin set up) per the decision. Setup walkthrough: re-read "Contact
-bindings", "Databases part" and "Content management (items 19 to 24)" against `docs/setup.md` after the edit and
-fix what disagrees; keep the `dcc-web-preview` lines while #216 is open. `docs/design-source.md` "Content
-structure": say where content now lives (EmDash) and how pages are drawn (templates), replacing any file-content
-wording.
+Add to item 24 (admin set up) that the admin has one account, Don's; agents have no account yet, and a later
+one would be a Contributor machine account (answer 1). Setup walkthrough: re-read "Contact bindings",
+"Databases part" and "Content management (items 19 to 24)" against `docs/setup.md` after the edit and fix what
+disagrees; keep the `dcc-web-preview` lines while #216 is open. `docs/design-source.md` "Content structure": say
+where content now lives (EmDash) and how pages are drawn (templates), replacing any file-content wording; if it
+cites `docs/design/`, drop that citation (W7 deletes the folder).
 
 **Test:** existing: `tests/unit/setup-check` and `tests/unit/site-check` under the guard (they read anchors and
 items). No new test.
@@ -283,8 +260,7 @@ items). No new test.
 ### W4 Retire `/content` and update the pipeline skills and `_shared/`
 
 **Files:** `.claude/skills/content/` (delete), `.claude/skills/_shared/{open-pr,preview-check,verify-gate,visual-baselines}.md`,
-`.claude/skills/{chore,deliver,tweak,squash}/SKILL.md`; also `docs/design/blog.md` and `docs/design/portfolio.md`
-(one top line each) only if Don chose to keep them.
+`.claude/skills/{chore,deliver,tweak,squash}/SKILL.md`.
 
 Delete the `/content` skill. Drop `/content` from each `_shared` "Included by" line and from the `chore` and
 `tweak` descriptions (a content edit is now "done by Don in the admin, not a pipeline"). Replace `tweak` step 2
@@ -305,10 +281,11 @@ new test: n/a (skills are prose read by agents).
 Remove the slice-13-as-future sentences (intro and "Orchestration skills") and both roadmap mentions. Say
 `/deliver`, `/tweak`, `/squash` and `/chore` are the pipelines ("four pipelines" in the `_shared` sentence).
 Add a short section "Content": content lives in the EmDash admin (production database `dcc-web-content`, media
-bucket `dcc-web-media`), Don writes and publishes, agents never publish or edit a published entry and (per the
-decision) have no CMS account; point to `docs/writing.md`, `docs/content-model.md` and `docs/operations.md`.
-Describe previews as one Worker: every non-`main` branch is a Worker Preview of `dcc-web` behind Access, at
-`<alias>-dcc-web.drc-dev.workers.dev`; `dcc-web-preview` is kept until #216.
+bucket `dcc-web-media`); Don writes and publishes; agents have no CMS account, never sign in to the admin, never
+publish or edit a published entry, and draft text for Don to put in (answer 1); point to `docs/writing.md`,
+`docs/content-model.md` and `docs/operations.md`. Describe previews as one Worker: every non-`main` branch is a
+Worker Preview of `dcc-web` behind Access, at `<alias>-dcc-web.drc-dev.workers.dev`; `dcc-web-preview` is kept
+until #216.
 
 **Test:** no behaviour: n/a (`CLAUDE.md` is skip-safe agent guidance; no test reads it).
 
@@ -323,120 +300,130 @@ First check `roadmap-mapping.md` (W1): every section is either moved or marked h
 roadmap. Repoint each comment to where its point now lives, comment text only: `site-origin.ts` to
 `docs/setup.md#workers-builds`; `BlockTable.astro` keeps its history but drops the path (the issue number
 stays); `content-pull.ts` "roadmap decision 14" to `docs/operations.md`; the four test comments to
-`docs/testing.md`'s built-in-blocks bullet. Then run acceptance greps 1–4 and fix what remains, except the
-constitution's Sync Impact Report.
+`docs/testing.md`'s built-in-blocks bullet. Then run acceptance greps 1, 2, 4 and 5 and fix what remains, except
+the constitution's Sync Impact Report.
 
-**Test:** existing: lint and typecheck of the touched code files
-(`bash scripts/run-guarded.sh 300 pnpm exec eslint <files>`, `pnpm exec astro check` is not needed for a
-comment), and `tests/component/portable-text/BlockTable.test.ts` under the guard. The three e2e files are
-comment-only; their run is the orchestrator's gate. No coverage changes (no test moved or removed).
+**Test:** existing: `bash scripts/run-guarded.sh 300 pnpm exec eslint <touched code files>` and
+`tests/component/portable-text/BlockTable.test.ts` under the guard. The three e2e files are comment-only; their
+run is the orchestrator's gate. No coverage changes (no test moved or removed).
 
-### W7 Sweep for consistency
+### W7 Delete `docs/design/` and rewrite the comments that cite it
 
-**Files:** every file touched by W1–W6.
+**Files:** `docs/design/` (delete: `blog.md`, `portfolio.md` and the image folders, 62 tracked files),
+`src/components/post/FeaturedGrid.astro`, `src/components/post/LeadStory.astro`,
+`src/components/post/TopicBanner.astro`, `src/layouts/PostLayout.astro`, `src/layouts/ProjectLayout.astro`,
+`src/pages/writing/index.astro`, `.specify/chores/docs-skills-cms/roadmap-mapping.md` (mark the roadmap's
+`docs/design/*` row "deleted in W7").
 
-Run all acceptance greps; read `docs/writing.md`, `docs/operations.md`, `CLAUDE.md` and the agent-access lines
-together and remove any contradiction or duplicated passage (operations must not restate writing). Check
-internal links (`docs/…#anchor`) resolve to a heading that exists. Record before/after counts in this plan's
-Acceptance as a short "Measured" list.
+Before deleting, read `docs/design/blog.md` (Direction A) and `docs/design/portfolio.md` (Direction C) so each
+comment can state the chosen direction in one plain sentence (what the layout does), naming the spec or pull
+request where the comparison is kept in history (find it with `git log --follow -- docs/design/blog.md`). Edit
+comment text only; no markup, class or logic changes. Then run acceptance grep 3.
+`tests/unit/ci/changed-paths.test.ts` uses `docs/design/blog.md` and `docs/design/x.png` only as sample path
+strings; leave them.
 
-**Test:** existing: the item-8 Vitest command under the guard.
+**Test:** existing: `bash scripts/run-guarded.sh 300 pnpm exec eslint <the six files>` under the guard. No
+coverage change (no test moved or removed).
 
-### W8 Close #122 and re-scope the content issues
+### W8 Sweep for consistency
 
-**Files:** none in the repository. GitHub issues only. Run `gh auth switch --user drc-agents` before the first
-write and `gh auth switch --user drcdev` straight after the last. Write each text in plain declarative language:
-no file paths, field names, decision lists or test inventories (project convention for issues). Form per the
-re-scope decision: (a) a comment, or (b) a body rewrite plus a one-line comment "Re-scoped for the CMS (#226)".
+**Files:** every file touched by W1–W7.
 
-- **#122** (comment, then closed by the PR's `Closes #122`): "Work with me is now an entry in the CMS. What is
-  left is done in the admin: publish the page, and point the home page's 'See how I can help' button at it. The
-  launch checks this issue mentions were retired, so nothing in the code needs to change."
-- **#160** Leadership case studies are a new collection in the CMS beside project stories, which Don adds as a
-  model change (tried on the preview database first). Each case study is written and published in the admin as
-  one body of built-in blocks; the scale tags are fields of the entry. The site adds a listing and a page for
-  them, drawn on request like project stories.
-- **#161** Decision records are a collection in the CMS. Each record is written in the admin and may name the
-  project it came from; the revisit verdict (right, wrong or mixed, with a sentence) is a field Don fills in when
-  he revisits it, and publishing that change updates the card. The site adds the gallery and the record page.
-- **#164** Executive essays are posts in the CMS marked by a Category. The one-page brief is a file uploaded to
-  the media library and linked from the essay. The site work is how the writing section sets these essays apart
-  and offers the download.
-- **#168** "How I lead" is a page written and published in the admin. The quotes sit in the page body as quotes
-  unless they need their own layout; only then is there site work.
-- **#170** Field notes are posts in the CMS in a "From the field" Category. Don writes and publishes them in the
-  admin. The site work is how the writing section shows them between the longer essays.
-- **#171** The Technology page is a page in the CMS, and a page body holds only built-in blocks, so the
-  interactive diagram is drawn by the page's template from code beside the body. It describes the site as it is
-  now: pages rendered on request and cached at Cloudflare's edge, the admin and content database, the media
-  bucket, the questions panel with its own database and Workers AI, the bot check, the contact form's email path,
-  and branch previews on the same Worker behind a sign-in.
-- **#178** A post body holds only built-in blocks, so the scenarios live in code, like the Wayfinder
-  self-assessment, and are shown on their own interactive page that the Wayfinder post links to.
-- **#189** The self-assessment is defined in code and shown on its own page, so this work is unchanged by the
-  CMS. Plain restatement: the results show a bar for each of the five shifts beside its score, grouped into
-  strengths and growth areas, with colours that meet contrast in both themes; screen readers hear the same
-  scores and recommendations; printing, the share link and the no-JavaScript page keep working.
-- **#216** (comment only): "The roadmap this issue points to was deleted in #226; this issue's body is its whole
+Run all acceptance greps (1–8); read `docs/writing.md`, `docs/operations.md`, `CLAUDE.md`, `docs/setup.md`
+item 24 and the agent-access lines together and remove any contradiction or duplicated passage (operations must
+not restate writing). Check internal links (`docs/…#anchor`) resolve to a heading that exists and that nothing
+links to `docs/design/` or the roadmap. Record before/after counts in this plan's Acceptance as a short
+"Measured" list.
+
+**Test:** existing: the acceptance item 9 Vitest command under the guard.
+
+### W9 Re-scope the content issues, comment on #122 and #216, and open the agent-account follow-up
+
+**Files:** none in the repository except this plan ("Issue actions" list). GitHub issues only. Run
+`gh auth switch --user drc-agents` before the first write and `gh auth switch --user drcdev` straight after the
+last. Every body is one short plain-language description: no file paths, field names, decision lists or test
+inventories (project convention for issues). For each of #160, #161, #164, #168, #170, #171, #178 and #189,
+replace the body with the text below (`gh issue edit <n> --body-file <scratch file>`) and add the comment
+"Re-scoped for the CMS in #226. The earlier wording is in this issue's edit history." Keep each issue's title
+and labels.
+
+- **#160** "The site has a collection of leadership case studies beside the project stories. Each one is an
+  approved, anonymised story from Don's career, such as data modernisation, standing up AI support and
+  compliance, or pandemic response planning, told around a decision: what the organisation faced, the options,
+  what Don chose or recommended, and what happened, including times the advice was not to go ahead. A short line
+  of scale tags shows the team size, budget band, stakeholders and timeline. Don writes and publishes each case
+  study in the CMS, like a project story, and the site lists them and shows each on its own page."
+- **#161** "The site has a gallery of decision records, kept in the CMS. Each record is a short card with its own
+  link that gives the context, the options considered, the trade-offs, the decision and the outcome, and may name
+  the project it came from. Six or twelve months later Don revisits a record in the CMS and marks the call as
+  right, wrong or mixed, with a sentence on why, so readers can see how his judgement held up over time."
+- **#164** "The writing section has a small set of flagship essays for executives, such as what a health
+  authority should do about AI in the next eighteen months. Each essay is a post in the CMS, set apart from the
+  other posts, and comes with a one-page brief that a reader can download and pass to their board or leadership
+  team. Don uploads the brief with the essay."
+- **#168** "The site has a 'How I lead' page: a one-page operating manual covering how Don sets direction, runs a
+  team, handles conflict and makes decisions without formal authority, with short quotes from people who have
+  worked for him or with him. Don writes and publishes it in the CMS like any other page."
+- **#170** "The writing section has 'From the field' notes: short dated posts of a few paragraphs from Don's
+  current data and AI work, published between the long essays so the site shows recent activity. Don writes them
+  in the CMS as posts in their own category, and the writing section shows them apart from the long essays."
+- **#171** "The Technology page is built around an interactive diagram of how the site works today: pages drawn
+  on request and cached at Cloudflare's edge, the content admin with its database and media store, the questions
+  panel with its database and Workers AI model, the bot check, the contact form's email path, and branch previews
+  behind a sign-in. Clicking a part explains it briefly and opens its source code in the public repository. The
+  page's text is written in the CMS; the diagram is part of the site's code, because a page body holds only
+  standard blocks."
+- **#178** "The reader works through a short branching scenario drawn from the Systems Leadership Wayfinder post,
+  such as three departments that each define 'readmission' differently while the reader has no authority over any
+  of them. They pick a response, see which mindset shift it reflects, and read Don's commentary on it. Workers AI
+  could optionally give feedback on a free-text answer. Like the Wayfinder self-assessment, the scenarios are part
+  of the site's code and have their own page, which the post links to."
+- **#189** "When a reader finishes the Wayfinder self-assessment, the results show a bar for each of the five
+  mindset shifts beside its score, grouped into strengths and growth areas, in colours that meet contrast in both
+  themes. Screen readers hear the same scores and recommendations as before, and printing, the share link and the
+  page without JavaScript keep working."
+- **#122** (comment only; the issue stays open and the PR does not close it): "Work with me is now an entry in
+  the CMS, and the launch checks this issue mentions were retired, so no code change is left. Two steps remain,
+  both in the admin: publish the Work with me page, and point the home page's 'See how I can help' button at it."
+- **#216** (comment only): "The roadmap this issue points to was deleted in #226. This issue's body is its whole
   spec."
-- If the agent-access decision is (a): open one issue "Draft-only CMS account for agents" with the plain
-  description: agents get a Contributor account in the CMS so they can draft new entries for Don to review and
-  publish; they cannot publish or edit a published entry. Add its number to the PR body's follow-ups.
+- **New issue** "Draft-only CMS account for agents" (no label beyond what the repository uses for chores, if
+  any), body: "Agents get their own account in the CMS with the Contributor role, so they can draft new entries
+  for Don to review and publish. The account cannot publish or change a published entry, and the CMS's agent
+  endpoint stays off." Add its number to the PR body's follow-ups.
 
-Record each comment or edit URL at the end of this plan under "Issue actions".
+Record each edit, comment and the new issue URL at the end of this plan under "Issue actions".
 
-**Test:** no behaviour: n/a (GitHub issues). Check: `gh issue view <n> --comments` shows each text.
-
-### W9 Delete `docs/design/` (only if Don chooses (b) for the design docs)
-
-**Files:** `docs/design/` (delete), the six source comments listed in "Facts checked", `roadmap-mapping.md` (n/a
-if W6 has run; note it here instead).
-
-Delete the folder and rewrite each comment to name the chosen direction in a sentence with the spec or pull
-request that holds the comparison. `tests/unit/ci/changed-paths.test.ts` uses `docs/design/blog.md` and
-`docs/design/x.png` only as sample path strings; leave them.
-
-**Test:** existing: eslint on the six files under the guard. No coverage change.
-
-### W10 Agent machine account (only if Don chooses (b) for agent access)
-
-**Files:** `docs/setup.md` (new item 25 with its anchor), `.claude/skills/setup-walkthrough/SKILL.md`,
-`scripts/setup-check/items.ts` and a new check under `scripts/setup-check/checks/`, its test under
-`tests/unit/setup-check/checks/`, `.env.example` if one names local secrets.
-
-First read the EmDash docs on roles and API tokens and quote the line that shows a Contributor's token cannot
-publish or edit a published entry; if no page says so, stop and report. Then write the check's unit test first
-(primary layer: unit, a check's result for a mocked API answer), then the check, the setup item and the
-walkthrough step. Don creates the account and token himself.
-
-**Test:** new-first, unit: the check reports complete only for an account with the Contributor role.
+**Test:** no behaviour: n/a (GitHub issues). Check: `gh issue view <n> --comments` shows each body and comment.
 
 ## Docs citations (Principle IV)
 
-No tool's usage changes in W1–W8. The writing guide describes EmDash's admin, so W2 reads and cites the EmDash
-docs source pages it relies on (as the roadmap did, from the `emdash-cms/emdash` docs at docs.emdashcms.com):
-working with content, preview links, media, the built-in blocks and Portable Text rendering, sections (reusable
-sections), and users and roles. W10, if chosen, cites the EmDash pages on roles and API tokens. Cloudflare facts
-moved from the roadmap keep their original citations (Worker Previews:
-<https://developers.cloudflare.com/workers/previews/>).
+No tool's usage changes. The writing guide describes EmDash's admin, so W2 reads and cites the EmDash docs
+source pages it relies on (as the roadmap did, from the `emdash-cms/emdash` docs at docs.emdashcms.com): working
+with content, preview links, media, the built-in blocks and Portable Text rendering, sections (reusable
+sections), and users and roles (for the Contributor wording of answer 1). Cloudflare facts moved from the
+roadmap keep their original citations (Worker Previews: <https://developers.cloudflare.com/workers/previews/>).
+`gh issue edit --body-file` and `gh issue comment` are used as documented by `gh help issue`.
 
 ## Risks
 
-- **The CI tier is full, not docs.** W6 edits `.ts`, `.astro` and test files (comments only), so CI runs the
-  full gate (about 8 minutes). Locally the changed-paths tier is also full; per project memory the orchestrator
-  asks Don before a local full `pnpm run verify` (parallel gates have crashed his machine) or, with his okay,
-  runs the docs-tier checks plus eslint on the touched files locally and lets CI run the full gate.
-- **A lasting fact is lost with the roadmap.** Mitigated by `roadmap-mapping.md` (W1), checked again in W6 and
-  by the review phase; the roadmap stays readable in git history.
+- **The CI tier is full, not docs.** W6 and W7 edit `.ts`, `.astro` and test files (comments only) and delete
+  images under `docs/`, so CI runs the full gate (about 8 minutes). Locally the changed-paths tier is also full;
+  per project memory the orchestrator asks Don before a local full `pnpm run verify` (parallel gates have crashed
+  his machine) or, with his okay, runs the acceptance item 9 tests plus eslint on the touched files locally and
+  lets CI run the full gate.
+- **A lasting fact is lost with the roadmap or the design docs.** Mitigated by `roadmap-mapping.md` (W1), checked
+  again in W6 and W7 and by the review phase; both stay readable in git history.
 - **The content-model test breaks on a reshaped table.** W1 keeps the Lost rules column order and the
   test-held wording, and runs the test before handing back.
 - **A setup anchor changes** and a setup-check message points nowhere. W3 keeps every anchor; the setup-check
-  tests run in W3 and W7.
-- **Outward-facing issue edits are wrong or unwanted.** They are done only after Don's re-scope decision, from
-  `drc-agents`, in plain wording, and every one is listed in "Issue actions" so it can be reverted.
+  tests run in W3 and W8.
+- **Outward-facing issue edits are wrong or unwanted.** They follow Don's answers, run from `drc-agents`, keep
+  the earlier text in GitHub's edit history, and every one is listed in "Issue actions" so it can be reverted.
 - **Docs drift from #216.** The `dcc-web-preview` lines stay correct until #216 merges; #216's own PR removes
   them (named in the follow-ups).
 
 ## [PREVIEW-CHECK] items
 
-None. No page, header, route or build output changes, so there is nothing to look at on the preview.
+None. No page, header, route or build output changes (W6 and W7 edit comments only), so there is nothing to look
+at on the preview.
