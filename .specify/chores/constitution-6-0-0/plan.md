@@ -599,7 +599,7 @@ together. Each implement subagent re-greps its files before editing; line number
 
 ### W3 Pipeline skills, speckit-plan and the plan template
 
-- [ ] Remap numerals and section names, and change only what the amendment makes wrong:
+- [x] Remap numerals and section names, and change only what the amendment makes wrong:
   - `.claude/skills/chore/SKILL.md`: intro (:19-23) — "the Constitution Check" → "the principles it
     touches"; drop "the docs citations Principle IV asks for". Constitution bullets (:75-102): Test-first
     (Principle I) says it applies to code and to configuration that changes behaviour (build config, CI,

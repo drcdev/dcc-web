@@ -36,16 +36,16 @@ skill carries the URL trust policy.
   In particular:
   - **Test-first (Principle I).** The fix phase adds a test that reproduces
     the bug and fails before the fix, then passes after it.
-  - **Test placement.** Follow the test-placement rule in the constitution's Development
-    Workflow; "Where a test goes" in `docs/testing.md` has the detail and the layer names.
-  - **Release gate (Principle II).** Never mark work done on a red suite.
+  - **Test placement.** Follow the test-placement rule in Principle I; "Where a test goes" in `docs/testing.md` has the detail and the layer names.
+  - **Release gate (Principle I).** Never mark work done on a red suite.
     `pnpm run verify` must exit zero before the pipeline is complete.
     Checks are never skipped, disabled or weakened to get a fix through.
-  - **Astro docs (Principle IV).** A fix that changes how an Astro feature
-    is used cites the docs page found through the Astro Docs MCP.
-  - **Scope (Development Workflow).** Fix the bug, nothing else. Anything
+  - **First-party before custom (Principle III).** A fix that changes how an
+    Astro feature is used follows the current docs, found through the Astro
+    Docs MCP.
+  - **Scope (Workflow).** Fix the bug, nothing else. Anything
     noticed in passing goes in the PR body as follow-up, not in the diff.
-  - **Secrets (Principle VII).** Subagents never print `.env*` contents or
+  - **Secrets (Principle VI).** Subagents never print `.env*` contents or
     secrets in output or summaries, and never commit them.
 - Each phase subagent commits its own artifacts by running the
   `speckit-git-commit` skill with the matching event name

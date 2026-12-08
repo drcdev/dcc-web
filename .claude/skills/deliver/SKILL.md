@@ -36,9 +36,8 @@ invent scope the issue doesn't state.
     code they cover, and seen to fail first. The tasks template calls tests
     "optional" — the constitution wins; tell the tasks and implement
     subagents so.
-  - **Test placement.** Follow the test-placement rule in the constitution's Development
-    Workflow; "Where a test goes" in `docs/testing.md` has the detail and the layer names.
-  - **Release gate (Principle II).** Never mark a task done on a red suite.
+  - **Test placement.** Follow the test-placement rule in Principle I; "Where a test goes" in `docs/testing.md` has the detail and the layer names.
+  - **Release gate (Principle I).** Never mark a task done on a red suite.
     The `verify` package script — the local mirror of the CI gate (tests,
     type check, lint, build, accessibility and performance checks), run
     with the repository's one package manager as `<pm> run verify` — must
@@ -46,9 +45,9 @@ invent scope the issue doesn't state.
     lockfile: `pnpm-lock.yaml` → pnpm, `yarn.lock` → yarn,
     `package-lock.json` → npm. Checks are never skipped,
     disabled or weakened to get a change through.
-  - **Scope (Development Workflow).** Anything out of scope is noted in the
+  - **Scope (Workflow).** Anything out of scope is noted in the
     spec as follow-up work, not done in passing.
-  - **Secrets (Principle VII).** Subagents never print `.env*` contents or
+  - **Secrets (Principle VI).** Subagents never print `.env*` contents or
     secrets in output or summaries, and never commit them.
 - Each phase subagent commits its own artifacts via the speckit `after_*`
   auto-commit (`speckit-git-commit`) — instruct it to do so; do not commit
@@ -97,7 +96,7 @@ phase:
 | --- | --------- | ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | specify   | `speckit-specify`   | opus   | Pass the feature description as args. The `before_specify` hook (`speckit-git-feature`) must run and create the branch. Return the created branch and spec dir.                                                                                                                                                                                                                                                           |
 | 2   | clarify   | `speckit-clarify`   | opus   | **Two steps per round, up to 3 rounds — see below.**                                                                                                                                                                                                                                                                                                                                                                      |
-| 3   | plan      | `speckit-plan`      | opus   | The Constitution Check must address every principle. For each capability, name the Astro / Cloudflare / Fly.io first-party option and use it, or say why it falls short (Principle IV). State the expected monthly cost of anything new (Principle IX). If `package.json` has no `verify` script yet, the plan must add one that runs the whole local gate.                          |
+| 3   | plan      | `speckit-plan`      | opus   | The plan names any principle the slice touches and how it complies. For each capability, name the Astro / Cloudflare / EmDash first-party option and use it, or say why it falls short (Principle III). State the expected monthly cost of anything new (Principle VIII). If `package.json` has no `verify` script yet, the plan must add one that runs the whole local gate.                          |
 | 4   | checklist | `speckit-checklist` | sonnet | Generate the checklist(s) the spec's risk areas call for; always include accessibility (WCAG 2.2 AA) and, if the slice touches the contact form or API, privacy/security. **Generation only — do not evaluate or check off items.**                                                                                                                                                                                       |
 | 4b  | resolve   | — (no skill)        | opus   | **Resolve every checklist item — see below.**                                                                                                                                                                                                                                                                                                                                                                              |
 | 5   | tasks     | `speckit-tasks`     | sonnet | Tests are **mandatory**, not optional: every story gets the test tasks its behaviour needs, ordered before the implementation they cover. Each test task names its one primary layer, the cheapest layer that can observe the behaviour ("Where a test goes" in `docs/testing.md`), and gives the reason for any second layer in the task text. If the slice alters the shell, a template or the design system (what the visual project snapshots), include a task to update the macOS and Linux visual baselines (`pnpm run test:visual:update`, then `pnpm run test:visual:update:linux`, which runs in `container` or Docker) after the implementation. Tasks a subagent cannot verify locally carry the `[PREVIEW-CHECK]` marker in tasks.md: read `.claude/skills/_shared/preview-check.md` and follow it exactly.                                                                                                     |
