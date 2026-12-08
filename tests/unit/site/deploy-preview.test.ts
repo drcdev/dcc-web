@@ -132,8 +132,4 @@ describe("docs/setup.md {#workers-builds}", () => {
     expect(section).toMatch(/build command[^.]*unchanged/i);
     expect(section).toContain("pnpm run deploy:production");
   });
-
-  it("says dcc-web-preview builds are disconnected", () => {
-    expect(section).toMatch(/`dcc-web-preview`[^.]*disconnected|disconnect[^.]*`dcc-web-preview`/i);
-  });
 });

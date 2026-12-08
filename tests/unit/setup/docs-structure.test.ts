@@ -131,12 +131,12 @@ describe("docs/setup.md contact-form part", () => {
     expect(s).toMatch(/Turnstile Sites: Read/);
   });
 
-  it("the workers-builds item describes previews on dcc-web and the disconnected dcc-web-preview builds", () => {
+  it("the workers-builds item describes previews on dcc-web and the preview migrations config", () => {
     const s = extractSection(contents, "workers-builds");
     expect(s).toContain("Worker Previews");
     expect(s).toContain("pnpm run deploy:preview");
     expect(s).toContain("wrangler preview --name");
-    expect(s).toMatch(/`dcc-web-preview`[^.]*disconnected/);
+    expect(s).toContain("wrangler.preview-migrations.jsonc");
     expect(s).toContain("pnpm run deploy:production");
     expect(s).not.toContain("only the non-production branch command changes");
   });
@@ -152,6 +152,10 @@ describe("docs/setup.md contact-form part", () => {
     expect(s).toContain("usage bucket");
   });
 
+  it("setup.md has no --env preview command", () => {
+    expect(contents).not.toContain("--env preview");
+  });
+
   it("the contact bindings item notes the Workers Builds token may need the Workers AI permission", () => {
     expect(extractSection(contents, "contact-bindings")).toContain("Workers AI");
   });
@@ -164,7 +168,6 @@ describe("docs/setup.md contact-form part", () => {
     expect(s).toContain("wrangler preview base-config secret put TURNSTILE_SECRET_KEY --worker-name dcc-web");
     expect(s).toMatch(/dashboard[^.]*no bindings|no bindings[^.]*dashboard/i);
     expect(s).not.toMatch(/wrangler versions (secret put|deploy)\b[^\n]*dcc-web\b(?!-preview)/);
-    expect(s).not.toContain("--env preview");
     expect(s).toMatch(/replac/i);
     expect(s).toMatch(/never[^.]*chat/i);
   });
@@ -220,8 +223,6 @@ describe("docs/setup.md content management part", () => {
     expect(part).toContain("versions secret put");
     expect(part).toContain("versions deploy");
     expect(part).toMatch(/never[^.\n]*versions secret put/i);
-    expect(part).toContain("dcc-web-preview");
-    expect(part).toContain("#216");
     expect(part).toContain("scripts/setup/cms-resources.sh");
   });
 

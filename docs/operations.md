@@ -30,7 +30,7 @@ These choices still govern the site. Each one is a fact about how it runs today.
 | Preview addresses | Branch previews are on `workers.dev` and are not edge-cached, so a preview shows uncached timings. The performance budget is judged on production. |
 | Preview content | Every preview shares one preview database, a copy of production that Don refreshes with `pnpm content:pull` when he chooses, never on a schedule, because a refresh wipes a test in progress. The preview admin is a place to test, not a place to write. |
 | Databases | The content database (`dcc-web-content`) is separate from the questions database, so restoring content never rewinds the questions usage bucket. |
-| `dcc-web-preview` | The old preview Worker stays until #216 retires it. Its D1 database stays after that, because D1 has no rename. |
+| `dcc-web-preview` | The preview questions database. It keeps this name because D1 has no rename. |
 
 ## Known risks
 

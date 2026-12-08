@@ -115,13 +115,16 @@ describe(".claude/skills/setup-walkthrough/SKILL.md", () => {
     expect(section).not.toMatch(/\bwrangler\b/);
   });
 
+  it("never shows an --env preview command", () => {
+    expect(contents).not.toContain("--env preview");
+  });
+
   it("has a content management step that shows the hand-off script only for Don to run himself and never names the version-level commands", () => {
     const start = contents.indexOf("## Content management (items 19 to 24)");
     expect(start).toBeGreaterThan(-1);
     const section = contents.slice(start);
     expect(section).toContain("docs/setup.md#content-database");
     expect(section).toContain("pnpm setup:check --json --item admin-sign-in");
-    expect(section).toContain("dcc-web-preview");
     const script = section.indexOf("scripts/setup/cms-resources.sh");
     expect(script).toBeGreaterThan(-1);
     const fence = /```[a-z]*\n[\s\S]*?```/g;

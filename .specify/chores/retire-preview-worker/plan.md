@@ -349,7 +349,7 @@ it present.
 
 ### W5 — Docs, skill and their guards
 
-- [ ] Done
+- [x] Done
 - Files: `docs/setup.md`, `.claude/skills/setup-walkthrough/SKILL.md`, `CLAUDE.md`,
   `docs/operations.md`, `tests/unit/setup/docs-structure.test.ts`,
   `tests/unit/setup/skill-behaviour.test.ts`, `tests/unit/site/deploy-preview.test.ts` (docs part).

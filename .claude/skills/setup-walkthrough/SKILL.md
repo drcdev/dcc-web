@@ -135,7 +135,7 @@ pnpm exec wrangler d1 delete dcc-web --env-file /dev/null
 
 After Don says Done, the skill may run one non-check command for this item:
 `pnpm exec wrangler d1 list --json`. Its output contains no secrets. Copy the two database IDs
-into `wrangler.jsonc` (`dcc-web` at the top level, `dcc-web-preview` under both `previews` and `env.preview`), then
+into `wrangler.jsonc` (`dcc-web` at the top level, `dcc-web-preview` under `previews` and in `wrangler.preview-migrations.jsonc`), then
 commit and push. This is the only non-check command the skill runs during the walkthrough. Then run
 `pnpm setup:check --json --item contact-bindings`.
 
@@ -185,14 +185,12 @@ there is no DNS change on doncoleman.ca and its iCloud mail (guarded by item 5) 
 4. Check. `pnpm setup:check --json --item contact-email` runs, followed by a full run to see item 17
    complete.
 5. Retired secrets. Within 7 days of release Don deletes `CONTACT_READ_TOKEN` and `IP_HASH_SALT` from
-   both Workers. `--env-file /dev/null` keeps Wrangler on his dashboard login.
+   `dcc-web`. `--env-file /dev/null` keeps Wrangler on his dashboard login.
    Shown for Don to run himself:
 
 ```sh
 pnpm exec wrangler secret delete CONTACT_READ_TOKEN --env "" --env-file /dev/null
 pnpm exec wrangler secret delete IP_HASH_SALT --env "" --env-file /dev/null
-pnpm exec wrangler secret delete CONTACT_READ_TOKEN --env preview --env-file /dev/null
-pnpm exec wrangler secret delete IP_HASH_SALT --env preview --env-file /dev/null
 ```
 
 ## Content management (items 19 to 24)
@@ -236,8 +234,7 @@ bash scripts/setup/cms-resources.sh
    to the recovery steps in `docs/setup.md#admin-sign-in`.
 
 Never show or run `wrangler versions secret put` or `wrangler versions deploy` for `dcc-web`: they
-have wiped every secret on the Worker. Tell Don that `dcc-web-preview` stays reachable on its
-`workers.dev` address, serving no admin, until slice 3 (#216) removes it. The skill never signs in,
+have wiped every secret on the Worker. The skill never signs in,
 never changes the Access applications and never runs a Wrangler command for these items.
 
 ## Live hosts (item 18)
