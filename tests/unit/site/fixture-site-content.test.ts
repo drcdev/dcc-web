@@ -13,31 +13,6 @@ import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
 
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const tempRoot = resolve(repoRoot, ".cache/fixture-tests");
-const siteRoot = resolve(tempRoot, "fixture-site-content");
-
-describe("the fixture site's content", () => {
-  beforeAll(() => {
-    rmSync(siteRoot, { recursive: true, force: true });
-    mkdirSync(tempRoot, { recursive: true });
-    prepareFixtureSite(siteRoot);
-  });
-  afterAll(() => rmSync(siteRoot, { recursive: true, force: true }));
-
-  it("holds no post file: posts come from the seed", () => {
-    expect(existsSync(resolve(siteRoot, "src/content/posts"))).toBe(false);
-  });
-
-  // Project stories come from the seed too (slice 10): no project file, real or fixture, is copied.
-  it("holds no project file: projects come from the seed", () => {
-    expect(existsSync(resolve(siteRoot, "src/content/projects"))).toBe(false);
-  });
-
-  // Pages come from the seed too (slice 9, FR-024, T016): no page file, real or fixture, is copied, and the
-  // fixture pages (`sections`, `contact-form`, `built-in-blocks`) are seeded entries in seed/fixtures.json.
-  it("holds no page file: pages come from the seed", () => {
-    expect(existsSync(resolve(siteRoot, "src/content/pages"))).toBe(false);
-  });
-});
 
 // The empty-listing probe (slice 11, T082) is a fixture-only page, copied here and never into the real source.
 describe("the fixture site's empty-listing probe", () => {
@@ -103,16 +78,6 @@ describe("the fixture site's root", () => {
     }
     expect(caches.cacheDir).not.toBe(caches.vite.cacheDir);
     expect(other.base).not.toBe(caches.base);
-  });
-});
-
-describe("the browser specs", () => {
-  // Slice 11 (FR-026): no spec reads a content file; what they assert comes from the seed or the typed assessment module.
-  const specs = readdirSync(resolve(repoRoot, "tests/e2e")).filter((name) => name.endsWith(".ts"));
-
-  it.each(specs)("%s imports no content helper", (name) => {
-    const source = readFileSync(resolve(repoRoot, "tests/e2e", name), "utf8");
-    expect(source).not.toMatch(/from\s+["'][^"']*helpers\/content(?:\.ts)?["']/);
   });
 });
 

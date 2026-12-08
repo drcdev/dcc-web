@@ -184,13 +184,13 @@ Files: none. Test: no behaviour: n/a (measurement). Needs Don's go-ahead for the
 
 ### W1 — Delete the content absence guards
 
-- [ ] Fold RM3 into `tests/unit/site/astro-config.test.ts` (inside the existing RM4 `describe`): `package.json`
+- [x] Fold RM3 into `tests/unit/site/astro-config.test.ts` (inside the existing RM4 `describe`): `package.json`
       names none of `@astrojs/mdx`, `@astrojs/markdown-satteri`, `satteri`, `@astrojs/sitemap` as a direct
       dependency. Run it; it passes.
-- [ ] Delete `tests/unit/site/{file-content-removed,file-based-pages-removed,file-based-projects-removed,no-post-files}.test.ts`.
-- [ ] In `tests/unit/site/fixture-site-content.test.ts`, delete the three "holds no post/project/page file" rows
+- [x] Delete `tests/unit/site/{file-content-removed,file-based-pages-removed,file-based-projects-removed,no-post-files}.test.ts`.
+- [x] In `tests/unit/site/fixture-site-content.test.ts`, delete the three "holds no post/project/page file" rows
       and the "browser specs import no content helper" `describe`.
-- [ ] Run `astro-config.test.ts`, `fixture-site-content.test.ts`, `config-files.test.ts`, `no-content-reads.test.ts`.
+- [x] Run `astro-config.test.ts`, `fixture-site-content.test.ts`, `config-files.test.ts`, `no-content-reads.test.ts`.
 
 Files: the five test files above. Test: existing tests must keep passing; one assertion group moved (layer: unit,
 it reads `package.json`).

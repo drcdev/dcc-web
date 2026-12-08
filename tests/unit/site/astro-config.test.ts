@@ -134,6 +134,14 @@ describe("astro.config.mjs site resolution", () => {
     expect(source).not.toMatch(/pruneDraftAssets|prune-unreferenced-assets/);
     expect(source).not.toMatch(/\bmarkdown\s*:/);
   });
+
+  it.each(["@astrojs/mdx", "@astrojs/markdown-satteri", "satteri", "@astrojs/sitemap"])("names %s in no direct dependency (RM3)", (name) => {
+    const pkg = JSON.parse(readFileSync(fileURLToPath(new URL("../../../package.json", import.meta.url)), "utf-8")) as {
+      dependencies?: object;
+      devDependencies?: object;
+    };
+    expect(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })).not.toContain(name);
+  });
 });
 
 // Self-hosted Inter through Astro's Fonts API (FR-001, FR-002, FR-005, FR-006).
