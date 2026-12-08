@@ -52,3 +52,7 @@ Mechanical comparison (offline, reference file with the live `_dmarc`): empty di
 - **Issue #136** (DMARC tightening): its premise that only iCloud sends now reads that only Thundermail sends. The issue itself is out of scope.
 - **SRV records** are guarded by step 4 (parity) only. Step 5 resolves MX, TXT and DKIM CNAME, not SRV. This is unchanged by design.
 - **`_smtp._tls` reports** go to `postmaster@doncoleman.ca`. Don may want to confirm that address exists at Thundermail. This is informational, not a check.
+
+## Addendum, 2026-12-08: `_mta-sts` removed
+
+After the review, Don deleted the `_mta-sts` TXT record from the zone: no policy file is served at `mta-sts.doncoleman.ca`, so the record announced a policy that does not exist. The baseline entry is removed and the guard test now asserts the baseline lists no `_mta-sts` record (written first, seen red). The baseline holds 18 records. The live `pnpm setup:check` reads 24 of 24 complete with the record gone. The "`_mta-sts` id rotation" follow-up above no longer applies. Issue #136 now names Thundermail, and the `postmaster` alias exists.

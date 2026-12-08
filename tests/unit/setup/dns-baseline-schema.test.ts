@@ -89,9 +89,13 @@ describe("setup/dns-baseline.json: must-exist records", () => {
     }
   });
 
-  it("has the MTA-STS and TLS-RPT TXT records", () => {
-    expect(records.some((r) => r.type === "TXT" && r.name === `_mta-sts.${zone}` && r.content.startsWith("v=STSv1;"))).toBe(true);
+  it("has the TLS-RPT TXT record", () => {
     expect(records.some((r) => r.type === "TXT" && r.name === `_smtp._tls.${zone}` && r.content.startsWith("v=TLSRPTv1;"))).toBe(true);
+  });
+
+  // The domain serves no MTA-STS policy file, so the zone carries no record that announces one.
+  it("lists no MTA-STS record", () => {
+    expect(records.filter((r) => r.name === `_mta-sts.${zone}`)).toEqual([]);
   });
 
   it("has the DMARC and CAA records, so dns-records-parity guards them (#93)", () => {

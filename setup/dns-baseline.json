@@ -30,13 +30,6 @@
     },
     {
       "type": "TXT",
-      "name": "_mta-sts.doncoleman.ca",
-      "content": "v=STSv1; id=18139500144460329770",
-      "priority": null,
-      "ttl": 1
-    },
-    {
-      "type": "TXT",
       "name": "_smtp._tls.doncoleman.ca",
       "content": "v=TLSRPTv1; rua=mailto:postmaster@doncoleman.ca",
       "priority": null,
