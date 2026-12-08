@@ -919,7 +919,10 @@ rewritten around the layer table, the placement rule and one measurement. Nothin
   tests before and after (e2e 319 and sections 763 became e2e 1082).
 - **One production build.** The `build` project holds `tests/build/production-build.test.ts` and runs one Astro
   build, where it ran five. The source-only checks it held moved to the unit project.
-- **Baselines.** All 82 shots were regenerated on both platforms, 164 images. BASELINES-PENDING
+- **Baselines.** All 82 shots were regenerated on both platforms, 164 images. Before the refresh, both
+  update runs passed against the old images with none rewritten, so nothing had drifted past the compare threshold.
+  The refresh changed 12 macOS and 10 Linux images, all within the threshold (the footer, the project rows and, on
+  macOS, the retired story header); the other shots came out byte-identical.
 - **Docs.** `docs/testing.md` lost the contract-row mapping, the build budget and the dated gate-time history, and
   points to nothing under `specs/`.
 

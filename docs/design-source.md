@@ -65,10 +65,10 @@ siblings to these paths instead of new conventions.
 
 Test support for this structure:
 
-- `tests/build/` holds the fixture-site harness (`fixture-site.ts`, `run-astro.ts`) and the
-  build-level tests (`local-site.test.ts`, `on-demand-routes.test.ts`; see [testing.md](testing.md)).
-  The harness copies the site into `.cache/` and runs an Astro build or sync.
-- The Playwright fixture site (`scripts/build-fixture-site.ts`, the `sections` project) holds no page, post
+- `tests/build/` holds the build harness (`site-build.ts`, `run-astro.ts`) and the one
+  build-level test file (`production-build.test.ts`; see [testing.md](testing.md)).
+  The harness copies the site into `.cache/` and runs one Astro build.
+- The Playwright fixture site (`scripts/build-fixture-site.ts`) holds no page, post
   or project file: its pages, menus, posts and projects come from the seed (`seed/fixtures.json`).
 
 ### Flux deviations

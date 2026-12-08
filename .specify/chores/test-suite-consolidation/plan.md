@@ -391,26 +391,34 @@ Baselines are regenerated although **no snapshotted surface changes on purpose**
 one full refresh after the content slices. Read `.claude/skills/_shared/visual-baselines.md` first. Port 4321 must
 be free (check with `lsof`; a sibling worktree holding it means stop and report). Every run below goes under the guard.
 
-- [ ] **Drift check, macOS.** `bash scripts/run-guarded.sh 1200 pnpm run test:visual:update` (Playwright's
+- [x] **Drift check, macOS.** `bash scripts/run-guarded.sh 1200 pnpm run test:visual:update` (Playwright's
       `--update-snapshots` with no value means `changed`: it rewrites only shots past the threshold). Then
       `git status --porcelain tests/e2e/visual.spec.ts-snapshots/`. Any changed `*-darwin.png` is drift.
-- [ ] **Drift check, Linux.** `container system status` must succeed (or `docker info`). If neither does, **stop
+- [x] **Drift check, Linux.** `container system status` must succeed (or `docker info`). If neither does, **stop
       and report back** to the orchestrator (it asks Don to start one); do not try to start anything. Then
       `bash scripts/run-guarded.sh 2400 pnpm run test:visual:update:linux` and the same `git status`. Any changed
       `*-linux.png` is drift.
-- [ ] **If either check shows drift:** do not commit those images and do not go on to the full regeneration.
+- [x] **If either check shows drift:** do not commit those images and do not go on to the full regeneration.
       `git checkout` them, and report each shot name with the `-actual`/`-diff` images under `test-results/` to the
       orchestrator. Drift here means the render moved with nobody changing a surface: a regression to explain, not a
       baseline to refresh.
-- [ ] **Full regeneration, macOS.** `bash scripts/run-guarded.sh 1200 pnpm exec playwright test --project=visual --update-snapshots=all`.
-- [ ] **Full regeneration, Linux.** Delete the 82 `*-linux.png` files, then run `pnpm run test:visual:update:linux`
+- [x] **Full regeneration, macOS.** `bash scripts/run-guarded.sh 1200 pnpm exec playwright test --project=visual --update-snapshots=all`.
+- [x] **Full regeneration, Linux.** Delete the 82 `*-linux.png` files, then run `pnpm run test:visual:update:linux`
       under the guard (as above), which writes the missing shots. Count: 82 `*-darwin.png` and 82 `*-linux.png`. A
       missing file means the run did not write it: report, do not hand-copy.
-- [ ] `bash scripts/run-guarded.sh 1200 pnpm run test:visual` passes on macOS against the new images. Commit the
+- [x] `bash scripts/run-guarded.sh 1200 pnpm run test:visual` passes on macOS against the new images. Commit the
       images in one commit.
 
 Files: `tests/e2e/visual.spec.ts-snapshots/*.png`. Test: existing `visual` project must pass. No behaviour change:
 the drift check proves every new image is within the compare threshold of the old one.
+
+Result, 2026-12-07 (run by the orchestrator, commit `2b9fb59c`): both drift checks passed (83 passed on each
+platform, no image rewritten, so the drift step did not apply). The full regeneration passed on both platforms
+(Linux in Apple `container`). It changed 12 `*-darwin.png` and 10 `*-linux.png` files; the other shots came out
+byte-identical. Changed: the footer (desktop, both themes), the four project rows (desktop, both themes) and, on
+macOS only, the retired story header (phone, both themes). Measured on three of them: the footer differs in 56
+pixels, the minimal project row by at most 3 per colour channel across its picture, the retired header in 50
+pixels. Counts after: 82 and 82. `pnpm run test:visual` then passed on macOS (83 passed).
 
 ### W11 — Rewrite `docs/testing.md`, record slice 12
 
