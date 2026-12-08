@@ -3,11 +3,10 @@ import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 /**
- * Decides which tier of the verify gate a pull request or a push to `main` runs. There are three in use:
+ * Decides which tier of the verify gate a pull request or a push to `main` runs. There are three:
  * skip-safe only (secretlint only), docs (secretlint and the unit tests, for Markdown files under
- * `docs/` and non-code files under `.claude/skills/`, which unit tests read) and full. The
- * content-only tier is never chosen since slice 11 removed the content files. A path is skip-safe only
- * when no check reads it. Anything not positively recognised runs the full gate (fail closed).
+ * `docs/` and non-code files under `.claude/skills/`, which unit tests read) and full. A path is
+ * skip-safe only when no check reads it. Anything not positively recognised runs the full gate (fail closed).
  *
  * Under `.claude/` and `.specify/` every file is skip-safe (only the local Claude Code harness and
  * Spec Kit read them) except code files, which `eslint .` and `astro check`/`tsc` read, and
@@ -61,9 +60,8 @@ export function isSkipSafe(path: string): boolean {
   return false;
 }
 
-// Slice 11 (RM6, FR-028): the content files are gone, so no path is content-only, and a path that used to be one
-// (a former content data file) is not recognised and runs the full gate (fail closed). The "content-only"
-// tier name stays in `Tier` because the workflow and `verify-needs.ts` still name it.
+// The content files are gone (slice 11), so a path under the old `src/content/` is not recognised and runs the
+// full gate (fail closed).
 
 /**
  * A Markdown file under `docs/`, or a non-code file under `.claude/skills/`. Only unit tests read
@@ -82,7 +80,7 @@ export interface ChangeInput {
   files: string[] | null;
 }
 
-export type Tier = "skip-safe" | "docs" | "content-only" | "full";
+export type Tier = "skip-safe" | "docs" | "full";
 
 export interface ChangeDecision {
   tier: Tier;

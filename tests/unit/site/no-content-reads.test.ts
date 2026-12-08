@@ -3,6 +3,7 @@
 // collection, or names the CMS bindings. The files that may are listed in ALLOWED and each is
 // configuration or Worker plumbing that no route imports.
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -82,3 +83,38 @@ describe("the page and menu readers (slice 9)", () => {
   });
 });
 
+
+// Content lives in EmDash, not in files (Principle VI). Astro's file-content API is the one way a page could read
+// Markdown again without an MDX integration, so no content config exists and nothing under src/ or worker/src/
+// calls it. getLiveCollection and getLiveEntry are not matched: the word boundary stops at "getLive".
+describe("no file-content API (the removed content collections stay removed)", () => {
+  const tracked = execFileSync("git", ["ls-files", "-z", "--", "src", "worker/src"], { cwd: root, encoding: "utf-8" })
+    .split("\0")
+    .filter(Boolean);
+  const FILE_CONTENT_CALL = /\bgetCollection\(|\bgetEntry\(/;
+
+  it("catches each file-content call and spares the live ones (the guard can fail)", () => {
+    expect(FILE_CONTENT_CALL.test('await getCollection("posts")')).toBe(true);
+    expect(FILE_CONTENT_CALL.test("await getEntry('posts', 'a')")).toBe(true);
+    expect(FILE_CONTENT_CALL.test("await getLiveCollection('posts')")).toBe(false);
+    expect(FILE_CONTENT_CALL.test("await getLiveEntry('posts', 'a')")).toBe(false);
+  });
+
+  it("has no content config and no src/content/ folder", () => {
+    expect(tracked.length).toBeGreaterThan(100);
+    for (const name of ["ts", "js", "mjs"]) expect(() => statSync(join(root, `src/content.config.${name}`))).toThrow();
+    expect(() => statSync(join(root, "src/content"))).toThrow();
+    expect(tracked.filter((path) => path.startsWith("src/content/") || /^src\/content\.config\./.test(path))).toEqual([]);
+  });
+
+  it("calls neither getCollection( nor getEntry( in any tracked file under src/ or worker/src/", () => {
+    const hits = tracked.filter((path) => {
+      try {
+        return FILE_CONTENT_CALL.test(readFileSync(join(root, path), "utf-8"));
+      } catch {
+        return false;
+      }
+    });
+    expect(hits).toEqual([]);
+  });
+});

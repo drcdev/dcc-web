@@ -1,4 +1,4 @@
-// Blog cases checked on the fixture site (port 4321, playwright.config.ts project `sections`;
+// Blog cases checked on the fixture site (port 4321, playwright.config.ts project `e2e`;
 // scripts/build-fixture-site.ts). The fixture site holds fixture posts only, in the fixture seed
 // (seed/fixtures.json), 16 in all: three named posts: text-only, a post with no feature image
 // (healthcare-leadership, technology-teams, fixture-cards), long-title, a post
@@ -13,7 +13,7 @@
 // posts-seeded.spec.ts and home-about-seeded.spec.ts on this server, and the selection rules are
 // tests/unit/content/post-order.test.ts (unit).
 // Card, title-card, series-tile, series-banner and topic-page cases checked on the seeded fixture server (port
-// 4321, playwright.config.ts project `sections`; seed/fixtures.json). Renamed from blog-fixtures.spec.ts and
+// 4321, playwright.config.ts project `e2e`; seed/fixtures.json). Renamed from blog-fixtures.spec.ts and
 // rewritten with fixed expectations and fixture slugs as literals (slice 8, T087, FR-028): the old file derived
 // its lists from the post files. The seed holds 19 listed posts: every-part (2099, featured, in Drift),
 // fixture-no-alt, fixture-both-series, long-title (a very long title with an unbroken word), text-only (no

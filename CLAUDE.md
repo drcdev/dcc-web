@@ -5,8 +5,8 @@ Working notes for agents in this repository. The constitution at
 records the local conventions that are not written down anywhere else. When the two conflict,
 the constitution wins.
 Constitution 5.0.1 governs a site whose content now lives in EmDash: the move of content into the CMS is
-done, and `docs/emdash-roadmap.md` lists the slices, with slices 12 and 13 (test simplification, then
-the writing guide and skills) still to come.
+done, and `docs/emdash-roadmap.md` lists the slices. Slice 12 (test simplification) is done, and slice 13
+(the writing guide and skills) is still to come.
 
 ## Local toolchain
 

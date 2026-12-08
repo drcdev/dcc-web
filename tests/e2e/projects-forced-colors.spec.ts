@@ -1,4 +1,4 @@
-// The projects pages in forced-colours mode, on the seeded fixture server (port 4321, project `sections`;
+// The projects pages in forced-colours mode, on the seeded fixture server (port 4321, project `e2e`;
 // slice 10, task T020; US5; FR-024; contracts/project-rendering.md PB3). Author colours are replaced by the
 // system palette, so what must survive is structure: borders, the chosen option (bold, which forced colours
 // leave alone, and no longer a word or a row edge: PB3 and FR-011), the status, the progress bar and focus.

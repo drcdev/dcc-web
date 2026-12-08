@@ -46,9 +46,9 @@ describe("decide()", () => {
     expect(d.problems.join("\n")).toContain("static");
   });
 
-  it.each(["content-only", "full"])("fails on %s when build-tests or e2e is skipped", (tier) => {
-    expect(decide(needs(tier, { "build-tests": "skipped" })).pass).toBe(false);
-    expect(decide(needs(tier, { e2e: "skipped" })).pass).toBe(false);
+  it("fails on full when build-tests or e2e is skipped", () => {
+    expect(decide(needs("full", { "build-tests": "skipped" })).pass).toBe(false);
+    expect(decide(needs("full", { e2e: "skipped" })).pass).toBe(false);
   });
 
   it("fails and names e2e when the full tier skipped e2e", () => {
@@ -57,11 +57,15 @@ describe("decide()", () => {
     expect(d.problems.join("\n")).toContain("e2e");
   });
 
-  it("fails when the content-only tier skipped a heavy job", () => {
-    expect(decide(needs("content-only", { "build-tests": "skipped" })).pass).toBe(false);
+  it("treats content-only as an unknown tier and fails, even when every job succeeded or skipped", () => {
+    for (const overrides of [{} as Record<string, string>, { "build-tests": "skipped", e2e: "skipped" }]) {
+      const d = decide(needs("content-only", overrides));
+      expect(d.pass).toBe(false);
+      expect(d.problems.join("\n")).toContain("tier");
+    }
   });
 
-  it.each(["full", "content-only", "skip-safe"])("fails and names the job for failure or cancelled on %s", (tier) => {
+  it.each(["full", "skip-safe"])("fails and names the job for failure or cancelled on %s", (tier) => {
     for (const result of ["failure", "cancelled"]) {
       for (const job of JOBS) {
         const d = decide(needs(tier, { [job]: result }));
@@ -72,7 +76,7 @@ describe("decide()", () => {
   });
 
   it.each(["failure", "cancelled", "skipped"])("fails on any tier when changes is %s", (result) => {
-    for (const tier of ["skip-safe", "docs", "content-only", "full"]) {
+    for (const tier of ["skip-safe", "docs", "full"]) {
       expect(decide(needs(tier, { changes: result })).pass, `${tier} ${result}`).toBe(false);
     }
   });

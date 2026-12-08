@@ -1,4 +1,4 @@
-// The home page on the fixture site (port 4321, playwright.config.ts project `sections`), whose
+// The home page on the fixture site (port 4321, playwright.config.ts project `e2e`), whose
 // home page is the seeded fixture home page (seed/fixtures.json) with the fixture Now file and fixture reading
 // paths (scripts/build-fixture-site.ts). Spec 040: Now (US1), Start here (US2), Recent writing (US3); the
 // introduction card and its buttons (spec 051) at the end.

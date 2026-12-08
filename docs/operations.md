@@ -349,35 +349,23 @@ draft's own address answers not-found to everyone else.
 **Publish on the preview too.** The preview crawl that gates every pull request follows links to
 posts, and every preview reads the shared preview database. A post that a page in the repository links
 to (a project story, the assessment page, a reading path) must be published there as well as on
-production. For the four migrated posts, the migration's preview round ends with Don publishing them
-in the preview admin; they stay published so later pull requests' previews pass. See "Copying content
-between environments" for the reset and pull that brings production's posts to the preview.
+production. The four migrated posts were published in the preview admin and stay published so later pull
+requests' previews pass. See "Copying content between environments" for the reset and pull that brings production's posts to the preview.
 
 **Publish.** Publishing purges the cached pages that show posts, so the post page, the listings, the
 home page, About, the feed and the sitemap draw the change on the next request.
 Unpublishing does the same. Picture captions and alt text edited in the media library show within 6
 minutes.
 
-**Where the migrated posts came from.** The four real posts were moved from files by the migration
-script `scripts/operations/migrate-posts.sh`. It reads the post files as they stand on `main` in
-git, not the files in a branch's working tree, and it prints the one commit it read so the run can be
-repeated. The branch that switched the site to EmDash deletes the post files (the posts folder under the content folder), so the script cannot
-read them from that branch; main holds them until the switch merges. After the merge `main` no longer
-holds them, so a later run must name a commit that does. The last such commit is the merge's first parent.
-Post files on `main` are under an edit freeze from the production migration run until the address comparison after the
-deploy passes: a change to a post in that time is made in the admin and in the file on `main`, on the
-same day, so the two never differ. The reason is simple. The migration copies what the files say at one
-moment, and a later edit in only one place would be lost or overwritten.
+**Where the migrated posts came from.** The four real posts were moved in slice 8 by a one-off script,
+removed in slice 12; its record is in git history. Posts were under an edit freeze from the production move
+until the address comparison passed. The freeze is over.
 
-The script creates drafts only and is safe to run again: it skips a post whose address already exists,
-reuses a picture the media library already holds and reuses a category that exists.
-
-**Getting the script through Cloudflare Access.** Every preview address, and `/_emdash` on production,
-sits behind Access, so each round needs request headers that open its own site as well as that site's
-Admin token. The preview and production are two Access applications, and a sign-in for one does not
-open the other. The script therefore reads `EMDASH_PREVIEW_HEADERS` for the preview round and
-`EMDASH_HEADERS` for the production round, gives each round only its own, and hides their values in
-what it prints. The route that worked on the preview (2026-12-05) is Don's own sign-in through
+**Getting through Cloudflare Access.** Every preview address, and `/_emdash` on production, sits behind
+Access, so a tool that calls the admin from a terminal needs request headers that open its own site as
+well as that site's Admin token. The preview and production are two Access applications, and a sign-in
+for one does not open the other. The content pull reads `EMDASH_PREVIEW_HEADERS` for the preview and
+`EMDASH_HEADERS` for production. The route that worked on the preview is Don's own sign-in through
 `cloudflared` (`brew install cloudflared`; Cloudflare's guide:
 https://developers.cloudflare.com/cloudflare-one/tutorials/cli/):
 
@@ -387,10 +375,8 @@ export EMDASH_PREVIEW_HEADERS="cf-access-token: $(cloudflared access token -app=
 ```
 
 For production, sign in to the admin address (the Access application covers `/_emdash`, not the public
-pages) and export the result as `EMDASH_HEADERS`. A round sent without the headers its site needs fails
-at the sign-in page and creates nothing. Run the script in a real terminal: it pauses for typed
-answers. EmDash accepts a valid Admin token before it looks at the Access sign-in, so the token decides
-what the script may do and the headers only get the request to the site.
+pages) and export the result as `EMDASH_HEADERS`. A request sent without the headers its site needs
+fails at the sign-in page and changes nothing.
 
 ## Writing and publishing a project story
 
@@ -434,48 +420,15 @@ its neighbours, the home page and the sitemap draw it on the next request. Unpub
 
 **Publish on the preview too.** The preview crawl that gates every pull request follows links to
 projects, and every preview reads the shared preview database. A project that a page in the repository
-links to must be published there as well as on production. The six migrated stories are published in the
-preview admin at the end of the preview round and stay published so later pull requests' previews pass.
+links to must be published there as well as on production. The six migrated stories were published in the
+preview admin and stay published so later pull requests' previews pass.
 
-**Where the migrated stories came from, and the model change.** The six stories are moved from files by
-`scripts/operations/migrate-projects.sh`, which Don runs in a real terminal (it asks for a typed `yes`
-before each round). It shares its guards, its read of one commit of `main` and its redaction with
-`scripts/operations/migrate-posts.sh`, and works the same way: it prints the one commit it read, creates
-drafts only, and is safe to run again. Each round has three steps, and the script prints one line for each
-under "Preview round:" or "Production round:" and writes the same lines to a log under `.cache/operations/`
-(named `migrate-projects-<time>.log`; no token, header value or preview address is written to it), so
-nothing is recorded by hand:
+**Where the migrated stories came from.** The six stories were moved in slice 10 by a one-off script,
+removed in slice 12; its record is in git history. That script also changed the Problem field's label to
+state the rule and created the `project-story` section, so both are now part of the stored model.
 
-1. The model step, `scripts/operations/project-model.ts`: it changes the Problem field's label to state the
-   rule, sending the stored rule back unchanged and reading it again, because EmDash's field update would
-   otherwise silently erase the 140-character limit and the one-sentence pattern; it stops if the rule is
-   not exactly as before. It then creates the `project-story` section, only if absent. This is the
-   record of the model change: the label and the section are applied on each database by this script, not
-   by the seed, because the seed only applies to a fresh database. The lines read "Label: changed" or
-   "Label: already set", and "Section: created" or "Section: present".
-2. The migration: each story as a draft, each photo placed after its part's heading with its alt text and
-   size and no caption, themes as Tags, and a retired story linked to its replacement.
-3. What is left for Don's hands, listed from the migration's report: each diagram to upload through that
-   story's `diagram` field and place in its Build part with its description as the caption (six), and any
-   picture that has no part, which is not placed (Focus Pocus's `packing-list.png`).
-
-The order is preview first, then production, and the script refuses production unless the preview round
-completed on the same commit (`bash scripts/operations/migrate-projects.sh --production-only` runs
-production alone again after that). Run it with the environment variables named in the script's header
-(`EMDASH_PREVIEW_URL`, `EMDASH_PREVIEW_TOKEN`, `EMDASH_PREVIEW_HEADERS`, `EMDASH_TOKEN`, `EMDASH_HEADERS`);
-"Getting the script through Cloudflare Access", above, says how to get the headers. After the switch merges,
-`main` holds no project files, so a later run must name a commit that does (the merge's first parent).
-Project files on `main` are under an edit freeze from the production round until the address comparison
-after the deploy passes.
-
-**Going back.** After the preview round: delete the preview drafts and run the round again, or roll the
-preview database back with Time Travel. After the production round and before the merge: delete the drafts
-in the admin, or restore production to backup A (backup B once the six are published) with Time Travel,
-and run the round again. After the merge: revert it in a normal pull request. The entries stay in the
-content database but nothing reads or serves them while reverted, and Don leaves project entries alone
-until the switch is made again. A story changed in the admin since the switch is copied back into a file
-by hand in the revert. The label change and the section can stay in both databases after a revert: the old
-code does not read them. Once slice 9 has merged, reverting this slice alone is no longer supported.
+**Going back.** A bad edit is undone in the admin, or by restoring production with Time Travel (see
+"Restoring").
 
 ## Writing and publishing a page
 
@@ -511,56 +464,12 @@ it on the next request. Unpublishing does the same and the address answers not-f
 page follows the page's path if Don changes it) or type an address for a custom link. A link to a draft page
 is left out until the page is published. Saving the menu purges its tag, so every page shows it at once.
 
-**Where the migrated pages came from, and the model change.** The eight pages and the two menus are moved
-from files by `scripts/operations/migrate-pages.sh`, which Don runs in a real terminal (it asks for a typed
-`yes` before each round). It shares its guards, its read of one commit of `main` and its redaction with
-`migrate-posts.sh` and `migrate-projects.sh`: it prints the one commit it read, unpacks the page files (the `pages` folder of
-the content folder on `main`, which this branch no longer holds)
-and the home photo `src/assets/don-coleman.jpg` from it with `git archive`, creates drafts only, and is safe
-to run again. Each round has three steps, printed under "Preview round:" or "Production round:" and written
-to a log under `.cache/operations/` (named `migrate-pages-<time>.log`; no token, header value or preview
-address is written to it), so nothing is recorded by hand:
+**Where the migrated pages came from.** The eight pages and the two menus were moved in slice 9 by a
+one-off script, removed in slice 12; its record is in git history. The `path` rule that script changed is
+now part of the stored model.
 
-1. The model step, `scripts/operations/page-model.ts`: it changes the pages' `path` rule to the new one
-   (adding `interactive`, `500` and `pages` to the refused words). EmDash's field update stores whatever
-   rule it is sent, so the step reads the stored rule and goes on only if it is one of the two earlier
-   committed rules (slice 6's, commit aeddbb98, or slice 8's, commit 2f32aa34) or already the new one,
-   sends the whole new rule, reads it back and stops the round if the read-back differs. The line reads
-   "Path rule: changed" or "Path rule: already set". This is the record of the model change: it is made
-   on each database by this script, because the seed only applies to a fresh database.
-2. The migration: the eight pages as drafts, then the header menu (Home, Writing, Projects, About, Contact)
-   and the footer menu (Privacy policy, Terms of use, Technology). Work with me is in neither menu. The
-   report gives each page's counts of paragraphs, headings, list items, links and pictures in the file and
-   in the entry; every difference is named with the change that accounts for it, and an unexplained one
-   stops the script.
-3. What is left for Don's hands, listed from the migration's report (a picture's missing alt text, a
-   construct the tool could not map).
-
-The order is the backup first (`bash scripts/operations/backup-content.sh`, backup A), then preview, a pause,
-then production, in one run. Production runs only after a preview round with no error and a typed `yes`, from the
-commit already read. Run it as
-`EMDASH_PREVIEW_URL=<branch preview alias> bash scripts/operations/migrate-pages.sh`, with the environment variables named in the script's header
-(`EMDASH_PREVIEW_TOKEN`, `EMDASH_PREVIEW_HEADERS`, `EMDASH_TOKEN`, `EMDASH_HEADERS`); "Getting the script
-through Cloudflare Access", above, says how to get the headers. If the run stops at the pause or the preview
-round fails, nothing touches production, and the next run starts again with the preview round, which skips
-what it already wrote. A page that exists is skipped even if its picture did not upload, so after a picture error or an unexplained
-count difference the script says to delete that draft and its menu link in the admin first and then run it again; a menu link whose
-page was deleted stops the menu step with `menu-stale` until its link is deleted too. After the switch merges, `main` holds no page files, so a later run names a commit
-that does (the merge's first parent). Page and menu edits are frozen from the production round until the
-address comparison after the deploy passes. After the pages are published on production, take backup B with
-the same backup script, before the merge.
-
-**Going back.** After the preview round: delete the preview drafts and menu items in the preview admin and
-run the round again, or roll the preview database back with Time Travel. After the production round and
-before the merge: delete the production drafts and menu items in the admin, or restore production to
-backup A (backup B once the pages are published) with Time Travel, and run the round again. Restoring is
-judged successful when the `pages` collection and both menus read back as they were (no page entries, no
-menu items). After the merge: revert the pull request in a normal pull request; it brings back the page
-files, the landing files, `public/_redirects` and the sitemap routes, and the entries stay in the database
-unread. A revert made after the freeze ended is made the same day as the failure it answers and carries
-that day's page or menu changes, copied from the public site into the files by an agent. The `path` rule can
-stay as it is after a revert: the old code does not read it. Once this slice has merged, reverting slice 10
-alone is no longer supported.
+**Going back.** A bad edit is undone in the admin, or by restoring production with Time Travel (see
+"Restoring"). A restore is judged successful when the `pages` collection and both menus read back as they were.
 
 ## Editing Now, a reading path or a career step
 
@@ -602,21 +511,12 @@ now; they are Don's to keep when he edits:
 - `updated` is not in the future.
 - A step's end month is not before its start month.
 
-**Where the first entries came from, and the script.** The seven career steps, two reading paths and the
-Now entry were moved from files by `scripts/operations/migrate-home-about.sh`, which Don runs in a real
-terminal. It asks for a typed `yes` before each round, reads the files from one commit of `main` (it
-prints which) with `git archive`, creates drafts only, and is safe to run again: an entry that already
-exists is left alone, so a second run creates nothing. A run that stops part way exits with a plain message
-saying what failed; run it again once the cause is fixed. Run it as
+**Where the first entries came from.** The seven career steps, two reading paths and the Now entry were
+moved in slice 11 by a one-off script, removed in slice 12; its record is in git history.
 
-```
-EMDASH_PREVIEW_URL=<branch preview alias> bash scripts/operations/migrate-home-about.sh
-```
-
-with the environment variables named in the script's header (`EMDASH_PREVIEW_TOKEN`, `EMDASH_PREVIEW_HEADERS`,
-`EMDASH_TOKEN`, `EMDASH_HEADERS`). Both sites sit behind Cloudflare Access ("Getting the script through
-Cloudflare Access", above, says why), so sign in to each with `cloudflared` and export its headers. The branch
-alias is the one placeholder: the pull request body names it.
+**Getting through Cloudflare Access.** Both sites sit behind Cloudflare Access, so a tool that calls the
+admin from a terminal needs the headers of a sign-in with `cloudflared`. The branch alias is the one
+placeholder: the pull request body names it.
 
 ```
 cloudflared access login https://<alias>-dcc-web.drc-dev.workers.dev
@@ -625,32 +525,9 @@ cloudflared access login https://www.doncoleman.ca/_emdash/admin
 export EMDASH_HEADERS="cf-access-token: $(cloudflared access token -app=https://www.doncoleman.ca/_emdash/admin)"
 ```
 
-The order is backup A first (`bash scripts/operations/backup-content.sh`), then the preview round,
-a pause for you to read the drafts there and publish them, then production. The script prints, for each
-round, one "Created ..." line and the report lines to act on: a reading path item or a related post that is
-missing on that site (`path-item`, `relation`), an award link that is not https (`award-link`) and a Now
-body that did not split into its sentence and link label (`now-link`; fill in the two fields by hand). It
-writes everything printed to `.cache/operations/migrate-home-about-<time>.log`, with every token, header
-value and the preview address removed. That log is the record: write nothing down by hand. After the switch
-merges, `main` holds no content files, so a later run names a commit that does, the merge's first parent
-(`<merge>^1`).
+**The freeze.** Career steps, reading paths and Now were frozen from the production move until the address
+comparison passed after the deploy. The freeze is over. An urgent Now edit, like any other change, is made in
+the admin only.
 
-**The freeze.** Career steps, reading paths and Now are frozen from the moment Don starts the production
-round until the agent posts a passing address comparison after the deploy. Don keeps the freeze; no tool
-enforces it. Frozen means no change to those three collections' files on `main`, and no edit, publish,
-unpublish or delete of their entries in the production admin, apart from the repairs listed after the round.
-A change that cannot wait (an urgent Now edit) is made before the merge in both places the same day: a
-content pull request to the file and the same edit to the entry, which is then read again. After the merge
-the file no longer matters, and an urgent edit is made in the admin only.
-
-**Going back.**
-- After the preview round: delete the preview drafts in the preview admin and run the round again, or roll
-  the preview database back with Time Travel.
-- After the production round and before the merge: nothing public reads the three collections from EmDash
-  yet. Delete the drafts or entries in the production admin, or restore production to backup A (backup B once
-  the ten entries are published) with Time Travel, and run the round again.
-- After the merge: revert the pull request through the normal release gate. It brings back the content
-  files, the readers and the second test server. Entries edited in the admin after the merge are not in the
-  files, so a revert made after the freeze ended is made the same day as the failure and carries that day's
-  changes, copied from the public site into the files by an agent. The entries stay in the content database,
-  but no page reads them while reverted, and Don does not edit or publish these entries while reverted.
+**Going back.** A bad edit is undone in the admin, or by restoring production with Time Travel (see
+"Restoring"). While reverted to a backup, Don does not edit or publish these entries.

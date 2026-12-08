@@ -1,6 +1,6 @@
 // A server-rendered endpoint for tests/e2e/posts-preview-seeded.spec.ts, copied into the fixture site only
 // (scripts/build-fixture-site.ts), never into the production or preview-deploy build (tests/build/
-// on-demand-routes.test.ts). A seeded draft's id is a ULID made at seed time, so only the server can sign a
+// production-build.test.ts). A seeded draft's id is a ULID made at seed time, so only the server can sign a
 // link for it. `GET /preview-link/?slug=<slug>[&collection=posts|projects|pages][&expiresIn=<seconds, may be negative>]` answers JSON
 // `{ "path": "/writing/<slug>/?_preview=<token>" }`, signed through EmDash's own `generatePreviewToken`
 // with the fixture's fixed `EMDASH_PREVIEW_SECRET` (a test constant in the generated wrangler config, the

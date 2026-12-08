@@ -7,12 +7,11 @@ person who edits in the admin and for whoever builds the templates. The model it
 equal, so a field cannot be added to one without the others.
 
 The seed holds the model only. It has no posts, no pages, no categories or tags and no menu links.
-The content arrived through the admin and the migration scripts, a collection at a time, in the slices
-of `docs/emdash-roadmap.md`. All six collections are filled and no content is left in files. Posts are filled (slice 8: the four real posts are in the production
-database and the site draws them from it). Project stories are filled (slice 10: the site draws them from the database, and Don moves the six real
-stories in with a script, `scripts/operations/migrate-projects.sh`). Pages and the two menus are filled (slice 9:
-the site draws every page and both menus from the database, and Don moves the eight real pages in with a script,
-`scripts/operations/migrate-pages.sh`). Career steps, reading paths and Now are filled (slice 11: the site draws them from the database, and Don moved them in with the home and About round script, `scripts/operations/migrate-home-about.sh`).
+The content arrived through the admin and one-off migration scripts, a collection at a time, in the slices
+of `docs/emdash-roadmap.md`. The scripts were removed in slice 12, and their record is in git history. All six collections are filled and no content is left in files. Posts are filled (slice 8: the four real posts are in the production
+database and the site draws them from it). Project stories are filled (slice 10: the site draws them from the database).
+Pages and the two menus are filled (slice 9: the site draws every page and both menus from the database).
+Career steps, reading paths and Now are filled (slice 11: the site draws them from the database).
 
 Fixture content for the Playwright server lives in `seed/fixtures.json`, never in `seed/seed.json`.
 
@@ -192,8 +191,8 @@ from the entry, like a post.
   table (20), accepted: nothing checks it, and the reusable section starts a story in the usual shape.
 - The problem line keeps its stored rule (one sentence, at most 140 characters, ending in `.`, `?` or
   `!`). EmDash's refusal says only that the field does not match the format, so the rule is also written
-  in the field's label. The label is the one model change of slice 10, and it is applied to each database
-  by `scripts/operations/project-model.ts`, not by the seed.
+  in the field's label. The label was the one model change of slice 10. It was applied to each database by a
+  one-off script (removed in slice 12), not by the seed.
 - The reusable section `project-story` (in the seed, so a new database has it) holds the four level-2
   headings (Problem, Options, Build, Lessons) and an empty comparison table. Inserting it from the
   Sections library starts a new story. Nothing keeps a story to that shape.
@@ -285,8 +284,8 @@ start with no terms, so slices 8 and 10 add them.
 
 ## Menus
 
-Menus start with no links in the seed. Since slice 9 the site draws its header and footer from them, and Don moves the real
-links in with `scripts/operations/migrate-pages.sh`. They replace the settings that place a page in the header or footer.
+Menus start with no links in the seed. Since slice 9 the site draws its header and footer from them, and the real
+links were moved in by a one-off script in slice 9 (removed in slice 12). They replace the settings that place a page in the header or footer.
 
 | Name | What it is |
 |---|---|

@@ -1,42 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Specs that run on the fixture site (port 4321, the `sections` project) and never in `e2e`.
-const FIXTURE_SITE_SPECS = [
-  /blog-pagination\.spec\.ts$/,
-  /blog-cards-seeded\.spec\.ts$/,
-  /projects-seeded\.spec\.ts$/,
-  /projects-filter-seeded\.spec\.ts$/,
-  /projects-preview-seeded\.spec\.ts$/,
-  /projects-no-js\.spec\.ts$/,
-  /projects-motion\.spec\.ts$/,
-  /projects-forced-colors\.spec\.ts$/,
-  /projects-reflow\.spec\.ts$/,
-  /questions\.spec\.ts$/,
-  /home\.spec\.ts$/,
-  /career-timeline\.spec\.ts$/,
-  /header-contract\.spec\.ts$/,
-  /built-in-blocks\.spec\.ts$/,
-  /posts-seeded\.spec\.ts$/,
-  /posts-preview-seeded\.spec\.ts$/,
-  /home-about-seeded\.spec\.ts$/,
-  /self-assessment\.spec\.ts$/,
-  /blog-forced-colors\.spec\.ts$/,
-  /blog-seeded\.spec\.ts$/,
-  /seo-seeded\.spec\.ts$/,
-  /pages-seeded\.spec\.ts$/,
-  /pages-preview-seeded\.spec\.ts$/,
-  /chrome-seeded\.spec\.ts$/,
-  // Slice 9 (T057, T056): the retired empty server served no page (FR-024), so every spec that opens a page runs on the seeded server.
-  /headers\.spec\.ts$/,
-  /geometry\.spec\.ts$/,
-  /content-card\.spec\.ts$/,
-  /theme\.spec\.ts$/,
-  /fonts\.spec\.ts$/,
-  /analytics\.spec\.ts$/,
-  /site-links\.spec\.ts$/,
-  /no-content-reads\.spec\.ts$/,
-];
-
 // E2E always runs against the production build served by Cloudflare's own
 // local runtime (`wrangler dev`), never `astro dev`/`astro preview`, so
 // `public/_headers` and the generated config's `not_found_handling` (dist/server/wrangler.json, from
@@ -54,7 +17,7 @@ export default defineConfig({
   reporter: "list",
   retries: 0,
   webServer: [
-    // Fixture site (the project is still named `sections`): the repository's site, built by
+    // Fixture site (the `e2e`, `a11y`, `budget` and `visual` projects all run on it): the repository's site, built by
     // scripts/build-fixture-site.ts and served by `wrangler dev` from the build's own generated
     // config (its `wrangler.jsonc`, FIXTURE_WRANGLER_CONFIG, declares production's Worker entry, the content stores and the
     // contact API's email binding and secret, with no `assets` rules, so no `not_found_handling` and every address reaches
@@ -118,19 +81,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      name: "sections",
-      dependencies: ["fixture-seed"],
-      testMatch: FIXTURE_SITE_SPECS,
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
       name: "e2e",
       dependencies: ["fixture-seed"],
       testIgnore: [
         /a11y\.spec\.ts$/,
         /budget\.spec\.ts$/,
         /visual\.spec\.ts$/,
-        ...FIXTURE_SITE_SPECS,
       ],
       use: { ...devices["Desktop Chrome"] },
     },

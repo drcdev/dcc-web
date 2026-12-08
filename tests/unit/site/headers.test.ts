@@ -19,6 +19,13 @@ const SVG_RULE = "/_astro/*.svg";
 const publicAstroPath = fileURLToPath(new URL("../../../public/_astro", import.meta.url));
 
 describe("public/_headers", () => {
+  // The page policy has had no frame source since 014 (the old drc.dev embed is gone).
+  it("puts no frame source and no drc.dev in the file", () => {
+    const headers = readFileSync(headersPath, "utf-8");
+    expect(headers).not.toContain("frame-src");
+    expect(headers).not.toContain("drc.dev");
+  });
+
   // Issue #95: an SVG opened directly is a document, and the page's meta policy does not reach
   // it. Overlapping _headers rules join the same header with a comma, so the browser enforces
   // both this policy and the /* policy. The inline <style> and the data: Inter faces are what

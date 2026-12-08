@@ -19,7 +19,7 @@ export interface NeedsDecision {
 const REQUIRED_JOBS = ["changes", "static", "build-tests", "e2e"] as const;
 /** Jobs that are skipped, by design, on the narrow tiers. */
 const SKIPPABLE_JOBS: readonly string[] = ["build-tests", "e2e"];
-const TIERS = ["skip-safe", "docs", "content-only", "full"] as const;
+const TIERS = ["skip-safe", "docs", "full"] as const;
 const SKIP_TIERS: readonly string[] = ["skip-safe", "docs"];
 
 export function decide(needs: Needs): NeedsDecision {

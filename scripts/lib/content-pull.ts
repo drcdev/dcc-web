@@ -89,7 +89,7 @@ Environment (EmDash tokens belong to one site, so each variable has one job):
   --to local         the import uses no token (loopback); neither variable is sent to it.
                      After a preview --reset, create an Admin token on the preview, set it in
                      EMDASH_PREVIEW_TOKEN, and run the printed --package command.
-  EMDASH_HEADERS     Cloudflare Access headers, as scripts/migrate-content/cli.ts reads them.
+  EMDASH_HEADERS     Cloudflare Access headers, one "Name: value" per line.
 `;
 
 export function parsePullArgs(argv: string[]): PullOptions {

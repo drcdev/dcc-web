@@ -14,18 +14,19 @@ const siteConfig = getViteConfig({
         },
       },
       {
-        // Build tests run a full Astro build of a fixture site, so they get a
-        // longer timeout than the rest.
+        // The build tests read one production build of the site (tests/build/production-build.test.ts), so
+        // they get a longer timeout than the rest.
         extends: true,
         test: {
           name: "build",
           include: ["tests/build/**/*.test.ts"],
           testTimeout: 180_000,
           hookTimeout: 180_000,
-          // Each worker runs one Astro build at a time, and one fixture build peaked at about
-          // 3.4 GB (2026-12-02). With no cap Vitest started a worker per core and a local run
-          // ran the machine out of memory; two workers keep the project near 7 GB, inside a CI
-          // runner's 16 GB (specs/053-emdash-install research.md R16). Vitest refuses projects
+          // Each worker runs one Astro build at a time, and one build peaked at about 3.4 GB
+          // (2026-12-02). With no cap Vitest started a worker per core and a local run ran the
+          // machine out of memory; the cap of two stays so a second build file added here cannot
+          // do that again, inside a CI runner's 16 GB (specs/053-emdash-install research.md R16;
+          // config-files.test.ts holds the cap). Vitest refuses projects
           // with different worker caps in one group, so this project runs in a group of its own,
           // after the unit project.
           maxWorkers: 2,

@@ -1,5 +1,5 @@
 // Drafts, signed preview links, cache headers and the question source, on the seeded fixture server (port
-// 4321, project `sections`; slice 8, tasks T035 and T037; contracts/public-routes.md R7, C2 to C5, C8, C9,
+// 4321, project `e2e`; slice 8, tasks T035 and T037; contracts/public-routes.md R7, C2 to C5, C8, C9,
 // V1 to V3, V5; spec FR-002, FR-002a, FR-014, FR-015, FR-017, SC-007). Written first and failing
 // (FR-024a step 1): the routes do not read EmDash yet. Fixed values and fixture slugs are literals on
 // purpose (test-owned seed content, docs/testing.md "Real content in tests").

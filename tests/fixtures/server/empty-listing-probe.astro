@@ -1,7 +1,7 @@
 ---
 // A server-rendered page for the browser scan of the empty listing states (tests/e2e/blog-fixture.a11y.spec.ts), copied
 // into the fixture site only (scripts/build-fixture-site.ts), never into the production or preview-deploy build
-// (tests/build/on-demand-routes.test.ts). The seed holds posts for every configured topic and both series, so no seeded
+// (tests/build/production-build.test.ts). The seed holds posts for every configured topic and both series, so no seeded
 // address draws an empty listing; this page renders the real SeriesPage (`?listing=series`, Drift) or the real TopicPage
 // (`?listing=topic`, healthcare-leadership) with no posts, and adds no seed entry, count, sitemap address or visual shot.
 // `&menu=empty` draws the shell with no header or footer links (FR-007a). Its imports are written for src/pages, where it

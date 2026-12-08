@@ -1,4 +1,4 @@
-// Motion on the projects pages, on the seeded fixture server (port 4321, project `sections`; slice 10, task
+// Motion on the projects pages, on the seeded fixture server (port 4321, project `e2e`; slice 10, task
 // T020; US5; FR-010; contracts/project-rendering.md PS8). All of it is CSS: a reading-progress bar and a
 // cross-document view transition. Both are off under reduced motion, and none of it hides content.
 import { expect, test, type Page } from "@playwright/test";

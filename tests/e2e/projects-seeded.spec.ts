@@ -1,5 +1,5 @@
 // The project stories and the Projects page drawn on request from the seeded fixture server (port 4321,
-// project `sections`; slice 10, task T015; contracts/public-routes.md PR1 to PR7, PC2 to PC5, PH1 to PH3;
+// project `e2e`; slice 10, task T015; contracts/public-routes.md PR1 to PR7, PC2 to PC5, PH1 to PH3;
 // contracts/project-rendering.md PS, PB, PI; spec FR-002, FR-011, FR-012, FR-017, FR-025, SC-003). Every visitor request sends no cookies (research R2). Fixed values and fixture slugs are
 // literals on purpose (test-owned seed content, docs/testing.md "Real content in tests").
 //

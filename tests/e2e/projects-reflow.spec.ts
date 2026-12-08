@@ -1,4 +1,4 @@
-// Reflow of the project stories at 320 CSS px, on the seeded fixture server (port 4321, project `sections`;
+// Reflow of the project stories at 320 CSS px, on the seeded fixture server (port 4321, project `e2e`;
 // slice 10, task T020; FR-012; WCAG 1.4.10). No sideways scroll on `every-part` (two tables, a photo and a
 // diagram) and on `retired-named`, whose retired note carries a name over 60 characters; a table's own region
 // may scroll, and with the keyboard. Only a browser shows this.

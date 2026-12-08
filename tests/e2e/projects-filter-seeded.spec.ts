@@ -1,5 +1,5 @@
 // The Projects page's theme filter island in a real browser, on the seeded fixture server (port 4321, project
-// `sections`; slice 10, task T077; contracts/filter-island.md, FR-008, PI2 "works as today's island"). These cases
+// `e2e`; slice 10, task T077; contracts/filter-island.md, FR-008, PI2 "works as today's island"). These cases
 // lost their only test when the file-based projects-fixtures spec was deleted; the island code did not change and
 // still ships, so each assertion is the one the old spec made. Visitor requests send no cookies (research R2).
 // The seeded site holds six published projects; exactly one (`minimal`) carries the `tooling` theme and `macos`

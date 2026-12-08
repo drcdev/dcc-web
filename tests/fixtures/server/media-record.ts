@@ -1,6 +1,6 @@
 // A server-rendered endpoint for tests/e2e/posts-seeded.spec.ts, copied into the fixture site only
 // (scripts/build-fixture-site.ts), never into the production or preview-deploy build (tests/build/
-// on-demand-routes.test.ts). EmDash's seed format cannot express a picture block that names a media record
+// production-build.test.ts). EmDash's seed format cannot express a picture block that names a media record
 // and carries no size (a `$media` entry is always measured, and the seed has no way to name the row it
 // makes), so the setup project calls `POST /media-record/` after seeding. It inserts the one `media` row
 // that fixture-post-11's unsized picture names (`asset._ref` "fixture-unsized-picture"), 2400 x 1200,
