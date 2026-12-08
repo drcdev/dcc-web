@@ -24,7 +24,7 @@
     {
       "type": "TXT",
       "name": "_dmarc.doncoleman.ca",
-      "content": "v=DMARC1; p=none; rua=mailto:a689ba2b4e8e46018da5c62d5df6361c@dmarc-reports.cloudflare.net",
+      "content": "v=DMARC1; p=none; rua=mailto:a689ba2b4e8e46018da5c62d5df6361c@dmarc-reports.cloudflare.net;",
       "priority": null,
       "ttl": 1
     },

@@ -204,7 +204,9 @@ the gate (locally only the setup and setup-check unit tests and `verify:quick`).
 
 ### W3 — Wording that names iCloud
 
-- [ ] W3 done
+- [x] W3 done
+
+  Note: also set the `_dmarc` baseline content to the live value with its trailing `;` (owner restored the `rua`, 2026-12-08).
 
 - **Files:** `scripts/setup-check/checks/contact-email.ts` (line 7 comment),
   `docs/setup.md` (line ~612), `.claude/skills/setup-walkthrough/SKILL.md` (line ~176).
