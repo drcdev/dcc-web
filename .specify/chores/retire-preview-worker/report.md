@@ -115,3 +115,46 @@ The 6 P1 lines are all legitimate: 4 absence guards, the comment above the no-en
 - [PREVIEW-CHECK] After the deletion, `pnpm setup:check` reports `contact-bindings` and `workers-builds` complete.
 - If a future Wrangler builds types from `previews`, delete `worker/src/preview-vars.d.ts`.
 - Optional: pin the whole `previews.vars` object in a test (L5) and make the declaration check exact (L4).
+
+## Round 2 (fresh eyes)
+
+Reviewed commit 811378c6 and `git diff origin/main...HEAD` after `git fetch origin`. Read-only, using git, grep and file reads only. No test, build or Wrangler command was run.
+
+**Findings: CRITICAL 0, HIGH 0, LOW 0 new.** L2, L4, L5, L6 and L8 from round 1 stay open (all optional).
+
+**Round 1 fixes in 811378c6 (3 files, 4 lines, nothing else changed):**
+- **H1 closed.** `scripts/setup-check/secrets.ts:79`: the "(the old preview Worker serves no admin)" parenthesis is gone.
+- **H2 closed.** `secrets.ts:103` now says "a build variable in dcc-web's production and previews Workers Builds settings". This matches `docs/setup.md:559-560` and `:589`. `wrangler.jsonc` has no top-level var of that name, which is right for a build variable.
+- **L1 closed.** `docs/writing.md:246` now reads "A preview has its own copy…".
+- **L3 closed.** `config-files.test.ts:225` is retitled "declares an empty top-level cron list…", and its assertion is unchanged.
+- **L7 closed.** The comment at `config-files.test.ts:17` is now "No `env` block: previews are configured in `previews`."
+- No assertion changed in `config-files.test.ts`: only the test title and the comment.
+
+**Independent hunt.** Searched all tracked files outside `specs/` and `.specify/` for:
+- "preview Worker", "old/both/two/each/per/second Worker", "preview environment", "the preview env";
+- `wrangler deploy --env`, `dcc-web-preview.<host>`;
+- "disconnect", "fallback" near "preview", "two Workers Builds", "#216", "Worker … kept/stays".
+
+Every hit is accurate:
+- `docs/operations.md:55` ("closer to production than a separate preview Worker was") is past tense.
+- `docs/setup.md:625, :655` ("retired Worker secrets") mean the retired `CONTACT_READ_TOKEN` and `IP_HASH_SALT` secrets on `dcc-web`.
+- "Two Workers Builds variables" (`astro.config.mjs:192`, `astro-config.test.ts:100`) means two variables, not two Workers.
+- The "preview fallback" hits are the Turnstile test-key fallback.
+- `deploy-production.test.ts:15` ("never selects the preview environment") is a live absence guard.
+- `docs/setup.md` item 9 and `checks/workers-builds.ts` describe one Worker, `dcc-web`.
+- No `dcc-web-preview.*` hostname remains.
+
+**Recount** (the plan's commands, run as written):
+
+| Pattern | Before | Round 1 | Round 2 |
+|---|---|---|---|
+| P1 | 50 | 6 | 5 |
+| P2 | 47 | 24 | 24 |
+
+- P1 is one lower because the L7 rewording removed `env.preview` from the comment.
+- The 5 P1 lines are the 4 `--env preview` absence guards (`docs-structure.test.ts:155-156`, `skill-behaviour.test.ts:118-119`) and the Vitest project name (`worker/vitest.config.ts:69`).
+- All 24 P2 lines name the D1 database: its config entries, the migrations step, its fixtures, or guards against it. None names the old Worker.
+
+**Scope.** `git diff origin/main...HEAD --stat` lists 31 files. Every file is on the plan's scope list or is a round 1 fix (`docs/writing.md`, `scripts/setup-check/secrets.ts`), plus the chore's own `plan.md` and `report.md`.
+
+**Verdict:** ready for the verify gate.
