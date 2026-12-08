@@ -274,7 +274,7 @@ four-tier gate (it is three tiers: skip-safe, docs, full). Fix the fixture-site 
 **Test:** existing: `tests/unit/ci/changed-paths.test.ts` (unchanged; a deleted skills file is docs tier). No
 new test: n/a (skills are prose read by agents).
 
-### W5 Update `CLAUDE.md`
+### W5 Update `CLAUDE.md` [x]
 
 **Files:** `CLAUDE.md`.
 
