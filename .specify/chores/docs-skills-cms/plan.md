@@ -216,7 +216,7 @@ in git" with a reason. W6 and the review phase use it as the coverage mapping fo
 must stay green under the guard. No new test: prose has no behaviour (testing.md "Where a test goes": unit tests
 read a file only for a fact code depends on).
 
-### W2 Write `docs/writing.md` and take the author how-to out of `docs/operations.md`
+### W2 Write `docs/writing.md` and take the author how-to out of `docs/operations.md` [x]
 
 **Files:** new `docs/writing.md`, `docs/operations.md`, `docs/content-model.md` (links only).
 
