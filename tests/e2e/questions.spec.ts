@@ -221,8 +221,6 @@ test.describe("questions panel", () => {
 // sticky panel something to stay beside.
 test.describe("questions panel placement", () => {
   const FOUR = ["Q one?", "Q two?", "Q three?", "Q four?"];
-  const titleCard = (page: Page) => page.locator("[data-title-card]");
-  const body = (page: Page) => page.locator("[data-post-body]");
 
   const lengthenBody = (page: Page) =>
     page.evaluate(() => {
@@ -239,9 +237,9 @@ test.describe("questions panel placement", () => {
   const toggle = (page: Page) => panel(page).locator("[data-questions-toggle]");
   const content = (page: Page) => panel(page).locator("[data-questions-content]");
 
-  // D01, D12, D13: below 1280 px a slim closed bar, readable at 320 px, and the body starts on screen.
+  // D01, D12: below 1280 px a closed bar, readable at 320 px, with a 44 px target.
   for (const width of [320, 390, 640, 768, 1279]) {
-    test(`is one closed bar between the title card and the body at ${width} px with no sideways scroll (D01, D12)`, async ({ page }) => {
+    test(`is one closed bar at ${width} px with a 44 px target and no sideways scroll (D01, D12)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(POST);
       await expect(panel(page)).toBeVisible();
@@ -254,39 +252,9 @@ test.describe("questions panel placement", () => {
       const target = await box(button);
       expect(target.width).toBeGreaterThanOrEqual(44);
       expect(target.height).toBeGreaterThanOrEqual(44);
-      const [card, aside, text] = [await box(titleCard(page)), await box(panel(page)), await box(body(page))];
-      expect(aside.y).toBeGreaterThanOrEqual(card.y + card.height - 1);
-      expect(aside.y + aside.height).toBeLessThanOrEqual(text.y + 1);
-      expect(aside.width).toBeLessThanOrEqual(text.width + 1);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
       ).toBe(true);
-      const fontPx = await button.locator("span.text-sm").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-      expect(fontPx).toBeGreaterThanOrEqual(14);
-    });
-  }
-
-  test("wraps the label at 320 px with the chevron to its right and not overlapping (D12)", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto(POST);
-    const label = await box(toggle(page).locator("> span").first());
-    const chevron = await box(toggle(page).locator("svg"));
-    expect(chevron.x).toBeGreaterThanOrEqual(label.x + label.width - 1);
-    const button = await box(toggle(page));
-    expect(chevron.x + chevron.width).toBeLessThanOrEqual(button.x + button.width + 1);
-  });
-
-  for (const [width, height] of [
-    [390, 844],
-    [768, 1024],
-  ]) {
-    test(`keeps the closed bar slim and the first paragraph inside the first screen at ${width}x${height} (D13)`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
-      await page.goto(POST);
-      await expect(toggle(page)).toBeVisible();
-      if (width === 390) expect((await box(panel(page))).height).toBeLessThanOrEqual(80);
-      const first = await box(page.locator("[data-post-body] p").first());
-      expect(first.y).toBeLessThan(height);
     });
   }
 
@@ -318,50 +286,11 @@ test.describe("questions panel placement", () => {
   }
 
   for (const width of [640, 320]) {
-    test(`keeps the block layout at ${width} px, the width of a zoomed 1280 px window (P21b)`, async ({ page }) => {
+    test(`is not sticky at ${width} px, the width of a zoomed 1280 px window (P21b)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 600 });
       await page.goto(POST);
       await expect(panel(page)).toBeVisible();
       await expect(panel(page)).toHaveCSS("position", "static");
-      const [aside, text] = [await box(panel(page)), await box(body(page))];
-      expect(aside.y + aside.height).toBeLessThanOrEqual(text.y + 1);
-    });
-  }
-
-  for (const width of [1280, 1440]) {
-    test(`sits beside the body at ${width} px, stays in view and stops at the body's end (P21, FR-009)`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(POST);
-      await lengthenBody(page);
-      await expect(panel(page)).toBeVisible();
-
-      const [aside, text] = [await box(panel(page)), await box(body(page))];
-      expect(aside.x).toBeGreaterThanOrEqual(text.x + text.width - 1);
-      expect(Math.abs(aside.y - text.y)).toBeLessThanOrEqual(1);
-      await expect(panel(page)).toHaveCSS("position", "sticky");
-      await expect(panel(page)).toHaveCSS("top", "16px");
-
-      // Scrolled into the middle of the body: the panel is held 16 px below the top of the viewport.
-      await page.evaluate(() =>
-        window.scrollTo(0, document.querySelector("[data-post-body]")!.getBoundingClientRect().top + window.scrollY + 600),
-      );
-      const held = await box(panel(page));
-      expect(Math.abs(held.y - 16)).toBeLessThanOrEqual(1);
-      const mid = await box(body(page));
-      expect(held.x).toBeGreaterThanOrEqual(mid.x + mid.width - 1);
-
-      // At the end of the body the panel stops with it, above the views note and the footer.
-      await page.evaluate(() => {
-        const el = document.querySelector("[data-post-body]")!;
-        window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY - 300);
-      });
-      const [end, endBody, footer] = [
-        await box(panel(page)),
-        await box(body(page)),
-        await box(page.locator("footer").last()),
-      ];
-      expect(end.y + end.height).toBeLessThanOrEqual(endBody.y + endBody.height + 1);
-      expect(end.y + end.height).toBeLessThanOrEqual(footer.y);
     });
   }
 

@@ -199,7 +199,7 @@ Coverage mapping, `content-card.spec.ts` (10 tests):
 
 ### W3 — Trim the display blocks in six Playwright specs
 
-- [ ] Done
+- [x] Done
 
 Rule applied: remove assertions on exact pixel gaps, ratios, placement and alignment, computed colours and
 font sizes; keep reflow, contrast, target size, forced colours, reduced motion, text spacing, focus visibility,

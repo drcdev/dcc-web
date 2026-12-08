@@ -59,32 +59,10 @@ test.describe("Now", () => {
     await expect(now.locator("dt")).toHaveText(["Working on", "Reading", "MBA research", "AI experiments"]);
   });
 
-  test("topics are one column below 768 px and a 2x2 grid from it, filled row by row", async ({ page }) => {
-    const boxes = async () =>
-      page.locator("[data-now] dl > div").evaluateAll((els) =>
-        els.map((e) => {
-          const r = e.getBoundingClientRect();
-          return { left: Math.round(r.left), top: Math.round(r.top) };
-        }),
-      );
-    await page.setViewportSize({ width: 600, height: 800 });
-    await page.goto("/");
-    expect(new Set((await boxes()).map((b) => b.left)).size).toBe(1);
-    await page.setViewportSize({ width: 1024, height: 800 });
-    const [a, b, c, d] = await boxes();
-    expect(a.top).toBe(b.top);
-    expect(c.top).toBe(d.top);
-    expect(c.top).toBeGreaterThan(a.top);
-    expect(a.left).toBe(c.left);
-    expect(b.left).toBe(d.left);
-    expect(b.left).toBeGreaterThan(a.left);
-  });
-
-  test("the contact link is an inline text link that goes to /contact/", async ({ page }) => {
+  test("the contact link goes to /contact/", async ({ page }) => {
     await page.goto("/");
     const link = page.locator("[data-now-open-to] a[href='/contact/']");
     await expect(link).toBeVisible();
-    expect(await link.evaluate((el) => getComputedStyle(el).display)).toBe("inline");
     await link.click();
     await expect(page).toHaveURL(/\/contact\/$/);
   });
@@ -219,17 +197,13 @@ test.describe("Start here", () => {
     expect(await notClipped(page, START_CLIPPABLE)).toBe(0);
   });
 
-  test("links are at least 24 px tall and one column below 768 px, two from it", async ({ page }) => {
+  test("path links are at least 24 px tall", async ({ page }) => {
     await page.setViewportSize({ width: 600, height: 800 });
     await page.goto("/");
     for (const link of await page.locator("[data-start-here] li a").all()) {
       const box = (await link.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(24);
     }
-    const lefts = async () => page.locator("[data-reading-path]").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
-    expect(new Set(await lefts()).size).toBe(1);
-    await page.setViewportSize({ width: 1024, height: 800 });
-    expect(new Set(await lefts()).size).toBe(2);
   });
 
   test.describe("forced colours", () => {
@@ -250,7 +224,7 @@ test.describe("Start here", () => {
 });
 
 test.describe("Recent writing", () => {
-  test("is the last section, below Start here, with the three newest posts and the All writing link", async ({ page }) => {
+  test("is the last section, with the three newest posts and the All writing link", async ({ page }) => {
     await page.goto("/");
     const sections = await page.evaluate(() =>
       [...document.querySelectorAll("main [data-now], main [data-start-here], main [data-recent-writing]")].map((el) => Object.keys((el as HTMLElement).dataset)[0]),
@@ -260,9 +234,6 @@ test.describe("Recent writing", () => {
     await expect(recent.getByRole("heading", { level: 2, name: "Recent writing" })).toBeVisible();
     await expect(recent.locator("[data-post-card]")).toHaveCount(3);
     await expect(recent.getByRole("link", { name: "All writing" })).toHaveAttribute("href", "/writing/");
-    const startBottom = await page.locator("[data-start-here]").evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
-    const recentTop = await recent.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    expect(recentTop).toBeGreaterThanOrEqual(startBottom);
   });
 });
 
@@ -302,15 +273,6 @@ test.describe("home introduction card (FR-016 to FR-019, FR-028a)", () => {
     await expect(page).toHaveURL((url) => url.pathname === FIXTURE_HOME_BUTTON);
   });
 
-  test("the text below the card has no button-style links", async ({ page }) => {
-    await page.goto("/");
-    const body = page.locator("#content-section");
-    // Recent writing's topic pills use a tinted rust background; only a button-style link is unwanted.
-    await expect(
-      body.locator("a.bg-rust-600, a[class*='bg-rust']:not([data-topic-pill])"),
-    ).toHaveCount(0);
-  });
-
   // The old "optimised WebP" row is tests/component/HomeIntro.test.ts ("draws a photo with a stored size as an optimised
   // WebP"): the fixture photo has no stored size and 4321 refuses resized addresses, so only a component can show it.
   test("the photo loads with high priority", async ({ page }) => {
@@ -330,11 +292,10 @@ test.describe("home introduction card (FR-016 to FR-019, FR-028a)", () => {
       const style = await link.evaluate((el) => {
         const s = getComputedStyle(el);
         const r = el.getBoundingClientRect();
-        return { style: s.outlineStyle, width: parseFloat(s.outlineWidth), offset: parseFloat(s.outlineOffset), w: r.width, h: r.height };
+        return { style: s.outlineStyle, width: parseFloat(s.outlineWidth), w: r.width, h: r.height };
       });
       expect(style.style).toBe("solid");
       expect(style.width).toBeGreaterThanOrEqual(2);
-      expect(style.offset).toBe(2);
       expect(style.w).toBeGreaterThanOrEqual(24);
       expect(style.h).toBeGreaterThanOrEqual(24);
     }
@@ -370,41 +331,8 @@ const cardBackground = (page: Page) =>
   });
 
 test.describe("home introduction card buttons (spec 051)", () => {
-  test("stack full width at 375 with the main button on top", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 800 });
-    await page.goto("/");
-    const [m, s] = [await box(mainLink(page)), await box(secondLink(page))];
-    const column = await box(page.locator("main section").first().locator("h1").locator(".."));
-    expect(s.y).toBeGreaterThan(m.y + m.height - 1);
-    expect(Math.abs(m.width - s.width)).toBeLessThan(1);
-    expect(Math.abs(m.x - s.x)).toBeLessThan(1);
-    expect(m.width).toBeGreaterThan(column.width - 2 * 24 - 2);
-    expect(s.y - (m.y + m.height)).toBeCloseTo(12, 0);
-  });
-
-  for (const width of [640, 768, 1280]) {
-    test(`share one left-aligned row at ${width}, social row above`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
-      const [m, s] = [await box(mainLink(page)), await box(secondLink(page))];
-      const h1 = await box(page.locator("main section").first().locator("h1"));
-      const social = await box(page.locator("main section").first().locator("ul a").first());
-      expect(Math.abs(m.y - s.y)).toBeLessThan(1);
-      expect(s.x).toBeGreaterThan(m.x + m.width - 1);
-      expect(s.x - (m.x + m.width)).toBeCloseTo(12, 0);
-      expect(Math.abs(m.x - h1.x)).toBeLessThan(1);
-      expect(social.y + social.height).toBeLessThanOrEqual(m.y);
-      const labelWidth = await mainLink(page).evaluate((el) => {
-        const r = document.createRange();
-        r.selectNodeContents(el);
-        return r.getBoundingClientRect().width;
-      });
-      expect(m.width).toBeLessThan(labelWidth + 40);
-    });
-  }
-
   for (const width of [320, 375, 640, 768, 1280]) {
-    test(`equal heights of at least 44 px, links inside the card, no overflow at ${width}`, async ({ page }) => {
+    test(`buttons of at least 44 px, links inside the card and apart, no overflow at ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/");
       const card = await box(page.locator("main section").first().locator("h1").locator("../../.."));
@@ -412,7 +340,6 @@ test.describe("home introduction card buttons (spec 051)", () => {
       const boxes = [];
       for (let i = 0; i < 4; i++) boxes.push(await box(links.nth(i)));
       const [m, s] = [boxes[2]!, boxes[3]!];
-      expect(Math.abs(m.height - s.height)).toBeLessThan(1);
       for (const b of [m, s]) {
         expect(b.height).toBeGreaterThanOrEqual(44);
         expect(b.width).toBeGreaterThanOrEqual(44);
@@ -432,16 +359,6 @@ test.describe("home introduction card buttons (spec 051)", () => {
     });
   }
 
-  test("gaps are 16 px under the social row, stacked and in a row", async ({ page }) => {
-    for (const width of [375, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
-      const social = await box(page.locator("main section").first().locator("ul"));
-      const m = await box(mainLink(page));
-      expect(m.y - (social.y + social.height), `at ${width}`).toBeCloseTo(16, 0);
-    }
-  });
-
   for (const width of [375, 640]) {
     test(`a long second label wraps inside its button at ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
@@ -449,8 +366,7 @@ test.describe("home introduction card buttons (spec 051)", () => {
       await secondLink(page).evaluate((el) => {
         el.textContent = "Read all of my writing about systems thinking, practical AI and leading complex change";
       });
-      const [m, s] = [await box(mainLink(page)), await box(secondLink(page))];
-      expect(Math.abs(m.height - s.height)).toBeLessThan(1);
+      const s = await box(secondLink(page));
       expect(s.height).toBeGreaterThan(44);
       const clipped = await secondLink(page).evaluate((el) => el.scrollWidth > el.clientWidth);
       expect(clipped).toBe(false);
