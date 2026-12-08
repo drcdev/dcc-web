@@ -245,7 +245,7 @@ it present.
 
 ### W1 — Preview migrations through the migrations config
 
-- [ ] Done
+- [x] Done
 - Files: new `wrangler.preview-migrations.jsonc`; `scripts/deploy/preview.ts` (step and header
   comment); `tests/unit/site/deploy-preview.test.ts`; `tests/unit/site/deploy-production.test.ts`;
   `tests/unit/site/config-files.test.ts` (the W04 test only, plus one new test).

@@ -1,0 +1,15 @@
+// Migrations config for the preview database (docs: Cloudflare Workers > Previews > "Resources and
+// isolation" > "D1 migrations"). `wrangler d1 migrations apply` reads only the top-level
+// `d1_databases` of the config it is given, never the `previews` block, so the preview deploy
+// (scripts/deploy/preview.ts) points it here with `--config`. This entry must match the `DB` entry
+// under `previews` in wrangler.jsonc; tests/unit/site/config-files.test.ts checks that.
+{
+  "d1_databases": [
+    {
+      "binding": "PREVIEW_DB",
+      "database_name": "dcc-web-preview",
+      "database_id": "ab1b7308-0b0b-4b88-87dd-74e88b8dbef1",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

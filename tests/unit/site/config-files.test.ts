@@ -219,10 +219,25 @@ describe("wrangler.jsonc", () => {
     const read = (rel: string) => readFileSync(fileURLToPath(new URL(`../../../${rel}`, import.meta.url)), "utf-8");
     const applied = (text: string) => [...text.matchAll(/"apply",\s*"([^"]+)"|migrations apply ([\w-]+)/g)].map((m) => m[1] ?? m[2]);
     expect(applied(read("scripts/deploy/production.ts"))).toEqual(["DB"]);
-    expect(applied(read("scripts/deploy/preview.ts"))).toEqual(["DB"]);
+    expect(applied(read("scripts/deploy/preview.ts"))).toEqual(["dcc-web-preview"]);
     // Slice 11 (R11): Playwright's one server is the fixture build and applies no questions-database migration.
     expect(applied(read("playwright.config.ts"))).toEqual([]);
-    expect(read("scripts/deploy/preview.ts")).toContain('"--env", "preview"');
+    expect(read("scripts/deploy/preview.ts")).toContain('"--config", "wrangler.preview-migrations.jsonc"');
+  });
+
+  it("the preview migrations config targets the preview database only (W1)", () => {
+    const migrations = JSON.parse(
+      stripJsonc(readFileSync(fileURLToPath(new URL("../../../wrangler.preview-migrations.jsonc", import.meta.url)), "utf-8")),
+    );
+    expect(Object.keys(migrations)).toEqual(["d1_databases"]);
+    expect(migrations.d1_databases).toHaveLength(1);
+    const previewDb = config.previews.d1_databases.find((d: { binding: string }) => d.binding === "DB");
+    const entry = migrations.d1_databases[0];
+    for (const key of ["database_name", "database_id", "migrations_dir"]) expect(entry[key], key).toBe(previewDb[key]);
+    const top = config.d1_databases.map((d: { binding: string; database_name: string; database_id: string }) => d);
+    expect(top.map((d: { database_id: string }) => d.database_id)).not.toContain(entry.database_id);
+    expect(top.map((d: { database_name: string }) => d.database_name)).not.toContain(entry.database_name);
+    expect(top.map((d: { binding: string }) => d.binding)).not.toContain(entry.binding);
   });
 
   // The cron list is present and empty, not omitted: an omitted list leaves the deployed cron in place.
