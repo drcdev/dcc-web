@@ -14,7 +14,7 @@ describe("wrangler.jsonc", () => {
     expect(config.preview_urls).toBe(true);
   });
 
-  // The retired preview Worker's `env.preview` is gone (#216): a future `env` block fails here and forces a review.
+  // No `env` block: previews are configured in `previews`.
   it("has no env block (#216)", () => {
     expect(config).not.toHaveProperty("env");
     expect(config.previews).toBeDefined();
@@ -222,7 +222,7 @@ describe("wrangler.jsonc", () => {
   });
 
   // The cron list is present and empty, not omitted: an omitted list leaves the deployed cron in place.
-  it("declares an empty cron list in both environments (no retention job, feature 033)", () => {
+  it("declares an empty top-level cron list (no retention job, feature 033)", () => {
     expect(config.triggers?.crons).toEqual([]);
   });
 

@@ -243,7 +243,7 @@ so check the path after deleting or unpublishing a post or a project.
 awards (an award link must be an https address). Related posts are picked from the posts. The timeline puts
 the newest start first, and the newest is the current role.
 
-**Preview, then publish.** Use the admin's preview button before publishing. The preview Worker has its own
+**Preview, then publish.** Use the admin's preview button before publishing. A preview has its own
 copy of the content, so a change made there does not reach the public site; publish on the preview first
 when you want to see the page drawn, then make the same change on production. Publishing purges the
 collection's tag (see "After a publish" in `docs/operations.md`).
