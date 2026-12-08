@@ -58,24 +58,13 @@ describe("docs/operations.md structure", () => {
     expect(text).toMatch(/freeze/i);
   });
 
-  it("states where the migration reads the post files from, and why (slice 8, FR-023)", () => {
-    const text = section(doc(), "Writing and publishing a post");
-    expect(text).toMatch(/`main`/);
-    expect(text).toMatch(/migrate-posts\.sh/);
-    expect(text).toMatch(/commit/i);
-    expect(text).toMatch(/first parent/i);
-  });
-
   it("tells Don how to write, publish and move project stories, and how to go back (spec 056, FR-024b)", () => {
     const text = section(doc(), "Writing and publishing a project story");
     expect(text).toMatch(/Project story/);
-    expect(text).toMatch(/migrate-projects\.sh/);
-    expect(text).toMatch(/project-model\.ts/);
     expect(text).toMatch(/`diagram`/);
     expect(text).toMatch(/Yes, Partly or No/);
     expect(text).toMatch(/alt text/i);
     expect(text).toMatch(/Time Travel/);
-    expect(text).toMatch(/first parent/i);
     // Writing conventions carried over from the project guide deleted in slice 10 (FR-029).
     expect(text).toMatch(/level 2/);
     expect(text).toMatch(/conventions, not checks/i);
@@ -85,8 +74,6 @@ describe("docs/operations.md structure", () => {
     // A retired project names its replacement (FR-014).
     expect(text).toMatch(/Replaced by/);
     expect(text).toMatch(/replacement name/i);
-    // Going back at each stage (FR-024b), including after slice 9.
-    expect(text).toMatch(/slice 9/i);
     expect(section(doc(), "After a publish")).toMatch(/`projects` tag/);
   });
 
@@ -105,10 +92,8 @@ describe("docs/operations.md structure", () => {
     expect(text).toMatch(/at most four/i);
     expect(text).toMatch(/one Now entry/i);
     expect(text).toMatch(/not in the future/i);
-    // Publishing on the preview too, the slice's script, and going back.
+    // Publishing on the preview too.
     expect(text).toMatch(/preview/i);
-    expect(text).toMatch(/migrate-home-about\.sh/);
-    expect(text).toMatch(/first parent/i);
   });
 
   // Slice 11 (T086; FR-006, FR-021a, FR-021b, FR-029): the corrections the converge pass found in that section.

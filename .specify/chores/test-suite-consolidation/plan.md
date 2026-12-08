@@ -229,21 +229,21 @@ only by `tests/unit/migrate-content/body.test.ts`.
 
 ### W3 — Remove references to the deleted scripts
 
-- [ ] `tests/unit/site/docs-operations-structure.test.ts`: drop the assertions that a section names
+- [x] `tests/unit/site/docs-operations-structure.test.ts`: drop the assertions that a section names
       `migrate-posts.sh`, `migrate-projects.sh`, `project-model.ts`, `migrate-home-about.sh`, and the "first parent"
       and "slice 9 going back" assertions where they exist only for the round scripts; delete the test "states where
       the migration reads the post files from" whole. Keep every assertion about writing, publishing, conventions,
       freeze and redirects.
-- [ ] `docs/operations.md`: in "Writing and publishing a post", "... a project story", "... a page" and "Editing Now,
+- [x] `docs/operations.md`: in "Writing and publishing a post", "... a project story", "... a page" and "Editing Now,
       a reading path or a career step", replace the round-script and model-step passages with one past-tense sentence
       each (the entries were moved in slice N by a one-off script, removed in slice 12; its record is in git history).
       Keep the writing guidance. Minimal edit: slice 13 rewrites this file.
-- [ ] `docs/content-model.md` lines 13–15, 196 and 289: same past-tense rewording, no script paths.
-- [ ] `scripts/lib/content-pull.ts` line 92: describe the `EMDASH_HEADERS` format directly instead of pointing at
+- [x] `docs/content-model.md` lines 13–15, 196 and 289: same past-tense rewording, no script paths.
+- [x] `scripts/lib/content-pull.ts` line 92: describe the `EMDASH_HEADERS` format directly instead of pointing at
       `scripts/migrate-content/cli.ts` (help text only; check `tests/unit/scripts/content-pull*.test.ts` for a help
       assertion first and keep it passing).
 - [ ] `src/lib/content/addresses.ts` header comment: handled in W4.
-- [ ] Run `docs-operations-structure.test.ts`, `docs-content-structure.test.ts` and the content-pull tests.
+- [x] Run `docs-operations-structure.test.ts`, `docs-content-structure.test.ts` and the content-pull tests.
 
 Files: the four above. Test: existing tests must keep passing; assertions removed per the mapping.
 
