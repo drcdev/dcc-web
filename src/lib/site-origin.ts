@@ -1,5 +1,5 @@
 // Non-main branches are served by Worker Previews on the production Worker, at
-// <alias>-<worker>.<subdomain>.workers.dev (docs/emdash-roadmap.md slice 2).
+// <alias>-<worker>.<subdomain>.workers.dev (docs/setup.md#workers-builds).
 // Pure resolver for the address a build is served from (contracts/site-origin.md,
 // specs/002-site-foundation/research.md R2). Called from astro.config.mjs (which
 // reads process.env, not import.meta.env — Astro's config file runs before

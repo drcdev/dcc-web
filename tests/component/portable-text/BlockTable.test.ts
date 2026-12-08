@@ -1,5 +1,5 @@
-// BlockTable draws EmDash's Portable Text `table` node (slice 6, #219; roadmap "Built-in blocks are
-// tested as a reader sees them"): a focusable, labelled scroll region around a table, reusing the
+// BlockTable draws EmDash's Portable Text `table` node (slice 6, #219; "Built-in blocks are
+// tested as a reader sees them" in docs/testing.md): a focusable, labelled scroll region around a table, reusing the
 // classes the site's scrolling tables use, with no `style` attribute (Content Security Policy). Layer: component,
 // because the node-to-markup mapping is a pure function of the node; the running page is covered in
 // tests/e2e/built-in-blocks.spec.ts.

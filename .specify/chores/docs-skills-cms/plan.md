@@ -289,7 +289,7 @@ until #216.
 
 **Test:** no behaviour: n/a (`CLAUDE.md` is skip-safe agent guidance; no test reads it).
 
-### W6 Delete the roadmap and fix every reference to it
+### W6 Delete the roadmap and fix every reference to it [x]
 
 **Files:** `docs/emdash-roadmap.md` (delete), `src/components/portable-text/BlockTable.astro`,
 `src/lib/site-origin.ts`, `scripts/content-pull.ts`, `tests/component/portable-text/BlockTable.test.ts`,
