@@ -6,14 +6,59 @@ the two routines that touch production: an EmDash upgrade and a content-model ch
 
 Everything here is run by Don, on his own machine, when he chooses. Agents never run a backup,
 a restore, a `content:pull` or any command that writes to the Cloudflare account, a remote
-database or an R2 bucket (roadmap decision 14). Cloudflare and EmDash steps below come from their
+database or an R2 bucket (see "Why the site is set up this way"). Cloudflare and EmDash steps below come from their
 current docs, cited where they appear. Where a docs page does not say something, this page says
 so instead of guessing.
 
 The two production resources are the content database `dcc-web-content` (Cloudflare D1) and the
 media bucket `dcc-web-media` (Cloudflare R2). The shared preview uses `dcc-web-content-preview`.
-Production content is filling slice by slice; slices 8 to 11 of `docs/emdash-roadmap.md` move the real
-content in, and slice 8 could not start until the drill below passed.
+All authored content is in EmDash and none is left in files, so a lost or damaged database is the one way to
+lose content. The backups below are the recovery path.
+
+## Why the site is set up this way
+
+These choices still govern the site. Each one is a fact about how it runs today.
+
+| Topic | How it is |
+|---|---|
+| Rendering | Public pages are drawn on request, served from Cloudflare's edge cache and purged when Don publishes. See "After a publish" for what each change purges and when it shows. |
+| Who publishes | Only Don publishes. Publishing is the review of a content change, in place of a pull request. A signed preview link shows a draft on the real site first. |
+| Agents and the CMS | Agents have no CMS account. They never sign in to the admin, never publish and never edit an entry. An agent drafts text in the conversation or a scratch file and Don puts it into the admin. If an account is added later, it is a Contributor machine account, which can draft new entries only (it cannot publish or edit a published entry, so edits to live entries stay Don's), and the MCP endpoint stays off (`mcp: false`). |
+| History | Content has no mirror in Git. EmDash keeps revisions per entry, and the backups below cover recovery. |
+| Plan and cost | The site stays on Workers Free. An admin save or a publish can run near the Free plan's CPU and D1 query limits, so Cloudflare may refuse one. Workers Paid (USD 5 a month) is the fallback and is one dashboard change. |
+| Admin sign-in | Cloudflare Access sits in front of `/_emdash/*` on production, with a bypass for media files, and in front of every preview. The preview crawl in CI signs in with an Access service token held as two GitHub secrets. |
+| Preview addresses | Branch previews are on `workers.dev` and are not edge-cached, so a preview shows uncached timings. The performance budget is judged on production. |
+| Preview content | Every preview shares one preview database, a copy of production that Don refreshes with `pnpm content:pull` when he chooses, never on a schedule, because a refresh wipes a test in progress. The preview admin is a place to test, not a place to write. |
+| Databases | The content database (`dcc-web-content`) is separate from the questions database, so restoring content never rewinds the questions usage bucket. |
+| `dcc-web-preview` | The old preview Worker stays until #216 retires it. Its D1 database stays after that, because D1 has no rename. |
+
+## Known risks
+
+- **EmDash releases often.** A release comes every week or two. The markup and default styles of the built-in code
+  and image blocks come from EmDash and can change in a minor release. The fixture seed holds one of each
+  built-in block the site uses, so the visual, accessibility and CSP checks show a change at an upgrade. See
+  "Upgrading EmDash".
+- **A built-in block can fail the strict CSP or the accessibility gate.** If one does, that one block gets a site
+  renderer, because those gates outrank the rule that a body uses only built-in blocks.
+- **Project stories can drift from the four-part shape.** Nothing checks a story's shape. The shape is written down in
+  `docs/writing.md`, and Don reads every story before publishing.
+- **The model can differ between databases.** Production, the preview and local databases each hold the model, so
+  they can drift. The committed baseline and "Changing the content model on production" are the cover.
+- **A bad publish has no gate.** A publish reaches production with no CI run. Templates leave out what they cannot
+  use, revisions record changes, and a preview link shows a draft first.
+- **Cloudflare Images has a free allowance.** Pictures are resized on request by Cloudflare Images. The free
+  plan includes 5,000 unique transformations a month. Past it, new transformations fail with error 9422, ones
+  already cached keep working, and nothing is charged
+  (https://developers.cloudflare.com/images/pricing/). The site has few pictures, so watch the allowance.
+- **Cloudflare can refuse a save on Workers Free.** If it does, Don cannot save or publish until the plan changes.
+- **Worker Previews are in open beta.** A fault in the feature, or a mistake in the `previews` block of the Worker
+  configuration, is closer to production than a separate preview Worker was.
+
+## Going back
+
+There is no file content to return to. Recovery of content is a restore from backup (see "Restoring"), which rewinds
+all content to the chosen point, not one entry. A code change is reverted by pull request. A content-model change is
+undone by a further model change, made the way "Changing the content model on production" describes.
 
 ## Backups
 
@@ -275,11 +320,9 @@ nothing on a live site.
    `emdash export-seed --database <file>` and commit the result with the code that depends on it.
    The committed seed in this repository is `seed/seed.json`.
 
-Unknown: EmDash 1.7.0's `emdash types` also writes a `schema.json` next to the types, and the
-roadmap promises a committed baseline of it, but the schema-evolution page does not mention that
-file. This repository has not committed one. The first commit happens with the first model change
-(slice 8). Until then there is no tested routine for keeping it in step, and the step above is the
-one the docs name. Also unknown: whether `export-seed` from a dump reproduces `seed/seed.json`
+Unknown: EmDash 1.7.0's `emdash types` also writes a `schema.json` next to the types. The
+schema-evolution page does not mention that file, and this repository has not committed one. There is no
+tested routine for keeping it in step, and the step above is the one the docs name. Also unknown: whether `export-seed` from a dump reproduces `seed/seed.json`
 exactly; the first model change should compare the two.
 
 ## After a publish
@@ -314,220 +357,15 @@ the change shows on the next request. Nothing is purged by hand.
   removing it does purge the `projects` tag.)
 - A change in code or files (topic settings, templates)
   arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
+- Restoring a revision purges nothing, and neither does changing media (see the first item above for alt text).
+  Such a page may stay stale until its cache lifetime ends.
+- A purge can be refused for rate. On Cloudflare's Free plan (the zone's plan, setup item 3) Cloudflare allows 5 purge requests a
+  minute for the account, with a burst of 25. Workers Paid does not change this; Pro and higher zone plans allow more
+  (https://developers.cloudflare.com/cache/how-to/purge-cache/). Cloudflare's page does not say what a refused
+  purge returns. The earlier build notes found that EmDash does not retry one and no error shows, so a page can
+  stay stale until its cache lifetime ends. Publish several entries in a row slowly, and if a page looks stale
+  after 6 minutes, publish it again.
 - A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
 - Worker Previews are never cached, so on a preview address every change shows on the next request.
 
-## Writing and publishing a post
-
-Posts are entries in the EmDash admin, not files. There is no pull request, no build and no agent in the
-path: Don writes, previews and publishes a post himself, and it is live within a minute of publishing
-(see "After a publish"). `docs/content-model.md`, "Posts", says what each field is for.
-
-**Write.** In the admin, add an entry to Posts. Fill in the title, the summary, the date, and the
-Categories the post belongs to (they are its topics; a Category named `drift` or `convergence` makes it part
-of that series). The address comes from the title, so check it before the first publish: a published
-address that changes forwards to the new one, but a draft's does not. Do not use `all`, `drift`,
-`convergence`, `topics` or `rss.xml` as an address. The site's listing, series, topic and feed pages
-already live there, so the post would be unreachable and nothing warns on save. Add alt text to every
-picture in the media library; a feature picture saved without it is drawn as decorative.
-
-**What the body can hold.** Only EmDash's built-in blocks: headings, paragraphs, lists, quotations,
-tables, code blocks and pictures with a caption. Start headings at level 2, because the title is the
-page's only level-1 heading. A code block can carry a file name, which the site shows above it. A table
-scrolls inside its own region.
-
-**What the move to EmDash lost.** Three things: syntax highlighting and the copy button on code blocks,
-and heading anchors (the link icon beside a heading). Don decided (roadmap decision 15) to accept this and
-revisit custom behaviour later. Nothing in the four migrated posts links to a heading.
-
-**Preview.** Before publishing, open the signed preview link the admin gives for the draft. It shows the
-post as the site draws it, with a notice that it is a draft. The link lasts 1 hour unless Don asks for
-longer (at most 7 days) and cannot be withdrawn one link at a time; changing EmDash's preview signing
-secret withdraws all of them. A preview shows no questions panel and is never stored in a cache, and a
-draft's own address answers not-found to everyone else.
-
-**Publish on the preview too.** The preview crawl that gates every pull request follows links to
-posts, and every preview reads the shared preview database. A post that a page in the repository links
-to (a project story, the assessment page, a reading path) must be published there as well as on
-production. The four migrated posts were published in the preview admin and stay published so later pull
-requests' previews pass. See "Copying content between environments" for the reset and pull that brings production's posts to the preview.
-
-**Publish.** Publishing purges the cached pages that show posts, so the post page, the listings, the
-home page, About, the feed and the sitemap draw the change on the next request.
-Unpublishing does the same. Picture captions and alt text edited in the media library show within 6
-minutes.
-
-**Where the migrated posts came from.** The four real posts were moved in slice 8 by a one-off script,
-removed in slice 12; its record is in git history. Posts were under an edit freeze from the production move
-until the address comparison passed. The freeze is over.
-
-**Getting through Cloudflare Access.** Every preview address, and `/_emdash` on production, sits behind
-Access, so a tool that calls the admin from a terminal needs request headers that open its own site as
-well as that site's Admin token. The preview and production are two Access applications, and a sign-in
-for one does not open the other. The content pull reads `EMDASH_PREVIEW_HEADERS` for the preview and
-`EMDASH_HEADERS` for production. The route that worked on the preview is Don's own sign-in through
-`cloudflared` (`brew install cloudflared`; Cloudflare's guide:
-https://developers.cloudflare.com/cloudflare-one/tutorials/cli/):
-
-```
-cloudflared access login <site address>
-export EMDASH_PREVIEW_HEADERS="cf-access-token: $(cloudflared access token -app=<site address>)"
-```
-
-For production, sign in to the admin address (the Access application covers `/_emdash`, not the public
-pages) and export the result as `EMDASH_HEADERS`. A request sent without the headers its site needs
-fails at the sign-in page and changes nothing.
-
-## Writing and publishing a project story
-
-Project stories are entries in the EmDash admin, like posts: no pull request, no build and no agent in the
-path. Don writes, previews and publishes a story himself, and it is live within a minute of publishing
-(see "After a publish"). `docs/content-model.md`, "Projects", says what each field is for.
-
-**Write.** In the admin, add an entry to Projects and fill in the form: the title, the Problem line (its
-label states the rule: one sentence, at most 140 characters, ending in a full stop, question mark or
-exclamation mark), the description, the status, the date, the themes (they are Tags), the links, the
-list picture and its description, and the invitation. The body is the story. Insert the reusable section
-**Project story** from the Sections library (the section button in the editor): it gives the four parts
-and an empty comparison table to fill in. Then write.
-
-**Writing conventions.** These are conventions, not checks: nothing stops a story that breaks them.
-- Four parts at level 2, in this order: Problem, Options, Build, Lessons. The title is the page's only
-  level-1 heading.
-- In Options, a short paragraph, the comparison table, then a line saying why the chosen option won. In
-  the table, use the words Yes, Partly or No in each cell, and set the chosen option's name in bold.
-- Every picture has alt text, set in the media library when it is uploaded. A photo goes straight after the
-  heading of its part, with no caption.
-- A diagram is an SVG uploaded through the entry's `diagram` field, then placed in the Build part with a
-  caption that says in words what it shows. A new diagram carries its own fonts, or is a PNG instead,
-  because an SVG drawn as a picture cannot use the page's fonts.
-
-**A retired project.** Set the status to retired, then name what replaced it in one of two ways. Pick a
-project on the site in the form's Replaced by picker: the note links to that story once it is published. If
-the picked project is a draft, missing or the story itself, the note names no replacement at all, and the
-name field is not used in its place. Or, for a replacement that is not on the site, type the replacement name
-(Replaced by (name)), with an https address if it has one; without an address the name is shown unlinked.
-If both are set, the picked project wins. The note reads "Retired. I no longer use or maintain this project.
-It was replaced by ..." and, with no replacement, is the first sentence alone. A replacement is ignored
-unless the status is retired.
-
-**Preview.** Before publishing, open the signed preview link the admin gives for the draft. It shows the
-story as the site draws it, with a notice that it is a draft. The link lasts 1 hour unless Don asks for
-longer (at most 7 days). A draft's own address answers not-found to everyone else.
-
-**Publish.** Publishing purges the `projects` tag and the entry's id, so the story, the Projects page,
-its neighbours, the home page and the sitemap draw it on the next request. Unpublishing does the same.
-
-**Publish on the preview too.** The preview crawl that gates every pull request follows links to
-projects, and every preview reads the shared preview database. A project that a page in the repository
-links to must be published there as well as on production. The six migrated stories were published in the
-preview admin and stay published so later pull requests' previews pass.
-
-**Where the migrated stories came from.** The six stories were moved in slice 10 by a one-off script,
-removed in slice 12; its record is in git history. That script also changed the Problem field's label to
-state the rule and created the `project-story` section, so both are now part of the stored model.
-
-**Going back.** A bad edit is undone in the admin, or by restoring production with Time Travel (see
-"Restoring").
-
-## Writing and publishing a page
-
-Pages and the two menus (Header and Footer) are entries in the EmDash admin, like posts and project stories:
-no pull request, no build and no agent in the path. Don writes, previews and publishes a page himself, and
-it is live within a minute of publishing (see "After a publish"). `docs/content-model.md`, "Pages", says
-what each field is for.
-
-**Write.** In the admin, add an entry to Pages. Set the title, the description, the path (the address, in
-lower-case words with hyphens, starting and ending with a slash, for example `/about/`) and the template.
-The path refuses the first words `writing`, `projects`, `interactive`, `api`, `files`, `404`, `500` and
-`pages`, because code owns those addresses; the admin tells you when a path is refused.
-
-**Choose the template, and the fields it reads.**
-- Default: the title, the description as the lead line, the feature picture if set, and the body.
-- Home: the intro card (photo, name, tagline, bio and up to two buttons, each drawn only when its label and
-  address are both set), then the body only when it has text, then Now, Start here and recent writing, which
-  the template places itself.
-- About: the feature picture, the body, the career timeline (placed by the template), then the second body
-  field (`content_after`), which draws nothing when empty.
-- Contact: the note (one paragraph per blank-line-separated part; markup is shown as text), then the form and
-  its privacy sentence, which the template owns. The contact template does not draw the body field.
-
-**Preview.** Before publishing, use the admin's preview button. It signs a link at `/pages/<id>/` that shows
-the draft by its template with a notice that it is a draft and a no-index signal. The link lasts 1 hour
-unless Don asks for longer. A draft's own address answers not-found to everyone else. The admin's "View
-published" link for a page opens `/pages/<slug>`, which answers not-found; open the page at its own address.
-
-**Publish.** Publishing purges the `pages` tag and the entry's id, so the page, the menus and the sitemap draw
-it on the next request. Unpublishing does the same and the address answers not-found.
-
-**Add a page to a menu.** Open Menus, choose Header or Footer and add an item: pick the page (a link to a
-page follows the page's path if Don changes it) or type an address for a custom link. A link to a draft page
-is left out until the page is published. Saving the menu purges its tag, so every page shows it at once.
-
-**Where the migrated pages came from.** The eight pages and the two menus were moved in slice 9 by a
-one-off script, removed in slice 12; its record is in git history. The `path` rule that script changed is
-now part of the stored model.
-
-**Going back.** A bad edit is undone in the admin, or by restoring production with Time Travel (see
-"Restoring"). A restore is judged successful when the `pages` collection and both menus read back as they were.
-
-## Editing Now, a reading path or a career step
-
-Since slice 11 these are entries in the EmDash admin, like posts, projects and pages: there is no file to
-edit, no pull request, no build and no agent in the path. Don writes, previews and publishes each one
-himself, and it is live within a minute of publishing (see "After a publish"). `docs/content-model.md`
-says what each field is for. An agent can leave a draft; only Don publishes.
-
-**Now.** In the admin, open Now. The home page shows the newest published entry, so to change Now, add a
-new entry (or edit the published one) and publish it. Set `updated` (the date shown), the four one-line
-fields (`working_on`, `reading`, `mba_research`, `ai_experiments`) and the "open to" line. The "open to"
-line is two fields: `open_to` is the sentence and `open_to_link_label` is the words in it that link to the
-contact page. The home page draws the line only when both hold text, so fill in both. The page makes the
-link itself, so it cannot break.
-
-**A reading path.** Open Reading paths. Each path has a title, a one-sentence description, a position from
-1 to 4 and one to five items. An item is a kind (post or project) and that entry's address (its slug), typed
-in reading order. A renamed post or project is followed through EmDash's redirect (at most three steps), as
-`docs/content-model.md` says, and the home page leaves out an item it cannot find or that is not published,
-so check the path after deleting or unpublishing a post or a project.
-
-**A career step.** Open Career steps. Each step has a role, an organization, a start and end month
-(`2021-03`, or `present` for the end), the scope, and optional lists of achievements, leadership items and
-awards (an award link must be an https address). Related posts are picked from the posts. The timeline puts
-the newest start first, and the newest is the current role.
-
-**Preview, then publish.** Use the admin's preview button before publishing. The preview Worker has its own
-copy of the content, so a change made there does not reach the public site; publish on the preview first
-when you want to see the page drawn, then make the same change on production. Publishing purges the
-collection's tag (see "After a publish").
-
-**Conventions, not checks.** These rules used to fail the build when a file broke them. Nothing checks them
-now; they are Don's to keep when he edits:
-- Don's job title appears only on the About page, never in other copy; describe what he leads instead.
-- There is one current role, the newest step, and it is the only step with no end month.
-- There are at most four reading paths, at positions 1 to 4, and each item appears once.
-- There is one Now entry that matters: the newest published one is shown, so unpublish the old one if you
-  add another.
-- `updated` is not in the future.
-- A step's end month is not before its start month.
-
-**Where the first entries came from.** The seven career steps, two reading paths and the Now entry were
-moved in slice 11 by a one-off script, removed in slice 12; its record is in git history.
-
-**Getting through Cloudflare Access.** Both sites sit behind Cloudflare Access, so a tool that calls the
-admin from a terminal needs the headers of a sign-in with `cloudflared`. The branch alias is the one
-placeholder: the pull request body names it.
-
-```
-cloudflared access login https://<alias>-dcc-web.drc-dev.workers.dev
-export EMDASH_PREVIEW_HEADERS="cf-access-token: $(cloudflared access token -app=https://<alias>-dcc-web.drc-dev.workers.dev)"
-cloudflared access login https://www.doncoleman.ca/_emdash/admin
-export EMDASH_HEADERS="cf-access-token: $(cloudflared access token -app=https://www.doncoleman.ca/_emdash/admin)"
-```
-
-**The freeze.** Career steps, reading paths and Now were frozen from the production move until the address
-comparison passed after the deploy. The freeze is over. An urgent Now edit, like any other change, is made in
-the admin only.
-
-**Going back.** A bad edit is undone in the admin, or by restoring production with Time Travel (see
-"Restoring"). While reverted to a backup, Don does not edit or publish these entries.
+To write, preview and publish an entry in the admin, see `docs/writing.md`.

@@ -4,9 +4,8 @@ Working notes for agents in this repository. The constitution at
 `.specify/memory/constitution.md` governs what gets built and how it is reviewed; this file
 records the local conventions that are not written down anywhere else. When the two conflict,
 the constitution wins.
-Constitution 5.0.1 governs a site whose content now lives in EmDash: the move of content into the CMS is
-done, and `docs/emdash-roadmap.md` lists the slices. Slice 12 (test simplification) is done, and slice 13
-(the writing guide and skills) is still to come.
+Constitution 5.0.1 governs a site whose content lives in EmDash. The move of content into the CMS is done,
+and the writing guide and the pipeline skills describe it as it is now.
 
 ## Local toolchain
 
@@ -75,12 +74,23 @@ from Don's `cadence` project (read-only clone at `.reference/cadence`, gitignore
 `.reference/flux` for the design theme).
 `/chore` is local to this repository: it has no spec phase (a chore changes no user-visible
 behaviour), plans into `.specify/chores/<slug>/` on a `chore/<slug>` branch, and adds a
-fresh-eyes review phase before verify. `/content` once handled edits to content files. All content is
-now in the EmDash admin, so it has nothing left to edit and only points to where the work goes; slice 13 of
-`docs/emdash-roadmap.md` retires it.
+fresh-eyes review phase before verify. There is no content pipeline: content is written and published in
+the EmDash admin, not in a pipeline (see Content below).
 
-Wording the five pipelines share lives once in `.claude/skills/_shared/`. Each skill reads it at
+Wording the four pipelines share lives once in `.claude/skills/_shared/`. Each skill reads it at
 the point of use, and no skill restates it; the Local toolchain rules live above in this file.
+
+## Content
+
+Content lives in the EmDash admin: the production database is `dcc-web-content` and the media bucket is
+`dcc-web-media`. Don writes and publishes there. Agents have no CMS account, never sign in to the admin,
+never publish and never edit an entry. An agent drafts text in the conversation or a scratch file
+for Don to put in. If an account is added later, it is a Contributor machine account with the MCP endpoint
+off. The author guide is `docs/writing.md`, the fields are in `docs/content-model.md`, and backups, purges
+and the resources above are in `docs/operations.md`.
+
+Previews are one Worker: every non-`main` branch is a Worker Preview of `dcc-web` behind Access, at
+`<alias>-dcc-web.drc-dev.workers.dev`. The old `dcc-web-preview` Worker is kept until #216 retires it.
 
 ## Spec Kit extensions
 

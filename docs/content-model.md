@@ -7,8 +7,7 @@ person who edits in the admin and for whoever builds the templates. The model it
 equal, so a field cannot be added to one without the others.
 
 The seed holds the model only. It has no posts, no pages, no categories or tags and no menu links.
-The content arrived through the admin and one-off migration scripts, a collection at a time, in the slices
-of `docs/emdash-roadmap.md`. The scripts were removed in slice 12, and their record is in git history. All six collections are filled and no content is left in files. Posts are filled (slice 8: the four real posts are in the production
+The content arrived through the admin and one-off migration scripts, a collection at a time, in slices. The scripts were removed in slice 12, and their record is in git history. All six collections are filled and no content is left in files. Posts are filled (slice 8: the four real posts are in the production
 database and the site draws them from it). Project stories are filled (slice 10: the site draws them from the database).
 Pages and the two menus are filled (slice 9: the site draws every page and both menus from the database).
 Career steps, reading paths and Now are filled (slice 11: the site draws them from the database).
@@ -324,6 +323,36 @@ as text) is not used.
 - **A post's `date`, `updated` and EmDash's publish date.** `date` is shown and sorts. `updated` is
   shown after a change. The publish date records when Don pressed publish and is not shown.
 
+## What a body may contain
+
+A body is rich text made of EmDash's built-in blocks, drawn by EmDash's own `<PortableText>` and styled by site CSS.
+The site adds no custom block and no plugin, and the one renderer it has is for tables (below). A page template may still place a single-use
+widget beside a body (the home page's Now, Start here and Recent writing, About's career timeline and the contact
+form). One exception is allowed: if a built-in block fails the strict CSP or the accessibility gate, that one block
+gets a site renderer, because those gates outrank this rule. Tables are that exception: the built-in table failed
+the strict CSP, so the site's `BlockTable` draws every table.
+
+What a writer has, and does not have:
+
+| Content | What is used |
+|---|---|
+| A picture with a caption | The built-in image block. The alt text and caption are on the picture in the media library. |
+| Code | The built-in code block, with a file name when the code has one. It has no syntax highlighting and no copy button. |
+| A table | The built-in table block, drawn by the site's `BlockTable` as a labelled scroll region that takes keyboard focus. A wide table scrolls inside it. |
+| A heading | A built-in heading. It has no id, so a link to a heading opens the page at the top. |
+| A lead paragraph, a button, a side image | An ordinary paragraph, an ordinary link and an ordinary image. |
+| Inline HTML and footnotes | Not available in the editor. |
+| A project story | One plain body after a short form for the settings. The four parts are ordinary headings, the comparison is an ordinary table and the pictures sit in the text. |
+| A project diagram | Uploaded through the project's `diagram` field, which also puts it in the media library. The six existing diagrams carry their own Inter glyphs. |
+| The self-assessment | Its own page, a code route. The Wayfinder post links to it in plain prose. |
+
+The four answers that settled this:
+
+- A project story is one plain body, with a short form for the settings.
+- Project diagrams live in the media library.
+- The self-assessment has its own page.
+- No earlier renderer is kept except the table: EmDash draws code, images and headings, and the site's `BlockTable` draws tables.
+
 ## What stays in code
 
 - The self-assessment definition: `src/data/assessments/wayfinder.ts` (slice 11). Its statement-set version is unchanged, so a result link made earlier still opens.
@@ -373,10 +402,10 @@ the setting.
 Today's file schemas and checks stop a bad entry at build time. A CMS field can check only the
 rules in the tables above, so these rules are lost. Each row says who covers it now: the **Editor**
 (Don's care when editing), the **Template** (the page leaves out what it cannot use and draws the
-rest), **Replaced** (the model makes the rule unnecessary), or a later slice that decides. The roadmap
-item is the item number in the roadmap's list of lost rules.
+rest), **Replaced** (the model makes the rule unnecessary), or a later slice that decides. The guarantee
+is the number in "Lost guarantees" below that the rule belongs to.
 
-| # | Collection, field | Rule lost | Roadmap item | Covered by |
+| # | Collection, field | Rule lost | Guarantee | Covered by |
 |---|---|---|---|---|
 | 1 | posts, `updated` | not before `date` | 1 | Editor |
 | 2 | posts, topics (Categories) | at least one topic | 1 | Template (no topic pill shown); done in slice 8 |
@@ -413,3 +442,56 @@ item is the item number in the roadmap's list of lost rules.
 | 33 | every body | alt text on every image | 1 | Template for posts, projects and pages (a picture with no alt text is drawn as decorative) |
 | 34 | every image | the file exists | 1 | Template drops a missing image |
 | 35 | every date | a real calendar date written one way | 1 | Replaced: the date picker |
+
+## Lost guarantees
+
+Each row is something the file-based site guaranteed that the CMS does not, with what covers it now. The **Guarantee**
+column of "Lost rules" above holds a number from "Guarantees about content" (1, 2 or 4), so a lost rule points to the
+guarantee it belongs to. "Accepted"
+means nothing covers it.
+
+### Guarantees about content
+
+| # | Before the move | Now | Covered by |
+|---|---|---|---|
+| 1 | Invalid content failed the build with a message naming the file: about 30 rules, among them strict schemas, real dates, topic typos, duplicate addresses, missing images, no level-1 heading and alt text on every image. | A bad edit is caught only if a field rule catches it on save. Fields support required, length, pattern, range, unique and fixed options. Anything else can reach the live page. | Field rules for what they cover. Templates leave out what they cannot use and never fail. The rest is accepted. |
+| 2 | Cross-entry rules: a reading path could not name a missing post, a career step could not link a draft, a retired project's replacement had to exist, menu positions could not clash, at most four paths, exactly one Now entry. | Relations stop a link to a missing entry in the editor, but not a link to a draft. | Templates drop what they cannot resolve. Accepted otherwise. |
+| 3 | A page address could not collide with a code route. | A page address could shadow a route, or a route a page. | Reserved addresses are a field rule (`PAGE_RESERVED_SEGMENTS`). |
+| 4 | Project stories were checked for shape: four parts in order, one options table, one chosen option, Yes, Partly or No in every cell. | Not checked. The parts, their order, the table and the chosen option are habits. | The reusable section `project-story` starts a story in the usual shape. The shape is written in `docs/writing.md`. Accepted otherwise. |
+| 5 | Wayfinder: the post's From and To lines and Practical Application paragraphs had to equal the assessment data, and its anchors had to match its headings. | Not checked. The paragraphs are written twice, once in the post and once in the assessment data, and the anchors are gone. | A unit test on the data module, which stays in code. The post text is accepted as unchecked. |
+| 6 | Unused images, stray image folders and draft-only assets were detected or pruned at build. | Unused media stays in the bucket until removed by hand. | Accepted. |
+
+### Review, history and recovery
+
+| # | Before the move | Now | Covered by |
+|---|---|---|---|
+| 7 | Every content change was a pull request that Don approved, with a branch preview of what would ship. | A change is live when Don presses Publish. There is no pull request and no CI run. | Only Don publishes. A signed preview link shows a draft on the real site first. |
+| 8 | Git history, blame and diff for every sentence, and `git revert` undid a change. | EmDash keeps revisions per entry. Saving a draft of a published entry puts its SEO fields and taxonomy terms live at once, and revisions do not record them (emdash#4028, open). | Backups (`docs/operations.md`). Accepted otherwise. |
+| 9 | One commit could change a template and the content it needs, and one revert restored both. | Code and content change separately. Restoring the database to a point in time rewinds all content, not one entry. | Order the work so content comes first and code second. Accepted. |
+| 10 | The content model was code, reviewed like code. | The model lives in each database, so environments can drift. | The committed baseline (`seed/seed.json` and the generated types) and the routine "Changing the content model on production" in `docs/operations.md`. Drift remains possible. |
+| 11 | Content was in the repository, so an agent could read, search and edit it with no credentials, and Don could write offline. | Reading content needs the site and a token. There is no offline writing. | `pnpm content:pull` for local reading. |
+
+### Writing features
+
+| # | Before the move | Now | Covered by |
+|---|---|---|---|
+| 12 | Thirteen components could be placed anywhere in a body. | None can. Single-use widgets sit in their template, and everything else is standard prose or a built-in block. | "What a body may contain". |
+| 13 | Inline HTML in prose and footnotes. | Not available in the editor. HTML blocks exist but strip `style` and scripts. | Accepted. |
+| 14 | Code was highlighted at build and took a caption and a copy button. | One colour of text, a `language-*` class and a file name. | A caption that named a file is the file name. Accepted otherwise. |
+| 15 | Heading ids came from Astro's slugger. | Built-in headings have no ids. | Accepted. No published content links to a heading. |
+| 16 | Project stories were written as plain Markdown. | They are rich text in one body, after a short form for the settings. | A change of habit, not a loss of output. |
+| 17 | Diagrams were made by a script, held to 16 KB by tests and reviewed in a pull request. | A diagram is an uploaded picture, with no script, no size cap and no review. | Accepted. A new diagram has to carry its own fonts or be exported as an image. |
+| 18 | The contact page's note and privacy link were written in MDX with exact markup. | The contact template owns that markup, and the note is a text field. | Template code. |
+
+### Body content
+
+| # | Before the move | Now | Covered by |
+|---|---|---|---|
+| 35 | Each part of a project story was a section with a picture beside it, and the comparison had a tick, a tilde or a cross beside each answer, a "Chosen" label and a caption. | One column of prose. The comparison is a plain table with each answer as a word and the chosen option in bold. | Site CSS styles the table that `BlockTable` draws. Accepted. |
+| 36 | The self-assessment sat inside the Wayfinder post. | The assessment has its own page, and the post links to it. A result link shared before the move opens the post and shows no result. | Accepted. New result links point at the new page. |
+| 37 | A wide table scrolled inside a labelled region that took keyboard focus, and body images were served at widths tuned to the budget. | The site's `BlockTable` draws a table as a labelled scroll region that takes keyboard focus, and EmDash's image block chooses its own widths. | A block that fails the strict CSP or the accessibility gate gets a site renderer; the table did, and `BlockTable` is covered by the accessibility and component tests. |
+| 38 | The markup of every block in a body was this site's code and changed only in a reviewed pull request. | The markup and default styles of code and images come from EmDash and can change in a minor release; the table's markup is the site's `BlockTable`. | The fixture seed holds one of each built-in block in use, so the visual, accessibility and CSP checks run on them at every upgrade. |
+
+Guarantees about serving, performance, security, previews and workflow are written as current fact in
+`docs/operations.md`, `docs/setup.md` and `docs/testing.md`. The guarantees kept here keep their original numbers, so 19
+to 34 are absent on purpose.

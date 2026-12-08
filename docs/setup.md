@@ -153,10 +153,13 @@ None.
 ## 6. Cloudflare Worker {#cloudflare-worker}
 
 **What it is for**
-The new site is hosted as a Cloudflare Worker serving static assets; this item creates that
-Worker. Production is served only on the Custom Domain `www.doncoleman.ca`, so `workers.dev` stays
-off for `dcc-web`. Preview URLs are on from slice 2 of the EmDash move, set in `wrangler.jsonc`, and
-sit behind "Previews only" Access (item 14). `wrangler.jsonc` declares the Custom Domain in `routes` and each
+The site is one Cloudflare Worker, `dcc-web`. It draws pages on request from the content in the
+CMS and serves the built static files (styles, scripts, fonts, pictures) directly from its assets. A request that
+matches no static file runs the Worker. Production is served only on the Custom Domain
+`www.doncoleman.ca`, so `workers.dev` stays off for `dcc-web`. Previews are the same Worker: each
+non-`main` branch is a Worker Preview at `<alias>-dcc-web.<subdomain>.workers.dev`, set in
+`wrangler.jsonc` (`preview_urls`), behind "Previews only" Access (item 14). The older `dcc-web-preview` Worker still exists
+until slice 3 (#216) deletes it; it is no longer the preview. `wrangler.jsonc` declares the Custom Domain in `routes` and each
 production deploy applies it, so do not add or remove it in the dashboard.
 
 **Where to do it**
@@ -232,8 +235,7 @@ None.
 ## 9. Workers Builds {#workers-builds}
 
 **What it is for**
-Confirms that Workers Builds is actually building and deploying this repository once this slice's
-files are on `main`. The `dcc-web` Worker builds production from `main`, and builds a preview for
+Confirms that Workers Builds is actually building and deploying this repository. The `dcc-web` Worker builds production from `main`, and builds a preview for
 every other branch with **Worker Previews** (Cloudflare's per-branch deployments under one Worker).
 A preview build needs to know its own served address (for its canonical link, `og:url` and
 `robots.txt`), so the preview command works the address out from the branch name. Previews use the
@@ -386,14 +388,15 @@ VII (Private Data) and the minimum-scope-credentials rule (FR-021).
 
 **What it is for**
 Preview and version addresses of `dcc-web` on `workers.dev` answer only to Don and the CI service
-token (Cloudflare Access, "Previews only"), so only `doncoleman.ca` is ever public and appears in
+token (Cloudflare Access, "Previews only"), so only `www.doncoleman.ca` is ever public and appears in
 search results.
 
 **Where to do it**
 Cloudflare dashboard > Workers & Pages > `dcc-web` > Access > Protect this Worker behind Access >
-Previews only. As a second layer, `public/_headers` still sends `X-Robots-Tag: noindex` for the
-preview `workers.dev` host (production is not on `workers.dev`); the CI crawl, which signs in with the
-service token, asserts that header on every page of the preview.
+Previews only. As a second layer, every response the Worker draws outside production carries
+`X-Robots-Tag: noindex` (`src/lib/header-middleware.ts`, from the preview's `SITE_ENVIRONMENT`), and
+`public/_headers` sends it for static files on a `workers.dev` host (production is not on `workers.dev`).
+The CI crawl, which signs in with the service token, asserts that header on every page of the preview.
 
 Never block crawling with `robots.txt` (a `Disallow` rule in `public/robots.txt`) as a substitute
 for this — a crawl block can hide the no-index header's problem instead of fixing it, and search
@@ -430,8 +433,8 @@ data collected.
 Cloudflare dashboard → Analytics & Logs → Web Analytics → Add a site → select `doncoleman.ca`
 → Enable (automatic setup). The dashboard offers the zone, not an individual hostname, and
 records the site against the zone. Automatic setup injects the beacon only into responses
-Cloudflare proxies for the zone, so it reaches `doncoleman.ca` and, once item 18 is done, `www.doncoleman.ca`, the host the site is
-served from. The beacon is read on `www`. Branch previews live on `dcc-web`'s `workers.dev` preview addresses, outside the zone, and
+Cloudflare proxies for the zone. The site is served from `www.doncoleman.ca`, so that is where the beacon is
+read (item 18 made `www` the main address). Branch previews live on `dcc-web`'s `workers.dev` preview addresses, outside the zone, and
 never get the beacon. Injection starts up to half an hour after enabling, and only for requests
 that accept HTML (as every browser's page request does).
 
@@ -464,7 +467,7 @@ done in the order shown. Two rules apply throughout:
 
 **What it is for**
 The contact form needs five Cloudflare pieces in place: the two D1 databases (which serve the
-critical thinking questions; contact messages are no longer stored), the Turnstile widget, one Worker
+critical thinking questions; contact messages are not stored), the Turnstile widget, one Worker
 secret, the site key build variable and a production deploy that applies the database migrations.
 One check reads all five and names every gap in a single run. The email side of the form is
 [Contact email](#contact-email).
@@ -475,7 +478,7 @@ Work through the parts in this order.
 ### Databases
 
 The site's Worker keeps its data in Cloudflare D1: the cached critical thinking questions and their
-usage bucket. Production (`dcc-web`) and preview (`dcc-web-preview`, which the `previews` block and `env.preview` in `wrangler.jsonc` both bind) are separate databases so
+usage bucket. Production (`dcc-web`) and preview (`dcc-web-preview`, which the `previews` block and, until #216, `env.preview` in `wrangler.jsonc` both bind) are separate databases so
 preview testing never touches the real one.
 
 Read this first. Both databases are created in Western North America (`wnam`). D1 cannot keep
@@ -495,7 +498,7 @@ pnpm exec wrangler d1 create dcc-web-preview --location wnam --env-file /dev/nul
 Choose **no** if Wrangler offers to add the binding to the config. The database IDs are not secret;
 once you confirm, the agent runs `pnpm exec wrangler d1 list --json`, copies the two IDs into
 `wrangler.jsonc` (`dcc-web` at the top level, `dcc-web-preview` under both `previews` and `env.preview`), commits and
-pushes. If a database was created with the wrong name or location and is still empty, remove it and
+pushes. The preview database is the one every branch preview shares; it stays after #216 because D1 has no rename. If a database was created with the wrong name or location and is still empty, remove it and
 create it again:
 
 ```sh
@@ -514,8 +517,8 @@ keys for **preview only** (research R6 in `specs/007-contact-form/research.md`).
 
 ### Worker secrets
 
-The contact form's Workers need one secret, stored as a Worker secret and never in the
-repository: the Turnstile secret key.
+The contact form's Worker needs one secret of its own, stored as a Worker secret and never in the
+repository: the Turnstile secret key. The CMS's two secrets are item 22. Previews use the preview Turnstile secret, never production's.
 
 In a terminal in the repository, run these yourself and type or paste the value at the prompt.
 Never paste a value into the chat. The repository's `.env` holds the read-only token from step 2,
@@ -846,7 +849,7 @@ databases; the location cannot be changed after creation.
 
 **Where to do it**
 After the Access applications (item 23) exist, Don runs the guarded script himself from the
-repository root, on the branch `053-emdash-install`:
+repository root:
 
 ```sh
 bash scripts/setup/cms-resources.sh
@@ -990,14 +993,22 @@ Access admits becomes its one Admin. Setup is done on the preview database after
 before the merge), and on production straight after the merge, on the same day. Choose "include
 sample content" **off** on both.
 
+The admin has one account: Don's, the Admin. Agents have no CMS account, never sign in to the
+admin, never publish and never edit an entry; an agent drafts text for Don to put in (see `docs/writing.md`). A person
+Access admits who has no account gets the lowest role (Subscriber, `defaultRole` in
+`src/lib/emdash-options.ts`). If agents ever need one, it would be a Contributor machine account:
+it can draft new entries only, cannot publish or edit a published entry. No such account or token exists now, and `mcp` is off in
+`src/lib/emdash-options.ts`.
+
 **Where to do it**
 Open `/_emdash/admin` on the preview address, then (after the merge) on `www.doncoleman.ca`, and
 sign in through Access as yourself. Do production the same day as the merge, and approve the pull
 request only when you can. Before you open the production admin, confirm that an anonymous request
 is still sent to Access (`pnpm setup:check --item admin-access`).
 
-If setup was completed by someone else, or left half-done, recover like this (spec FR-012b). The
-database holds no content in this slice, so recovery costs only setup:
+If setup was completed by someone else, or left half-done, recover like this. A wrong or half-done setup is
+cheapest before any content is written; once the database holds content, emptying it loses that
+content unless it is restored from the backups in `docs/operations.md` first:
 
 - **Wrong identity (the user is not Don, or there is more than one).** First find out why Access
   admitted them and fix the policy. Then empty the database: delete it and create it again under the

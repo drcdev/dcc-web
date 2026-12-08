@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const root = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
+const doc = () => readFileSync(root("docs/writing.md"), "utf-8");
+const scripts = () =>
+  (JSON.parse(readFileSync(root("package.json"), "utf-8")) as { scripts: Record<string, string> })
+    .scripts;
+const opsDoc = () => readFileSync(root("docs/operations.md"), "utf-8");
+
+function section(text: string, heading: string): string {
+  const start = text.indexOf(`\n## ${heading}`);
+  expect(start, `"${heading}" section`).toBeGreaterThanOrEqual(0);
+  const rest = text.slice(start + 4);
+  const next = rest.search(/\n## /);
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
+describe("docs/writing.md structure", () => {
+  it("has the general sections the author guide promises", () => {
+    const text = doc();
+    for (const h of [
+      "What agents may do",
+      "Previewing",
+      "What a body may contain",
+      "Pictures and alt text",
+      "Code blocks",
+      "Drafts",
+      "After you publish",
+    ]) {
+      expect(text, `"${h}" heading`).toContain(`\n## ${h}`);
+    }
+    expect(section(text, "What agents may do")).toMatch(/no CMS account/i);
+    expect(section(text, "Previewing")).toMatch(/testing only|a place to test/i);
+    expect(section(text, "Pictures and alt text")).toMatch(/decorative/i);
+    expect(section(text, "Code blocks")).toMatch(/file name/i);
+    expect(section(text, "After you publish")).toContain("docs/operations.md");
+  });
+
+  it("names only repository paths that exist", () => {
+    const paths = [
+      ...doc().matchAll(/`((?:scripts|docs|tests|src|seed|\.emdash)\/[\w./-]+[\w/])`/g),
+    ].map((m) => m[1]);
+    expect(paths.length).toBeGreaterThan(0);
+    for (const p of paths) expect(existsSync(root(p)), `path ${p}`).toBe(true);
+  });
+
+  it("tells Don how to write, preview and publish a post, and what the move lost (slice 8, FR-030)", () => {
+    const text = section(doc(), "Writing and publishing a post");
+    expect(text).toMatch(/preview link/i);
+    expect(text).toMatch(/1 hour/);
+    expect(text).toMatch(/publish/i);
+    expect(text).toMatch(/Categories/);
+    for (const lost of [/syntax highlighting/i, /copy button/i, /heading anchors|heading ids/i]) {
+      expect(text).toMatch(lost);
+    }
+    for (const reserved of ["all", "drift", "convergence", "topics", "rss.xml"]) {
+      expect(text).toContain(`\`${reserved}\``);
+    }
+    expect(text).toMatch(/freeze/i);
+  });
+
+  it("tells Don how to write, publish and move project stories, and how to go back (spec 056, FR-024b)", () => {
+    const text = section(doc(), "Writing and publishing a project story");
+    expect(text).toMatch(/Project story/);
+    expect(text).toMatch(/`diagram`/);
+    expect(text).toMatch(/Yes, Partly or No/);
+    expect(text).toMatch(/alt text/i);
+    expect(text).toMatch(/Time Travel/);
+    // Writing conventions carried over from the project guide deleted in slice 10 (FR-029).
+    expect(text).toMatch(/level 2/);
+    expect(text).toMatch(/conventions, not checks/i);
+    expect(text).toMatch(/in bold/);
+    expect(text).toMatch(/no caption/i);
+    expect(text).toMatch(/caption that says in words/i);
+    // A retired project names its replacement (FR-014).
+    expect(text).toMatch(/Replaced by/);
+    expect(text).toMatch(/replacement name/i);
+    expect(section(opsDoc(), "After a publish")).toMatch(/`projects` tag/);
+  });
+
+  // Slice 11 (T020, FR-029): Now, the reading paths and the career steps are edited in the admin, not as files.
+  it("tells Don how to edit Now, a reading path or a career step, and what is no longer checked (slice 11, FR-029)", () => {
+    const text = section(doc(), "Editing Now, a reading path or a career step");
+    // The open-to line is two fields, and the line shows only when both hold text.
+    expect(text).toMatch(/`open_to`/);
+    expect(text).toMatch(/`open_to_link_label`/);
+    expect(text).toMatch(/both/i);
+    // Conventions that used to be checks and are now Don's to keep.
+    expect(text).toMatch(/conventions, not checks/i);
+    expect(text).toMatch(/job title/i);
+    expect(text).toMatch(/About/);
+    expect(text).toMatch(/one current role/i);
+    expect(text).toMatch(/at most four/i);
+    expect(text).toMatch(/one Now entry/i);
+    expect(text).toMatch(/not in the future/i);
+    // Publishing on the preview too.
+    expect(text).toMatch(/preview/i);
+  });
+
+  // Slice 11 (T086; FR-006, FR-021a, FR-021b, FR-029): the corrections the converge pass found in that section.
+  it("follows a rename, states the freeze and what is not edited while reverted, and writes the Access commands out in full", () => {
+    const text = section(doc(), "Editing Now, a reading path or a career step");
+    expect(text).not.toMatch(/not followed/i);
+    expect(text).toMatch(/redirect/i);
+    expect(text).toMatch(/frozen|freeze/i);
+    expect(text).toMatch(/urgent/i);
+    expect(text).toMatch(/while reverted/i);
+    expect(text).toContain("cloudflared access login https://<alias>-dcc-web.drc-dev.workers.dev");
+    expect(text).toContain("cloudflared access login https://www.doncoleman.ca/_emdash/admin");
+    expect(text).toMatch(/export EMDASH_PREVIEW_HEADERS="cf-access-token: \$\(cloudflared access token -app=https:\/\/<alias>-dcc-web\.drc-dev\.workers\.dev\)"/);
+    expect(text).toMatch(/export EMDASH_HEADERS="cf-access-token: \$\(cloudflared access token -app=https:\/\/www\.doncoleman\.ca\/_emdash\/admin\)"/);
+    expect(text).not.toContain("<site address>");
+  });
+
+  it("names only pnpm scripts that exist", () => {
+    const names = [...doc().matchAll(/pnpm (?:run )?([a-z][\w:-]*)/g)].map((m) => m[1]);
+    const known = scripts();
+    const skip = new Set(["exec", "install", "emdash"]);
+    for (const name of names.filter((n) => !skip.has(n))) {
+      expect(known, `pnpm script "${name}"`).toHaveProperty(name);
+    }
+  });
+
+  it("keeps the secrets out of the record", () => {
+    const text = doc();
+    expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
+    expect(text).not.toMatch(/\b[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}\b/);
+  });
+});

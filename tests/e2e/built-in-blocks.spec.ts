@@ -1,6 +1,6 @@
-// EmDash's built-in blocks as a reader sees them (slice 6, #219; roadmap "Built-in blocks are tested
-// as a reader sees them"): the fixture-only page /built-in-blocks/ (tests/fixtures/server/built-in-blocks.astro)
-// draws the seeded `built-in-blocks` post with EmDash's <PortableText>, so a code block with a file name,
+// EmDash's built-in blocks as a reader sees them (slice 6, #219; "Built-in blocks are tested
+// as a reader sees them" in docs/testing.md): the seeded page /built-in-blocks/ (`pages:built-in-blocks` in seed/fixtures.json, drawn by the site's own page route)
+// draws its content with EmDash's <PortableText>, so a code block with a file name,
 // a table (through BlockTable) and a captioned image reach the browser on the fixture Worker (port 4321,
 // the `e2e` project) with its seeded D1. Layer: e2e, because only the running Worker with the seeded
 // database shows EmDash's renderers on the wire; the table renderer alone is in

@@ -47,8 +47,12 @@ owns it.
 
 ## Content structure
 
-Feature 003 set up one shared layout for content. The blog, portfolio and contact features add
-siblings to these paths instead of new conventions.
+The site's content (pages, posts, projects, menus and settings) lives in EmDash, the CMS, and Don
+writes and publishes it in the admin; no content file is kept in the repository. The code draws it:
+`src/pages/[...slug].astro` reads a page by its address and one of four templates in
+`src/layouts/templates/` draws it, while posts and projects have their own routes and layouts.
+New templates and widgets follow the paths below instead of new conventions. The fields and rules
+are in [content-model.md](content-model.md).
 
 | Path | Holds | Later features add |
 |---|---|---|

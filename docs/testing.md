@@ -187,6 +187,12 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
 - A rule that a page or template applies on request is proven once: a unit test of the plain function that decides
   it, a component test when the check lives in a component, and a seeded spec when only the running site can show
   it. A rule that a field can check on save is set in the content model (`docs/content-model.md`).
+- **Built-in blocks are tested as a reader sees them.** The fixture seed holds one of each built-in block the site
+  uses (a code block with a file name, a table, a captioned image), on the seeded `/built-in-blocks/` page. The visual,
+  accessibility and CSP checks run on that page, so an EmDash upgrade that changes the markup shows up in the gate. No
+  component test stands in for EmDash's own block markup.
+- Previews are `noindex` and never serve an unpublished entry to a visitor, and a template leaves out what it cannot
+  use instead of failing. The seeded specs prove both.
 - A second layer needs a reason, written in the test's comment.
 
 The constitution's Development Workflow makes this rule binding: every test task in the pipelines names its layer

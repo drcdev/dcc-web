@@ -39,7 +39,7 @@ confirmation logic (FR-010): every "is this step done?" question is answered by 
      blocked until it is done.
    - On `Stop here`: print how to resume (`/setup-walkthrough`) and end. Nothing is stored —
      state is recomputed from a fresh check run next time (FR-011).
-4. Before any step whose `phase` is `after-merge`, tell Don this slice's pull request must be
+4. Before any step whose `phase` is `after-merge`, tell Don the pull request that carries the work must be
    merged first, and give the PR link.
 5. End with the full report (`pnpm setup:check`) and its summary line ("`N` of `T` complete",
    where `T` is the registry length: the number of items `setup:check` reports, never a fixed number).
@@ -85,8 +85,8 @@ gh api -X PUT repos/drcdev/dcc-web/rulesets/<id> --input setup/github-ruleset.js
 The `POST` creates the ruleset; the `PUT` updates an existing one. The file holds every writable
 field of the live ruleset, so the `PUT` is safe (#149).
 
-Workers Builds deploys automatically once this slice's pull request has merged to main, so the
-skill never shows or runs a deploy command as part of the normal walkthrough. If Don ever needs
+Workers Builds deploys `main` automatically and builds a Worker Preview of `dcc-web` for every other
+branch, so the skill never shows or runs a deploy command as part of the normal walkthrough. If Don ever needs
 to trigger a manual deploy himself (for example, to recover from a stuck Workers Builds run),
 shown for Don to run himself:
 
@@ -197,8 +197,8 @@ pnpm exec wrangler secret delete IP_HASH_SALT --env preview --env-file /dev/null
 
 ## Content management (items 19 to 24)
 
-Items 19 to 23 are `phase: before-merge`: they are done before the branch's first push, so no preview
-of this branch can exist before Access, the resources and the secrets do. Item 24 is `phase:
+Items 19 to 23 are `phase: before-merge`: they are done before a branch's first push, so no preview
+can exist before Access, the resources and the secrets do. Item 24 is `phase:
 after-merge`. Use `docs/setup.md#content-database` (and the sections after it) for every step. The
 dashboard steps there were written from Cloudflare's current documentation; each names its page and
 the date it was read (2026-12-02), so the skill shows those pages and does not write click paths of
@@ -214,7 +214,7 @@ after each:
    does not read it.
 2. Resources and secrets (items 19, 20, 21 and 22). One guarded script creates the six resources
    and sets the four secrets. The skill never runs it. Shown for Don to run himself, from the
-   repository root on the branch `053-emdash-install`:
+   repository root:
 
 ```sh
 bash scripts/setup/cms-resources.sh
@@ -230,7 +230,8 @@ bash scripts/setup/cms-resources.sh
    what exists.
 3. First push, then the merge. After the push the preview serves the preview database and Don
    completes its setup in the admin; after the merge production serves its database and he completes
-   setup straight after, on the same day, with "include sample content" off.
+   setup straight after, on the same day, with "include sample content" off. The admin has one
+   account, Don's; agents have none (`docs/setup.md#admin-sign-in`).
 4. Item 24. `pnpm setup:check --json --item admin-sign-in`. For a wrong or half-done setup, point Don
    to the recovery steps in `docs/setup.md#admin-sign-in`.
 

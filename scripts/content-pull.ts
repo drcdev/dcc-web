@@ -2,8 +2,8 @@
  * `pnpm content:pull`: copies production content into local development or the shared preview.
  *
  * Don runs this, with production's Admin token in EMDASH_TOKEN (export only), the preview's in
- * EMDASH_PREVIEW_TOKEN (preview import only) and the Cloudflare Access headers in EMDASH_HEADERS. Agents never run it against a deployed site (roadmap decision
- * 14). It is a thin wrapper over EmDash's `site export` and `site import` and, for `--reset --to
+ * EMDASH_PREVIEW_TOKEN (preview import only) and the Cloudflare Access headers in EMDASH_HEADERS. Agents never run it against a deployed site (see
+ * "Why the site is set up this way" in docs/operations.md). It is a thin wrapper over EmDash's `site export` and `site import` and, for `--reset --to
  * preview`, Wrangler's D1 commands; the pure parts (arguments, guards, step plan, drop list,
  * redaction) are in scripts/lib/content-pull.ts. Nothing here ever writes to production.
  *
