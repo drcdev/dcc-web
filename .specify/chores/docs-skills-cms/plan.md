@@ -307,7 +307,7 @@ the constitution's Sync Impact Report.
 `tests/component/portable-text/BlockTable.test.ts` under the guard. The three e2e files are comment-only; their
 run is the orchestrator's gate. No coverage changes (no test moved or removed).
 
-### W7 Delete `docs/design/` and rewrite the comments that cite it
+### W7 Delete `docs/design/` and rewrite the comments that cite it [x]
 
 **Files:** `docs/design/` (delete: `blog.md`, `portfolio.md` and the image folders, 62 tracked files),
 `src/components/post/FeaturedGrid.astro`, `src/components/post/LeadStory.astro`,
