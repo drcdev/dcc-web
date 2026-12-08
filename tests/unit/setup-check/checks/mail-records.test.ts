@@ -111,10 +111,10 @@ describe("checks/mail-records (item 5)", () => {
     expect(result.details.join(" ")).toContain("sig1._domainkey.doncoleman.ca");
   });
 
-  it("is missing, telling Don to add the iCloud records, when the baseline holds no mail record", async () => {
+  it("is missing, telling Don to add the zone's mail records, when the baseline holds no mail record", async () => {
     const result = await check(ctxFor([rec("CAA", "doncoleman.ca", '0 issue "pki.goog"')], liveBaseline));
     expect(result.status).toBe("missing");
-    expect(result.nextAction).toBe("Add the iCloud MX, SPF and DKIM records to setup/dns-baseline.json.");
+    expect(result.nextAction).toBe("Add the zone's mail records (MX, SPF and DKIM) to setup/dns-baseline.json.");
   });
 
   it("is could-not-check when DNS cannot be read", async () => {

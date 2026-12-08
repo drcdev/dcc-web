@@ -57,7 +57,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
     return missing(
       ITEM,
       "No mail records are recorded in the baseline.",
-      "Add the iCloud MX, SPF and DKIM records to setup/dns-baseline.json.",
+      "Add the zone's mail records (MX, SPF and DKIM) to setup/dns-baseline.json.",
     );
   }
 

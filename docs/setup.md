@@ -609,8 +609,8 @@ The contact form emails each accepted message to `contact@doncoleman.ca` through
 `send_email` binding. It sends from `contact-form@drc.dev`, on Don's separate domain `drc.dev`,
 which already uses Cloudflare Email Routing. Email Routing must be on for `drc.dev`, and the
 destination address must be verified, before the first deploy that carries the binding. This step
-is done before the pull request's first push. There is no DNS change on doncoleman.ca: its iCloud
-mail records stay as they are.
+is done before the pull request's first push. There is no DNS change on doncoleman.ca: its mail
+records stay as they are.
 
 **Where to do it**
 1. Cloudflare dashboard → Email Routing → Destination addresses: add `contact@doncoleman.ca` if it

@@ -4,7 +4,7 @@
 //                        the account's Email Routing destination addresses with a verified timestamp.
 //   Sending domain       the domain of `allowed_sender_addresses[0]` (drc.dev) is a zone the token can
 //                        read, and Email Routing is enabled and ready on it.
-// The form sends from drc.dev so doncoleman.ca's DNS and iCloud mail are never touched; item 5
+// The form sends from drc.dev so doncoleman.ca's DNS and mail are never touched; item 5
 // (`mail-records`) still guards those. Nothing here reads a secret value.
 import type { CheckResult, ProviderContext } from "../types.ts";
 import {

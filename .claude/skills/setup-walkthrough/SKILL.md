@@ -173,7 +173,7 @@ rebuild them. Never show `wrangler versions secret put` or `wrangler versions de
 `contact-email` is `phase: before-merge`: it must be complete before the branch's first push, because
 the first deploy carrying the email binding needs a verified destination. Use `docs/setup.md#contact-email`.
 The form sends from `contact-form@drc.dev`, Don's separate domain that already uses Email Routing, so
-there is no DNS change on doncoleman.ca and its iCloud mail (guarded by item 5) is never involved.
+there is no DNS change on doncoleman.ca and its mail (guarded by item 5) is never involved.
 
 1. Destination. Don adds `contact@doncoleman.ca` under Email Routing, Destination addresses (if it is
    not already there) and opens the verification link in that mailbox.
