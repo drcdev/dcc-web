@@ -170,8 +170,15 @@ baselines; docs and measurements last. Every Vitest call runs as
 
 ### W0 — Local before-measurement (orchestrator)
 
-- [ ] On base commit `4736f3b0`, before W1 lands: run the two local timings in "Acceptance" (`verify` and `test`)
+- [x] On base commit `4736f3b0`, before W1 lands: run the two local timings in "Acceptance" (`verify` and `test`)
       and write the `real` figures, `RUN_EXIT`, the date and the machine load (`uptime`) into this item.
+
+Result, 2026-12-07, base commit `4736f3b0` (tree as planned, no work item applied):
+
+- `verify`: **real 303.22 s**, `RUN_EXIT=0`, no `RUN_KILLED=`. Load at start 2.38 4.72 5.21. Vitest 208 files and
+  3335 tests, Worker 17 files and 247 tests, Playwright 2028 passed (3.0 min).
+- `test`: **real 93.07 s**, `RUN_EXIT=0`, no `RUN_KILLED=`. Load at start 9.72 8.55 6.92 (taken straight after the
+  `verify` run). Vitest 208 files and 3335 tests, Worker 17 files and 247 tests.
 
 Files: none. Test: no behaviour: n/a (measurement). Needs Don's go-ahead for the full `verify`.
 
