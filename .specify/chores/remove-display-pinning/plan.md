@@ -123,7 +123,7 @@ the trim left unused (ESLint reports them; the repo has no knip).
 
 ### W1 — Remove the visual project and its machinery
 
-- [ ] Done
+- [x] Done
 
 Files:
 - `tests/unit/site/config-files.test.ts`: in "declares exactly the five Playwright projects (#225, W8)" (line 530)

@@ -75,8 +75,7 @@ export function prepareFixtureSite(siteRoot: string): void {
 
   // Finder metadata stays out of the copy. Passing a filter also keeps Node on its
   // JavaScript copy: the native directory copy it uses without one fails with
-  // EACCES on a Docker Desktop bind mount, which is where
-  // scripts/visual-baselines-linux.sh builds this site.
+  // EACCES on a Docker Desktop bind mount.
   const copyOptions = { recursive: true, filter: (source: string) => !source.endsWith(".DS_Store") };
 
   for (const entry of ["src", "public", "setup", "astro.config.mjs", "tsconfig.json", "package.json"]) {
