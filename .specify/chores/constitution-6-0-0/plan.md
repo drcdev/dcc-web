@@ -571,7 +571,7 @@ together. Each implement subagent re-greps its files before editing; line number
 
 ### W1 Constitution 6.0.0 through the speckit-constitution skill
 
-- [ ] Run the `speckit-constitution` skill with, as its arguments, the "6.0.0 outline" section of this
+- [x] Run the `speckit-constitution` skill with, as its arguments, the "6.0.0 outline" section of this
   plan (verbatim) and the instruction: "MAJOR amendment to 6.0.0. Replace the whole document with this
   outline. Keep every rule; the rule mapping table in `.specify/chores/constitution-6-0-0/plan.md` lists
   where each 5.0.1 rule goes. Do not modify templates or any other file." Never hand-edit the file.
