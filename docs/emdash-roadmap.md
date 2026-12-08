@@ -925,7 +925,9 @@ closes #243.
   full gate. The tier's name stays in the workflow and the changed-paths script.
 
 **Follow-ups.** The `/content` skill has nothing left to edit and points to where work goes; slice 13 retires
-it. The address comparison result is added after the merge in a docs-only follow-up pull request.
+it. **Address comparison.** Passed on 2026-12-08, after the deploy of merge `f14cf5c7` (pull request #251): all 46
+reference addresses on the public site answer as before the switch. The freeze on career steps, reading paths
+and Now ended with it.
 
 ### Slice 10 status
 
