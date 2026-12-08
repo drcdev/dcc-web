@@ -457,3 +457,19 @@ on the final tree, and record before and after in the PR body.
   unaffected.
 - **Counts drift.** The expected after figures assume the current spec files; if `main` moves before merge, the
   measured figures win and the PR body says so.
+
+## Review round 1
+
+Closed the three LOW findings from the review.
+
+- **LOW 1**: removed palette and layout class assertions from the kept component tests (SeriesMarker, TopicPill,
+  SeriesBanner, TopicBanner), then from the remaining class-only tests found by grep (PageLayout, BaseLayout,
+  SkipLink, HomeIntro, SiteHeader underline, Share focus rings, Pagination, LeadStory, PostCard, QuestionsPanel
+  animation loop, AuthorCard, SeriesIntro). Class assertions that are behaviour hooks (`sr-only`, `hidden`,
+  `js:` variants, `table-wrapper`, `dark` on the root) stay.
+- **LOW 3**: dropped "whether any page's appearance changed" from the fix-phase return list in
+  `.claude/skills/squash/SKILL.md`.
+- **LOW 8**: wrapped the Fonts paragraph in `docs/testing.md` and the comment at `tests/e2e/geometry.spec.ts` line 9.
+
+Component tests in the 16 touched files: 199 passed before, 184 after (the four named files alone: 39 before). Component
+test file count is unchanged at 61, and `docs/testing.md` states no component test count. `verify:quick` passed.

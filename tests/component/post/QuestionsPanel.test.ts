@@ -113,15 +113,10 @@ describe("QuestionsPanel markup", () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
-  it("uses no style attribute, no inline handler and no animation (P06, FR-012)", async () => {
+  it("uses no style attribute, no inline handler (P06, FR-012)", async () => {
     const html = await render();
     expect(html).not.toMatch(/\sstyle=/);
     expect(html).not.toMatch(/\son[a-z]+=/);
-    for (const tag of tags(html)) {
-      for (const name of classList(tag)) {
-        expect(name, name).not.toMatch(/(^|:)animate-|(^|:)transition/);
-      }
-    }
   });
 
   it("has type=button on every button so nothing submits", async () => {

@@ -4,7 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import AuthorCard from "../../../src/components/post/AuthorCard.astro";
 import { blog } from "../../../src/config/blog.ts";
-import { byName, classList, tags, textOf } from "../html.ts";
+import { byName, tags, textOf } from "../html.ts";
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -76,11 +76,6 @@ describe("AuthorCard inside the footer box (specs/045 rows F2, F4)", () => {
     expect(note).toBeLessThan(html.indexOf("<img"));
     expect(html.slice(0, note).split("</div>").length - 1).toBeLessThan(html.slice(0, note).split("<div").length - 1);
     expect(html.indexOf("</div>", note)).toBeLessThan(html.indexOf("<img"));
-  });
-
-  it("the text column breaks long words inside the box", async () => {
-    const column = tags(await render()).find((t) => t.name === "div");
-    expect(classList(column!)).toContain("[overflow-wrap:anywhere]");
   });
 });
 

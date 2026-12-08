@@ -137,13 +137,6 @@ describe("SiteHeader current page", () => {
     expect(current.map((a) => a.attrs.href)).toEqual(["/work-with-me/"]);
   });
 
-  it("gives the current link an underline that other links do not have (not colour alone)", () => {
-    const { links } = navList(home);
-    const [current, ...others] = links;
-    expect(classList(current!)).toContain("underline");
-    for (const other of others) expect(classList(other)).not.toContain("underline");
-  });
-
   it("marks nothing as current on an address outside the navigation", async () => {
     const { links } = navList(await render("/nope/"));
     expect(links.filter((a) => a.attrs["aria-current"] !== undefined)).toHaveLength(0);
@@ -153,18 +146,16 @@ describe("SiteHeader current page", () => {
 describe("SiteHeader current section (FR-004)", () => {
   const writing = async (pathname: string) => navList(await render(pathname)).links.find((a) => a.attrs.href === "/writing/")!;
 
-  it('marks Writing with aria-current="page" on /writing/ and gives it the current style', async () => {
+  it('marks Writing with aria-current="page" on /writing/', async () => {
     const link = await writing("/writing/");
     expect(link.attrs["aria-current"]).toBe("page");
-    expect(classList(link)).toContain("underline");
   });
 
   it.each(["/writing/some-post/", "/writing/all/", "/writing/all/2/", "/writing/topics/agentic-ai/"])(
-    'marks Writing with aria-current="true" and the same style on %s',
+    'marks Writing with aria-current="true" on %s',
     async (pathname) => {
       const link = await writing(pathname);
       expect(link.attrs["aria-current"]).toBe("true");
-      expect(classList(link)).toContain("underline");
     },
   );
 

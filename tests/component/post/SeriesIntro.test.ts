@@ -80,10 +80,6 @@ describe("SeriesIntro", () => {
     expect(imgs[1]!.attrs.fetchpriority).not.toBe("high");
   });
 
-  it("has no transition, animate or duration class on the lead or its links", () => {
-    expect(html).not.toMatch(/class="[^"]*\b(transition|animate|duration)[\w-]*/);
-  });
-
   it("uses plain wording with no hype words", () => {
     const text = html.replace(/<[^>]+>/g, " ").toLowerCase();
     for (const word of ["revolutionary", "game-changing", "cutting-edge", "unlock", "supercharge", "leverage", "delve"])

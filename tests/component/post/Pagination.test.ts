@@ -3,7 +3,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import Pagination from "../../../src/components/post/Pagination.astro";
-import { byName, classList, tags } from "../html.ts";
+import { byName, tags } from "../html.ts";
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -67,10 +67,5 @@ describe("Pagination", () => {
     expect(last).toContain("Previous page");
     expect(last).not.toContain("Next page");
     expect(first + last).not.toContain("disabled");
-  });
-
-  it("gives every link a target of at least 24 by 24 CSS px", async () => {
-    const html = await render({ currentPage: 2, lastPage: 3, base });
-    for (const a of byName(html, "a")) expect(classList(a)).toEqual(expect.arrayContaining(["min-h-6", "min-w-6"]));
   });
 });

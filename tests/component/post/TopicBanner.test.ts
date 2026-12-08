@@ -20,18 +20,12 @@ describe("TopicBanner", () => {
     expect(textOf(html.slice(html.indexOf("</h1>")), "p")).toBe(topic.description);
   });
 
-  it("uses the topic's colour classes", async () => {
-    const html = await container.renderToString(TopicBanner, { props: { topic: "compliant-data" } });
-    expect(html).toContain("bg-rust-100");
-  });
-
-  it("renders a free-form topic as a plain dusk banner with a sentence-case label and the same headings", async () => {
+  it("renders a free-form topic as a plain banner with a sentence-case label and the same headings", async () => {
     const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" } });
     expect(tags(html).filter((t) => "data-topic-banner" in t.attrs)).toHaveLength(1);
     expect(tags(html).filter((t) => t.name === "h1")).toHaveLength(1);
     expect(textOf(html, "h1")).toBe("Cloud cost");
     expect(textOf(html, "p")).toBe("Topic");
-    expect(html).toContain("bg-dusk-100");
     expect(tags(html).filter((t) => t.name === "p")).toHaveLength(1);
   });
 

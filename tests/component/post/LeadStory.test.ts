@@ -6,7 +6,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import LeadStory from "../../../src/components/post/LeadStory.astro";
-import { byName, classList } from "../html.ts";
+import { byName } from "../html.ts";
 import { cmsWithImage, summary } from "./fixtures.ts";
 
 let container: AstroContainer;
@@ -99,15 +99,5 @@ describe("LeadStory full-card link and hover feedback (spec 049)", () => {
       expect(byName(html, "a").filter((a) => "data-post-link" in a.attrs)).toHaveLength(1);
     }
     expect(await render(cmsWithImage("pic"))).not.toMatch(/<a [^>]*>(?:(?!<\/a>)[\s\S])*<img/);
-  });
-
-  it("moves only under motion-safe and never lifts on focus", async () => {
-    const html = await render(cmsWithImage("pic"));
-    const article = byName(html, "article")[0]!;
-    const [img] = byName(html, "img");
-    for (const cls of [...classList(article), ...classList(img!)]) {
-      if (/(translate|scale|transition)/.test(cls)) expect(cls, cls).toMatch(/^motion-safe:/);
-      expect(cls).not.toMatch(/^(focus|focus-visible):.*(translate|scale|shadow)/);
-    }
   });
 });

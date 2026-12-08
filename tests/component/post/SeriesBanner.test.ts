@@ -47,15 +47,9 @@ describe("SeriesBanner", () => {
     expect(textOf(await render({ series: "drift", page: 1 }), "h1")).toBe("Drift");
   });
 
-  it("uses the series palette and never a /writing/topics/ address", async () => {
+  it("never links to a /writing/topics/ address", async () => {
     const html = await render({ series: "convergence" });
-    expect(html).toContain("bg-sage-100");
     expect(html).not.toContain("/writing/topics/");
-  });
-
-  it("has no transition, animate or duration class on the banner or its links", async () => {
-    const html = await render({ series: "drift" });
-    expect(html).not.toMatch(/class="[^"]*\b(transition|animate|duration)[\w-]*/);
   });
 
   it("throws for an id that is not a series", async () => {
@@ -89,11 +83,6 @@ describe("SeriesBanner", () => {
       const html = await render({ series: "drift", page: 2 });
       expect(byName(html, "img")).toHaveLength(1);
       expect(byName(html, "img")[0]!.attrs["data-series-image"]).toBe("drift");
-    });
-
-    it("applies the series outline", async () => {
-      const html = await render({ series: "drift" });
-      expect(html).toContain("forced-colors:border-[CanvasText]");
     });
   });
 });

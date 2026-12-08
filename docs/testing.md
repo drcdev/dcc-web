@@ -256,8 +256,9 @@ Specs that need a colour theme before first paint share `tests/e2e/color-theme.t
 
 Fonts: the site self-hosts Inter through Astro's Fonts API from four subset files in `src/assets/fonts/`, and code
 in JetBrains Mono from four files in `src/assets/fonts/jetbrains-mono/` (not preloaded, so a page without code
-requests none). `font-files.test.ts`, `font-coverage.test.ts` (both families) and `astro-config.test.ts` check the files, the charset coverage and the config. `fonts.spec.ts` proves the faces, at
-most four font requests and no mono file on a page without code, and `headers.spec.ts` checks one HTML page and
+requests none). `font-files.test.ts`, `font-coverage.test.ts` (both families) and `astro-config.test.ts` check
+the files, the charset coverage and the config. `fonts.spec.ts` proves the faces, at most four font requests and no
+mono file on a page without code, and `headers.spec.ts` checks one HTML page and
 one font file against the rules in `public/_headers`. `headers.test.ts` checks the invariants of those rules (one
 immutable `/_astro/*` rule, no other `Cache-Control`, the sandboxed CSP on `/_astro/*.svg`). The total-transfer
 budget is 150 KB. The sharing image is checked by `tests/unit/site/og-image.test.ts`: whenever
