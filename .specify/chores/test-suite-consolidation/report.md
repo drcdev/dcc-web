@@ -218,3 +218,88 @@ estimated net drop of about 405. None is unexplained.
   CI; the PR's preview crawl, which now carries "the preview build builds".
 - Slice 13 (#226): retire `/content`, including `tweak/SKILL.md:3` and the `_shared/` mentions; write the writing
   guide; overhaul `docs/operations.md`.
+
+## Round 2
+
+Fresh-eyes check of the fix commit `3e1762e0` (the only commit after `5d0307cd`), 2026-12-07. Read-only apart from
+this section.
+
+### C1: closed
+
+The new describe block "no file-content API" at `tests/unit/site/no-content-reads.test.ts:90-120` asserts the
+guarantee that still matters. The holes the brief asked about:
+
+- **Config paths.** Astro 7.4.12 (`node_modules/astro/dist/content/utils.js:483-499`) looks for
+  `content.config.{mjs,js,mts,ts}` and the legacy `content/config.*`, only under `srcDir`. `astro.config.mjs` sets
+  no `srcDir`. The tracked-file check (line 107) rejects any tracked `src/content.config.*` and anything under
+  `src/content/`, whatever the extension, and line 106 rejects the folder on disk. The `statSync` list on line 105
+  omits `.mts`, but that only matters for an untracked file on a local machine; CI scans a clean checkout, where
+  every file is tracked. Not a finding.
+- **Extensions and locations.** The scan reads every tracked file under `src/` and `worker/src/`, so `.astro`,
+  `.mdx`, `.mjs` and `.ts` are all covered. `scripts/` and `worker/test/` are not scanned. Neither is bundled into
+  the site, so a call there cannot serve content.
+- **Aliased imports.** `import { getCollection as gc } from "astro:content"` then `gc(...)` slips past the regex
+  (`c.getCollection(` does not). That is not a real gap. Without a content config, Astro defines no file collection
+  to read: the config check is the load-bearing half, and the call scan is defence in depth. `src/live.config.ts`
+  accepts only `defineLiveCollection`, and N1 still bans `getLiveCollection`/`getLiveEntry` outside `src/lib/cms/`.
+- **No `astro:content` import rule.** For the same reason, banning the import would add nothing the config check
+  does not already hold. The fixer's choice is sound.
+- **`git ls-files`.** CI runs on a full checkout, so the tracked list is the tree. The `> 100` floor on line 104
+  stops an empty list from passing silently.
+
+Run under the guard: `vitest run --project unit tests/unit/site/no-content-reads.test.ts`, 14 tests passed,
+`RUN_EXIT=0`.
+
+Mapping rows in `plan.md`:
+
+- **RM1, RM2 (lines 202-203).** Now true.
+- **`file-based-pages-removed` (line 204).** True. No tracked file under `src/` or `worker/` names `navField`,
+  `includeDrafts` or `isIndexableBuild`, and `schema-fields.ts` is gone.
+- **"no posts collection" (line 206).** True.
+- **"banned components and shiki" (line 205).** False. See new LOW 10.
+
+### LOW 1 to 9
+
+1. Partly closed: three rows added, but one gives a false reason (LOW 10).
+2. Closed: `production-build.test.ts:5` says five.
+3. Partly closed: `errors.ts`, `file-format.ts`, `dates.ts` and `PageContentError` are gone from
+   `design-source.md:62`, but the row still calls `addresses.ts` a check (LOW 11).
+4. Closed: `config-files.test.ts:549` says only what it checks.
+5. Closed.
+6. Closed, both slips.
+7. Closed: the paragraph is wrapped; the remaining lines over 120 characters are table rows.
+8. Closed: `git grep "full gate (full)"` finds only this report.
+9. Closed. Neither `docs/` nor `plan.md` states a W8 spec-file count (`git grep -E "(22|25) (spec|files)"` finds
+   nothing), so there was nothing to fix. The new Worker note in `docs/testing.md` matches `worker/vitest.config.ts:59-60`
+   (16 files, plus `environments.test.ts` again in `preview`).
+
+### Fix commit: nothing new broken
+
+- It changes no `src/` file and weakens no check: one test title narrowed to what it asserts, one guard added.
+- The skill, `testing.md` and build-test comment edits are accurate.
+- `AFTER-PENDING` appears exactly twice: `docs/testing.md:295` and `docs/emdash-roadmap.md:957`.
+- Cheap check run under the guard: `vitest run --project unit tests/unit/site tests/unit/ci tests/unit/setup`
+  passed 84 files and 1504 tests (`RUN_EXIT=0`).
+
+### New findings
+
+**LOW 10.** `.specify/chores/test-suite-consolidation/plan.md:205` says the `no-post-files` scan "scanned
+`src/content/posts`, which does not exist". That is backwards. On `origin/main`, that scan read `src`, `worker`,
+`scripts`, `tests`, `public`, `.github` and the root config files, and it skipped `src/content/posts`. It banned the
+names of the deleted body components (`CodeBlock`, `ScrollTable`, `PostImage`, `Figure`, `PracticalApplication`,
+`AssessmentLink`) and `shiki`. The removal still holds for a different reason:
+
+- Those components are deleted, and EmDash bodies render through `src/lib/cms/`, so a reintroduced component has no
+  caller.
+- RM4 holds that the Astro config sets no Markdown (and so no Shiki) options.
+- No tracked file under `src/` names `shiki` today.
+
+Reword the row to say that.
+
+**LOW 11.** `docs/design-source.md:62` still describes `src/lib/content/` as "Checks shared by several collections
+(`addresses.ts`)". After W4, `addresses.ts` holds only the `postHref`/`projectHref` address helpers, and there are
+no collections. Suggested wording: "Address helpers (`addresses.ts`) and view and display helpers".
+
+### Counts after round 2
+
+CRITICAL 0, HIGH 0, LOW 2 (LOW 10, LOW 11). LOW 1 to 9 are closed, apart from the parts carried into LOW 10 and 11.
