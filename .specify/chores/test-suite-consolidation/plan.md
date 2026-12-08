@@ -454,8 +454,14 @@ Result, 2026-12-07, commit `2584f068` (every work item applied; only these figur
 - `verify`: **real 268.44 s** (before 303.22 s), `RUN_EXIT=0`, no `RUN_KILLED=`. Load at start 1.40 2.42 5.65.
   Vitest 190 files and 2922 tests, Worker 17 files and 247 tests, Playwright 2028 passed (2.9 min).
 - `test`: **real 70.18 s** (before 93.07 s), `RUN_EXIT=0`, no `RUN_KILLED=`. Load at start 6.88 5.93 6.40.
-- [ ] CI: after the PR's last green full-tier run, compute the wall time minus the preview-crawl step and record it
+- [x] CI: after the PR's last green full-tier run, compute the wall time minus the preview-crawl step and record it
       with the run id; compare with 10:06 and 7:59.
+
+CI result, run 48000197387 (pull request #253, first run, full tier, green): `changes` started 06:11:42Z and
+`verify` completed 06:19:38Z, **7:56** wall. The step "Check the preview's sitemap and links" took 0:10, so the
+comparable figure is **7:46**: shorter than the 10:06 median and 13 s shorter than 7:59. Jobs: `changes` 0:06,
+`static` 2:40, `build-tests` 1:14, `e2e` 7:38 (Playwright step 5:17, budget 0:53). The run also passed the visual
+project against the regenerated Linux baselines and the preview crawl, which closes those two [PREVIEW-CHECK] items.
 
 Files: `docs/testing.md`, `docs/emdash-roadmap.md` (figures only; push before arming auto-merge). Test: no
 behaviour: n/a (measurement).
@@ -483,9 +489,9 @@ behaviour: n/a (measurement).
 - [ ] [PREVIEW-CHECK] The first full-tier push to `main` after the merge: wall time (`changes` start to `verify`
       end) shorter than the 10:06 median; report it against 7:59. Recorded in a docs follow-up if it differs from the
       PR figure.
-- [ ] [PREVIEW-CHECK] The PR's first CI run compares the regenerated Linux baselines and passes. If it fails on
+- [x] [PREVIEW-CHECK] The PR's first CI run compares the regenerated Linux baselines and passes. If it fails on
       images the local runtime made, stop and tell Don (runtime drift is its own change; do not refresh from CI).
-- [ ] [PREVIEW-CHECK] The PR's `e2e` job passes the preview crawl, which now also carries the "preview build builds"
+- [x] [PREVIEW-CHECK] The PR's `e2e` job passes the preview crawl, which now also carries the "preview build builds"
       guarantee moved out of `production-build.test.ts`.
 
 ## Risks

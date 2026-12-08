@@ -292,7 +292,7 @@ Each figure is one run on the day shown. Before is the base commit of slice 12 (
 |---|---|---|
 | Local `pnpm run verify`, Mac | 303.22 s | 268.44 s |
 | Local `pnpm run test` (Vitest and Worker tests) | 93.07 s | 70.18 s |
-| CI `verify`, full tier, wall time | 7:59 (run 47988143044); median of the last three full-tier pushes to `main` 10:06 | AFTER-PENDING |
+| CI `verify`, full tier, wall time | 7:59 (run 47988143044); median of the last three full-tier pushes to `main` 10:06 | 7:46 (run 48000197387, pull request #253: 7:56 less the 0:10 preview crawl) |
 
 The before runs were 208 Vitest files with 3335 tests, 17 Worker files with 247 tests and 2028 Playwright tests.
 The after runs were 190 Vitest files with 2922 tests, and the same Worker and Playwright counts. The Worker layer has
