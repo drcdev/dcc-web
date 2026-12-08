@@ -43,8 +43,8 @@ describe(".github/workflows/ci.yml", () => {
   it("runs every verify member exactly once, in the job that owns it", () => {
     const owners: Record<string, string[]> = {
       static: ["pnpm run lint:secrets", "pnpm run lint", "pnpm run typecheck", "pnpm run test:unit", "pnpm run test:worker"],
-      "build-tests": ["pnpm run test:build"],
-      e2e: ["pnpm run build", "pnpm run test:e2e:parallel", "pnpm run test:budget"],
+      "build-tests": ["pnpm run build", "pnpm run test:build"],
+      e2e: ["pnpm run test:e2e:parallel", "pnpm run test:budget"],
     };
     for (const [id, commands] of Object.entries(owners)) {
       const text = job(contents, id);
@@ -89,15 +89,14 @@ describe(".github/workflows/ci.yml job rules", () => {
     expect(contents).not.toContain("outputs.content_only");
   });
 
-  it("runs exactly one build-test step in build-tests, chosen by tier, failing closed to test:build", () => {
+  it("builds the site, then runs the build tests, in build-tests with no step condition; e2e does not build", () => {
     const buildTests = job(contents, "build-tests");
-    expect(stepBlock(buildTests, "run: pnpm run test:build\n")).toContain("if: needs.changes.outputs.tier != 'content-only'");
-    expect(stepBlock(buildTests, "run: pnpm run test:build:content")).toContain(
-      "if: needs.changes.outputs.tier == 'content-only'",
-    );
-    expect(runCount(contents, "pnpm run test:build:content")).toBe(1);
-    expect(job(contents, "static")).not.toContain("content-only");
-    expect(job(contents, "e2e")).not.toContain("content-only");
+    expect(stepBlock(buildTests, "run: pnpm run build\n")).not.toMatch(/\bif:/);
+    expect(stepBlock(buildTests, "run: pnpm run test:build\n")).not.toMatch(/\bif:/);
+    expect(buildTests.indexOf("run: pnpm run build\n")).toBeLessThan(buildTests.indexOf("run: pnpm run test:build\n"));
+    expect(runCount(contents, "pnpm run test:build:content")).toBe(0);
+    expect(runCount(job(contents, "e2e"), "pnpm run build")).toBe(0);
+    expect(contents).not.toContain("content-only");
   });
 
   it("gates each static step and the heavy jobs on the tier, failing closed to the heavier side", () => {

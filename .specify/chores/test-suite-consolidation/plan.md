@@ -329,22 +329,22 @@ Coverage mapping:
 
 Tests first: change the expectations, see them fail, then change the code.
 
-- [ ] `tests/unit/ci/verify-needs.test.ts`: tiers are exactly `skip-safe`, `docs`, `full`; `content-only` is an
+- [x] `tests/unit/ci/verify-needs.test.ts`: tiers are exactly `skip-safe`, `docs`, `full`; `content-only` is an
       unknown tier and fails `verify`; drop the content-only cases (keep each assertion's `full` twin).
-- [ ] `tests/unit/ci/changed-paths.test.ts`: `Tier` values are the three; replace the `FORMER_CONTENT` describe with
+- [x] `tests/unit/ci/changed-paths.test.ts`: `Tier` values are the three; replace the `FORMER_CONTENT` describe with
       one fail-closed row (a path under the old `src/content/` alone and beside a docs file runs `full`, naming the
       path); drop `content-only` from the `toOutput` and "always a known tier" rows.
-- [ ] `tests/unit/ci/workflows.test.ts`: `build-tests` runs exactly `pnpm run build` and `pnpm run test:build`, with no
+- [x] `tests/unit/ci/workflows.test.ts`: `build-tests` runs exactly `pnpm run build` and `pnpm run test:build`, with no
       step condition; no job mentions `content-only`; `e2e` runs `pnpm run test:e2e:parallel` and `pnpm run test:budget`
       and no `pnpm run build`; `verify` still needs `changes`, `static`, `build-tests`, `e2e`.
-- [ ] Delete `tests/unit/ci/content-tier.test.ts`.
-- [ ] Code: `scripts/ci/changed-paths.ts` (`Tier` type, header and slice-11 comments), `scripts/ci/verify-needs.ts`
+- [x] Delete `tests/unit/ci/content-tier.test.ts`.
+- [x] Code: `scripts/ci/changed-paths.ts` (`Tier` type, header and slice-11 comments), `scripts/ci/verify-needs.ts`
       (`TIERS`), `.github/workflows/ci.yml` (`build-tests`: one step "Build the site" then "Run the build tests";
       `e2e`: drop "Build the site"), `package.json` (drop `test:build:content`).
-- [ ] Shared wording: `.claude/skills/_shared/verify-gate.md` ("build-fixture tests" → "build tests"; "content-only
+- [x] Shared wording: `.claude/skills/_shared/verify-gate.md` ("build-fixture tests" → "build tests"; "content-only
       or full runs the full" → "full runs the full"); the one-line references in `.claude/skills/{chore,tweak,squash,deliver}/SKILL.md`
       ("(content-only or full)" → "(full)"), no skill restating shared text.
-- [ ] Run `tests/unit/ci/`, `config-files.test.ts`; `node scripts/ci/changed-paths.ts --base origin/main` prints a
+- [x] Run `tests/unit/ci/`, `config-files.test.ts`; `node scripts/ci/changed-paths.ts --base origin/main` prints a
       valid tier.
 
 Files: as listed. Layer: unit (the scripts are functions; the workflow is read as text). Test: existing tests

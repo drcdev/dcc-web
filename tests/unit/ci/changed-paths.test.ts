@@ -73,36 +73,16 @@ describe("isSkipSafe()", () => {
   });
 });
 
-// Slice 11 (RM6, FR-028): the content files are gone, so no path is content-only. These are the paths that
-// used to be; each is now an ordinary source path and runs the full gate.
-const FORMER_CONTENT = [
-  "src/content/career/example-entry.yaml",
-  "src/content/reading-paths/example-path.yaml",
-  "src/content/assessments/example-check.yaml",
-  "src/content/now/now.mdx",
-  "src/content/pages/about.mdx",
-  "src/content/projects/focus-pocus.mdx",
-  "src/content/other/x.mdx",
-  "src/content/x.mdx",
-];
-
-describe("former content paths (RM6)", () => {
-  it.each(FORMER_CONTENT)("runs the full gate for %s alone, naming it", (p) => {
-    const d = decide({ event: "pull_request", files: [p] });
+// The content files are gone (slice 11), so a path under the old `src/content/` is not recognised and fails closed.
+describe("a path under the former src/content/ (fail closed)", () => {
+  const path = "src/content/pages/about.mdx";
+  it("runs the full gate alone, naming the path", () => {
+    const d = decide({ event: "pull_request", files: [path] });
     expect(d.tier).toBe("full");
-    expect(d.reason).toContain(p);
+    expect(d.reason).toContain(path);
   });
-  it.each(FORMER_CONTENT)("runs the full gate for %s beside a docs file", (p) => {
-    expect(decide({ event: "pull_request", files: ["docs/testing.md", p] }).tier).toBe("full");
-  });
-  it.each(FORMER_CONTENT)("runs the full gate for %s beside a skip-safe file", (p) => {
-    expect(decide({ event: "pull_request", files: [".specify/feature.json", p] }).tier).toBe("full");
-  });
-  it("never picks the content-only tier, whatever the files are (FR-028)", () => {
-    const sets = [FORMER_CONTENT, [...FORMER_CONTENT, "docs/testing.md", ".specify/feature.json"], ["docs/testing.md"], [".specify/feature.json"]];
-    for (const event of ["pull_request", "push", "workflow_dispatch"]) {
-      for (const files of sets) expect(decide({ event, files }).tier, `${event} ${files.join(",")}`).not.toBe("content-only");
-    }
+  it("runs the full gate beside a docs file", () => {
+    expect(decide({ event: "pull_request", files: ["docs/testing.md", path] }).tier).toBe("full");
   });
 });
 
@@ -266,14 +246,14 @@ describe("decide()", () => {
     ];
     for (const input of inputs) {
       const d = decide(input);
-      expect(["skip-safe", "docs", "content-only", "full"]).toContain(d.tier);
+      expect(["skip-safe", "docs", "full"]).toContain(d.tier);
       expect(d.reason.length).toBeGreaterThan(0);
     }
   });
 });
 
 describe("toOutput()", () => {
-  it.each(["skip-safe", "content-only", "full"] as const)("renders tier=%s for GITHUB_OUTPUT", (tier) => {
+  it.each(["skip-safe", "docs", "full"] as const)("renders tier=%s for GITHUB_OUTPUT", (tier) => {
     expect(toOutput({ tier, reason: "" })).toBe(`tier=${tier}\n`);
   });
 });
