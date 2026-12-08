@@ -414,7 +414,7 @@ the drift check proves every new image is within the compare threshold of the ol
 
 ### W11 — Rewrite `docs/testing.md`, record slice 12
 
-- [ ] `docs/testing.md`, rewritten: intro (what the gate is); the layer table (unit, component, build with its one
+- [x] `docs/testing.md`, rewritten: intro (what the gate is); the layer table (unit, component, build with its one
       build and what only it shows, Worker, E2E, accessibility, visual, budget, preview crawl), current; "Servers and
       the build layout" trimmed to the one seeded server, the fixture seed and changing it; "CI jobs" with three
       tiers and the build in `build-tests`; "Inner loop: `verify:quick`"; "Where a test goes" (the placement rule,
@@ -422,12 +422,12 @@ the drift check proves every new image is within the compare threshold of the ol
       section with the W0/W12 figures and their method. Remove: the contract-row mapping, the build budget, the dated
       gate-time history, every `specs/` pointer used as working detail, the `content-only` row and the
       `test:build:content` paragraph.
-- [ ] `docs/emdash-roadmap.md`: a "Slice 12 status" section in the style of slices 10 and 11 (what was built, what was
+- [x] `docs/emdash-roadmap.md`: a "Slice 12 status" section in the style of slices 10 and 11 (what was built, what was
       found, follow-ups, the measured figures), and correct the "Test simplification" bullets that the decision
       changed (the `build` project line, the 156 baseline count to 164).
-- [ ] `CLAUDE.md`: the sentence "with slices 12 and 13 ... still to come" says slice 12 is done and slice 13 is to
+- [x] `CLAUDE.md`: the sentence "with slices 12 and 13 ... still to come" says slice 12 is done and slice 13 is to
       come.
-- [ ] Run `tests/unit/setup/` and `tests/unit/site/docs-*` and `tests/unit/content-model/fixture-seed.test.ts`
+- [x] Run `tests/unit/setup/` and `tests/unit/site/docs-*` and `tests/unit/content-model/fixture-seed.test.ts`
       (none reads `testing.md` today; confirm).
 
 Files: `docs/testing.md`, `docs/emdash-roadmap.md`, `CLAUDE.md`. Test: no behaviour: n/a (docs); existing docs

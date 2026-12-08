@@ -67,7 +67,7 @@ Terms used below:
   zero-compute static serving, and CI checks that run on the real content. "Functionality that
   may be lost" lists 38 items with what replaces each.
 - **Tests:** about 6,000 of 38,500 lines are deleted outright, about 5,200 are rewritten against
-  seeded data, and the `build` Vitest project (20 real Astro builds per gate) goes away.
+  seeded data, and the `build` Vitest project (20 real Astro builds per gate) is cut to one build.
   Decision 15 deletes about 1,200 lines of tests that the earlier plan mostly kept.
 - **Cost:** the site stays on Workers Free (USD 0), by Don's decision after the spike. The spike
   measured an admin save at 37 to 56 ms of CPU and 46 to 47 D1 queries against Free's 10 ms and
@@ -897,6 +897,62 @@ which waits for slice 9.
   stay published there because every later pull request's preview reads that database. Slices 9 to 11
   (pages, projects, the rest) will meet the same thing for any page the crawl reaches.
 
+### Slice 12 status
+
+**Built, not yet merged** (issue #225). The migration scripts and the content absence guards are deleted, the CI
+gate has three tiers, the `sections` and `e2e` Playwright projects are one, the `build` Vitest project is one file
+with one production build, every visual baseline is regenerated on both platforms, and `docs/testing.md` is
+rewritten around the layer table, the placement rule and one measurement. Nothing a visitor sees changes.
+
+**What slice 12 built**
+
+- **Deleted.** `scripts/migrate-content/`, the four round scripts and their shared helper, the page and project
+  model steps, and their unit tests and fixtures. The four absence guards (`file-content-removed`,
+  `file-based-pages-removed`, `file-based-projects-removed`, `no-post-files`) and the dead rows of
+  `fixture-site-content.test.ts` went with them. The one guard that still held something live, that
+  `package.json` names no MDX, Sätteri or sitemap package, moved into `astro-config.test.ts`.
+- **Three CI tiers.** Skip-safe, docs and full. The content-only tier, its `test:build:content` script and its
+  test are gone, and a path under the old `src/content/` folder runs the full gate.
+- **The gate's build moved.** `pnpm run build` now runs in the `build-tests` job, off the `e2e` job's path.
+- **One Playwright project for browser specs.** `sections` folded into `e2e`, which takes every spec the `a11y`,
+  `budget` and `visual` projects do not match. The project count is five. `playwright test --list` reports 2028
+  tests before and after (e2e 319 and sections 763 became e2e 1082).
+- **One production build.** The `build` project holds `tests/build/production-build.test.ts` and runs one Astro
+  build, where it ran five. The source-only checks it held moved to the unit project.
+- **Baselines.** All 82 shots were regenerated on both platforms, 164 images. BASELINES-PENDING
+- **Docs.** `docs/testing.md` lost the contract-row mapping, the build budget and the dated gate-time history, and
+  points to nothing under `specs/`.
+
+**What slice 12 found**
+
+- **The `build` project stays, thinned.** The plan said "no `build` Vitest project", on the ground that its builds
+  proved file rules were wired into the loader. By slice 12 that was no longer what the three remaining files held.
+  They hold checks that only a real `astro build` shows: the Worker chunks each route reaches, the classification of
+  injected routes, the production-only absence of fixture routes, `_redirects`, `_headers`, the generated
+  `wrangler.json`, the `_astro` name check added in slice 11 and the font files. Deleting them would have weakened
+  real checks, so Don chose on 2026-12-07 to keep the project, cut to one file and one build. The constitution's
+  test-placement rule already names build tests, so nothing needed amending.
+- **`addresses.ts` stays.** `src/lib/content/addresses.ts` is cut to its two href helpers, `postHref` and
+  `projectHref`, which the Worker-drawn pages and the feed use. Its path helpers and `src/lib/content/errors.ts`
+  were used only by the migration CLI and are deleted.
+- **A preview build's "it builds" has a new home.** The build test no longer makes a preview-mode build. The
+  Workers Builds preview build of every pull request does, and the preview crawl in the `e2e` job waits for it and
+  fails if it failed.
+
+**Follow-ups.** If the CI figure is not shorter than 7:59, shard the `e2e` job with Playwright's `--shard`, as its own
+chore. Slice 13 retires the `/content` skill and its mentions in `.claude/skills/_shared/`, writes the writing
+guide and rewrites `docs/operations.md`. The first full-tier push to `main` after the merge is the confirming CI
+figure; it is Don's to read, and a docs follow-up records it if it differs from the pull request's.
+
+**Measured gate time.** Before is the base commit `4736f3b0`, taken on 2026-12-07; the method is in
+`docs/testing.md`, "Measured gate time".
+
+| Gate | Before | After |
+|---|---|---|
+| Local `pnpm run verify` | 303.22 s | AFTER-PENDING |
+| Local `pnpm run test` | 93.07 s | AFTER-PENDING |
+| CI `verify`, full tier | 7:59 (run 47988143044); median of three pushes 10:06 | AFTER-PENDING |
+
 ### Slice 11 status
 
 **Built, not yet merged.** The last content files are gone: the career steps, the reading paths and the Now
@@ -1108,7 +1164,7 @@ production; and the preview check on the answer in the redirect finding below.
 
 ### Slice 12: test suite consolidation
 
-See "Test simplification". Finishes the deletions, simplifies the CI tiers, regenerates the
+See "Test simplification" and "Slice 12 status". Finishes the deletions, simplifies the CI tiers, regenerates the
 visual baselines on both platforms once, re-measures the gate and rewrites `docs/testing.md`.
 
 ### Slice 13: documentation, skills and issues
@@ -1225,9 +1281,13 @@ a first pass and mixed files are estimated.
 
 What the gate looks like afterwards:
 
-- **No `build` Vitest project.** Its 20 real Astro builds and 12 syncs exist to prove that file
-  rules are wired into the loader. The behaviours it also covered (sitemap, feed, drafts per
-  environment, indexing, question source) become integration tests against the running Worker.
+- **A thinner `build` Vitest project.** The first plan deleted it: its 20 real Astro builds and 12
+  syncs existed to prove that file rules are wired into the loader. The behaviours it also covered
+  (sitemap, feed, drafts per environment, indexing, question source) became integration tests
+  against the running Worker. What was left by slice 12 shows only in the output of a real build (the
+  Worker chunks each route reaches, injected routes, `_redirects`, `_headers`, the generated
+  `wrangler.json`, the `_astro` files), so on 2026-12-07 Don kept the project as one file with one
+  production build (see "Slice 12 status").
 - **One Playwright server**, the fixture build on port 4321 seeded from `seed/fixtures.json`,
   replacing the real-content server (retired in slice 11, when the one server also took over the original port
   4321). This leaves one fixed port (4321) for sibling worktrees to collide on instead of two.
@@ -1239,7 +1299,7 @@ What the gate looks like afterwards:
   built-in block the site uses (a code block with a file name, a table, a captioned image). The
   visual, accessibility and CSP checks run on that page, so an EmDash upgrade that changes the
   markup shows up in the gate. No component test replaces the ones decision 15 deletes.
-- **Visual baselines:** all 156 are regenerated once, in slice 12, after the site CSS for the
+- **Visual baselines:** all 164 (82 per platform) are regenerated once, in slice 12, after the site CSS for the
   built-in blocks has settled. Until then each content slice refreshes only the shots it moves.
 - **`docs/testing.md`** loses the 200-line contract-row mapping, the build budget and the dated
   gate-time history, and keeps the layer table, the placement rule and one current measurement.
