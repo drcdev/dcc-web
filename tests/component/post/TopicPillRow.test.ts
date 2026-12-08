@@ -4,7 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import TopicPillRow from "../../../src/components/post/TopicPillRow.astro";
 import { pillRowTopics, seriesIds, topicHref } from "../../../src/config/topics.ts";
-import { byName, classList } from "../html.ts";
+import { byName } from "../html.ts";
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -32,7 +32,6 @@ describe("TopicPillRow", () => {
     expect(last.attrs.href).toBe("/writing/all/");
     expect("data-topic-pill" in last.attrs).toBe(false);
     expect(html.slice(last.index)).toMatch(/^<a[^>]*>\s*All posts\s*<\/a>/);
-    expect(classList(last)).not.toContain("rounded-full");
     expect(links).toHaveLength(pillRowTopics.length + 1);
   });
 

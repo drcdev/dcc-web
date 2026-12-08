@@ -80,11 +80,10 @@ describe("PostLayout structure", () => {
     expect(html.indexOf("Body text.")).toBeGreaterThan(html.lastIndexOf("data-topic-pill"));
   });
 
-  it("puts the body in the prose column and the views note after it", async () => {
+  it("puts the views note after the body", async () => {
     const html = await render(cmsView("one"));
     const body = tags(html).find((t) => "data-post-body" in t.attrs);
     expect(body).toBeDefined();
-    for (const c of ["prose", "dark:prose-invert", "prose-accent"]) expect(classList(body!)).toContain(c);
     expect(html.indexOf("data-views-note")).toBeGreaterThan(html.indexOf("Body text."));
     expect(html).toContain(blog.viewsNote);
   });

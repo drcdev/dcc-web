@@ -269,13 +269,6 @@ describe("ContactForm with a note slot", async () => {
   const links = /<ul[^>]*data-contact-links[^>]*>([\s\S]*?)<\/ul>/.exec(page)![1]!;
   const anchors = [...links.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
 
-  it("L1 lays out a 5:7 grid from lg with a 48 px gap", () => {
-    const root = pageTags.find((t) => "data-contact" in t.attrs)!;
-    for (const c of ["lg:grid", "lg:grid-cols-12", "lg:items-start", "lg:gap-x-12"]) expect(root.attrs.class).toContain(c);
-    expect(pageTags.find((t) => "data-contact-note" in t.attrs)!.attrs.class).toContain("lg:col-span-5");
-    expect(pageTags.find((t) => "data-contact-form-column" in t.attrs)!.attrs.class).toContain("lg:col-span-7");
-  });
-
   it("L3 keeps the note before the form in source order", () => {
     const order = ["contact-note-heading", "note-copy", "data-contact-links", "contact-form-heading", "data-contact-privacy", "contact-js-required"].map(at);
     expect(order.every((n) => n >= 0)).toBe(true);
@@ -310,8 +303,6 @@ describe("ContactForm with a note slot", async () => {
       for (const c of ["focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent-500", "dark:focus-visible:outline-accent-400", "min-h-6", "break-words"])
         expect(a[1]).toContain(c);
     }
-    expect(pageTags.find((t) => "data-contact-note-body" in t.attrs)!.attrs.class).toContain("max-w-prose");
-    expect(pageTags.find((t) => "data-contact-note-body" in t.attrs)!.attrs.class).toContain("lg:max-w-none");
   });
 
   it("L8 puts the privacy slot after the form heading and before the form, outside it", () => {
@@ -332,12 +323,9 @@ describe("ContactForm with a note slot", async () => {
 });
 
 describe("ContactForm without a note slot", () => {
-  it("N1 renders no note, links or grid", () => {
+  it("N1 renders no note or links", () => {
     expect(html).not.toContain("data-contact-note");
     expect(html).not.toContain("data-contact-links");
-    expect(html).not.toMatch(/lg:grid|lg:col-span/);
-    const root = tags(html).find((t) => "data-contact" in t.attrs)!;
-    expect(root.attrs.class).toContain("not-prose mx-auto max-w-screen-lg");
   });
 
   it("N2 renders no privacy block without a default slot", () => {

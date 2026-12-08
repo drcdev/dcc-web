@@ -26,10 +26,6 @@ describe("DraftNotice", () => {
       expect(byName(html, name)).toHaveLength(0);
     }
   });
-
-  it("opts out of prose styling", () => {
-    expect(byName(html, "p")[0]!.attrs.class).toContain("not-prose");
-  });
 });
 
 describe("DraftNotice message prop (posts reuse it)", () => {
@@ -42,7 +38,6 @@ describe("DraftNotice message prop (posts reuse it)", () => {
     expect(custom).not.toContain("placeholder");
     expect(custom).toMatch(/<strong[^>]*>Draft\.<\/strong>/);
     expect("data-draft-notice" in byName(custom, "p")[0]!.attrs).toBe(true);
-    expect(byName(custom, "p")[0]!.attrs.class).toBe(byName(html, "p")[0]!.attrs.class);
   });
 
   it("keeps the default wording when no message is given", () => {

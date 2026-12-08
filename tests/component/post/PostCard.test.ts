@@ -7,7 +7,6 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import PostCard from "../../../src/components/post/PostCard.astro";
-import { cardEdge, topicStyles } from "../../../src/components/post/topic-styles.ts";
 import { topics } from "../../../src/config/topics.ts";
 import { byName, classList, textOf } from "../html.ts";
 import { cmsWithImage, imageValue, summary } from "./fixtures.ts";
@@ -79,9 +78,6 @@ describe("PostCard image and text-only variants (FR-011)", () => {
     expect(img!.attrs.width).toBeTruthy();
     expect(img!.attrs.height).toBeTruthy();
     expect(img!.attrs.loading).toBe("lazy");
-    const classes = classList(img!);
-    expect(classes).toContain("aspect-[16/9]");
-    expect(classes).toContain("object-cover");
     const article = byName(html, "article")[0]!;
     expect("data-text-only" in article.attrs).toBe(false);
     expect(html.indexOf("<img")).toBeLessThan(html.indexOf("<a "));
@@ -93,39 +89,13 @@ describe("PostCard image and text-only variants (FR-011)", () => {
     expect(Number(img!.attrs.height)).toBeGreaterThan(0);
   });
 
-  it("has no image element and is marked text-only, bordered in the main topic's colour", async () => {
+  it("has no image element and is marked text-only", async () => {
     for (const topic of topics) {
       const html = await render(summary("plain", { topics: [topic.id, "technology-teams"] }));
       expect(byName(html, "img")).toHaveLength(0);
       const article = byName(html, "article")[0]!;
       expect("data-text-only" in article.attrs).toBe(true);
-      for (const cls of topicStyles[topic.colour]!.border.split(/\s+/)) {
-        expect(classList(article), topic.id).toContain(cls);
-      }
     }
-  });
-
-  it("puts no topic border on a card that has an image", async () => {
-    const html = await render(cmsWithImage("pic", { topics: ["compliant-data"] }));
-    const article = byName(html, "article")[0]!;
-    for (const cls of topicStyles.rust!.border.split(/\s+/)) expect(classList(article)).not.toContain(cls);
-  });
-});
-
-describe("PostCard dark-mode edge (spec 025 FR-010, FR-013, FR-016)", () => {
-  it("gives an image card the shared cardEdge and no dusk-700 edge", async () => {
-    const article = byName(await render(cmsWithImage("pic")), "article")[0]!;
-    for (const cls of cardEdge.split(/\s+/)) expect(classList(article)).toContain(cls);
-    expect(classList(article)).toContain("dark:border-dusk-500");
-    expect(classList(article)).not.toContain("dark:border-dusk-700");
-  });
-
-  it("keeps the 2px topic border on a text-only card and adds no second edge", async () => {
-    const article = byName(await render(summary("plain", { topics: ["compliant-data"] })), "article")[0]!;
-    const classes = classList(article);
-    expect(classes).toContain("border-2");
-    expect(classes).not.toContain("dark:border-dusk-500");
-    expect(classes).not.toContain("border");
   });
 });
 
@@ -192,19 +162,6 @@ describe("PostCard marks", () => {
   it("shows no series marker for an untagged post", async () => {
     const html = await render(summary("u", { topics: ["agentic-ai"] }));
     expect(html).not.toContain("data-series-marker");
-  });
-
-  it("borders a text-only post in its series colour, else its first controlled topic, else neutral dusk", async () => {
-    const cases: [string[], string][] = [
-      [["agentic-ai", "convergence"], topicStyles.sage!.border],
-      [["cloud-cost", "technology-teams", "agentic-ai"], topicStyles.sand!.border],
-      [["cloud-cost"], "border-dusk-200 dark:border-dusk-700"],
-    ];
-    for (const [topics, border] of cases) {
-      const html = await render(summary("t", { topics }));
-      const article = byName(html, "article")[0]!;
-      for (const cls of border.split(/\s+/)) expect(classList(article)).toContain(cls);
-    }
   });
 });
 

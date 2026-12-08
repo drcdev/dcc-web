@@ -5,7 +5,7 @@
 // each case fails on what it expects to see.
 import { beforeAll, describe, expect, it } from "vitest";
 import PageLayout from "../../src/layouts/PageLayout.astro";
-import { byName, classList, tags } from "./html.ts";
+import { byName, tags } from "./html.ts";
 import { NAVIGATION, draw, pageView, picture } from "./templates/helpers.ts";
 import type { PageView } from "../../src/lib/cms/pages.ts";
 
@@ -28,10 +28,6 @@ describe("PageLayout title and body", () => {
     expect(byName(html, "article")).toHaveLength(1);
     const section = tags(html).find((t) => t.attrs.id === "content-section");
     expect(section).toBeDefined();
-    const classes = classList(section!);
-    for (const c of ["prose", "lg:prose-lg", "dark:prose-invert", "prose-accent", "max-w-screen-lg"]) {
-      expect(classes).toContain(c);
-    }
   });
 
   it("puts the slot content inside the content section", () => {

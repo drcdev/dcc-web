@@ -3,7 +3,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import PostFooter from "../../../src/components/post/PostFooter.astro";
-import { byName, classList, tags } from "../html.ts";
+import { byName, tags } from "../html.ts";
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -20,14 +20,6 @@ describe("PostFooter", () => {
     expect(found).toHaveLength(1);
     expect(found[0]!.name).toBe("div");
     for (const attr of ["role", "aria-label", "aria-labelledby"]) expect(found[0]!.attrs[attr]).toBeUndefined();
-  });
-
-  it("F4: carries the title card's box classes and the 40 px top gap", async () => {
-    const [box] = tags(await render()).filter((t) => "data-post-footer" in t.attrs);
-    for (const c of [
-      "mt-10", "rounded-xl", "border", "border-dusk-200", "bg-white", "p-6", "shadow-sm",
-      "dark:border-dusk-700", "dark:bg-dusk-800",
-    ]) expect(classList(box!), c).toContain(c);
   });
 
   it("F1/F3: holds the author card then the share part, with two h2 and no footer, aside or hr", async () => {

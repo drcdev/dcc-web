@@ -299,7 +299,7 @@ tests/e2e/questions.spec.ts tests/e2e/contact.spec.ts`), then `pnpm run lint` an
 
 ### W4 — Remove class-list and SVG-markup assertions from component tests
 
-- [ ] Done
+- [x] Done
 
 Rule: remove assertions on design classes (colours, borders, radius, padding, margins, grids, gradients, aspect,
 prose) and on exact SVG markup. Keep class assertions that are the mechanism of a reader guarantee: `sr-only`

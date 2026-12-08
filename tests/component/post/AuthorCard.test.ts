@@ -69,14 +69,6 @@ describe("AuthorCard markup", () => {
 });
 
 describe("AuthorCard inside the footer box (specs/045 rows F2, F4)", () => {
-  it("F4: the section carries no box classes and no top margin", async () => {
-    const [section] = byName(await render(), "section");
-    const classes = classList(section!);
-    for (const c of ["border", "bg-white", "dark:bg-dusk-800", "shadow-sm", "rounded-xl", "mt-8"]) {
-      expect(classes, c).not.toContain(c);
-    }
-  });
-
   it("F2: the views note is in the text column after the list and before the photo", async () => {
     const html = await render();
     const note = html.indexOf("data-views-note");
@@ -84,12 +76,6 @@ describe("AuthorCard inside the footer box (specs/045 rows F2, F4)", () => {
     expect(note).toBeLessThan(html.indexOf("<img"));
     expect(html.slice(0, note).split("</div>").length - 1).toBeLessThan(html.slice(0, note).split("<div").length - 1);
     expect(html.indexOf("</div>", note)).toBeLessThan(html.indexOf("<img"));
-  });
-
-  it("F9: the views note has no rule of its own and inherits the card's alignment (FR-003, FR-005)", async () => {
-    const note = tags(await render()).find((t) => "data-views-note" in t.attrs);
-    const classes = classList(note!);
-    for (const c of ["border-t", "pt-4", "text-center", "md:text-left"]) expect(classes, c).not.toContain(c);
   });
 
   it("the text column breaks long words inside the box", async () => {

@@ -28,13 +28,9 @@ describe("SeriesMarker", () => {
     },
   );
 
-  it("is semibold with a 2px outline, underlines on hover, and has no colour change, transition or animation", async () => {
+  it("has no transition or animation", async () => {
     const html = await container.renderToString(SeriesMarker, { props: { series: "drift" } });
     const cls = classList(byName(html, "a")[0]!);
-    expect(cls).toContain("font-semibold");
-    expect(cls).toContain("border-2");
-    expect(cls).toContain("hover:underline");
-    expect(cls.filter((c) => /^hover:(text|bg|border)-/.test(c))).toEqual([]);
     expect(cls.filter((c) => /transition|animate|duration/.test(c))).toEqual([]);
   });
 

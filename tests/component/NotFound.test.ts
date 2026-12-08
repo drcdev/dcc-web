@@ -22,7 +22,7 @@ vi.mock("../../src/lib/cms/pages.ts", async (importOriginal) => ({ ...(await imp
 
 import NotFound from "../../src/pages/404.astro";
 import PageLayout from "../../src/layouts/PageLayout.astro";
-import { byName, classList, meta, textOf } from "./html.ts";
+import { byName, meta, textOf } from "./html.ts";
 
 const ORIGIN = "https://example.test";
 
@@ -116,7 +116,7 @@ describe("404 page metadata", () => {
 });
 
 describe("404 content card (FR-006)", () => {
-  it("draws the same single #content-section as PageLayout, with the h1 inside", async () => {
+  it("draws a single #content-section, with the h1 inside", async () => {
     const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
     const layoutHtml = await container.renderToString(PageLayout, {
       partial: false,
@@ -128,11 +128,8 @@ describe("404 content card (FR-006)", () => {
       slots: { default: "<p>Body text.</p>" },
     });
     const cards = (markup: string) => byName(markup, "section").filter((s) => s.attrs.id === "content-section");
-    const [pageCard] = cards(layoutHtml);
-    const [notFoundCard] = cards(html);
     expect(cards(layoutHtml)).toHaveLength(1);
     expect(cards(html)).toHaveLength(1);
-    expect([...classList(notFoundCard!)].sort()).toEqual([...classList(pageCard!)].sort());
     expect(html).toMatch(/<section[^>]*id="content-section"[^>]*>[\s\S]*<h1[^>]*>Page not found<\/h1>/);
   });
 });

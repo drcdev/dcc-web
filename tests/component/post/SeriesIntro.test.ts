@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import SeriesIntro from "../../../src/components/post/SeriesIntro.astro";
 import { blog } from "../../../src/config/blog.ts";
 import { findTopic } from "../../../src/config/topics.ts";
-import { byName, classList, tags, textOf } from "../html.ts";
+import { byName, tags, textOf } from "../html.ts";
 
 let container: AstroContainer;
 let html: string;
@@ -61,9 +61,6 @@ describe("SeriesIntro", () => {
       expect(inner[0]!.name).toBe("img");
       expect(inner[0]!.attrs["data-series-image"]).toBe(id);
       expect(inner[1]!.name).toBe("div");
-      expect(classList(inner[1]!)).toContain("p-5");
-      expect(classList(tile)).toEqual(expect.arrayContaining(["overflow-hidden", "rounded-xl"]));
-      expect(classList(tile)).not.toContain("p-5");
       expect(tileHtml).toContain(img.raw);
       expect(img.attrs.alt).toBe("");
       expect(img.attrs.loading).toBe("eager");

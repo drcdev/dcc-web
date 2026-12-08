@@ -52,12 +52,6 @@ function words(): string[] {
 }
 
 describe("HomeIntro structure", () => {
-  it("has a gradient wrapper around the card", () => {
-    const wrapper = tags(html).find((t) => classList(t).includes("bg-gradient-to-br"));
-    expect(wrapper).toBeDefined();
-    for (const c of ["from-rust-400", "via-sage-400", "to-lavender-400"]) expect(classList(wrapper!)).toContain(c);
-  });
-
   it("renders the name as the only <h1>", () => {
     expect(byName(html, "h1")).toHaveLength(1);
     expect(textOf(html, "h1")).toBe("Don Coleman");
@@ -83,9 +77,7 @@ describe("HomeIntro structure", () => {
     expect(img!.attrs.fetchpriority).toBe("high");
   });
 
-  it("renders the tagline in italics and the bio", () => {
-    const tagline = tags(html).find((t) => t.name === "p" && classList(t).includes("italic"));
-    expect(tagline).toBeDefined();
+  it("renders the tagline and the bio", () => {
     expect(html).toContain(intro.tagline);
     expect(html).toContain(intro.bio);
   });
@@ -151,11 +143,6 @@ describe("HomeIntro links", () => {
       "a:/writing/",
     ]);
   });
-
-  it("gives the gradient border no accessible content", () => {
-    const wrapper = tags(html).find((t) => classList(t).includes("bg-gradient-to-br"))!;
-    expect(wrapper.name).toBe("div");
-  });
 });
 
 describe("HomeIntro source order", () => {
@@ -181,13 +168,8 @@ describe("HomeIntro second link", () => {
   // A missing link is an empty tag, so a case that expects it fails on its classes and not on a throw.
   const button = (h: string, href: string): Tag => byName(h, "a").find((a) => a.attrs.href === href) ?? { name: "a", attrs: {}, index: -1, raw: "" };
 
-  it("renders the second link after the main, filled versus outlined", () => {
-    const main = classList(button(both, "/work-with-me/"));
-    const second = classList(button(both, "/writing/"));
+  it("renders the second link after the main", () => {
     expect(both.indexOf('href="/writing/"')).toBeGreaterThan(both.indexOf('href="/work-with-me/"'));
-    expect(main).toContain("bg-rust-600");
-    expect(second).not.toContain("bg-rust-600");
-    expect(second).toContain("border-dusk-500");
   });
 
   it("gives both a 44 px minimum, a real border and reduced-motion-safe transitions", () => {
@@ -211,11 +193,5 @@ describe("HomeIntro second link", () => {
     expect(buttons).toHaveLength(1);
     expect(html).not.toMatch(/<a[^>]*>\s*<\/a>/);
     expect(html).not.toContain("/writing/");
-  });
-
-  it("uses only theme colour classes on the buttons", () => {
-    for (const href of ["/work-with-me/", "/writing/"]) {
-      for (const k of classList(button(both, href))) expect(k, href).not.toMatch(/\[#|\[rgb|\[hsl/);
-    }
   });
 });

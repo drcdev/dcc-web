@@ -50,15 +50,6 @@ describe("Share", () => {
     expect(button.index).toBeGreaterThan(html.indexOf("<h2"));
   });
 
-  it("045 F4/F5: sits in the footer box as a divided part: no gradient, radius, side borders or top margin", async () => {
-    const [section] = tags(await render()).filter((t) => "data-share" in t.attrs);
-    const classes = classList(section!);
-    for (const c of ["mt-6", "border-t", "border-dusk-200", "pt-6", "dark:border-dusk-700"]) expect(classes, c).toContain(c);
-    for (const c of ["mt-8", "p-4", "rounded-lg", "border-rust-200", "bg-gradient-to-r", "dark:border-dusk-600"]) {
-      expect(classes, c).not.toContain(c);
-    }
-    expect(classes.filter((c) => /^(dark:)?(from|to)-/.test(c))).toEqual([]);
-  });
   it("045 F13: the links and the Share button carry the light and the dark focus ring colours", async () => {
     const html = await render();
     const controls = [...byName(html, "a"), ...byName(html, "button")];
