@@ -37,11 +37,12 @@ request (`tests/unit/site/prerender.test.ts` checks it). By role:
 Two more routes come from the platform: `/_image` (picture resizing, through the `IMAGES`
 binding) and EmDash's media route, `/_emdash/api/media/file/`.
 
-Pages are cached at the edge for 5 minutes, plus 1 minute of stale-while-revalidate
-(`src/config/cache.ts`). The cache comment says EmDash purges the affected entries on every publish,
-edit and unpublish. Routes added by integrations are classified in `src/config/injected-routes.ts`.
-Old addresses redirect through `src/config/redirects.ts`. Response headers come from
-`public/_headers` and `src/lib/header-middleware.ts`.
+Pages with a rule in `src/config/cache.ts` are cached at the edge for 5 minutes, plus 1 minute of
+stale-while-revalidate. The 404 and 500 pages and the per-collection sitemap are not cached. The
+cache comment says EmDash purges the affected entries on every publish, edit and unpublish. Routes
+added by integrations are classified in `src/config/injected-routes.ts`. Old addresses redirect
+through `src/config/redirects.ts`. Response headers come from `public/_headers` and
+`src/lib/header-middleware.ts`.
 
 ## Group 2: the CMS admin
 

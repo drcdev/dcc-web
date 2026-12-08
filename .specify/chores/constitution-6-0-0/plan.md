@@ -245,10 +245,10 @@ skill or instruction conflicts with this document, this document wins.
 ### I. Tests and the Release Gate (NON-NEGOTIABLE)
 
 - Tests check behaviour, accessibility and standards (valid HTML, the content security policy, the
-  feed, WCAG). Pixel comparison is not a test layer, and a test does not restate wording, page copy or
-  a literal configuration value.
+  feed, WCAG). Pixel comparison is not a test layer.
 - Every change to code, or to configuration that changes behaviour, starts with a test that describes
-  the expected behaviour and is seen to fail before the change is made. This covers components, pages,
+  the expected behaviour, is checked against the spec where there is one, and is seen to fail before
+  the change is made. This covers components, pages,
   templates, the API endpoints, redirects, the committed content model baseline, build configuration,
   CI and deployment scripts. Docs and the wording of skills are not test-first.
 - Writing or publishing content in the CMS is not a code change and has no test of its own. The
@@ -259,7 +259,8 @@ skill or instruction conflicts with this document, this document wins.
   where it uses one; build tests, which run the real build; end-to-end tests in a real browser for
   journeys; automated accessibility checks on every page template; and the performance budget.
 - Each behaviour has one primary layer, the cheapest that can observe it. A second layer needs a
-  written reason. Tests come before the implementation they cover.
+  written reason. Every test task names its layer. `docs/testing.md` ("Where a test goes") holds the
+  detail.
 - No code or configuration reaches production unless the full test suite, type checks, linting, the
   build and the performance checks pass in CI. Production deploys only from `main`, after CI passes.
   Every branch gets a preview deployment.
@@ -271,8 +272,8 @@ skill or instruction conflicts with this document, this document wins.
 
 ### II. Human Review of Every Change
 
-- Every pull request needs Don's approving review before it merges. The `main` ruleset
-  (`setup/github-ruleset.json`) enforces it with the required `verify` check and no bypass, and
+- Every pull request needs Don's approving review before it merges, and every pull request follows
+  the same flow. The `main` ruleset (`setup/github-ruleset.json`) enforces the review with the required `verify` check and no bypass, and
   CODEOWNERS names Don as owner of every path.
 - Agents open pull requests from a separate machine account, because GitHub does not count an author's
   approval on their own pull request.
@@ -288,14 +289,15 @@ skill or instruction conflicts with this document, this document wins.
 
 - Follow Astro's documented best practices for the current stable version. The official Astro docs,
   through the Astro Docs MCP server (`astro-docs`), are the source of truth for every Astro choice;
-  consult them before deciding, not memory of older versions or third-party tutorials. If the MCP is
-  unavailable, say so in the plan or notes and use docs.astro.build.
+  Agents MUST consult them before an Astro choice and MUST NOT rely on memory of older versions or
+  third-party tutorials where the docs cover the topic. If the MCP is unavailable, the agent says so
+  in the plan or notes and uses docs.astro.build; it MUST NOT proceed silently from memory.
 - Where Astro, Cloudflare or EmDash provides a first-party feature or official integration, use it
   before a third-party package or custom code: for example Astro's image handling, view transitions,
   the Cloudflare adapter, the RSS integration and typed environment variables; EmDash's built-in blocks
   and renderers before a plugin, a custom block or a site renderer.
 - One exception inside EmDash: a built-in block that fails the content security policy (VII) or the
-  accessibility standard (IX) gets a site renderer.
+  accessibility standard (IX) alone gets a site renderer.
 - Custom code, or a tool, service or library outside Principle IV's stack, is allowed only when no
   first-party option meets the need. The plan names the option considered and why it falls short.
 - Recorded exception: authored content is held in EmDash, not in Astro content collections, which give
@@ -309,8 +311,8 @@ skill or instruction conflicts with this document, this document wins.
   committed; GitHub Actions for CI.
 - One Cloudflare Worker serves the site, the CMS and the API. Follow Cloudflare's documented best
   practices for each product the site uses.
-- Every page is rendered on request and served from the edge cache. A cached view reads no database.
-  Publishing purges the pages it changes, and every cached page has a cache lifetime, so a page a
+- Every page is rendered on request. A public page that shows CMS content is served from the edge
+  cache; a cached view reads no database. Publishing purges the pages it changes, and every cached page has a cache lifetime, so a page a
   purge missed corrects itself.
 - Server-side code is limited to three groups. Adding a group, or an endpoint under `/api/`, is an
   amendment. `docs/architecture.md` describes each.
@@ -416,13 +418,11 @@ skill or instruction conflicts with this document, this document wins.
   small visible change, `/squash` for a bug and `/chore` for maintenance. Each plans the change,
   implements it test-first, passes the full gate, and opens a pull request from the machine account
   with auto-merge armed. A feature or visible change also gets a spec.
-- A plan names any principle the change touches and says how it complies. A departure from a principle
-  needs an amendment, not a plan note.
+- A plan names any principle the change touches and says how it complies.
 - Branches and records follow the pipeline: a numbered feature branch with its `specs/` directory, a
   `chore/<slug>` branch with `.specify/chores/<slug>/`, a `bugfix/<slug>` branch with `.specify/bugs/`. One change
   per branch. Parallel work runs in separate git worktrees and does not edit the same files unless the
   plan says how conflicts are handled.
-- Test placement: `docs/testing.md` ("Where a test goes") holds the detail behind Principle I's layers.
 - Agents stay inside the change's scope. Anything else is noted as follow-up, not done in passing.
 - Writing on the site (copy, labels, error messages) is plain language, with no hype or filler.
 
@@ -698,3 +698,19 @@ together. Each implement subagent re-greps its files before editing; line number
   by a future Spec Kit upgrade, which would bring back the Constitution Check. Note it in the PR body.
 - **Parallel siblings.** Other worktrees may edit `docs/setup.md`, `CLAUDE.md` or the skills. Merge
   `origin/main` before the gate and resolve by meaning.
+
+## Review round 1
+
+Changes after the fresh-eyes review (`report.md`), made with one more `speckit-constitution` run:
+
+- C1, H1, H2, H3, L2, L3 restore wording the first run dropped. The outline above is updated to match.
+- H4 and H5 remove the two sentences that went beyond issue #259 (tests not restating wording or
+  literal configuration; a departure needing an amendment, not a plan note). Row 96 of the mapping
+  table stands: the layer-naming rule is back in I.
+- L11 drops "Tests come before the implementation they cover" and moves the `docs/testing.md`
+  pointer from Workflow into I. Line count is now 230, inside acceptance 3.
+- The Sync Impact Report lists old to new titles, every new obligation and the follow-ups. It names
+  old titles, so acceptance 5 hits the report (history, as the review's L7 said).
+- H7 fixes the `docs/setup.md` principle blocks from item 15 on; a script compared all 27 blocks
+  with the registry and with `origin/main`. L8 and L9 correct `docs/architecture.md`, `CLAUDE.md`
+  and `docs/writing.md`.

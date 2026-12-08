@@ -441,7 +441,8 @@ automatic setup on exists for the `doncoleman.ca` zone, and the served page refe
 Cloudflare beacon. The item does not depend on any other item.
 
 **Constitution principle**
-IX (Accessible, Fast and Private).
+IX (Accessible, Fast and Private) — Cloudflare Web Analytics is the constitution's named
+privacy-focused analytics option.
 
 **Secrets**
 None.
@@ -595,8 +596,7 @@ It needs the D1: Read, Turnstile Sites: Read, Workers Builds Configuration: Read
 Read permissions (step 2), and never reads a key or a secret value.
 
 **Constitution principle**
-IX (Accessible, Fast and Private) — Cloudflare Web Analytics is the constitution's named
-privacy-focused analytics option.
+IV (Architecture), VI (Privacy and Secrets) and VIII (Cost Ceiling).
 
 **Secrets**
 `TURNSTILE_SECRET_KEY` (a Worker secret on `dcc-web`, and in its Previews Base config), and `PUBLIC_TURNSTILE_SITE_KEY` (a public
@@ -766,7 +766,7 @@ redirects) to carry HSTS with `includeSubDomains` and a positive max-age. Plain 
 required to.
 
 **Constitution principle**
-IV (Architecture), VI (Privacy and Secrets) and VIII (Cost Ceiling).
+IV (Architecture) and IX (Accessible, Fast and Private).
 
 **Secrets**
 None.
@@ -860,7 +860,7 @@ region WNAM, their IDs equal `wrangler.jsonc` (a placeholder ID counts as missin
 It needs the D1 Read permission on the token.
 
 **Constitution principle**
-IV (Architecture) and IX (Accessible, Fast and Private).
+IV (Architecture), V (Content in the CMS, Code in Git) and VIII (Cost Ceiling).
 
 **Secrets**
 None are set here. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env`
@@ -904,7 +904,7 @@ the top level, and `dcc-web-session-preview` as the `SESSION` `id` under `previe
 equal `wrangler.jsonc` and the two differ. It needs **Workers KV Storage Read** on the token.
 
 **Constitution principle**
-IV (Architecture), V (Content in the CMS, Code in Git) and VIII (Cost Ceiling).
+IV (Architecture) and VI (Privacy and Secrets).
 
 **Secrets**
 None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
@@ -934,7 +934,7 @@ its Previews Base configuration. It reads names only and cannot compare values; 
 tags and the two keys must differ is in the part introduction.
 
 **Constitution principle**
-IV (Architecture) and VI (Privacy and Secrets).
+VI (Privacy and Secrets) and VII (Access and Security).
 
 **Secrets**
 `EMDASH_ENCRYPTION_KEY` and `CF_ACCESS_AUDIENCE` (both secrets, set in Cloudflare only).
@@ -971,7 +971,7 @@ following the redirect) is sent to `cloudflareaccess.com`. It never reads the Al
 It needs **Access: Apps and Policies Read** on the token.
 
 **Constitution principle**
-VI (Privacy and Secrets) and VII (Access and Security).
+VII (Access and Security).
 
 **Secrets**
 None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
@@ -1023,7 +1023,7 @@ Admin is you: confirm that in the admin. A database that has no EmDash tables ye
 served, and the check says "could not check". It needs the D1 Read permission on the token.
 
 **Constitution principle**
-VII (Access and Security).
+II (Human Review of Every Change), VI (Privacy and Secrets) and VII (Access and Security).
 
 **Secrets**
 None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
@@ -1057,7 +1057,8 @@ version addresses on `workers.dev` answer only to Don and the service token (Acc
 the rule.
 
 **Constitution principle**
-II (Human Review of Every Change), VI (Privacy and Secrets) and VII (Access and Security).
+IV (Architecture) and VII (Access and Security). A zone rule is not Worker
+configuration, which is why it is set in the dashboard rather than in `wrangler.jsonc`.
 
 ### HTTP DDoS attack alert
 
@@ -1069,8 +1070,7 @@ Cloudflare dashboard → the account's Notifications (`dash.cloudflare.com/<acco
 The HTTP DDoS Attack Alert was saved there on 2026-10-09.
 
 **Constitution principle**
-IV (Architecture) and VII (Access and Security). A zone rule is not Worker
-configuration, which is why it is set in the dashboard rather than in `wrangler.jsonc`.
+VII (Access and Security).
 
 ### Plan tier
 
@@ -1082,4 +1082,4 @@ Only Don changes the tier, and billing would tell him if it changed, so there is
 item for it.
 
 **Constitution principle**
-VII (Access and Security).
+VIII (Cost Ceiling) — the free-plan limits apply, and Workers Free costs nothing.

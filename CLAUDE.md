@@ -86,9 +86,10 @@ the point of use, and no skill restates it; the Local toolchain rules live above
 Content lives in the EmDash admin: the production database is `dcc-web-content` and the media bucket is
 `dcc-web-media`. Don writes and publishes there. Agents have no CMS account, never sign in to the admin,
 never publish and never edit an entry. An agent drafts text in the conversation or a scratch file
-for Don to put in. The constitution permits one Contributor machine account that drafts only (it cannot
-publish or change a published entry), with the MCP endpoint off. None exists until #254 is done. The author guide is `docs/writing.md`, the fields are in `docs/content-model.md`, and backups, purges
-and the resources above are in `docs/operations.md`.
+for Don to put in. The constitution permits one Contributor machine account that drafts only (it
+cannot publish or change a published entry), with the MCP endpoint off. None exists until #254 is
+done. The author guide is `docs/writing.md`, the fields are in `docs/content-model.md`, and backups,
+purges and the resources above are in `docs/operations.md`.
 
 Previews are one Worker: every non-`main` branch is a Worker Preview of `dcc-web` behind Access, at
 `<alias>-dcc-web.drc-dev.workers.dev`.
