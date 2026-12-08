@@ -301,7 +301,7 @@ No check is skipped, disabled or weakened at any point.
 - [ ] T068 [US2] **Don's step**: backup A, `bash scripts/operations/backup-content.sh`, before any run (FR-020).
 - [ ] T069 [US2] **Don's step**: preview round of `bash scripts/operations/migrate-home-about.sh` in a real terminal with the preview and production environment variables from `docs/operations.md` ("Getting the script through Cloudflare Access"); the script pauses before production.
 - [ ] T070 [US2] **Don's step**: in the preview admin repair, read and publish the 7 steps, 2 paths and the Now entry.
-- [ ] T071 [US2] Agent: once Don says the preview entries are published, re-run the PR's failed CI job (`gh run rerun <run id> --failed`) so the preview crawl passes, and fix whatever it finds.
+- [X] T071 [US2] Agent: once Don says the preview entries are published, re-run the PR's failed CI job (`gh run rerun <run id> --failed`) so the preview crawl passes, and fix whatever it finds.
 - [ ] T072 [US1] On this branch's preview the home page's Now and Start here and the About timeline read as on production today, in both themes, with the accepted differences listed (SC-002). `[PREVIEW-CHECK]`
 - [ ] T073 [US2] On the preview, publishing a change to a Now topic, a reading path and a career step shows within a minute, and unpublishing a path and a step removes them (edge caching cannot run on a preview; the purge is checked on production, T081). `[PREVIEW-CHECK]`
 - [ ] T074 [US3] On the preview the self-assessment page opens, and a result link made on production today opens the same result (SC-006). `[PREVIEW-CHECK]`
@@ -314,7 +314,7 @@ No check is skipped, disabled or weakened at any point.
 
 ## Phase 15: Reference, auto-merge, comparison and close
 
-- [ ] T077 [US1] Agent: capture the reference with public GETs only: `node scripts/site-check/cli.ts capture --base https://www.doncoleman.ca --sitemap /sitemap.xml --redirects-config --out specs/057-last-content-from-emdash/reference`, committed with the `main` commit it was taken against (FR-022) and pushed. This is the PR's final push; if `main` moves before Don approves, recapture and push first.
+- [X] T077 [US1] Agent: capture the reference with public GETs only: `node scripts/site-check/cli.ts capture --base https://www.doncoleman.ca --sitemap /sitemap.xml --redirects-config --out specs/057-last-content-from-emdash/reference`, committed with the `main` commit it was taken against (FR-022) and pushed. This is the PR's final push; if `main` moves before Don approves, recapture and push first.
 - [ ] T078 Agent: after T077's push and a green CI run (preview crawl included), arm auto-merge with `gh pr merge --auto --merge` (if the classifier blocks it, hand Don the `! gh pr merge --auto --merge <PR>` command).
 - [ ] T079 **Don's step**: backup B (`bash scripts/operations/backup-content.sh`) once the ten are published and the reference is committed, then approve the PR once the `[PREVIEW-CHECK]` items are ticked; auto-merge lands it.
 - [ ] T080 [US1] Agent, after the deploy: `node scripts/site-check/cli.ts compare --base https://www.doncoleman.ca --reference specs/057-last-content-from-emdash/reference`; post the result as a comment on the merged PR (SC-001) and add it to "Slice 11 status" in `docs/emdash-roadmap.md` in a docs-only follow-up PR from `drc-agents` with auto-merge armed after its push (FR-031). A mismatch is fixed forward the same day or the merge is reverted (FR-021b); the freeze ends when it passes. Clean up the local branch after the merge (`CLAUDE.md`, "Merging").
