@@ -287,7 +287,7 @@ Files: the three unit test files. Test: new rows written first (moved, see W6 ma
 
 ### W6 — Build tests (option A): one file, one production build
 
-- [ ] Create the new `tests/build/production-build.test.ts` holding, against **one** `buildSite({ env: { WORKERS_CI: "1",
+- [x] Create the new `tests/build/production-build.test.ts` holding, against **one** `buildSite({ env: { WORKERS_CI: "1",
       WORKERS_CI_BRANCH: "main" }, overrides: { "wrangler.jsonc": <repo file with the "main" line removed> } })`:
       builds; PB2; PB3; the eight font faces named and emitted byte-identical to the sources with no stray font file
       (merging the `local-site` and `production-build` font rows); the admin's entry scripts and styles; the reach rows
@@ -297,16 +297,16 @@ Files: the three unit test files. Test: new rows written first (moved, see W6 ma
       routes classified; EmDash's sitemap and robots routes absent; G12 `_redirects`; `_headers` byte-equal;
       `run_worker_first` and no `not_found_handling` at top level and per env; "(b) the pictures the pages draw" from
       `src/assets` are emitted.
-- [ ] Run it alone under the guard (`bash scripts/run-guarded.sh 600 pnpm exec vitest run --project build`) and see
+- [x] Run it alone under the guard (`bash scripts/run-guarded.sh 600 pnpm exec vitest run --project build`) and see
       every row pass on the one build. If any row passes on its old build but fails on the merged one (the
       `wrangler.jsonc` override changes the output), keep a second build for that describe only and say why in the
       file and in this item.
-- [ ] Delete `tests/build/local-site.test.ts` and `tests/build/on-demand-routes.test.ts`, and the old
+- [x] Delete `tests/build/local-site.test.ts` and `tests/build/on-demand-routes.test.ts`, and the old
       `production-build.test.ts` content. Drop `sync` mode from `site-build.ts` if nothing calls it (`run-astro.ts`
       keeps `build`).
-- [ ] Update the comment on the `build` project in `vitest.config.ts` (one build; keep `maxWorkers: 2` and the group:
+- [x] Update the comment on the `build` project in `vitest.config.ts` (one build; keep `maxWorkers: 2` and the group:
       `config-files.test.ts` holds the cap).
-- [ ] Run `config-files.test.ts`.
+- [x] Run `config-files.test.ts`.
 
 Files: `tests/build/*`, `vitest.config.ts`. Layer: build (only the real build's output shows these rows). Test:
 existing rows kept, merged onto one build.

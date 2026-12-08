@@ -1,6 +1,6 @@
 // Build helper for the tests that need the real `astro build` (specs/057-last-content-from-emdash research R10,
 // replacing the old fixture-site build helper for the build tests that stay). It copies this repository's site entries
-// into a temporary folder under .cache/build-tests/, runs Astro's programmatic build() or sync() in a child
+// into a temporary folder under .cache/build-tests/, runs Astro's programmatic build() in a child
 // process (tests/build/run-astro.ts) with the environment the test gives, and returns the built paths. It adds no
 // content: pages, posts, projects, career steps, reading paths and Now are entries in the content database and are
 // drawn on request, so a build holds none of them.
@@ -22,8 +22,6 @@ import { filesUnder } from "../helpers/files.ts";
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
 
 export interface SiteBuildOptions {
-  /** `build` runs a full build; `sync` only syncs types. Default `build`. */
-  mode?: "build" | "sync";
   /**
    * Environment variables for the build, such as `WORKERS_CI` and `WORKERS_CI_BRANCH`. The runner's own two are
    * never passed on, so a build depends only on what the test sets.
@@ -56,12 +54,12 @@ const run = promisify(execFile);
 const runner = fileURLToPath(new URL("./run-astro.ts", import.meta.url));
 
 /** Runs Astro in a child process; resolves to the error text, or "" when it succeeded. */
-async function runAstro(root: string, mode: "build" | "sync", env: Record<string, string> = {}): Promise<string> {
+async function runAstro(root: string, env: Record<string, string> = {}): Promise<string> {
   const inherited = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => name !== "WORKERS_CI" && name !== "WORKERS_CI_BRANCH"),
   );
   try {
-    await run(process.execPath, [runner, root, mode], {
+    await run(process.execPath, [runner, root, "build"], {
       cwd: repoRoot,
       maxBuffer: 16 * 1024 * 1024,
       // A Workers Builds build (WORKERS_CI=1) must be given the Turnstile site key (astro.config.mjs;
@@ -98,7 +96,7 @@ export async function buildSite(options: SiteBuildOptions = {}): Promise<SiteBui
     writeFileSync(target, next);
   }
 
-  const message = await runAstro(root, options.mode === "sync" ? "sync" : "build", options.env);
+  const message = await runAstro(root, options.env);
   return {
     ok: message === "",
     message,
