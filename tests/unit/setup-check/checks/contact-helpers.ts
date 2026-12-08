@@ -6,7 +6,7 @@ import { envFrom, fakeProviderContext, type FakeProviderOverrides } from "./test
 export const ENV = { CLOUDFLARE_API_TOKEN: "cf-token-value", CLOUDFLARE_ACCOUNT_ID: "acct-123" };
 export const PROD_ID = "11111111-1111-4111-8111-111111111111";
 export const PREVIEW_ID = "22222222-2222-4222-8222-222222222222";
-export const CONFIG = { workerName: "dcc-web", previewWorkerName: "dcc-web-preview" };
+export const CONFIG = { workerName: "dcc-web" };
 export const MIGRATIONS = ["0001_create_messages.sql"];
 
 /** wrangler.jsonc text with comments and trailing commas, like the real file. */
@@ -21,15 +21,12 @@ export function wranglerText(
   "d1_databases": [
     { "binding": "DB", "database_name": "${names.production}", "database_id": "${ids.production}", },
   ],
-  "env": {
-    "preview": {
-      "name": "dcc-web-preview",
-      "triggers": { "crons": [] },
-      /* block */
-      "d1_databases": [
-        { "binding": "DB", "database_name": "${names.preview}", "database_id": "${ids.preview}" }
-      ]
-    }
+  "previews": {
+    "vars": { "SITE_ENVIRONMENT": "preview" },
+    /* block */
+    "d1_databases": [
+      { "binding": "DB", "database_name": "${names.preview}", "database_id": "${ids.preview}", "migrations_dir": "migrations" }
+    ]
   }
 }`;
 }

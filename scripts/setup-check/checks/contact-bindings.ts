@@ -14,7 +14,6 @@
 //   Deploy commands   dcc-web's production deploy command is `pnpm run deploy:production`, previews are
 //                     enabled with preview command `pnpm run deploy:preview`, its database has every
 //                     migration, and no Cron Trigger is still registered (the retention job is gone).
-// dcc-web-preview is not checked here: its builds are disconnected and the Worker goes in slice 3.
 import type { CheckResult, CloudflareBuildSettings, ProviderContext } from "../types.ts";
 import {
   EXPECTED_REGION,

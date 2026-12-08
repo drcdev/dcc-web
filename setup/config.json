@@ -3,7 +3,6 @@
   "repo": "dcc-web",
   "machineAccount": "drc-agents",
   "workerName": "dcc-web",
-  "previewWorkerName": "dcc-web-preview",
   "zone": "doncoleman.ca",
   "workersSubdomain": "drc-dev",
   "accessTeamDomain": "old-forest-b17b.cloudflareaccess.com"

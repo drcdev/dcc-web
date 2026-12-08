@@ -2,9 +2,8 @@
 // the latest commit on main has a successful Workers Builds check run, and
 // the latest open pull request (if any) has one too, with a preview URL
 // (FR-017, FR-018). The GitHub Checks API run name is matched by the
-// "Workers Builds" prefix (plan.md Risks). It now covers only dcc-web, for
-// production and Worker Previews builds, because dcc-web-preview's builds
-// are disconnected. If Cloudflare renames the check, this reports could-not-check rather than a false pass. Per spec Edge Cases
+// "Workers Builds" prefix (plan.md Risks). It covers only dcc-web, for
+// production and Worker Previews builds. If Cloudflare renames the check, this reports could-not-check rather than a false pass. Per spec Edge Cases
 // ("Sole maintainer approval") the setup check does not inspect individual
 // pull requests beyond their build status — who authored the open PR has no
 // effect on this item.

@@ -272,7 +272,7 @@ it present.
 
 ### W2 — Setup check reads the preview database from `previews`; drop `previewWorkerName`
 
-- [ ] Done
+- [x] Done
 - Files: `scripts/setup-check/checks/contact-shared.ts` (`WranglerConfig` type and
   `readContactConfig`: the `previews` `d1_databases` entry with binding `DB`),
   `scripts/setup-check/checks/contact-bindings.ts` (line 17 comment),

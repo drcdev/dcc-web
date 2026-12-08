@@ -13,6 +13,7 @@ export const PREVIEW_DEPLOY_COMMAND = "pnpm run deploy:preview";
 export const EXPECTED_REGION = "WNAM";
 
 interface WranglerDatabase {
+  binding?: string;
   database_name?: string;
   database_id?: string;
 }
@@ -20,7 +21,7 @@ interface WranglerDatabase {
 interface WranglerConfig {
   send_email?: Array<{ destination_address?: string; allowed_sender_addresses?: string[] }>;
   d1_databases?: WranglerDatabase[];
-  env?: { preview?: { d1_databases?: WranglerDatabase[] } };
+  previews?: { d1_databases?: WranglerDatabase[] };
 }
 
 export interface ContactDatabaseConfig {
@@ -57,7 +58,10 @@ export function readContactConfig(ctx: ProviderContext): ContactConfig | null {
   }
   return {
     production: toDatabase(parsed.d1_databases?.[0], PRODUCTION_DB_NAME),
-    preview: toDatabase(parsed.env?.preview?.d1_databases?.[0], PREVIEW_DB_NAME),
+    preview: toDatabase(
+      parsed.previews?.d1_databases?.find((d) => d.binding === "DB"),
+      PREVIEW_DB_NAME,
+    ),
   };
 }
 

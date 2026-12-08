@@ -8,7 +8,7 @@ export const CONTENT_ID = "33333333-3333-4333-8333-333333333333";
 export const CONTENT_PREVIEW_ID = "44444444-4444-4444-8444-444444444444";
 export const SESSION_ID = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1";
 export const SESSION_PREVIEW_ID = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2";
-export const CONFIG = { workerName: "dcc-web", previewWorkerName: "dcc-web-preview" };
+export const CONFIG = { workerName: "dcc-web" };
 
 export interface CmsIds {
   content: string;

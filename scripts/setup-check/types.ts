@@ -126,8 +126,6 @@ export interface SetupConfig {
   repo: string;
   machineAccount: string;
   workerName: string;
-  /** The preview Worker (`dcc-web-preview`) that no longer serves branch builds since slice 2 (Worker Previews on `dcc-web`); kept until slice 3 (#216). */
-  previewWorkerName?: string;
   zone: string;
   /** The account's public workers.dev subdomain, used to compute preview
    * origins (002-site-foundation contracts/site-origin.md). Public, never a
