@@ -4,7 +4,7 @@
 // the menus and the sitemap. Reads go through EmDash's query functions, which work for an anonymous visitor
 // (slice 10 research R2): no `locals.emdash` is read. A failed query throws, so the route answers the error page
 // and never an empty page (G7). An entry is mapped on its own: a missing or unusable value is left out and the
-// rest is kept (Principle VI).
+// rest is kept (Principle V).
 import { getEmDashCollection, getEmDashEntry } from "emdash";
 import type { ImageValue } from "emdash";
 import { PAGE_PATH } from "../content-model.ts";

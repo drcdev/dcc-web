@@ -3,7 +3,7 @@
 // A3). Imported by astro.config.mjs and by no route (N1).
 //
 // Everything optional is off, because this site's CMS is one admin, no plugins and no visitor
-// features (constitution Principles IV and VII):
+// features (constitution Principles III, IV and VI):
 // - `mcp`, `coEditing`, `registry`: no MCP endpoint, no co-editing, no plugin registry.
 // - `toolbar`, `fonts`, `imagePlaceholders`: nothing the CMS adds to a public page. The blurhash
 //   placeholders and the admin web fonts would add inline styles and requests that the site's

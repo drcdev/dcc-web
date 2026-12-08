@@ -84,7 +84,7 @@ describe("the page and menu readers (slice 9)", () => {
 });
 
 
-// Content lives in EmDash, not in files (Principle VI). Astro's file-content API is the one way a page could read
+// Content lives in EmDash, not in files (Principle V). Astro's file-content API is the one way a page could read
 // Markdown again without an MDX integration, so no content config exists and nothing under src/ or worker/src/
 // calls it. getLiveCollection and getLiveEntry are not matched: the word boundary stops at "getLive".
 describe("no file-content API (the removed content collections stay removed)", () => {

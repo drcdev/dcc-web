@@ -309,7 +309,7 @@ const FIXTURE_SUBJECTS = [
     // Layer: visual, as a second layer over tests/e2e/built-in-blocks.spec.ts, which asserts the
     // blocks are drawn: pixel identity of EmDash's code, table and image renderers is what an EmDash
     // upgrade that changes their markup or default styles would break, and only a snapshot shows it
-    // (template rule, Principle X; docs/testing.md, "Built-in blocks are tested as a reader sees them").
+    // (template rule, Principle IX; docs/testing.md, "Built-in blocks are tested as a reader sees them").
     // Slice 8 writes the real block CSS and refreshes these four.
     // Slice 9 (T034): the page is the seeded `built-in-blocks` page, drawn by the default page template with the
     // site's shell, so its footer year is frozen like any other page's.

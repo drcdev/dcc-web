@@ -664,11 +664,11 @@ together. Each implement subagent re-greps its files before editing; line number
 
 ### W5 Remaining citations in docs, CODEOWNERS and code comments; stale-citation grep at zero
 
-- [ ] Apply the "Other citations" table rows not done in W2 or W4: `.github/CODEOWNERS:1`,
+- [x] Apply the "Other citations" table rows not done in W2 or W4: `.github/CODEOWNERS:1`,
   `docs/testing.md:198`, `astro.config.mjs:61-63`, the six `src/` comments, and the comments in
   `tests/unit/site/no-content-reads.test.ts`, `tests/e2e/admin.spec.ts`, `tests/e2e/a11y.spec.ts`,
   `tests/e2e/built-in-blocks.spec.ts`, `tests/e2e/visual.spec.ts`.
-- [ ] Re-grep for any citation the tables missed:
+- [x] Re-grep for any citation the tables missed:
   `git grep -nP 'Principles? (I|II|III|IV|V|VI|VII|VIII|IX|X|XI)(?![A-Za-z])|Constitution principle' -- . ':!specs' ':!.specify/chores' ':!.specify/bugs'`
   and check each remaining hit uses the 6.0.0 meaning. Then run acceptance 5 and 6; both must print nothing.
 - Files: `.github/CODEOWNERS`, `docs/testing.md`, `astro.config.mjs`, `src/config/injected-routes.ts`,

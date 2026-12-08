@@ -195,7 +195,7 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
   use instead of failing. The seeded specs prove both.
 - A second layer needs a reason, written in the test's comment.
 
-The constitution's Development Workflow makes this rule binding: every test task in the pipelines names its layer
+The constitution's Principle I makes this rule binding: every test task in the pipelines names its layer
 and gives the reason for any second layer.
 
 ### Invariants, not mirrors

@@ -9,7 +9,7 @@ import { test, expect } from "@playwright/test";
 // the old "sent to first-time setup" case is dropped: it cannot be reached once the site is set up. The reason it
 // mattered stays a setup-check item, not a site behaviour: EmDash does not authenticate first-time setup, so
 // Cloudflare Access must be in front of `/_emdash/*` before a content database is first served (constitution
-// Principle VIII; spec FR-012). Locally there is no Access.
+// Principle VII; spec FR-012). Locally there is no Access.
 const DATA_ADDRESSES = ["/_emdash/api/manifest", "/_emdash/api/content/posts"] as const;
 
 test.describe("the admin with no Access token (L1)", () => {
