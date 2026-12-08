@@ -1,5 +1,5 @@
 // Read-only Cloudflare provider: the official `cloudflare` TypeScript SDK
-// (Principle IV), used only through list/get/verify calls — this module never
+// (Principle III), used only through list/get/verify calls — this module never
 // calls a create/update/delete/edit/patch/put SDK method. The token is
 // read-only by the scope Don creates it with (research R14); the SDK itself
 // cannot tell us that scope, so a 401/403 is reported as a missing-access

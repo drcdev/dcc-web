@@ -58,9 +58,8 @@ export default defineConfig({
   // specs/053-emdash-install/spec.md FR-016, contracts/configuration.md A8).
   build: { inlineStylesheets: "never" },
 
-  // Server output with the Cloudflare adapter. The routes that read posts are drawn on request (each
-  // exports `prerender = false`); every other page is prerendered (`prerender = true`), so it is built
-  // as a static page (Principle V). tests/unit/site/prerender.test.ts holds both lists.
+  // Server output with the Cloudflare adapter. Every route under `src/pages` exports `prerender = false`
+  // and is drawn on request (Principle IV). tests/unit/site/prerender.test.ts holds the lists.
   output: "server",
   // Sessions are on, as the adapter's default: EmDash's admin sessions live in the SESSION KV namespace
   // the adapter binds (docs.astro.build/en/guides/sessions/; docs.astro.build/en/guides/integrations-guide/cloudflare/#sessions).

@@ -31,7 +31,7 @@ pnpm version matches the `packageManager` field in `package.json`, and `gh auth 
 signed in.
 
 **Constitution principle**
-II (Automated Release Gate) — the whole `verify` gate depends on the right tool versions being
+I (Tests and the Release Gate) — the whole `verify` gate depends on the right tool versions being
 installed locally.
 
 **Secrets**
@@ -63,7 +63,7 @@ editor.
 for every required name and Cloudflare's token-verify endpoint reports the token active.
 
 **Constitution principle**
-VII (Private Data: Minimal and Protected) — secrets live only in a gitignored local file,
+VI (Privacy and Secrets) — secrets live only in a gitignored local file,
 never committed.
 
 **Secrets**
@@ -85,7 +85,7 @@ is signed and the registry holds its DS record.
 Free plan and its ID equals `CLOUDFLARE_ZONE_ID` in `.env`.
 
 **Constitution principle**
-IX (Cost Ceiling) — the Free plan keeps this item at $0/month.
+VIII (Cost Ceiling) — the Free plan keeps this item at $0/month.
 
 **Secrets**
 None beyond the `CLOUDFLARE_ZONE_ID` variable recorded under "Local credentials" above.
@@ -117,7 +117,7 @@ reports `missing` with a summary starting "Problem:". It stays `missing` while t
 records, so parity can never pass vacuously.
 
 **Constitution principle**
-VI (Content in the CMS, Code in Git) and X (Accessible, Fast and Private) — the baseline is a committed,
+V (Content in the CMS, Code in Git) and IX (Accessible, Fast and Private) — the baseline is a committed,
 reviewed file, not a one-time manual comparison.
 
 **Secrets**
@@ -145,7 +145,7 @@ tracked in #136. When the policy changes, update the `_dmarc` record in `setup/d
 the same reviewed change, or `dns-records-parity` reports the difference.
 
 **Constitution principle**
-VII (Private Data: Minimal and Protected).
+VI (Privacy and Secrets).
 
 **Secrets**
 None.
@@ -174,7 +174,7 @@ because previews use it.
 the account's `workers.dev` subdomain is on (used by previews).
 
 **Constitution principle**
-VIII (Secure by Default) — production runs on the zone's Custom Domain, not `workers.dev`.
+IV (Architecture) and VII (Access and Security) — production runs on the zone's Custom Domain, not `workers.dev`.
 
 **Secrets**
 None — no Cloudflare deploy token is stored in GitHub; Workers Builds deploys directly.
@@ -202,7 +202,7 @@ a pull request authored by Don cannot be merged through the normal review gate.
 collaborator permission is write or maintain, and not admin.
 
 **Constitution principle**
-III (Human Review of Every Change) and VII (Private Data) — the machine account's credential
+II (Human Review of Every Change) and VI (Privacy and Secrets) — the machine account's credential
 lives only in the agent's sign-in store.
 
 **Secrets**
@@ -226,7 +226,7 @@ security updates (Dependabot alerts must be on first).
 `…dependabot_security_updates` are all enabled.
 
 **Constitution principle**
-VII (Private Data: Minimal and Protected).
+VI (Privacy and Secrets) and VII (Access and Security).
 
 **Secrets**
 None.
@@ -272,7 +272,7 @@ URL. It matches check runs by the "Workers Builds" prefix. It reports
 `pending` while a build is queued or running.
 
 **Constitution principle**
-II (Automated Release Gate) — production only ever deploys code that passed the required checks
+I (Tests and the Release Gate) — production only ever deploys code that passed the required checks
 on `main`.
 
 **Secrets**
@@ -306,7 +306,7 @@ origin/main` and run only that tier's checks locally; CI recomputes the tier and
 `main` and the latest `verify` run on `main` succeeded.
 
 **Constitution principle**
-II (Automated Release Gate).
+I (Tests and the Release Gate).
 
 **Secrets**
 None — the workflow uses only the automatic per-run `GITHUB_TOKEN`.
@@ -326,7 +326,7 @@ confirms it on `main` after the merge.
 has the catch-all line `* @drcdev` and GitHub reports no errors in it.
 
 **Constitution principle**
-III (Human Review of Every Change).
+II (Human Review of Every Change).
 
 **Secrets**
 None.
@@ -353,7 +353,7 @@ no force-push, no deletion, no bypass actors — with each missing or weaker rul
 individually if it does not.
 
 **Constitution principle**
-II (Automated Release Gate) and III (Human Review of Every Change).
+I (Tests and the Release Gate) and II (Human Review of Every Change).
 
 **Secrets**
 None.
@@ -376,7 +376,7 @@ variable names equal the documented list, and the Dependabot secret names equal 
 secrets, with none missing and none extra.
 
 **Constitution principle**
-VII (Private Data) and the minimum-scope-credentials rule (FR-021).
+VI (Privacy and Secrets) and the minimum-scope-credentials rule (FR-021).
 
 **Secrets**
 `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (Actions and Dependabot).
@@ -415,7 +415,7 @@ address only. When an address answers anything else, the details list it and its
 never reads the service token, which stays in GitHub only.
 
 **Constitution principle**
-X (Accessible, Fast and Private).
+VII (Access and Security).
 
 **Secrets**
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (local `.env`, read-only).
@@ -441,7 +441,7 @@ automatic setup on exists for the `doncoleman.ca` zone, and the served page refe
 Cloudflare beacon. The item does not depend on any other item.
 
 **Constitution principle**
-X (Accessible, Fast and Private) — Cloudflare Web Analytics is the constitution's named
+IX (Accessible, Fast and Private) — Cloudflare Web Analytics is the constitution's named
 privacy-focused analytics option.
 
 **Secrets**
@@ -596,7 +596,7 @@ It needs the D1: Read, Turnstile Sites: Read, Workers Builds Configuration: Read
 Read permissions (step 2), and never reads a key or a secret value.
 
 **Constitution principle**
-VII (Private Data: Minimal and Protected), VIII (Secure by Default) and IX (Free-Tier First).
+IV (Architecture), VI (Privacy and Secrets) and VIII (Cost Ceiling).
 
 **Secrets**
 `TURNSTILE_SECRET_KEY` (a Worker secret on `dcc-web`, and in its Previews Base config), and `PUBLIC_TURNSTILE_SITE_KEY` (a public
@@ -648,7 +648,7 @@ It needs the Email Routing Addresses: Read and Zone Settings: Read permissions o
 and never reads a secret value.
 
 **Constitution principle**
-VII (Private Data: Minimal and Protected), VIII (Cloudflare Best Practices) and IX (Cost Ceiling).
+IV (Architecture), VI (Privacy and Secrets) and VIII (Cost Ceiling).
 
 **Secrets**
 None are set in this step. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from
@@ -766,7 +766,7 @@ redirects) to carry HSTS with `includeSubDomains` and a positive max-age. Plain 
 required to.
 
 **Constitution principle**
-VIII (Cloudflare Best Practices) and X (Accessible, Fast and Private).
+IV (Architecture) and IX (Accessible, Fast and Private).
 
 **Secrets**
 None.
@@ -860,7 +860,7 @@ region WNAM, their IDs equal `wrangler.jsonc` (a placeholder ID counts as missin
 It needs the D1 Read permission on the token.
 
 **Constitution principle**
-VI (Content in the CMS, Code in Git), VIII (Cloudflare Best Practices) and IX (Cost Ceiling).
+IV (Architecture), V (Content in the CMS, Code in Git) and VIII (Cost Ceiling).
 
 **Secrets**
 None are set here. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env`
@@ -883,7 +883,7 @@ copied back.
 Storage Read** on the token.
 
 **Constitution principle**
-VI (Content in the CMS, Code in Git), VIII (Cloudflare Best Practices) and IX (Cost Ceiling).
+IV (Architecture), V (Content in the CMS, Code in Git) and VIII (Cost Ceiling).
 
 **Secrets**
 None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
@@ -904,7 +904,7 @@ the top level, and `dcc-web-session-preview` as the `SESSION` `id` under `previe
 equal `wrangler.jsonc` and the two differ. It needs **Workers KV Storage Read** on the token.
 
 **Constitution principle**
-VII (Private Data: Minimal and Protected) and VIII (Cloudflare Best Practices).
+IV (Architecture) and VI (Privacy and Secrets).
 
 **Secrets**
 None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
@@ -934,7 +934,7 @@ its Previews Base configuration. It reads names only and cannot compare values; 
 tags and the two keys must differ is in the part introduction.
 
 **Constitution principle**
-VII (Private Data: Minimal and Protected) and VIII (Cloudflare Best Practices).
+VI (Privacy and Secrets) and VII (Access and Security).
 
 **Secrets**
 `EMDASH_ENCRYPTION_KEY` and `CF_ACCESS_AUDIENCE` (both secrets, set in Cloudflare only).
@@ -971,7 +971,7 @@ following the redirect) is sent to `cloudflareaccess.com`. It never reads the Al
 It needs **Access: Apps and Policies Read** on the token.
 
 **Constitution principle**
-VIII (Cloudflare Best Practices).
+VII (Access and Security).
 
 **Secrets**
 None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
@@ -987,9 +987,9 @@ sample content" **off** on both.
 The admin has one account: Don's, the Admin. Agents have no CMS account, never sign in to the
 admin, never publish and never edit an entry; an agent drafts text for Don to put in (see `docs/writing.md`). A person
 Access admits who has no account gets the lowest role (Subscriber, `defaultRole` in
-`src/lib/emdash-options.ts`). If agents ever need one, it would be a Contributor machine account:
-it can draft new entries only, cannot publish or edit a published entry. No such account or token exists now, and `mcp` is off in
-`src/lib/emdash-options.ts`.
+`src/lib/emdash-options.ts`). The constitution permits one Contributor machine account for agents:
+it can draft new entries only, cannot publish or change a published entry. No such account or token
+exists until #254 is done, and `mcp` is off in `src/lib/emdash-options.ts`.
 
 **Where to do it**
 Open `/_emdash/admin` on the preview address, then (after the merge) on `www.doncoleman.ca`, and
@@ -1023,8 +1023,7 @@ Admin is you: confirm that in the admin. A database that has no EmDash tables ye
 served, and the check says "could not check". It needs the D1 Read permission on the token.
 
 **Constitution principle**
-III (Human Review of Every Change), VII (Private Data: Minimal and Protected) and VIII (Cloudflare Best
-Practices).
+II (Human Review of Every Change), VI (Privacy and Secrets) and VII (Access and Security).
 
 **Secrets**
 None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
@@ -1058,7 +1057,7 @@ version addresses on `workers.dev` answer only to Don and the service token (Acc
 the rule.
 
 **Constitution principle**
-VIII (Cloudflare Best Practices) and the Security Baseline. A zone rule is not Worker
+IV (Architecture) and VII (Access and Security). A zone rule is not Worker
 configuration, which is why it is set in the dashboard rather than in `wrangler.jsonc`.
 
 ### HTTP DDoS attack alert
@@ -1071,7 +1070,7 @@ Cloudflare dashboard → the account's Notifications (`dash.cloudflare.com/<acco
 The HTTP DDoS Attack Alert was saved there on 2026-10-09.
 
 **Constitution principle**
-VIII (Cloudflare Best Practices).
+VII (Access and Security).
 
 ### Plan tier
 
@@ -1083,4 +1082,4 @@ Only Don changes the tier, and billing would tell him if it changed, so there is
 item for it.
 
 **Constitution principle**
-VIII (the free-plan limits apply) and IX (Cost Ceiling: Workers Free costs nothing).
+VIII (Cost Ceiling) — the free-plan limits apply, and Workers Free costs nothing.

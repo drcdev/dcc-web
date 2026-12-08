@@ -1,5 +1,5 @@
 // Read-only local-credentials provider: reads `.env` with Node's built-in
-// process.loadEnvFile (Principle IV — no `dotenv` dependency). Never logs,
+// process.loadEnvFile (Principle III — no `dotenv` dependency). Never logs,
 // returns or includes a value in an error message (FR-005, FR-024, FR-030):
 // `get`/`has` only ever return the value itself or presence, and any parse
 // failure is reported by variable name only.

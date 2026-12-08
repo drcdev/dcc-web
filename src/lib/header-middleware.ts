@@ -1,6 +1,6 @@
 // EmDash's `middleware.outer` (docs: the `middleware` option of the emdash integration). It wraps
 // EmDash's whole request pipeline, so it sees the final response and can:
-// - apply the public/_headers contract (Security Baseline) to a server-rendered public response,
+// - apply the public/_headers contract (Principle VII) to a server-rendered public response,
 //   so an on-demand page carries the same headers a static page gets from Cloudflare's `_headers`;
 // - mark any request that carries `_preview` (a signed draft link, or a guess at one) private and never
 //   stored: EmDash opts such a request out of the route cache and marks a draft response `private,

@@ -2,7 +2,7 @@
 // /_emdash/, classified (specs/055-pages-from-emdash research R6; 053 FR-015; 055 FR-006a). Since slice 9 the asset
 // config has no `not_found_handling`, so every address with no static file reaches the Worker and any route in the
 // build answers on the public site unless the site stops it. Routes under /_emdash/ are the admin, behind Cloudflare
-// Access (Principle VIII), and are not listed. tests/build/production-build.test.ts compares this list with the
+// Access (Principle VII), and are not listed. tests/build/production-build.test.ts compares this list with the
 // built route manifest, so a route a new EmDash or Astro version adds fails the build tests until it is classified
 // here. EmDash's sitemap, per-collection sitemaps and robots routes are not in the build: EmDash leaves them out
 // because the site defines its own (src/pages/sitemap.xml.ts, sitemap-[collection].xml.ts, robots.txt.ts).

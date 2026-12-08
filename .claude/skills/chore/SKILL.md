@@ -17,9 +17,9 @@ them.
 A chore changes how the project is built, tested, shipped or maintained
 without changing what a visitor sees or does. There is no user story to
 specify, so there is no spec: `plan.md` carries the goal, the acceptance
-criteria and the Constitution Check instead. Everything else the
-constitution requires is still produced — tests where behaviour exists, the
-docs citations Principle IV asks for, and a green `verify` gate. What is
+criteria and the principles it touches instead. Everything else the
+constitution requires is still produced — tests where behaviour exists and a
+green `verify` gate. What is
 removed is the feature ceremony, not the governance.
 
 **Input:** `$ARGUMENTS` is the chore description, or a GitHub issue
@@ -73,32 +73,32 @@ and which pipeline should pick it up. Never demote the other way: a
   resolve — and report exactly where things stand.
 - The constitution (`.specify/memory/constitution.md`) binds every phase.
   In particular:
-  - **Test-first (Principle I).** It applies to "build configuration and
-    deployment scripts" as much as to pages. Every work item in the plan
-    names the test that proves it (an existing test that must keep passing,
-    a new one written first, or a unit test over a script or config file) —
-    or states `no behaviour: n/a (<reason>)`. A chore that moves or removes
+  - **Test-first (Principle I).** It applies to code and to configuration
+    that changes behaviour (build config, CI, deployment scripts). Every
+    work item in the plan names the test that proves it (an existing test
+    that must keep passing, a new one written first, or a unit test over a
+    script or config file) — or states `no behaviour: n/a (<reason>)`; an
+    item that only changes docs or skill wording states that. A chore that moves or removes
     tests is **coverage-preserving**: every assertion removed is mapped in
     `plan.md` to where that guarantee now lives, and the review phase checks
     the mapping.
-  - **Test placement.** Follow the test-placement rule in the constitution's Development
-    Workflow; "Where a test goes" in `docs/testing.md` has the detail and the layer names.
-  - **Release gate (Principle II).** Never mark work done on a red suite.
+  - **Test placement.** Follow the test-placement rule in Principle I; "Where a test goes" in `docs/testing.md` has the detail and the layer names.
+  - **Release gate (Principle I).** Never mark work done on a red suite.
     `pnpm run verify` must exit zero before the pipeline is complete.
     Checks are never skipped, disabled or weakened to get a chore through —
     and a chore whose purpose is to make a check cheaper must show it still
     guards the same thing.
-  - **Astro and Cloudflare docs (Principle IV).** A chore that changes how
+  - **First-party before custom (Principle III).** A chore that changes how
     an Astro, Vitest, Playwright, Wrangler or GitHub Actions feature is used
-    cites the docs page in `plan.md` (the Astro Docs MCP for Astro; the
-    tool's own docs otherwise).
-  - **Scope (Development Workflow).** Do the chore, nothing else. Anything
+    prefers the tool's first-party option and consults its current docs (the
+    Astro Docs MCP for Astro; the tool's own docs otherwise).
+  - **Scope (Workflow).** Do the chore, nothing else. Anything
     noticed in passing goes in the PR body as follow-up, not in the diff.
-  - **Spec Kit naming (Principle XI).** Chores are not feature work, so
+  - **Naming (Workflow).** Chores are not feature work, so
     they take no numbered feature branch and no `specs/` directory. They
     mirror the bug extension's shape instead: `chore/<slug>` ↔
     `.specify/chores/<slug>/`.
-  - **Secrets (Principle VII).** Subagents never print `.env*` contents or
+  - **Secrets (Principle VI).** Subagents never print `.env*` contents or
     secrets in output or summaries, and never commit them.
 - Each phase subagent commits its own artifacts by running the
   `speckit-git-commit` skill with the matching event name
@@ -188,7 +188,7 @@ phase:
 | #   | Phase     | Skill        | Model  | Extra instructions for the subagent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | --- | --------- | ------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | explore   | — (no skill) | sonnet | **Read-only, no commit.** Locate everything the chore touches: the scripts, configs, tests, workflows and skills named or implied by the description; the tests that read them (grep `tests/` for their paths); and the current measurement when the chore has one (CI step timings via `gh run view --job <id> --log`, or a local timed run under the guard). Return: the file list with one-line roles, the before-measurement with its source, the tests that guard the touched files, and any constraint you found (a drift guard, an alignment rule, a hook). Cap the final message at ~25 lines — it is pasted into the plan prompt.                                                                                                                                                                                                                                                                                                                                                                                      |
-| 2   | plan      | — (no skill) | opus   | Pass the description, the ticked decisions from the gate, and the exploration notes verbatim. Write `.specify/chores/<slug>/plan.md` with: **Goal** (one paragraph, the issue link); **Acceptance** (the measurable or mechanical criteria from triage condition 3, with the before-measurement); **Scope** (in and out, follow-ups named for the PR body); **Constitution Check** (every principle in one line each); **Work items**, each with its files, its test (existing / new-first / unit over config / `no behaviour: n/a (<reason>)`), for a new or moved test, its one primary layer, the cheapest layer that can observe the behaviour ("Where a test goes" in `docs/testing.md`), with the reason for any second layer, and, for test moves or removals, the coverage mapping (removed assertion → where it now lives); **Docs citations** for any changed tool usage (Principle IV); **Risks**. Prefer the first-party option of the tool over custom scripting and say so (Principle IV). Mark a genuine fork the user must choose as `[NEEDS DECISION]` with options and a recommended one; do not use it for calls you can make. Commit with event `after_chore_plan`. Return: the work-item count and any `[NEEDS DECISION]` items verbatim. |
+| 2   | plan      | — (no skill) | opus   | Pass the description, the ticked decisions from the gate, and the exploration notes verbatim. Write `.specify/chores/<slug>/plan.md` with: **Goal** (one paragraph, the issue link); **Acceptance** (the measurable or mechanical criteria from triage condition 3, with the before-measurement); **Scope** (in and out, follow-ups named for the PR body); **Principles touched** (each principle the chore touches and how it complies); **Work items**, each with its files, its test (existing / new-first / unit over config / `no behaviour: n/a (<reason>)`), for a new or moved test, its one primary layer, the cheapest layer that can observe the behaviour ("Where a test goes" in `docs/testing.md`), with the reason for any second layer, and, for test moves or removals, the coverage mapping (removed assertion → where it now lives); **Risks**. Prefer the first-party option of the tool over custom scripting and say so (Principle III). Mark a genuine fork the user must choose as `[NEEDS DECISION]` with options and a recommended one; do not use it for calls you can make. Commit with event `after_chore_plan`. Return: the work-item count and any `[NEEDS DECISION]` items verbatim. |
 | 3   | implement | — (no skill) | sonnet | **One subagent per work item, in plan order — see below.**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 4   | review    | — (no skill) | opus   | **Fresh eyes, read-only on `src/`, `tests/`, `scripts/`, `.github/`, `.claude/`.** Read `plan.md`, then `git diff main...HEAD`. Check: every work item done as planned and nothing beyond it; every test named in the plan present and green per the implement summaries; every new or moved test at the layer the plan names; every coverage mapping true (the guarantee really is asserted where the plan says); no shared block restated in a pipeline skill; `docs/testing.md` created or updated when test layers moved; no check weakened. Write `.specify/chores/<slug>/report.md`: findings as CRITICAL / HIGH / LOW with file and line, the after-measurement (re-run the same measurement as the plan's before, under the guard) and the before/after pair, and the follow-ups for the PR body. Commit with event `after_chore_review`. Return: the finding counts by severity and the before/after measurement. |
 

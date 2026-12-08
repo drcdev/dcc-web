@@ -56,9 +56,7 @@ export type ConstitutionPrinciple =
   | "VI"
   | "VII"
   | "VIII"
-  | "IX"
-  | "X"
-  | "XI";
+  | "IX";
 
 export type ItemPhase = "before-merge" | "after-merge";
 

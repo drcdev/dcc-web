@@ -377,7 +377,7 @@ const FIXTURE = "http://localhost:4321";
 // the fixture-only page /built-in-blocks/, seeded from seed/fixtures.json (slice 6, #219). Layer: a11y,
 // as a second layer over tests/e2e/built-in-blocks.spec.ts, because that spec asserts the blocks are
 // drawn and only axe judges the contrast and names EmDash's default block styles leave behind; the
-// template rule (Principle X; docs/testing.md, "Built-in blocks are tested as a reader sees them") makes
+// template rule (Principle IX; docs/testing.md, "Built-in blocks are tested as a reader sees them") makes
 // every block renderer the site uses a tested template.
 test.describe("built-in-blocks fixture page", () => {
   for (const size of WIDTHS) {

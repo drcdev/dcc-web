@@ -81,7 +81,7 @@ describe("setupItems registry invariants", () => {
     expect(item.order).toBe(18);
     expect(item.phase).toBe("after-merge");
     expect(item.needsDon).toBe(true);
-    expect(item.principles).toEqual(["VIII", "X"]);
+    expect(item.principles).toEqual(["IV", "IX"]);
     expect(item.requirements).toEqual(["FR-005", "FR-006", "FR-007", "FR-009", "SC-002", "SC-003"]);
     expect(item.secrets).toEqual([]);
     expect(item.dependsOn).toEqual([]);
@@ -113,7 +113,7 @@ describe("setupItems registry invariants", () => {
     expect(item.order).toBe(17);
     expect(item.phase).toBe("before-merge");
     expect(item.needsDon).toBe(true);
-    expect(item.principles).toEqual(["VII", "VIII", "IX"]);
+    expect(item.principles).toEqual(["IV", "VI", "VIII"]);
     expect(item.dependsOn).toEqual(["local-credentials"]);
     expect(item.where).toContain("drc.dev");
     expect(item.where + item.purpose + item.confirmedBy).not.toMatch(/mail\.doncoleman\.ca|subdomain/i);

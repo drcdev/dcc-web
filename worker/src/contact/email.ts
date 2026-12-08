@@ -1,4 +1,4 @@
-// The one destination and the one sender of contact email (Constitution VII). Fixed in committed
+// The one destination and the one sender of contact email (Constitution VI). Fixed in committed
 // configuration, never taken from a request. wrangler.jsonc's `send_email` binding repeats both
 // values; tests/unit/site/config-files.test.ts keeps the two in step.
 import type { ValidSubmission } from "./rules";

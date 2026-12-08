@@ -5,7 +5,7 @@
 // the `e2e` project) with its seeded D1. Layer: e2e, because only the running Worker with the seeded
 // database shows EmDash's renderers on the wire; the table renderer alone is in
 // tests/component/portable-text/BlockTable.test.ts. Accessibility and pixels are second layers in
-// a11y.spec.ts and visual.spec.ts (the template rule, Principle X).
+// a11y.spec.ts and visual.spec.ts (the template rule, Principle IX).
 import { test, expect } from "@playwright/test";
 import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 

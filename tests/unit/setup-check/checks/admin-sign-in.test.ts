@@ -112,7 +112,7 @@ describe("checks/admin-sign-in (item 24)", () => {
   });
 });
 
-describe("item 24's SQL (Principle VII)", () => {
+describe("item 24's SQL (Principle VI)", () => {
   const source = readFileSync(
     fileURLToPath(new URL("../../../../scripts/setup-check/providers/cloudflare.ts", import.meta.url)),
     "utf-8",

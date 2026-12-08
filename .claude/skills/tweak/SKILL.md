@@ -15,8 +15,8 @@ phases — never load them into your own context; the phase subagents read them.
 
 This is `/deliver` with the checklist, checklist-resolution, analyze and
 converge phases removed. Everything the constitution requires is still
-produced: a spec with testable requirements, a plan that passes the
-Constitution Check and cites the Astro docs, tests written first, and a green
+produced: a spec with testable requirements, a plan that names the
+principles it touches, tests written first, and a green
 `verify` gate. What is removed is ceremony, not governance.
 
 **Input:** `$ARGUMENTS` is the change description, or a GitHub issue
@@ -49,7 +49,7 @@ is correct only when **all** of these hold:
    `playwright.config.ts` / `vitest.config.ts`. Adding cases to an existing
    spec is fine.
 5. No client-side JavaScript added to a page that ships none today
-   (Principle V) — a new island is a feature, not a tweak.
+   (Principle IV) — a new island is a feature, not a tweak.
 6. The whole change states in **five or fewer** functional requirements.
 
 Any one false → **stop and tell the user to run `/deliver` instead**, naming
@@ -84,18 +84,18 @@ through.
   - **Test-first (Principle I).** Tests are mandatory, written before the
     code they cover, and seen to fail first — however small the change. The
     tasks template calls tests "optional"; the constitution wins.
-  - **Test placement.** Follow the test-placement rule in the constitution's Development
-    Workflow; "Where a test goes" in `docs/testing.md` has the detail and the layer names.
-  - **Release gate (Principle II).** Never mark a task done on a red suite.
+  - **Test placement.** Follow the test-placement rule in Principle I; "Where a test goes" in `docs/testing.md` has the detail and the layer names.
+  - **Release gate (Principle I).** Never mark a task done on a red suite.
     The `verify` package script, run as `pnpm run verify`, is the local
     mirror of the CI gate and must exit zero before the pipeline is
     complete. Checks are never skipped, disabled or weakened to get a change
     through.
-  - **Astro docs (Principle IV).** Any Astro choice in the plan cites the
-    docs page found through the Astro Docs MCP (`astro-docs`).
-  - **Scope (Development Workflow).** Anything out of scope is noted in the
+  - **First-party before custom (Principle III).** Any Astro choice in the
+    plan follows the current Astro docs, found through the Astro Docs MCP
+    (`astro-docs`).
+  - **Scope (Workflow).** Anything out of scope is noted in the
     spec as follow-up work, not done in passing.
-  - **Secrets (Principle VII).** Subagents never print `.env*` contents or
+  - **Secrets (Principle VI).** Subagents never print `.env*` contents or
     secrets in output or summaries, and never commit them.
 - Each phase subagent commits its own artifacts via the speckit `after_*`
   auto-commit (`speckit-git-commit`) — instruct it to do so; do not commit
@@ -139,9 +139,9 @@ phase:
 
 | #   | Phase     | Skill               | Model  | Extra instructions for the subagent                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | --- | --------- | ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | specify   | `speckit-specify`   | opus   | Pass the change description as args. The `before_specify` hook (`speckit-git-feature`) must run and create the branch. Keep it to five or fewer functional requirements — if it will not fit, say so rather than padding. However small the change: state the accessibility expectation (WCAG 2.2 AA, Principle X) and whether any rendered page changes appearance (that decides the visual-baseline step in Finish). Copy is plain language, no hype. Return the created branch and spec dir. |
+| 1   | specify   | `speckit-specify`   | opus   | Pass the change description as args. The `before_specify` hook (`speckit-git-feature`) must run and create the branch. Keep it to five or fewer functional requirements — if it will not fit, say so rather than padding. However small the change: state the accessibility expectation (WCAG 2.2 AA, Principle IX) and whether any rendered page changes appearance (that decides the visual-baseline step in Finish). Copy is plain language, no hype. Return the created branch and spec dir. |
 | 2   | clarify   | `speckit-clarify`   | opus   | **One round only, two steps — see below.**                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| 3   | plan      | `speckit-plan`      | opus   | The Constitution Check is not optional here; address every principle, briefly. Every Astro choice cites its docs page via the Astro Docs MCP (Principle IV). Confirm in the plan that triage condition 1 still holds — if it does not, say so plainly so the orchestrator can promote to `/deliver`. If the plan rules out a plausible alternative (say, a CSS-only fix vs. a component change), record the decision and the rejected option in plan.md. Skip `research.md`, `data-model.md` and `contracts/` unless the change genuinely needs them. |
+| 3   | plan      | `speckit-plan`      | opus   | Name any principle the change touches and how it complies. Follow the Astro docs (Astro Docs MCP) and prefer first-party features (Principle III). Confirm in the plan that triage condition 1 still holds — if it does not, say so plainly so the orchestrator can promote to `/deliver`. If the plan rules out a plausible alternative (say, a CSS-only fix vs. a component change), record the decision and the rejected option in plan.md. Skip `research.md`, `data-model.md` and `contracts/` unless the change genuinely needs them. |
 | 4   | tasks     | `speckit-tasks`     | sonnet | Tests are **mandatory**, not optional, and ordered before the implementation they cover: usually a unit or component test for the changed code, and an E2E case only where the change is something only a browser can show. Each test task names its one primary layer, the cheapest layer that can observe the behaviour ("Where a test goes" in `docs/testing.md`), and gives the reason for any second layer in the task text. If the change alters the shell, a template or the design system (what the visual project snapshots), include a task to update the macOS and Linux visual baselines (`pnpm run test:visual:update`, then `pnpm run test:visual:update:linux`, which runs in `container` or Docker) after the implementation. Tasks a subagent cannot verify locally carry the `[PREVIEW-CHECK]` marker in tasks.md: read `.claude/skills/_shared/preview-check.md` and follow it exactly. |
 | 5   | implement | `speckit-implement` | sonnet | Execute the whole task list unless it has more than one `## Phase` heading, in which case take one phase per subagent as `/deliver` does. Work test-first: write the tests, run them and see them fail, then implement until they pass. Read `.claude/skills/_shared/verify-gate.md` and follow it exactly. Never mark a task done on a red suite. Follow the Astro docs and prefer first-party features over custom code. For `[PREVIEW-CHECK]` tasks, read `.claude/skills/_shared/preview-check.md` and follow it exactly. Commit via `speckit-git-commit` (event `after_implement`). |
 
