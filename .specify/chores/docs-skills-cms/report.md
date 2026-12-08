@@ -150,3 +150,35 @@ local full verify needs Don's okay.
 - #254: the draft-only Contributor account for agents.
 - The `e2e` sharding chore.
 - Optionally, a comment on #189 restoring the 3.5 cut-off.
+
+## Round 2 (2026-12-08)
+
+A fresh review after the round 1 fixes (commit cba0a7f5). Counts: 0 CRITICAL, 2 HIGH, 3 LOW.
+
+- Round 1 HIGH-1, HIGH-4 and LOW-1 to LOW-6 and LOW-9: closed. LOW-7 and LOW-8 stay for the PR body.
+- **HIGH-A (round 1 HIGH-2 not fully closed).** Three sentences still said EmDash draws or marks up tables:
+  `docs/content-model.md:354`, `docs/content-model.md:493` (Lost guarantees row 38) and
+  `docs/operations.md:37-38` (Known risks). `src/lib/cms/EntryBody.astro:25` draws every table with the
+  site's `BlockTable`.
+- **HIGH-B.** `docs/operations.md:363-364` tied the purge limit to "Workers Free". The limit belongs to the
+  zone's Cloudflare plan (Free), and Workers Paid does not change it.
+- LOW: `docs/content-model.md:490` (row 35) should name `BlockTable`; the comment at
+  `tests/e2e/built-in-blocks.spec.ts:2` named a fixture file that does not exist; the "names only pnpm
+  scripts that exist" check on `docs/writing.md` matches nothing today and guards future edits only
+  (accepted).
+- Results: Vitest 89 files and 1606 tests passed under the guard; `lint`, `lint:secrets` and `typecheck`
+  each `RUN_EXIT=0`; acceptance commands 1 to 8 as in the round 1 table.
+
+## Closing review (2026-12-08)
+
+A fresh, read-only review of the round 2 fix commit. Counts: 0 CRITICAL, 0 HIGH, 0 LOW.
+
+- HIGH-A closed: no sentence in `docs/*.md` or `CLAUDE.md` says EmDash draws, marks up or wraps a table.
+- HIGH-B closed: the limit is stated for Cloudflare's Free zone plan and cites setup item 3, "Cloudflare
+  zone".
+- Round 2 LOW 1 and 2 closed. The edited table rows keep their column count.
+- `git diff origin/main...HEAD -- src scripts` covers 9 files, 10 lines added and 10 removed, all comments.
+
+## Verify
+
+The changed-paths tier is full. Don chose on 2026-12-08 to skip the local full gate and let CI run it.
