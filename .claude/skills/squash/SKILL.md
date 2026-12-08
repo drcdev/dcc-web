@@ -104,7 +104,7 @@ phase:
 | --- | ------- | -------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | explore | — (no skill)         | sonnet | **Read-only.** Locate the code paths implicated by the report: grep error strings, symbols, component names, routes, test IDs; read the candidate files; run (don't write) any existing vitest or Playwright specs that exercise them. Return: candidate files/lines with one-line justifications, a root-cause hunch with confidence, and any reproduction evidence. Cap the final message at ~25 lines — it is pasted into the assess prompt. |
 | 2   | assess  | `speckit-bug-assess` | opus   | Pass the bug report (and source URL if any), `slug=<slug>`, and the exploration notes verbatim as leads to verify — trust the codebase over the notes where they disagree. Name the layer the reproducing test belongs at. Commit with event `after_bug_assess`. Return: verdict, severity, and any `[NEEDS CLARIFICATION]` items verbatim.                                                                                                                                                                                       |
-| 3   | fix     | `speckit-bug-fix`    | sonnet | Pass `slug=<slug>`. First add a failing test that reproduces the symptom at its one primary layer, the cheapest layer that can observe the symptom ("Where a test goes" in `docs/testing.md`), see it fail, then apply the preferred remediation minimally until it passes. Read `.claude/skills/_shared/verify-gate.md` and follow it exactly. If the assessment turns out wrong, stop per the skill and say so plainly — that triggers the failure loop, not a stall. If the fix alters the shell, a template or the design system (what the visual project snapshots), update the macOS visual baselines (`pnpm run test:visual:update`) and say so; the orchestrator regenerates the Linux ones in Verify. Commit with event `after_bug_fix`. Return: status, files changed, tests added with the layer of each and the reason for any second layer, and whether any page's appearance changed. |
+| 3   | fix     | `speckit-bug-fix`    | sonnet | Pass `slug=<slug>`. First add a failing test that reproduces the symptom at its one primary layer, the cheapest layer that can observe the symptom ("Where a test goes" in `docs/testing.md`), see it fail, then apply the preferred remediation minimally until it passes. Read `.claude/skills/_shared/verify-gate.md` and follow it exactly. If the assessment turns out wrong, stop per the skill and say so plainly — that triggers the failure loop, not a stall. Commit with event `after_bug_fix`. Return: status, files changed, tests added with the layer of each and the reason for any second layer, and whether any page's appearance changed. |
 | 4   | test    | `speckit-bug-test`   | sonnet | Pass `slug=<slug>`. Exercise the original reproduction, the new tests, and the regression suite for the changed modules. Commit with event `after_bug_test`. Return: result (verified / partial / failed) and any residual risks.                                                                                                                                                                                                                                                  |
 
 ### Verdict gate (after assess)
@@ -154,9 +154,6 @@ cannot resolve it.
    `.claude/skills/_shared/verify-gate.md`; fix the cause, never the
    check), then run verify again. A failure the fix subagent cannot resolve
    enters the failure loop. Never proceed red.
-3. **Visual baselines.** A bug fix rarely changes one of the snapshotted surfaces; if the fix
-   phase reported an intended change, it updated the macOS baselines. Read
-   `.claude/skills/_shared/visual-baselines.md` and follow it exactly.
 
 ## Finish
 
@@ -167,7 +164,7 @@ cannot resolve it.
    retroactively create one.
 3. Push the branch and open the PR. The PR body covers: symptom and root cause (from the
    assessment), the fix summary, the test added and the verify results, the `Closes #<n>` line
-   when step 2 applies, whether Linux visual baselines are pending, and any follow-ups noticed
+   when step 2 applies, and any follow-ups noticed
    but deliberately left out. Open the PR and arm auto-merge: read `.claude/skills/_shared/open-pr.md` and follow
    it exactly.
 4. **Watch the release gate.** Run `gh pr checks --watch` with a time limit

@@ -3,29 +3,29 @@
 `pnpm run verify` is the gate for every PR and every push to `main`. CI runs the same scripts split across
 parallel jobs and narrows them by the kind of change (see "CI jobs" and "Change tiers"). This page says what each
 layer is for, how the one seeded server works, how CI runs the layers, where a new test goes and what the gate
-costs. The pipeline skills point to `.claude/skills/_shared/verify-gate.md` for the gate rules and to
-`.claude/skills/_shared/visual-baselines.md` for refreshing baselines; neither is repeated here.
+costs. The pipeline skills point to `.claude/skills/_shared/verify-gate.md` for the gate rules; they are not repeated
+here. There is no pixel comparison (Principle I); a test checks behaviour, accessibility or a standard, never exact
+spacing, colour or class names.
 
 ## Layers
 
 | Layer | Command | What only it can show | Files |
 |---|---|---|---|
 | secretlint, lint, typecheck | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck` | A committed secret, a lint error, type drift | Whole repository |
-| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 128 files |
+| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 125 files |
 | Component | `pnpm run test:unit`, same project | One Astro component or template rendered through the container API | `tests/component/**`, 61 files |
 | Build | `pnpm run test:build`, Vitest `build` project | What only the output of a real `astro build` shows (below) | `tests/build/production-build.test.ts`, one file, one build |
 | Worker | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with a local D1 where one is used | `worker/test/`, 16 test files |
-| E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all five projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px, the theme token each key component resolves to in both themes | 1082 tests |
+| E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px | 1013 tests |
 | Accessibility | Playwright `a11y` project (axe) | WCAG 2.2 AA per template, both widths, both themes | 793 tests |
-| Visual | Playwright `visual` project | Pixel baselines of the design system, per platform (see "Visual coverage") | 82 tests, 82 images per platform |
 | Budget | `pnpm run test:budget`, Playwright `budget` project | LCP, CLS, long tasks and bytes under throttling, at one worker | 70 tests |
 | Preview crawl | `node scripts/site-check/preview.ts` | Sitemap and links on the deployed preview of the PR; it also waits for the Workers Builds preview build and fails if it failed | Once per PR, in the `e2e` job |
 
-`playwright.config.ts` declares five projects: `fixture-seed` (the setup project, 1 test), `a11y`, `budget`,
-`visual` and `e2e`. In all, `playwright test --list` reports 2028 tests in 46 files. `e2e` takes every spec the other
-three do not match, so a new spec runs without a config change. Every other project depends on `fixture-seed`, so any
-project selected alone still has a seeded server. `pnpm run test:e2e` runs all five; `pnpm run test:e2e:parallel`
-runs `e2e`, `a11y` and `visual`, and `pnpm run test:budget` runs `budget` alone.
+`playwright.config.ts` declares four projects: `fixture-seed` (the setup project, 1 test), `a11y`, `budget` and `e2e`.
+In all, `playwright test --list` reports 1877 tests in 43 files. `e2e` takes every spec the other
+two do not match, so a new spec runs without a config change. Every other project depends on `fixture-seed`, so any
+project selected alone still has a seeded server. `pnpm run test:e2e` runs all four; `pnpm run test:e2e:parallel`
+runs `e2e` and `a11y`, and `pnpm run test:budget` runs `budget` alone.
 
 ### What the build project shows
 
@@ -183,12 +183,12 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
   are `pages-seeded.spec.ts`, `pages-preview-seeded.spec.ts`, `chrome-seeded.spec.ts` and `seo-seeded.spec.ts`;
   the per-menu and per-page reads are unit-tested in `tests/unit/cms/` and `tests/unit/site/`, and each template
   has a component test under `tests/component/templates/`.
-- Accessibility and visual tests cover templates, not stories.
+- Accessibility tests cover templates, not stories.
 - A rule that a page or template applies on request is proven once: a unit test of the plain function that decides
   it, a component test when the check lives in a component, and a seeded spec when only the running site can show
   it. A rule that a field can check on save is set in the content model (`docs/content-model.md`).
 - **Built-in blocks are tested as a reader sees them.** The fixture seed holds one of each built-in block the site
-  uses (a code block with a file name, a table, a captioned image), on the seeded `/built-in-blocks/` page. The visual,
+  uses (a code block with a file name, a table, a captioned image), on the seeded `/built-in-blocks/` page. The
   accessibility and CSP checks run on that page, so an EmDash upgrade that changes the markup shows up in the gate. No
   component test stands in for EmDash's own block markup.
 - Previews are `noindex` and never serve an unpublished entry to a visitor, and a template leaves out what it cannot
@@ -238,51 +238,25 @@ The "Think while you read" panel and its API are covered once each, at the cheap
 - **Accessibility:** the post templates are scanned idle in `a11y.spec.ts`. The ready, limited and error states are
   scanned again in `blog-fixture.a11y.spec.ts`, because their markup exists only after a press (the second layer's
   reason).
-- **Visual:** the panel appears only in the `post-template` shots of the fixture post.
 
-## Visual coverage
+## Where each template is covered
 
-The `visual` project snapshots the design system only, on the seeded fixture site, so a content edit cannot fail it.
-There are 82 shots, counting each width and theme, with a baseline per platform in
-`tests/e2e/visual.spec.ts-snapshots/` (82 `*-darwin.png` and 82 `*-linux.png`). The subjects are:
-
-- The shell: header, footer and the open mobile menu, and the not-found page.
-- Fixture templates and components, as element shots: `post-template`, `story-template`, `retired-story-header`,
-  `listing-cards`, `lead-story`, `series-banner`, `series-intro`, four projects index rows (`project-row-minimal`,
-  `-every-setting`, `-in-progress` and `-retired`), `contact-form`, `home-now-start-here`, `career-timeline`,
-  `self-assessment-page` and `built-in-blocks` (a code block with a file name, a captioned image and a table,
-  drawn by EmDash's renderers and the site's `BlockTable`, so an EmDash upgrade that changes their markup fails the
-  gate; `built-in-blocks-post` is the same blocks in a post).
-
-The project sets the footer year to 2026 before every shot (`tests/e2e/footer-year.ts`), so a new calendar year
-cannot fail it; the real year is checked by `SiteFooter.test.ts` and `shell.spec.ts`. It waits for the self-hosted
-fonts, including the code faces, before every shot. The Linux baselines come from the Playwright image (see
-`.claude/skills/_shared/visual-baselines.md`), which keeps DejaVu as the system fallback, so a glyph outside the
-Inter subset falls back to DejaVu there.
-
-What covers a template where there is no whole-page shot:
+Where a template or component is covered, by subject:
 
 | Subject | Where its coverage lives |
 |---|---|
-| Header, footer and menu on every page | The shell shots; the geometry test (`geometry.spec.ts`); `a11y` contrast in both themes |
-| Home, About, Contact and other pages | `pages-seeded.spec.ts`, `home-about-seeded.spec.ts`, `contact.spec.ts` (submits the form to the real contact API on 4321); the home intro card's pixels are review-only |
-| Writing listings | `posts-seeded.spec.ts`, `blog-seeded.spec.ts`, `blog-cards-seeded.spec.ts`, `blog-pagination.spec.ts`; pixels in `listing-cards` (on `/writing/topics/fixture-cards/`) and `lead-story` (on `/writing/`, whose lead is the fixture post `every-part`, dated 2099); card image widths in `PostCard.test.ts` |
-| A post | `blog-seeded.spec.ts`, `posts-seeded.spec.ts`, `blog-forced-colors.spec.ts`; pixels in `post-template` on `/writing/every-part/` (related posts left out, because they are chosen from all posts) |
-| A series | `posts-seeded.spec.ts`; pixels in `series-banner` on `/writing/drift/` |
-| Projects and stories | `projects-seeded.spec.ts`, `projects-reflow.spec.ts`, `projects-motion.spec.ts`, `projects-forced-colors.spec.ts`, `projects-no-js.spec.ts`, `projects-preview-seeded.spec.ts`; pixels in the `project-row-*`, `story-template` and `retired-story-header` shots |
+| Header, footer and menu on every page | The geometry test (`geometry.spec.ts`); `a11y` contrast in both themes |
+| Home, About, Contact and other pages | `pages-seeded.spec.ts`, `home-about-seeded.spec.ts`, `contact.spec.ts` (submits the form to the real contact API on 4321) |
+| Writing listings | `posts-seeded.spec.ts`, `blog-seeded.spec.ts`, `blog-cards-seeded.spec.ts`, `blog-pagination.spec.ts` |
+| A post | `blog-seeded.spec.ts`, `posts-seeded.spec.ts`, `blog-forced-colors.spec.ts` |
+| A series | `posts-seeded.spec.ts` |
+| Projects and stories | `projects-seeded.spec.ts`, `projects-reflow.spec.ts`, `projects-motion.spec.ts`, `projects-forced-colors.spec.ts`, `projects-no-js.spec.ts`, `projects-preview-seeded.spec.ts` |
 
-`tests/e2e/theme-tokens.spec.ts` adds the check that pixels cannot name. On three fixture pages
-(`/fixture-rich-page/`, `/writing/every-part/`, `/projects/every-part/`) it reads the computed colour of the key
-components (header, footer, pills, buttons, code block, table, quote, links and focus rings), compares each with
-the theme's token in both themes, and flips the `dark` class without a reload to prove the class alone drives the
-value. The CTA button is theme-invariant by design, so the test pins it equal in both themes. The focus-ring
-probes check the ring is the site's own rule and keeps its token colour when the text colour is overridden. The
-specs that need a colour theme before first paint share `tests/e2e/color-theme.ts`.
+Specs that need a colour theme before first paint share `tests/e2e/color-theme.ts`.
 
 Fonts: the site self-hosts Inter through Astro's Fonts API from four subset files in `src/assets/fonts/`, and code
 in JetBrains Mono from four files in `src/assets/fonts/jetbrains-mono/` (not preloaded, so a page without code
-requests none). `font-files.test.ts`, `font-coverage.test.ts` (both families), `astro-config.test.ts` and
-`design-tokens.test.ts` check the files, the charset coverage and the config. `fonts.spec.ts` proves the faces, at
+requests none). `font-files.test.ts`, `font-coverage.test.ts` (both families) and `astro-config.test.ts` check the files, the charset coverage and the config. `fonts.spec.ts` proves the faces, at
 most four font requests and no mono file on a page without code, and `headers.spec.ts` checks one HTML page and
 one font file against the rules in `public/_headers`. `headers.test.ts` checks the invariants of those rules (one
 immutable `/_astro/*` rule, no other `Cache-Control`, the sandboxed CSP on `/_astro/*.svg`). The total-transfer

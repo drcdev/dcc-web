@@ -99,7 +99,7 @@ phase:
 | 3   | plan      | `speckit-plan`      | opus   | The plan names any principle the slice touches and how it complies. For each capability, name the Astro / Cloudflare / EmDash first-party option and use it, or say why it falls short (Principle III). State the expected monthly cost of anything new (Principle VIII). If `package.json` has no `verify` script yet, the plan must add one that runs the whole local gate.                          |
 | 4   | checklist | `speckit-checklist` | sonnet | Generate the checklist(s) the spec's risk areas call for; always include accessibility (WCAG 2.2 AA) and, if the slice touches the contact form or API, privacy/security. **Generation only — do not evaluate or check off items.**                                                                                                                                                                                       |
 | 4b  | resolve   | — (no skill)        | opus   | **Resolve every checklist item — see below.**                                                                                                                                                                                                                                                                                                                                                                              |
-| 5   | tasks     | `speckit-tasks`     | sonnet | Tests are **mandatory**, not optional: every story gets the test tasks its behaviour needs, ordered before the implementation they cover. Each test task names its one primary layer, the cheapest layer that can observe the behaviour ("Where a test goes" in `docs/testing.md`), and gives the reason for any second layer in the task text. If the slice alters the shell, a template or the design system (what the visual project snapshots), include a task to update the macOS and Linux visual baselines (`pnpm run test:visual:update`, then `pnpm run test:visual:update:linux`, which runs in `container` or Docker) after the implementation. Tasks a subagent cannot verify locally carry the `[PREVIEW-CHECK]` marker in tasks.md: read `.claude/skills/_shared/preview-check.md` and follow it exactly.                                                                                                     |
+| 5   | tasks     | `speckit-tasks`     | sonnet | Tests are **mandatory**, not optional: every story gets the test tasks its behaviour needs, ordered before the implementation they cover. Each test task names its one primary layer, the cheapest layer that can observe the behaviour ("Where a test goes" in `docs/testing.md`), and gives the reason for any second layer in the task text. Tasks a subagent cannot verify locally carry the `[PREVIEW-CHECK]` marker in tasks.md: read `.claude/skills/_shared/preview-check.md` and follow it exactly.                                                                                                     |
 | 6   | analyze   | `speckit-analyze`   | opus   | The skill is read-only and ends by offering remediation and telling you not to apply it. **Override for this pipeline: apply the concrete remediation edits yourself, re-run the consistency check on the edited artifacts, and commit.** Your summary must account for **every** finding as fixed or deferred-with-reason (CRITICAL findings, which include every constitution violation, may never be deferred).           |
 | 7   | implement | `speckit-implement` | sonnet | **Chunked per task phase — see below.**                                                                                                                                                                                                                                                                                                                                                                                   |
 | 8   | converge  | `speckit-converge`  | opus   | **One pass — see below.**                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -207,9 +207,6 @@ if the second implement pass still leaves gaps, stop and report them.
 - E2E runs in a real browser (Playwright, per Principle I) both locally and
   in CI. There are no device tiers.
 - **Inner loop and gate.** Read `.claude/skills/_shared/verify-gate.md` and follow it exactly.
-- **Visual baselines.** If the slice altered the shell, a template or the design system on
-  purpose, the implement phase updated the macOS baselines. Read
-  `.claude/skills/_shared/visual-baselines.md` and follow it exactly.
 
 ## Finish
 
@@ -226,7 +223,7 @@ if the second implement pass still leaves gaps, stop and report them.
    issue), skip this step; do not retroactively create one.
 3. Push the branch and open the PR. The PR body covers: summary of the slice, the verify
    results, the `Closes #<n>` line when step 2 applies,
-   whether Linux visual baselines are pending, the list of `[PREVIEW-CHECK]` items for Don to
+   the list of `[PREVIEW-CHECK]` items for Don to
    walk on the preview deployment, any risks the phase agents flagged, and whether auto-merge
    is armed. Open the PR and arm auto-merge: read `.claude/skills/_shared/open-pr.md` and
    follow it exactly.
@@ -235,6 +232,5 @@ if the second implement pass still leaves gaps, stop and report them.
    the cause (never the check), commits and pushes; watch again. Record the
    preview deployment URL from the checks or the Cloudflare PR comment.
 5. Final report to the user: what was built, test counts, PR link, preview
-   URL, whether auto-merge is armed, whether baselines were
-   updated, the `[PREVIEW-CHECK]` items awaiting them, and any risks the
+   URL, whether auto-merge is armed, the `[PREVIEW-CHECK]` items awaiting them, and any risks the
    phase agents flagged.

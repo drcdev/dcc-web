@@ -36,7 +36,7 @@ These choices still govern the site. Each one is a fact about how it runs today.
 
 - **EmDash releases often.** A release comes every week or two. The markup and default styles of the built-in code
   and image blocks come from EmDash and can change in a minor release. The fixture seed holds one of each
-  built-in block the site uses, so the visual, accessibility and CSP checks show a change at an upgrade. See
+  built-in block the site uses, so the accessibility and CSP checks show a change at an upgrade. See
   "Upgrading EmDash".
 - **A built-in block can fail the strict CSP or the accessibility gate.** If one does, that one block gets a site
   renderer, because those gates outrank the rule that a body uses only built-in blocks.

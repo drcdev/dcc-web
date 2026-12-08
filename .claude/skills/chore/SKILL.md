@@ -206,7 +206,7 @@ phase:
    `.claude/skills/_shared/verify-gate.md` and follow it exactly. Follow the
    tool's documented practice the plan cites and prefer
    first-party features over custom code. If the change alters what a
-   snapshotted page looks like, stop — that breaks triage — and say so. If
+   reader sees, stop — a chore changes no user-visible behaviour — and say so. If
    the plan is wrong about this item, stop and say so plainly rather than
    improvising. Tick the item in `plan.md`. Commit with event
    `after_chore_implement`." Return: files changed, tests run with
@@ -250,10 +250,6 @@ gate as it is **after** the change.
    `.claude/skills/_shared/verify-gate.md`; fix the cause, never the
    check), then run verify again. A failure the fix subagent cannot resolve
    stops the pipeline. Never proceed red.
-3. **Visual baselines.** A chore changes none of the snapshotted surfaces by definition. The one
-   exception is a chore about the baselines themselves, a Playwright or browser upgrade, where
-   the plan said so up front and the implement phase updated the macOS baselines. Read
-   `.claude/skills/_shared/visual-baselines.md` and follow it exactly.
 
 ## Finish
 
@@ -266,7 +262,7 @@ gate as it is **after** the change.
 3. Push the branch and open the PR. The PR body covers: the goal and acceptance criteria (from
    the plan), the before/after measurement, the work items done, the coverage mapping when
    tests moved, the verify results, the `Closes #<n>` or `Part of #<n>` line when step 2
-   applies, whether Linux visual baselines are pending, the list of `[PREVIEW-CHECK]` items
+   applies, the list of `[PREVIEW-CHECK]` items
    for Don, the review's LOW findings, and the follow-ups deliberately left out. Open the PR and arm auto-merge: read
    `.claude/skills/_shared/open-pr.md` and follow it exactly.
 4. **Watch the release gate.** Run `gh pr checks --watch` with a time limit

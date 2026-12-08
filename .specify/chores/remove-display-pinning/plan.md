@@ -54,6 +54,12 @@ Mechanical criteria, each checked by the review phase. "Before" was measured on 
    (theme-tokens out, one moved), −10 + 2 (content-card out, two moved), −15 blog-seeded, −13 blog-cards-seeded,
    −4 career-timeline, −7 home, −5 questions, −3 contact. A different measured figure is fine if the review can
    account for it by the work items.
+
+   **After, measured on the final tree (W6):** `--list` reports 1877 tests in 43 files; per project (each includes
+   the 1-test `fixture-seed` dependency) a11y 794, budget 71, e2e 1014, fixture-seed 1; excluding the seed, as
+   `docs/testing.md` counts, a11y 793, budget 70, e2e 1013. 43 spec files under `tests/` (42 in `tests/e2e/`, plus
+   the setup file). Unit project files 125 under `tests/unit`, 61 component, 16 worker. Tracked PNGs under
+   `tests/`: 25 (before 164 snapshots plus the others), tracked `*-snapshots/*`: 0 outside `.specify/` records.
 9. **Gate green.** Lint, typecheck and the unit suite are green after each item. The full `verify` (CI's
    `verify` check) is green on the PR.
 
@@ -391,7 +397,7 @@ Coverage mapping:
 
 ### W6 — Docs, CLAUDE.md and pipeline skills, with the after figures
 
-- [ ] Done
+- [x] Done
 
 Files:
 - `git rm .claude/skills/_shared/visual-baselines.md`.
