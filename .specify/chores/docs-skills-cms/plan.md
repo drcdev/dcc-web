@@ -111,6 +111,12 @@ Run from the worktree root. Before-counts were taken on this branch at 26d9c69d.
     that the roadmap is gone and its body is its whole spec. One new follow-up issue for a draft-only agent
     account exists. Check: `gh issue view <n> --comments` for each; every URL is listed under "Issue actions".
 
+**Measured (W8).** Acceptance 1-8: 1 prints only `constitution.md:7`; 2, 3, 5, 7 print nothing; 4 and 6 pass
+(`/content` gone, `0` old operations headings, `docs/writing.md` cited 1 in `CLAUDE.md`, 2 in operations);
+8 finds Contributor in all four files and `src/lib/emdash-options.ts` and `scripts/setup-check` are unchanged
+against `origin/main`. "Four pipelines" in `CLAUDE.md` and `chore/SKILL.md`; no "five". Nothing cites
+`docs/posts.md`, `docs/pages.md` or `docs/projects.md` outside history.
+
 ## Scope
 
 **In:** `docs/writing.md` (new), `docs/operations.md`, `docs/content-model.md`, `docs/testing.md` (one rule),
@@ -236,6 +242,21 @@ does not say something, say so.
 **Test:** no behaviour: n/a (new prose; no test reads `docs/operations.md` or `docs/writing.md`). Run
 `tests/unit/content-model` once in case a link edit touched `docs/content-model.md`.
 
+**Coverage mapping for the test move (recorded in W8).** W2 moved five `it` blocks (four named in the task,
+plus the Slice 11 T086 corrections block that sat beside them) out of
+`tests/unit/site/docs-operations-structure.test.ts` into the new
+`tests/unit/site/docs-writing-structure.test.ts`. The assertions are copied verbatim; the only change is that
+the one cross-document check (`After a publish` has the `projects` tag) now reads the section from
+`docs/operations.md` through `opsDoc()`. `docs-operations-structure.test.ts` keeps its own `After a publish`
+and tag checks. Every removed assertion has an equal destination; none needed adding.
+
+| Removed from `docs-operations-structure.test.ts` | Now asserted by (in `docs-writing-structure.test.ts`) |
+| --- | --- |
+| "tells Don how to write, preview and publish a post, and what the move lost (slice 8, FR-030)" | same name, on section "Writing and publishing a post" of `docs/writing.md` |
+| "tells Don how to write, publish and move project stories, and how to go back (spec 056, FR-024b)" | same name, on "Writing and publishing a project story"; the `projects` tag check reads `docs/operations.md` "After a publish" |
+| "tells Don how to edit Now, a reading path or a career step, and what is no longer checked (slice 11, FR-029)" | same name, on "Editing Now, a reading path or a career step" |
+| "follows a rename, states the freeze and what is not edited while reverted, and writes the Access commands out in full" | same name, same section |
+
 ### W3 Rewrite the stale parts of `docs/setup.md` and the setup walkthrough [x]
 
 **Files:** `docs/setup.md`, `.claude/skills/setup-walkthrough/SKILL.md`, `docs/design-source.md`.
@@ -325,7 +346,7 @@ strings; leave them.
 **Test:** existing: `bash scripts/run-guarded.sh 300 pnpm exec eslint <the six files>` under the guard. No
 coverage change (no test moved or removed).
 
-### W8 Sweep for consistency
+### W8 Sweep for consistency [x]
 
 **Files:** every file touched by W1–W7.
 
@@ -395,6 +416,26 @@ and labels.
 Record each edit, comment and the new issue URL at the end of this plan under "Issue actions".
 
 **Test:** no behaviour: n/a (GitHub issues). Check: `gh issue view <n> --comments` shows each body and comment.
+
+## Plan corrections found during implement
+
+Recorded by W8 for the review phase.
+
+- Two docs-structure tests still read `docs/operations.md` and `docs/setup.md`, so the plan's W2 line "no test
+  reads `docs/operations.md`" was wrong: `tests/unit/site/docs-operations-structure.test.ts` reads operations
+  (and, with the new `docs-writing-structure.test.ts`, the moved sections now live in `docs/writing.md`), and
+  the setup docs test reads `docs/setup.md`. The Vitest run in W8 covers both.
+- W3 found item 9 of its list mostly current already; it needed little more than the stale lines.
+- W4 found `deliver`, `squash`, `_shared/verify-gate.md` and `_shared/visual-baselines.md` needed no edits for
+  the CMS.
+- W6 and W7 changed comments only, in the named code files (no executable line changed).
+- `docs/testing.md` names neither docs-structure test, so it gets no line for `docs-writing-structure.test.ts`.
+- W8 fixed two things the sweep found: `docs/content-model.md` row 10 named an uncommitted
+  `.emdash/schema.json` (removed from the list of committed baselines), and `docs/operations.md` had an
+  "Unknown" paragraph with a doubled word and a stale "first commit happens with slice 8".
+- The backticked-path check still reports `src/content/`, `public/fixture-media/`, `.emdash/seed.json` (generated
+  at fixture-build time), `public/robots.txt` (a negative example) and `.specify/...` placeholders in skills;
+  all are intentional and were present before this chore.
 
 ## Docs citations (Principle IV)
 

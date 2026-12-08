@@ -316,11 +316,9 @@ nothing on a live site.
    `emdash export-seed --database <file>` and commit the result with the code that depends on it.
    The committed seed in this repository is `seed/seed.json`.
 
-Unknown: EmDash 1.7.0's `emdash types` also writes a `schema.json` next to the types, and the
-the plan was to commit a baseline of it, but the schema-evolution page does not mention that
-file. This repository has not committed one. The first commit happens with the first model change
-(slice 8). Until then there is no tested routine for keeping it in step, and the step above is the
-one the docs name. Also unknown: whether `export-seed` from a dump reproduces `seed/seed.json`
+Unknown: EmDash 1.7.0's `emdash types` also writes a `schema.json` next to the types. The
+schema-evolution page does not mention that file, and this repository has not committed one. There is no
+tested routine for keeping it in step, and the step above is the one the docs name. Also unknown: whether `export-seed` from a dump reproduces `seed/seed.json`
 exactly; the first model change should compare the two.
 
 ## After a publish
