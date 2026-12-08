@@ -8,9 +8,9 @@ describe("contentError", () => {
     ["now", "Now"],
     ["reading path", "Reading path"],
   ] as const)("names one %s file in the message", (kind, label) => {
-    const error = contentError(kind, `src/content/${kind}s/a.mdx`, "problem.");
+    const error = contentError(kind, `pages/${kind}s/a.mdx`, "problem.");
     expect(error).toBeInstanceOf(PageContentError);
-    expect(error.message).toBe(`${label} file src/content/${kind}s/a.mdx: problem.`);
+    expect(error.message).toBe(`${label} file pages/${kind}s/a.mdx: problem.`);
   });
 
   it.each([

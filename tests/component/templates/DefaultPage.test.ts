@@ -24,7 +24,7 @@ beforeAll(async () => {
   preview = await draw(DefaultPage as never, { page: { ...page, isPreview: true }, navigation: NAVIGATION });
   bare = await draw(DefaultPage as never, { page: pageView({ title: "Only a title" }), navigation: NAVIGATION });
   // A feature picture with a stored size goes through the image endpoint (the seeded fixture pictures have none, and
-  // 4322 refuses resized addresses), so only a component shows its width and height (FR-008, contract T5).
+  // 4321 refuses resized addresses), so only a component shows its width and height (FR-008, contract T5).
   const stored = { ...picture("A square stage"), src: "https://example.test/_emdash/api/media/file/stage.png", width: 1200, height: 1200 };
   sized = await draw(DefaultPage as never, { page: pageView({ title: "Sized", featureImage: stored as never }), navigation: NAVIGATION });
   const container = await AstroContainer.create();

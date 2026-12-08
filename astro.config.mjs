@@ -5,8 +5,6 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, envField, fontProviders } from "astro/config";
 
 import tailwindcss from "@tailwindcss/vite";
-import mdx from "@astrojs/mdx";
-import { satteri } from "@astrojs/markdown-satteri";
 import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import react from "@astrojs/react";
@@ -15,7 +13,6 @@ import emdash from "emdash/astro";
 import { cacheRouteRules } from "./src/config/cache.ts";
 import { redirects } from "./src/config/redirects.ts";
 import { emdashOptions } from "./src/lib/emdash-options.ts";
-import { pruneDraftAssets } from "./src/lib/prune-unreferenced-assets.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK, SYSTEM_FONT_STACK } from "./src/lib/fonts/charset.ts";
 import { resolveSiteOrigin } from "./src/lib/site-origin.ts";
 
@@ -119,15 +116,6 @@ export default defineConfig({
     ],
   },
 
-  // Sätteri is Astro's default Markdown processor and takes no plugin here. Posts and project stories are
-  // drawn from EmDash's built-in renderers, so no Markdown on the site holds one. Syntax highlighting is off: a code fence in a page shows as plain code with no inline style, and the
-  // content security policy below needs no 'unsafe-inline' for styles
-  // (docs.astro.build/en/reference/configuration-reference/#markdownsyntaxhighlight; specs/054 FR-027).
-  markdown: {
-    processor: satteri(),
-    syntaxHighlight: false,
-  },
-
   // Self-hosted Inter through Astro's Fonts API: four committed subset files, hashed into
   // /_astro/fonts/ at build, preloaded by <Font /> in BaseLayout. The system stack is the fallback
   // and Astro adjusts the last generic entry's metrics so the swap does not shift the layout
@@ -217,13 +205,11 @@ export default defineConfig({
   },
 
   // The sitemap is the site's own route, /sitemap.xml, drawn on request (specs/055 FR-016, R3), so no sitemap
-  // integration is registered. pruneDraftAssets drops built assets that nothing refers to from the production build.
+  // integration is registered.
   integrations: [
-    mdx(),
     // The admin is a React app; EmDash's islands need the renderer
     // (docs.astro.build/en/guides/integrations-guide/react/).
     react(),
     emdash(emdashOptions(setupConfig.accessTeamDomain)),
-    pruneDraftAssets(process.env),
   ],
 });

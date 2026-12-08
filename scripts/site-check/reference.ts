@@ -5,6 +5,9 @@
 import { parseSitemap, type FetchResult } from "./crawl.ts";
 
 export const REFERENCE_FILES = { index: "sitemap-index.xml", answers: "answers-before.tsv" } as const;
+export const DEFAULT_SITEMAP = "/sitemap-index.xml";
+/** The three sitemap addresses production served before slice 9; each now forwards to /sitemap.xml. */
+const OLD_SITEMAP_ADDRESSES = ["/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-writing.xml"];
 export const SAMPLE_POST = "/writing/sample-everything/";
 /** Addresses in the reference besides the sitemaps and the redirect rules. */
 const EXTRA_ADDRESSES = ["/writing/rss.xml", "/sitemap-index.xml", "/robots.txt", SAMPLE_POST];
@@ -114,8 +117,12 @@ async function mapPool<T, R>(items: T[], limit: number, work: (item: T) => Promi
 export interface CaptureOptions {
   /** Origin to request, e.g. https://www.example.org. */
   base: string;
-  /** The text of the redirect file (the copy from origin/main once public/_redirects is deleted). */
-  redirects: string;
+  /** The text of the redirect file (the copy from origin/main once public/_redirects is deleted). Unused when `redirectSources` is given. */
+  redirects?: string;
+  /** The redirect sources taken from `src/config/redirects.ts`, in place of a file (slice 11, `--redirects-config`). */
+  redirectSources?: string[];
+  /** The sitemap address to read. Default `/sitemap-index.xml`; `/sitemap.xml` is the single sitemap production serves now. */
+  sitemap?: string;
   fetcher: Fetcher;
   sleep?: Sleep;
 }
@@ -126,11 +133,17 @@ export async function capture(options: CaptureOptions): Promise<CaptureResult> {
   const files: Record<string, string> = {};
   const problems: string[] = [];
 
-  const index = await answerFor(base, "/sitemap-index.xml", options.fetcher, sleep);
+  const sitemap = options.sitemap ?? DEFAULT_SITEMAP;
+  const single = sitemap !== DEFAULT_SITEMAP;
+  const redirectSources = options.redirectSources ?? parseRedirectSources(options.redirects ?? "");
+  // The fixed extras. With a single sitemap the address itself and the three old sitemap addresses are added.
+  const extras = single ? [...new Set([sitemap, ...OLD_SITEMAP_ADDRESSES, "/writing/rss.xml", SAMPLE_POST, "/robots.txt"])] : EXTRA_ADDRESSES;
+
+  const index = await answerFor(base, sitemap, options.fetcher, sleep);
   if (!index || index.res.status !== 200) {
-    throw new Error(`/sitemap-index.xml did not answer 200 (${index ? index.res.status : "unreachable"}); nothing was recorded.`);
+    throw new Error(`${sitemap} did not answer 200 (${index ? index.res.status : "unreachable"}); nothing was recorded.`);
   }
-  files[REFERENCE_FILES.index] = index.res.body;
+  files[single ? sitemap.split("/").pop() || sitemap : REFERENCE_FILES.index] = index.res.body;
 
   const addresses: string[] = [];
   const children = parseSitemap(index.res.body);
@@ -156,7 +169,7 @@ export async function capture(options: CaptureOptions): Promise<CaptureResult> {
   }
   if (!isIndex) for (const loc of children) addresses.push(pathOf(loc, base) ?? loc);
 
-  addresses.push(...parseRedirectSources(options.redirects), ...EXTRA_ADDRESSES);
+  addresses.push(...redirectSources, ...extras);
   const unique = [...new Set(addresses)];
 
   const answered = await mapPool(unique, 4, (address) => answerFor(base, address, options.fetcher, sleep));
@@ -169,7 +182,7 @@ export async function capture(options: CaptureOptions): Promise<CaptureResult> {
     }
     rows.push(entry.answer);
     const { status } = entry.answer;
-    const listedInSitemap = !EXTRA_ADDRESSES.includes(address) && !parseRedirectSources(options.redirects).includes(address);
+    const listedInSitemap = !extras.includes(address) && !redirectSources.includes(address);
     if (listedInSitemap && status !== 200) problems.push(`${address} is in a sitemap but answered ${status}`);
   });
   files[REFERENCE_FILES.answers] = [HEADER, ...rows.map((r) => [r.address, r.status, r.location, r.kind].join("\t"))].join("\n") + "\n";

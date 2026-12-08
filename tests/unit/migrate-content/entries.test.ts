@@ -29,9 +29,9 @@ beforeAll(() => {
 	cpSync(join(fixtures, "migrate-content/posts/valid"), join(root, "posts"), { recursive: true });
 	cpSync(join(fixtures, "migrate-content/posts/images"), join(root, "posts/images"), { recursive: true });
 	cpSync(join(fixtures, "migrate-content/pages"), join(root, "pages"), { recursive: true, ...skipBroken });
-	cpSync(join(fixtures, "career/valid"), join(root, "career"), { recursive: true });
-	cpSync(join(fixtures, "reading-paths"), join(root, "reading-paths"), { recursive: true, ...skipBroken });
-	cpSync(join(fixtures, "now"), join(root, "now"), { recursive: true });
+	cpSync(join(fixtures, "migrate-content/career"), join(root, "career"), { recursive: true });
+	cpSync(join(fixtures, "migrate-content/reading-paths"), join(root, "reading-paths"), { recursive: true, ...skipBroken });
+	cpSync(join(fixtures, "migrate-content/now"), join(root, "now"), { recursive: true });
 
 	write(
 		"posts/with-image.mdx",
@@ -377,14 +377,16 @@ describe("mapEntries", () => {
 		});
 	});
 
-	it("splits the Now body into the open-to sentence and the link label", () => {
+	// The fixture's link sits in the middle of its sentence, a shape FR-018a reports and does not split.
+	it("keeps a Now body whose link is in the middle whole, with the label empty and a now-link report", () => {
 		const now = find("now", "now");
 		expect(now.data).toMatchObject({
 			updated: "2026-01-15T00:00:00.000Z",
 			working_on: "Fixture work in progress on the test site.",
-			open_to: "Fixture note: open to a conversation about the tests.",
-			open_to_link_label: "conversation",
+			open_to: "Fixture note: open to a [conversation](/contact/) about the tests.",
 		});
+		expect(now.data).not.toHaveProperty("open_to_link_label");
+		expect(now.report.filter((line) => line.kind === "now-link")).toHaveLength(1);
 		expect(now.data).not.toHaveProperty("workingOn");
 	});
 
@@ -398,6 +400,71 @@ describe("mapEntries", () => {
 			);
 			const [now] = mapEntries(other);
 			expect(now.data).toMatchObject({ open_to: "I am open to talks.", open_to_link_label: "Get in touch" });
+		} finally {
+			rmSync(other, { recursive: true, force: true });
+		}
+	});
+
+	// FR-018a: the Now split takes a body whose last sentence ends in one link to /contact/. Any other shape is
+	// reported (now-link), the whole body is kept as the sentence and the label is left empty for Don to fill in.
+	describe("a Now body of another shape (FR-018a)", () => {
+		const nowOf = (body: string) => {
+			const other = mkdtempSync(join(tmpdir(), "entries-now-shape-"));
+			try {
+				mkdirSync(join(other, "now"));
+				writeFileSync(
+					join(other, "now/now.mdx"),
+					`---\nupdated: 2026-01-15\nworkingOn: a\nreading: b\nmbaResearch: c\naiExperiments: d\n---\n\n${body}\n`,
+				);
+				return mapEntries(other, ["now"])[0]!;
+			} finally {
+				rmSync(other, { recursive: true, force: true });
+			}
+		};
+		const cases: Array<[string, string, string[]]> = [
+			["more than one link", "Open to [talks](/contact/) and [mentoring](/contact/).", ["Open to", "talks", "mentoring"]],
+			["text after the link", "Open to talks. [Get in touch](/contact/) on Fridays.", ["Open to talks.", "on Fridays."]],
+			["a link in the middle", "I am [open](/contact/) to talks.", ["I am", "open", "to talks."]],
+			["a last link that does not go to /contact/", "Open to talks. [Elsewhere](https://example.com/x).", ["Open to talks."]],
+		];
+		for (const [name, body, words] of cases) {
+			it(`${name}: reported, the whole body is the sentence and the label is empty`, () => {
+				const now = nowOf(body);
+				expect(now.report.filter((line) => line.kind === "now-link")).toHaveLength(1);
+				expect(String(now.data.open_to_link_label ?? "")).toBe("");
+				for (const word of words) expect(String(now.data.open_to)).toContain(word);
+			});
+		}
+
+		it("a body with no link is reported, kept as the sentence, with the label empty", () => {
+			const now = nowOf("Open to talks and mentoring.");
+			expect(now.report.map((line) => line.kind)).toEqual(["now-link"]);
+			expect(now.data.open_to).toBe("Open to talks and mentoring.");
+			expect(String(now.data.open_to_link_label ?? "")).toBe("");
+		});
+
+		it("a body that ends in one link to /contact/ is split and not reported", () => {
+			const now = nowOf("Open to talks. [Get in touch](/contact/).");
+			expect(now.report).toEqual([]);
+			expect(now.data).toMatchObject({ open_to: "Open to talks.", open_to_link_label: "Get in touch" });
+		});
+	});
+
+	it("reports an award link that is not https, and keeps it as given (award-link)", () => {
+		const other = mkdtempSync(join(tmpdir(), "entries-award-"));
+		try {
+			mkdirSync(join(other, "career"));
+			for (const [file, href] of [["01-http.yaml", "http://example.com/insecure"], ["02-https.yaml", "https://example.com/secure"]]) {
+				writeFileSync(
+					join(other, "career", file),
+					`role: R\norganization: O\nstart: "2020-01"\nawards:\n  - name: An Award\n    year: 2020\n    href: ${href}\n`,
+				);
+			}
+			const [insecure, secure] = mapEntries(other, ["career_steps"]);
+			expect(insecure!.report.filter((line) => line.kind === "award-link")).toHaveLength(1);
+			expect(insecure!.report.find((line) => line.kind === "award-link")?.message).toContain("An Award");
+			expect(insecure!.data.awards).toEqual([{ name: "An Award", year: 2020, link: "http://example.com/insecure" }]);
+			expect(secure!.report.filter((line) => line.kind === "award-link")).toEqual([]);
 		} finally {
 			rmSync(other, { recursive: true, force: true });
 		}

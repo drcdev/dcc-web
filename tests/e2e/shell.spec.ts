@@ -5,7 +5,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { FIXTURE_HOME_BUTTON, FIXTURE_HOME_SECOND_BUTTON, FIXTURE_SITE, MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, TEMPLATES } from "./templates.ts";
 
-// Slice 9 (T029): the shell is checked on the seeded fixture pages (4322), whose header and footer come from
+// Slice 9 (T029): the shell is checked on the seeded fixture pages (4321), whose header and footer come from
 // EmDash's menus and whose home page is the seeded `pages` entry. `/` below is the fixture home page.
 test.use({ baseURL: FIXTURE_SITE });
 
@@ -311,7 +311,17 @@ test.describe("footer on every template", () => {
     await page.setViewportSize(DESKTOP);
     await page.goto("/");
     const seen: string[] = [];
-    for (let i = 0; i < 40; i += 1) {
+    // The loop is bounded by the page's own count of tabbable elements plus a small margin, not by a fixed number
+    // the seeded content can outgrow (the seeded home page gained the Now links and four reading paths in slice 11,
+    // phase 4, which ended the old 40-press bound before the footer). A page that traps focus still fails: the
+    // footer's last link is never reached within the bound, and the assertion below names it.
+    const tabbable = await page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(
+          (el) => !el.hasAttribute("disabled") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden",
+        ).length,
+    );
+    for (let i = 0; i < tabbable + 10; i += 1) {
       await page.keyboard.press("Tab");
       const stop = await footerStop(page);
       seen.push(stop);

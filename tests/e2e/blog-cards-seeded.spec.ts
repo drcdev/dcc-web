@@ -1,4 +1,4 @@
-// Blog cases checked on the fixture site (port 4322, playwright.config.ts project `sections`;
+// Blog cases checked on the fixture site (port 4321, playwright.config.ts project `sections`;
 // scripts/build-fixture-site.ts). The fixture site holds fixture posts only, in the fixture seed
 // (seed/fixtures.json), 16 in all: three named posts: text-only, a post with no feature image
 // (healthcare-leadership, technology-teams, fixture-cards), long-title, a post
@@ -11,9 +11,9 @@
 // literally below and checked against the selection rules, and every check runs unconditionally.
 // Where the guarantees live: the landing page's parts (no post twice, in order) and Recent writing are
 // posts-seeded.spec.ts and home-about-seeded.spec.ts on this server, and the selection rules are
-// tests/unit/content/post-order.test.ts (unit). The real-content server (4321) holds no post.
+// tests/unit/content/post-order.test.ts (unit).
 // Card, title-card, series-tile, series-banner and topic-page cases checked on the seeded fixture server (port
-// 4322, playwright.config.ts project `sections`; seed/fixtures.json). Renamed from blog-fixtures.spec.ts and
+// 4321, playwright.config.ts project `sections`; seed/fixtures.json). Renamed from blog-fixtures.spec.ts and
 // rewritten with fixed expectations and fixture slugs as literals (slice 8, T087, FR-028): the old file derived
 // its lists from the post files. The seed holds 19 listed posts: every-part (2099, featured, in Drift),
 // fixture-no-alt, fixture-both-series, long-title (a very long title with an unbroken word), text-only (no
@@ -97,8 +97,8 @@ test.describe("very long title", () => {
 });
 
 // The oldest generated post, fixture-post-13, also carries the free-form topic `cloud-cost`
-// (seed/fixtures.json). The empty series page needs a database with no posts, so it is checked on the 4321
-// server in blog-fixture.a11y.spec.ts.
+// (seed/fixtures.json). The seed holds posts for both series, so the empty series page is not on this server; the
+// fixture-only probe page draws it for the browser scan (see the note in blog-fixture.a11y.spec.ts).
 test.describe("free-form topic page on the fixture site", () => {
   test("renders a plain banner and a listing of the posts that name the topic", async ({ page }) => {
     await page.goto("/writing/topics/cloud-cost/");

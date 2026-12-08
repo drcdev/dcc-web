@@ -36,7 +36,7 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const fontsDir = `${root}src/assets/fonts/`;
 
 // fontace is Astro's own font reader; it is resolved through Astro's package, so there is no new
-// dependency (the same way tests/helpers/content.ts loads Astro's front matter parser).
+// dependency.
 const fromAstro = createRequire(createRequire(import.meta.url).resolve("astro/package.json"));
 const { fontace } = fromAstro("fontace") as {
   fontace: (buffer: Buffer) => {

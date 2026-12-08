@@ -1,7 +1,10 @@
+// The content-only tier after slice 11 (RM6, FR-028, research R10): no path is content-only, and
+// `test:build:content` stays as a script that runs the kept build tests, none of which reads real content.
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { decide } from "../../../scripts/ci/changed-paths.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf-8"));
@@ -22,33 +25,24 @@ describe("content-only tier guard", () => {
     }
   });
 
-  const others = readdirSync(join(root, "tests/build"), { recursive: true })
-    .map((f) => String(f).split("\\").join("/"))
-    .filter((f) => f.endsWith(".test.ts") && !listed.includes(`tests/build/${f}`));
+  it("test:build:content names the kept build tests: the on-demand routes and the production build", () => {
+    expect(listed).toEqual(expect.arrayContaining(["tests/build/on-demand-routes.test.ts", "tests/build/production-build.test.ts"]));
+  });
 
-  // A build test reads real content through the shared helper, or builds a copy of the repository's own site
-  // (`buildFixtureSite` copies the real Now file, source and configuration), so a content edit that breaks that
-  // build fails it. Pages are not content files since slice 9, so no build test names a page file.
-  const readsHelper = (text: string) => /from\s+["'][^"']*helpers\/content(\.ts)?["']/.test(text);
-  const buildsRepositorySite = (text: string) => /\bbuildFixtureSite\(/.test(text);
-
-  it("every file listed in test:build:content reads real content or builds the repository's site", () => {
-    for (const file of listed) {
-      const text = readFileSync(join(root, file), "utf-8");
-      expect(
-        readsHelper(text) || buildsRepositorySite(text),
-        `${file} reads no real content: drop it from test:build:content`,
-      ).toBe(true);
+  it("no build test reads real content through the shared helper (the helper is gone)", () => {
+    const files = readdirSync(join(root, "tests/build"), { recursive: true })
+      .map((f) => String(f).split("\\").join("/"))
+      .filter((f) => f.endsWith(".ts"));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const text = readFileSync(join(root, "tests/build", file), "utf-8");
+      expect(/from\s+["'][^"']*helpers\/content(\.ts)?["']/.test(text), `${file} reads the content helper`).toBe(false);
     }
   });
 
-  it("no build test outside test:build:content reads the real content", () => {
-    for (const file of others) {
-      const text = readFileSync(join(root, "tests/build", file), "utf-8");
-      expect(
-        readsHelper(text),
-        `${file} reads the content helper: add this file to test:build:content or stop reading real content`,
-      ).toBe(false);
-    }
+  it("a path under src/content/ runs the full gate, and no path is content-only (RM6)", () => {
+    const d = decide({ event: "pull_request", files: ["src/content/career/example-entry.yaml"] });
+    expect(d.tier).toBe("full");
+    expect(d.tier).not.toBe("content-only");
   });
 });

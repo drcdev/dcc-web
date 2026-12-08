@@ -17,7 +17,7 @@ const WIDTHS = [
   { name: "desktop", width: 1280, height: 800 },
 ] as const;
 
-// Slice 9 (T029): every page template is a seeded fixture page on 4322; `/` is the fixture home page.
+// Slice 9 (T029): every page template is a seeded fixture page on 4321; `/` is the fixture home page.
 test.use({ baseURL: FIXTURE_SITE, javaScriptEnabled: false });
 
 for (const template of TEMPLATES) {
@@ -101,9 +101,9 @@ for (const template of TEMPLATES) {
   });
 }
 
-// The post and writing-landing cases run on the seeded server (port 4322), because the real-content server holds no posts (slice 8,
+// The post and writing-landing cases run on the seeded server (port 4321), because the real-content server holds no posts (slice 8,
 // specs/054 FR-028). The e2e project depends on the seed, so it is loaded whichever project is selected.
-const SEEDED_SITE = "http://localhost:4322";
+const SEEDED_SITE = "http://localhost:4321";
 const SEEDED_POST = "/writing/text-only/";
 
 test.describe("a seeded post without JavaScript", () => {

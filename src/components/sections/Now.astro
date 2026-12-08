@@ -1,38 +1,54 @@
 ---
-// The home page's "Now" section (spec 040 US1; contracts/home-sections.md): the date of the last
-// update, four labelled topics and the "open to" line with a link to /contact/. The text comes from
-// src/content/now/now.mdx. A `now` prop replaces the lookup, which is how the component tests feed it.
-// It matches RecentWriting's heading, spacing, colours, links and focus styles, and ships no script.
-import { nowTopics } from "../../content/collections/now-rules.ts";
+// The home page's "Now" section (spec 040 US1; contracts/home-sections.md; slice 11 HN1, HN2, HN5, HN6): the date
+// of the last update, four labelled topics and the "open to" line with a link to /contact/. The text comes from
+// the published Now entry, read by the catch-all route and passed in as `now` (src/lib/cms/now.ts). With no entry
+// the section is left out. The open-to line is the sentence, a space, a link with the label and a full stop, and is
+// drawn only when both fields exist. Topic text is plain text. It matches RecentWriting's heading, spacing,
+// colours, links and focus styles, and ships no script.
+import { nowTopics } from "../../lib/content-model.ts";
+import type { NowView } from "../../lib/cms/now.ts";
 import { formatDate } from "../../lib/format-date.ts";
-import { getNow, type Now } from "../../lib/now.ts";
 
 export interface Props {
-  now?: Now;
+  now: NowView | null;
 }
 
-const { updated, topics, OpenTo } = Astro.props.now ?? (await getNow());
+const { now } = Astro.props;
 ---
 
+{
+  now && (
 <section aria-labelledby="now-heading" data-now class="not-prose my-10">
   <h2 id="now-heading" class="mb-2 mt-0 text-2xl font-bold text-dusk-900 dark:text-white">Now</h2>
-  <p data-now-updated class="mb-4 mt-0 text-sm text-dusk-600 dark:text-dusk-300">
-    Updated <time datetime={updated}>{formatDate(new Date(`${updated}T00:00:00Z`))}</time>
-  </p>
+  {
+    now.updated && (
+      <p data-now-updated class="mb-4 mt-0 text-sm text-dusk-600 dark:text-dusk-300">
+        Updated <time datetime={now.updated}>{formatDate(new Date(`${now.updated}T00:00:00Z`))}</time>
+      </p>
+    )
+  }
   <dl class="m-0 grid items-start gap-x-6 gap-y-4 md:grid-cols-2">
     {
       nowTopics.map(({ key, label }) => (
         <div class="min-w-0">
           <dt class="font-bold text-dusk-900 dark:text-white">{label}</dt>
-          <dd class="m-0 [overflow-wrap:anywhere] text-dusk-600 dark:text-dusk-300">{topics[key]}</dd>
+          <dd class="m-0 [overflow-wrap:anywhere] text-dusk-600 dark:text-dusk-300">{now.topics[key]}</dd>
         </div>
       ))
     }
   </dl>
+  {
+    now.openTo?.sentence && now.openTo.label && (
   <div
     data-now-open-to
     class="mt-6 [&_a]:underline [&_a]:underline-offset-4 [&_a]:font-medium [&_a]:text-dusk-900 hover:[&_a]:text-rust-700 dark:[&_a]:text-white dark:hover:[&_a]:text-rust-400 [&_p]:m-0"
   >
-    <OpenTo />
+    <p>
+      {now.openTo.sentence} <a href="/contact/">{now.openTo.label}</a>.
+    </p>
   </div>
+    )
+  }
 </section>
+)
+}

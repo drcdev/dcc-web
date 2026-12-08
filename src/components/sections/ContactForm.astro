@@ -8,9 +8,9 @@ import { PUBLIC_TURNSTILE_SITE_KEY } from "astro:env/client";
 import { EMAIL_MAX, MESSAGE_MAX, NAME_MAX, ORGANIZATION_MAX } from "../../../worker/src/contact/rules.ts";
 import { socialNavigation } from "../../config/navigation.ts";
 import { site } from "../../config/site.ts";
-import GitHubIcon from "../../icons/github.svg";
-import LinkedInIcon from "../../icons/linkedin.svg";
-import MailIcon from "../../icons/mail.svg";
+import GitHubIcon from "../../icons/GitHubIcon.astro";
+import LinkedInIcon from "../../icons/LinkedInIcon.astro";
+import MailIcon from "../../icons/MailIcon.astro";
 import { allowTurnstile } from "./contact-csp.ts";
 
 // The page policy gets the Turnstile script and frame sources on this page only

@@ -20,12 +20,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { filesUnder } from "../helpers/files.ts";
-import { buildFixtureSite, type FixtureSiteResult } from "./fixture-site.ts";
+import { buildSite, builtFiles, type SiteBuildResult } from "./site-build.ts";
 
-let l1: FixtureSiteResult;
+let l1: SiteBuildResult;
 
 beforeAll(async () => {
-  l1 = await buildFixtureSite({});
+  l1 = await buildSite({});
 }, 900_000);
 
 afterAll(() => {
@@ -52,7 +52,7 @@ describe("the page policy", () => {
 // slice 9 no page is built at all (GW3 in on-demand-routes.test.ts), so this holds for any page that ever is.
 describe("the career filter script", () => {
   it("ships the career filter script on no built page", () => {
-    for (const [path, html] of l1.htmlFiles()) expect(html, path).not.toContain("career-timeline");
+    for (const path of builtFiles(l1.dist, [".html"])) expect(readFileSync(path, "utf-8"), path).not.toContain("career-timeline");
   });
 });
 

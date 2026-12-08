@@ -7,11 +7,25 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { validateSeed } from "emdash/seed";
 import { expectProjectStorySection } from "./project-story-section.ts";
-import { linkTarget } from "../../../src/lib/content/schema-fields.ts";
-import { DRC_DEV, HTTPS, LINK_TARGET, ONE_SENTENCE, PAGE_PATH, PAGE_RESERVED_SEGMENTS, PROBLEM_MAX, projectStatuses } from "../../../src/lib/content-model.ts";
-import { MAX_ITEMS, MAX_PATHS, MAX_DESCRIPTION } from "../../../src/content/collections/reading-path-rules.ts";
-import { CAREER_ITEM_MAX, CAREER_LONG_MAX, CAREER_SHORT_MAX, MONTH } from "../../../src/content/collections/career-rules.ts";
-import { NOW_TOPIC_MAX, nowTopics } from "../../../src/content/collections/now-rules.ts";
+import {
+  CAREER_ITEM_MAX,
+  CAREER_LONG_MAX,
+  CAREER_SHORT_MAX,
+  DRC_DEV,
+  HTTPS,
+  LINK_TARGET,
+  MAX_DESCRIPTION,
+  MAX_ITEMS,
+  MAX_PATHS,
+  MONTH,
+  NOW_TOPIC_MAX,
+  ONE_SENTENCE,
+  PAGE_PATH,
+  PAGE_RESERVED_SEGMENTS,
+  PROBLEM_MAX,
+  nowTopics,
+  projectStatuses,
+} from "../../../src/lib/content-model.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
 
@@ -154,14 +168,6 @@ describe("seed/seed.json", () => {
   });
 
   describe("the shared patterns behave as today's rules do", () => {
-    // The file schemas keep their own copies until slice 11 removes them (the content config may not
-    // reach src/lib/content-model.ts), so a copy that drifts fails here.
-    it("LINK_TARGET matches the file schema's copy", () => {
-      for (const value of ["/", "/contact/", "https://example.com", "//evil.com", "/\\evil.com", "http://x.com", "mailto:a@b.c", ""]) {
-        expect(LINK_TARGET.test(value), value).toBe(linkTarget.safeParse(value).success);
-      }
-    });
-
     it("ONE_SENTENCE: one sentence ending . ? or !, a decimal passes, an abbreviation and a space does not", () => {
       for (const ok of ["Short sentence.", "Is it one?", "It is 1.5 times faster.", "Stop!"]) expect(ONE_SENTENCE.test(ok), ok).toBe(true);
       for (const bad of ["No end", "Two. Sentences.", "e.g. this one.", "", " ", "Ends with a comma,"]) expect(ONE_SENTENCE.test(bad), bad).toBe(false);

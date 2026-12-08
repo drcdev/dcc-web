@@ -12,13 +12,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tmpdir } from "node:os";
 import { prepareFixtureSite } from "../../scripts/build-fixture-site.ts";
 import { filesUnder } from "../helpers/files.ts";
-import { buildFixtureSite, type FixtureSiteResult } from "./fixture-site.ts";
+import { buildSite, type SiteBuildResult } from "./site-build.ts";
 
-let site: FixtureSiteResult;
+let site: SiteBuildResult;
 let server: string;
 
 beforeAll(async () => {
-  site = await buildFixtureSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" } });
+  site = await buildSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" } });
   server = resolve(site.root, "dist/server");
 }, 280_000);
 afterAll(() => site?.cleanup());
@@ -190,6 +190,9 @@ describe("the fixture-only preview-link route (FR-015)", () => {
     // The page that inserts the media record for the seeded unsized picture (issue #244) is fixture-only too.
     expect(entry).not.toMatch(/src\/pages\/media-record/);
     expect(existsSync(fileURLToPath(new URL("../../src/pages/media-record.ts", import.meta.url)))).toBe(false);
+    // The empty-listing probe (slice 11, T082) renders the real listing components with no posts, for the browser scan: fixture-only too.
+    expect(entry).not.toMatch(/src\/pages\/empty-listing-probe/);
+    expect(existsSync(fileURLToPath(new URL("../../src/pages/empty-listing-probe.astro", import.meta.url)))).toBe(false);
   });
 
   it("is copied into the fixture build", () => {
@@ -198,6 +201,7 @@ describe("the fixture-only preview-link route (FR-015)", () => {
       prepareFixtureSite(root);
       expect(existsSync(join(root, "src/pages/preview-link.ts"))).toBe(true);
       expect(existsSync(join(root, "src/pages/media-record.ts"))).toBe(true);
+      expect(existsSync(join(root, "src/pages/empty-listing-probe.astro"))).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -264,7 +268,7 @@ describe("every public page on request (slice 9, GW3, R13)", () => {
 
   it("FR-006a: the fixture-only routes are absent from the production build", () => {
     const entry = readFileSync(join(server, "entry.mjs"), "utf-8") + filesUnder(join(server, "chunks")).filter((f) => f.endsWith(".mjs")).map((f) => readFileSync(f, "utf-8")).join("\n");
-    for (const route of ["preview-link", "media-record"]) expect(entry, route).not.toMatch(new RegExp(`src/pages/${route}`));
+    for (const route of ["preview-link", "media-record", "empty-listing-probe"]) expect(entry, route).not.toMatch(new RegExp(`src/pages/${route}`));
   });
 });
 
@@ -344,12 +348,12 @@ describe("the production output the deploy reads (T115, FR-019, GW1, GW2)", () =
 // writes from the repository's own wrangler.jsonc needs a build of its own: the real file is written into a second
 // temporary site, and the deploy config that build leaves in dist/server is what a deploy reads.
 describe("the deploy config the adapter writes from wrangler.jsonc (T115, GW1, GW2)", () => {
-  let real: FixtureSiteResult;
+  let real: SiteBuildResult;
   beforeAll(async () => {
     // The copied site holds no `worker/` package, so the custom entry is dropped and the adapter's own entry is built;
     // the assets rules and every environment block are the repository's, unchanged.
     const text = readFileSync(fileURLToPath(new URL("../../wrangler.jsonc", import.meta.url)), "utf-8").replace('"main": "./src/worker.ts",', "");
-    real = await buildFixtureSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }, overrides: { "wrangler.jsonc": text } });
+    real = await buildSite({ mode: "build", env: { WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }, overrides: { "wrangler.jsonc": text } });
   }, 280_000);
   afterAll(() => real?.cleanup());
 

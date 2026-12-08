@@ -31,11 +31,11 @@ import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { freezeFooterYear } from "./footer-year";
 
 // Slice 9 (T034): the shell shots (header, footer, open menu, not-found) are taken on the seeded fixture home and a
-// seeded not-found address (4322), whose menus come from EmDash's `header` and `footer` menus. The shell baselines stay
+// seeded not-found address (4321), whose menus come from EmDash's `header` and `footer` menus. The shell baselines stay
 // byte-identical (research R14): the seed's menus are today's six header links and three footer links. The home,
 // contact-form, built-in-blocks and phone career-timeline shots were regenerated in slice 9, because their subject
 // pages became seeded pages (research R14, "Result").
-const SEEDED = "http://localhost:4322";
+const SEEDED = "http://localhost:4321";
 
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },
@@ -169,7 +169,7 @@ for (const theme of THEMES) {
 for (const size of WIDTHS) {
   for (const theme of THEMES) {
     test(`home now and start here — ${size.name} — ${theme}`, async ({ page }) => {
-      await open(page, "http://localhost:4322/", size.width, size.height, theme);
+      await open(page, "http://localhost:4321/", size.width, size.height, theme);
       await expect(page.locator("[data-now]")).toBeVisible();
       await expect(page.locator("[data-start-here]")).toBeVisible();
       await expect(page).toHaveScreenshot(`home-now-start-here-${size.name}-${theme}.png`, { fullPage: true });
@@ -184,7 +184,7 @@ for (const size of WIDTHS) {
   for (const theme of THEMES) {
     test(`career timeline — ${size.name} — ${theme}`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await open(page, "http://localhost:4322/about/", size.width, size.height, theme);
+      await open(page, "http://localhost:4321/about/", size.width, size.height, theme);
       await expect(page.locator("career-timeline")).toHaveAttribute("data-ready", "");
       await page.locator('[data-career-filter] button[data-category="leadership"]').click();
       await expect(page.locator("[data-career] [data-muted]").first()).toBeVisible();
@@ -200,7 +200,7 @@ for (const size of WIDTHS) {
 // projects and theme-tokens specs); this block adds only the pixels. Each shot
 // is the element, not the page, so the shell stays out of it. Reduced motion puts the story in its
 // resting state (chapters final, no reading-progress bar).
-const FIXTURE = "http://localhost:4322";
+const FIXTURE = "http://localhost:4321";
 
 // The project pages are drawn on request from the seeded fixture server (slice 10). The index lists the six
 // published seeded projects and nothing else (the draft is never listed to a visitor), so each row's position

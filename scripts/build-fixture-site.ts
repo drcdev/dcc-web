@@ -1,12 +1,10 @@
 // Builds the fixture site used by the browser tests: this repository's site code with fixture
 // content only (issue #69), so the specs that run on it own every item they assert on. Posts,
-// project stories and pages are not files: they come from the fixture seed (seed/fixtures.json),
+// project stories, pages, reading paths, career steps and the Now entry are not files: they come from the fixture seed (seed/fixtures.json),
 // which the setup call loads into the local EmDash database (slice 9, FR-024: no page file, real or
-// fixture, is copied). Each fixture data file brings only the pictures it references, from
-// tests/fixtures/<collection>/images/<entry>/ (scripts/fixture-images.ts), so the build meets no
-// unused image. Written to .cache/fixture-site/dist/client and dist/server; served by `wrangler dev`
+// fixture, is copied). Written to .cache/fixture-site/dist/client and dist/server; served by `wrangler dev`
 // from dist/server/wrangler.json, the adapter's default config (playwright.config.ts).
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "astro";
@@ -45,7 +43,7 @@ export const FIXTURE_WRANGLER_CONFIG = {
   // Production's entry (Don, 2026-12-06; specs/055 FR-024): `/api/*` goes to the API router in worker/src and
   // everything else to EmDash, so contact.spec.ts submits to the real contact API on this server. The Turnstile
   // test secret comes from tests/fixtures/worker/e2e.env and ALLOW_TURNSTILE_TESTING from the server command's
-  // `--var`, as on the 4321 server. Nothing only the questions API needs (`DB`, `ai`) is declared: the entry
+  // `--var`. Nothing only the questions API needs (`DB`, `ai`) is declared: the entry
   // loads without it, and the seeded panel tests stub /api/questions.
   main: "./src/worker.ts",
   // The binding wrangler.jsonc declares, restricted to the one destination. `wrangler dev` writes a sent
@@ -53,8 +51,8 @@ export const FIXTURE_WRANGLER_CONFIG = {
   send_email: [
     { name: "CONTACT_EMAIL", destination_address: CONTACT_DESTINATION, allowed_sender_addresses: [CONTACT_SENDER] },
   ],
-  // `wrangler dev --env-file` binds a value from the file only when this list names it (the 4321 server gets the
-  // Turnstile test secret the same way, from wrangler.jsonc's list). Only the contact API's secret is named.
+  // `wrangler dev --env-file` binds a value from the file only when this list names it (the real Worker gets the
+  // Turnstile secret the same way, from wrangler.jsonc's list). Only the contact API's secret is named.
   secrets: { required: ["TURNSTILE_SECRET_KEY"] },
   compatibility_flags: ["nodejs_compat"],
   d1_databases: [{ binding: "CONTENT_DB", database_name: "fixture-content", database_id: "fixture-content" }],
@@ -88,28 +86,8 @@ export function prepareFixtureSite(siteRoot: string): void {
   // The fixture index keeps the filter, whatever the repository's threshold is.
   const thresholdFile = resolve(siteRoot, "src/config/projects.ts");
   writeFileSync(thresholdFile, lowerFilterThreshold(readFileSync(thresholdFile, "utf8")));
-  // Project stories come from the seed (slice 10), so the site holds no project file. The real reading paths
-  // name real projects, which a fixture site does not hold, so they go. The fixture Now file
-  // and the fixture reading paths (naming the seeded posts and the seeded projects) take their place.
-  const pathsDir = resolve(siteRoot, "src/content/reading-paths");
-  rmSync(pathsDir, { recursive: true, force: true });
-  mkdirSync(pathsDir, { recursive: true });
-  const pathFixtures = resolve(repoRoot, "tests/fixtures/reading-paths");
-  for (const name of readdirSync(pathFixtures).filter((file) => file.endsWith(".yaml"))) {
-    cpSync(resolve(pathFixtures, name), resolve(pathsDir, name));
-  }
-  // The real career steps name real posts too; the valid fixture steps (naming seeded posts) replace them.
-  const careerDir = resolve(siteRoot, "src/content/career");
-  rmSync(careerDir, { recursive: true, force: true });
-  mkdirSync(careerDir, { recursive: true });
-  const careerFixtures = resolve(repoRoot, "tests/fixtures/career/valid");
-  for (const name of readdirSync(careerFixtures).filter((file) => file.endsWith(".yaml"))) {
-    cpSync(resolve(careerFixtures, name), resolve(careerDir, name));
-  }
-  const nowDir = resolve(siteRoot, "src/content/now");
-  rmSync(nowDir, { recursive: true, force: true });
-  mkdirSync(nowDir, { recursive: true });
-  cpSync(resolve(repoRoot, "tests/fixtures/now/now.mdx"), resolve(nowDir, "now.mdx"));
+  // Project stories, reading paths, career steps and the Now entry all come from the seed (slices 10 and 11), so
+  // no copy step puts a content file into the site.
   // No node_modules link: packages resolve by walking up to the repository's own, and a link in
   // the root made the build scan every dependency's sources (fixtureCaches).
 
@@ -117,9 +95,16 @@ export function prepareFixtureSite(siteRoot: string): void {
   // its API router, and the contact form and the question source builder import its limits.
   cpSync(resolve(repoRoot, "worker/src"), resolve(siteRoot, "worker/src"), copyOptions);
 
-  // The header probe is the one server-rendered page, here only: no real route is server-rendered
-  // in this slice and the real build must not change (tests/e2e/header-contract.spec.ts).
+  // The header probe is a server-rendered page, here only: it gives header-contract.spec.ts a response that takes
+  // the middleware path, and the real build must not change (tests/e2e/header-contract.spec.ts).
   cpSync(resolve(repoRoot, "tests/fixtures/server/header-probe.astro"), resolve(siteRoot, "src/pages/header-probe.astro"));
+
+  // The probe for the browser scan of the empty listing states (fixture only, like the one above; slice 11, T082). It renders
+  // the real series and topic components with no posts, so no seed entry, count or baseline is needed for it.
+  cpSync(
+    resolve(repoRoot, "tests/fixtures/server/empty-listing-probe.astro"),
+    resolve(siteRoot, "src/pages/empty-listing-probe.astro"),
+  );
 
   // The fixture seed (seed/fixtures.json: the content model and fixture content, kept by hand) is bundled as .emdash/seed.json, the first place
   // EmDash looks for a project's seed, so the setup call applies it in this build and no other:

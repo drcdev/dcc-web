@@ -23,6 +23,8 @@ export interface CmsCacheHint {
 /** `PostSummary` with the category terms it was made from (labels and series flags). */
 export interface CmsPostSummary extends PostSummary {
   topicRefs: TopicRef[];
+  /** The post's translation group: the key the career step relation links to (slice 11, R2). */
+  group?: string;
 }
 
 export interface CmsPostView extends CmsPostSummary {
@@ -80,6 +82,7 @@ export function toPostSummary(entry: RawEntry): CmsPostSummary | undefined {
     topics: topicRefs.map((ref) => ref.id),
     categories: categoryIds(data.terms as TermsByTaxonomy | undefined),
     topicRefs,
+    ...(typeof data.translationGroup === "string" && data.translationGroup !== "" ? { group: data.translationGroup } : {}),
     ...(featureImage ? { featureImage } : {}),
     featured: data.featured === true,
     draft: data.status === "draft",

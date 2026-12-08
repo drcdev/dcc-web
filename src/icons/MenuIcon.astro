@@ -1,0 +1,7 @@
+---
+// Decorative inline icon, drawn as the former Astro SVG component drew it (specs/057 T036, FR-024b).
+// Inline markup, not a file: an SVG file would be emitted under _astro/ and named only by server code.
+const { class: className } = Astro.props;
+const path = '<path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h15M1 7h15M1 13h15" />';
+---
+<svg viewBox="0 0 17 14" width="24" height="24" fill="none" aria-hidden="true" class={className}><Fragment set:html={path} /></svg>

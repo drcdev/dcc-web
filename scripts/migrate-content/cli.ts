@@ -177,7 +177,8 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ failed: bool
 		const clients = (deps.makeClients ?? realClients)({ baseUrl, token, devBypass: options.devBypass, headers });
 		const summary = await writeEntries(entries, clients.writer);
 		let menus: Awaited<ReturnType<typeof writeMenus>> | undefined;
-		if (links.length) {
+		// A run that stopped on a thrown error writes no menu: the pages the menus point at may not all exist.
+		if (links.length && !summary.stopped) {
 			if (!clients.menus) throw new Error("No menu client.");
 			const pageIds: Record<string, string> = {};
 			for (const [key, id] of Object.entries(summary.ids)) if (key.startsWith("pages/")) pageIds[key.slice("pages/".length)] = id;
@@ -195,11 +196,12 @@ export async function run(argv: string[], deps: RunDeps): Promise<{ failed: bool
 
 	const file = ".cache/migrate-content/report.json";
 	deps.save(file, redact(`${JSON.stringify(result, null, "\t")}\n`, secrets));
-	const r = result as { report: unknown[]; errors?: Array<{ collection: string; slug: string; kind: string; message: string }>; created?: unknown[]; skipped?: unknown[]; uploaded?: number; termsCreated?: number };
+	const r = result as { stopped?: boolean; report: unknown[]; errors?: Array<{ collection: string; slug: string; kind: string; message: string }>; created?: Array<{ collection: string; slug: string }>; skipped?: unknown[]; uploaded?: number; termsCreated?: number };
 	out(`Mapped: ${JSON.stringify(counts)}`);
 	if (!options.dryRun) {
 		out(`Created ${r.created?.length}, skipped ${r.skipped?.length}, uploaded ${r.uploaded}, terms created ${r.termsCreated}.`);
 	}
+	if (r.stopped) out(`Created before the error: ${r.created?.length ? r.created.map((c) => `${c.collection}/${c.slug}`).join(", ") : "nothing"}`);
 	for (const line of menuLines) out(line);
 	for (const line of pageLines) out(line);
 	for (const e of r.errors ?? []) out(`ERROR [${e.kind}] ${e.collection}/${e.slug}: ${e.message}`);

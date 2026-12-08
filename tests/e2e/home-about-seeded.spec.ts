@@ -1,4 +1,4 @@
-// The home page and About drawn on request from the seeded fixture server (port 4322, project `sections`;
+// The home page and About drawn on request from the seeded fixture server (port 4321, project `sections`;
 // slice 8, task T036; contracts/public-routes.md R8, R9, L3, L4; spec FR-003, FR-003a, FR-003b). Written
 // first and failing (FR-024a step 1): the home and About sections still read posts from files, not from
 // EmDash. Fixed expectations and fixture slugs are literals on purpose (test-owned seed content,
@@ -61,7 +61,7 @@ test.describe("home (R8)", () => {
       expect(published, String(href)).toContain(href);
     }
     // The paths that held only good items still draw their good items.
-    await expect(page.locator("[data-start-here] [data-reading-path]")).toHaveCount(2);
+    await expect(page.locator("[data-start-here] [data-reading-path]")).toHaveCount(4);
     await expect(page.locator('[data-start-here] a[href="/writing/fixture-post-02/"]')).toHaveCount(1);
   });
 });
@@ -83,7 +83,7 @@ test.describe("Start here project items (PH-S1, PH-S2)", () => {
   test("PH-S2 an unpublished project is left out and the rest of the page draws", async ({ page, request }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
-    await expect(page.locator("[data-start-here] [data-reading-path]")).toHaveCount(2);
+    await expect(page.locator("[data-start-here] [data-reading-path]")).toHaveCount(4);
     await expect(page.locator('[data-start-here] a[href="/projects/draft/"]')).toHaveCount(0);
     await expect(page.locator('[data-start-here] li[data-kind="project"]')).toHaveCount(1);
     // The path still shows its posts around the project.
@@ -114,5 +114,108 @@ test.describe("About (R9)", () => {
       expect(text, address).not.toContain("fixture-draft");
       expect(text, address).not.toContain("A draft post");
     }
+  });
+});
+
+// Slice 11 (T009; spec 057; data-model.md sections 3, 5 and 6; contracts HN1, HN2, HS1 to HS4, SC1, SC2, SC4). Now, the reading paths
+// and the career steps are read from EmDash on the seeded server. Every request below sends no cookies (the `request` fixture
+// and a fresh `page` share none), and every expectation is a fixed value written from the seed, never derived from content.
+//
+// Seed texts these cases name (seed/fixtures.json, written by T026; the fixture-seed unit test pins the structure):
+//   - Now: `now` (updated 2026-01-15, published) shows; `now-older` ("Older fixture work that is not shown.", 2025-06-01,
+//     published) and `now-draft` ("Draft fixture work that is never shown.", 2026-03-01, draft) never show. `now` holds
+//     open_to "Fixture note: open to a short chat about the tests, so please" and open_to_link_label "get in touch".
+//   - Reading paths, in position then title order: "Fixture path one" (pos 1), "Fixture path two" (pos 2) and "Fixture path two,
+//     continued" (pos 2, so title order, not slug order, puts it second), "Fixture path four" (pos 3). "Fixture path five" (pos 4)
+//     is the fifth non-empty path and is cut. "Fixture path empty" (pos 1, only missing items, so it takes no slot) and "Fixture path
+//     draft" (pos 1, draft) never show. Path one names fixture-post-02, the renamed fixture-old-address, a missing post, every-part
+//     and fixture-post-02 again. Path three holds fixture-post-04 and fixture-post-05, path four fixture-post-06, path five
+//     fixture-post-07.
+//   - Career steps: the draft "05-draft-step" has the role "Draft Role" and is never shown.
+const READ_TAGS = ["now", "reading_paths", "posts", "projects", "pages"];
+
+test.describe("home: Now and Start here from EmDash (HN1, HN2, HS1 to HS4)", () => {
+  test("HN1 Now shows the newest published entry's topics and date, and never an older or draft entry", async ({ page }) => {
+    await page.goto("/");
+    const now = page.locator("[data-now]");
+    await expect(now).toHaveCount(1);
+    await expect(now.locator("time")).toHaveAttribute("datetime", "2026-01-15");
+    await expect(now.locator("[data-now-updated]")).toContainText("January 15, 2026");
+    const topics = await now.locator("dd").allTextContents();
+    expect(topics[0]).toBe("Fixture work in progress on the test site.");
+    expect(topics[2]).toBe("Fixture research notes.");
+    expect(topics[3]).toBe("Fixture experiments with small models.");
+    const html = await page.content();
+    expect(html).not.toContain("Older fixture work that is not shown.");
+    expect(html).not.toContain("Draft fixture work that is never shown.");
+  });
+
+  test("HN2 the open-to line is the sentence, a space, a link to /contact/ with the label and a full stop", async ({ page }) => {
+    await page.goto("/");
+    const line = page.locator("[data-now-open-to] p");
+    await expect(line).toHaveText("Fixture note: open to a short chat about the tests, so please get in touch.");
+    await expect(line.locator("a")).toHaveAttribute("href", "/contact/");
+    await expect(line.locator("a")).toHaveText("get in touch");
+  });
+
+  test("HS1 Start here shows four paths ordered by position then title, and cuts the fifth", async ({ page }) => {
+    await page.goto("/");
+    const titles = await page.locator("[data-start-here] [data-reading-path] h3").allTextContents();
+    expect(titles.map((t) => t.trim())).toEqual(["Fixture path one", "Fixture path two", "Fixture path two, continued", "Fixture path four"]);
+    for (const left of ["Fixture path five", "Fixture path empty", "Fixture path draft"]) expect(await page.content(), left).not.toContain(left);
+    await expect(page.locator('[data-start-here] a[href="/writing/fixture-post-07/"]')).toHaveCount(0);
+  });
+
+  test("HS2 HS3 HS4 each path lists its resolved items: a rename followed, a missing item left out, a repeat shown once", async ({ page }) => {
+    await page.goto("/");
+    const items = async (title: string) =>
+      hrefs(page, `[data-start-here] [data-reading-path]:has(h3:text-is("${title}")) li a`);
+    expect(await items("Fixture path one")).toEqual(["/writing/fixture-post-02/", "/writing/text-only/", "/writing/every-part/"]);
+    expect(await items("Fixture path two")).toEqual(["/writing/fixture-post-03/", "/projects/minimal/", "/writing/long-title/"]);
+    expect(await items("Fixture path two, continued")).toEqual(["/writing/fixture-post-04/", "/writing/fixture-post-05/"]);
+    expect(await items("Fixture path four")).toEqual(["/writing/fixture-post-06/"]);
+  });
+
+  test("HS4 a path whose every item is left out takes no slot and no heading", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-start-here] [data-reading-path]")).toHaveCount(4);
+    await expect(page.locator("[data-start-here] h3", { hasText: "Fixture path empty" })).toHaveCount(0);
+  });
+});
+
+test.describe("SC1 SC2 SC4 caching and drafts on the new content", () => {
+  const lifetime = (headers: Record<string, string>) => {
+    const cdn = headers["cloudflare-cdn-cache-control"] ?? "";
+    expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=300");
+    expect(cdn, "cloudflare-cdn-cache-control").toContain("stale-while-revalidate=60");
+    expect(headers["set-cookie"], "set-cookie").toBeUndefined();
+  };
+  const tagsOf = (headers: Record<string, string>) => (headers["cache-tag"] ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);
+
+  test("SC1 SC2 the home page is tagged with now and reading_paths beside posts, projects and pages, cacheable for 300 s with 60 s stale and no cookie", async ({ request }) => {
+    const response = await request.get("/");
+    expect(response.status()).toBe(200);
+    const tags = tagsOf(response.headers());
+    for (const tag of READ_TAGS) expect(tags, "cache-tag").toContain(tag);
+    expect(tags).not.toContain("career_steps");
+    lifetime(response.headers());
+  });
+
+  test("SC1 SC2 About is tagged with career_steps beside posts and pages, cacheable for 300 s with 60 s stale and no cookie", async ({ request }) => {
+    const response = await request.get("/about/");
+    expect(response.status()).toBe(200);
+    const tags = tagsOf(response.headers());
+    for (const tag of ["career_steps", "posts", "pages"]) expect(tags, "cache-tag").toContain(tag);
+    expect(tags).not.toContain("now");
+    expect(tags).not.toContain("reading_paths");
+    lifetime(response.headers());
+  });
+
+  test("SC4 no draft Now entry, path, path item, career step or related post appears on the home page or About", async ({ request }) => {
+    const home = await (await request.get("/")).text();
+    const about = await (await request.get("/about/")).text();
+    for (const text of ["Draft fixture work that is never shown.", "Fixture path draft", "A draft post", "fixture-draft"]) expect(home, text).not.toContain(text);
+    for (const text of ["Draft Role", "A draft post", "fixture-draft"]) expect(about, text).not.toContain(text);
+    expect(home).not.toContain("/projects/draft/");
   });
 });

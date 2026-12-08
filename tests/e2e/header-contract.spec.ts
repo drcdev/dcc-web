@@ -5,20 +5,17 @@
 // on an on-demand response in workerd, that `_headers` does not also reach that response, and that the two paths
 // end up equal on the wire. The unit tests cannot see the adapter or the asset layer.
 // Since slice 9 (spec 055 FR-011, GW3) no public page is prerendered, so there is no static page to compare with.
-// The asset path is a real static file that still ships (`public/og-default.png`, answered by the asset layer on
-// the repository's own server, port 4321, which has the `assets` binding); the server path is the probe page
-// (tests/fixtures/server/header-probe.astro) on the fixture site (port 4322, the `sections` project), which has
-// none. The headers that apply to both must be equal; the CSP is held on the server page against the contract.
+// The asset path is a real static file that still ships (`public/og-default.png`, answered by the asset layer);
+// the server path is the probe page (tests/fixtures/server/header-probe.astro). Both are on the one server
+// (port 4321, playwright.config.ts) since slice 11 (FR-027, PW2). The headers that apply to both must be equal;
+// the CSP is held on the server page against the contract.
 import { test, expect } from "@playwright/test";
 import { headerRules } from "../helpers/headers";
 
 const contract = headerRules().get("/*")!;
 
-// The repository's own server (playwright.config.ts, first web server): it has the asset layer and `_headers`.
-const ASSET_SERVER = "http://127.0.0.1:4321";
-
 test("a server-rendered page carries the same headers as a file the asset layer answers", async ({ request }) => {
-  const staticResponse = await request.get(`${ASSET_SERVER}/og-default.png`);
+  const staticResponse = await request.get("/og-default.png");
   const serverResponse = await request.get("/header-probe/");
   expect(staticResponse.status()).toBe(200);
   expect(serverResponse.status()).toBe(200);

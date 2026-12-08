@@ -1,7 +1,10 @@
-// Component tests for <SelfAssessment> (contracts/assessment-ui.md U1, U2, U18; FR-001 to FR-003).
+// Component tests for <SelfAssessment> (contracts/assessment-ui.md U1, U2, U18; FR-001 to FR-003). Slice 11 (T013, SA3):
+// the block takes its definition from the data module (src/data/assessments/wayfinder.ts) and its id helpers from
+// src/lib/assessment/ids.ts; nothing here imports or mocks the old lookup (src/lib/assessment/lookup.ts).
 import { describe, expect, it } from "vitest";
 import SelfAssessment from "../../../src/components/assessment/SelfAssessment.astro";
-import { assessmentContentId, headingId } from "../../../src/lib/assessment/lookup.ts";
+import { wayfinder } from "../../../src/data/assessments/wayfinder.ts";
+import { assessmentContentId, headingId } from "../../../src/lib/assessment/ids.ts";
 import { statementSetVersion } from "../../../src/lib/assessment/version.ts";
 import { sampleAssessment } from "../../helpers/assessment.ts";
 import { byName, tags } from "../html.ts";
@@ -24,7 +27,19 @@ const inner = (open: RegExp, name: string): string => {
   return html.slice(from, html.indexOf(`</${name}>`, from));
 };
 const textOfHtml = (fragment: string) => fragment.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+/** Fifteen statements, one per radio group, and the page's own title: the block drawn from the module itself (SA3). */
+const fromModule = (await render(SelfAssessment, { assessment: "wayfinder" }, undefined, { pageFile: FILE })).replace(/ data-astro-source-(?:file|loc)="[^"]*"/g, "");
 const fieldsets = [...html.matchAll(/<fieldset\b[\s\S]*?<\/fieldset>/g)].map((m) => m[0]);
+
+describe("SelfAssessment from the module (SA3)", () => {
+  it("draws the module's title, its five shifts and fifteen statements when no data is passed", () => {
+    expect(wayfinder.title.trim(), "the module holds a definition").not.toBe("");
+    expect(textOfHtml(/<h2\b[^>]*>([\s\S]*?)<\/h2>/.exec(fromModule)![1]!)).toBe(wayfinder.title);
+    expect(fromModule).toContain(`data-version="${statementSetVersion(wayfinder.shifts)}"`);
+    expect([...fromModule.matchAll(/<fieldset\b/g)]).toHaveLength(15);
+    for (const shift of wayfinder.shifts) for (const statement of shift.statements) expect(textOfHtml(fromModule), statement.slice(0, 30)).toContain(statement.replace(/\s+/g, " ").trim().slice(0, 40));
+  });
+});
 
 describe("SelfAssessment markup", () => {
   it("is one section named by its own level-2 heading, carrying the statement set version (FR-019)", () => {

@@ -1,4 +1,4 @@
-// The fixture site (port 4322) holds fixture content only (issue #69): its projects and posts are the seed's (seed/fixtures.json), so the specs that run
+// The fixture site (port 4321) holds fixture content only (issue #69): its projects and posts are the seed's (seed/fixtures.json), so the specs that run
 // on it own every item they assert on. `prepareFixtureSite` lays the tree out without the Astro build.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -36,6 +36,23 @@ describe("the fixture site's content", () => {
   // fixture pages (`sections`, `contact-form`, `built-in-blocks`) are seeded entries in seed/fixtures.json.
   it("holds no page file: pages come from the seed", () => {
     expect(existsSync(resolve(siteRoot, "src/content/pages"))).toBe(false);
+  });
+});
+
+// The empty-listing probe (slice 11, T082) is a fixture-only page, copied here and never into the real source.
+describe("the fixture site's empty-listing probe", () => {
+  const root = resolve(tempRoot, "fixture-site-probe");
+  beforeAll(() => {
+    mkdirSync(tempRoot, { recursive: true });
+    prepareFixtureSite(root);
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it("is copied to src/pages/empty-listing-probe.astro, and the repository has no such page", () => {
+    expect(readFileSync(resolve(root, "src/pages/empty-listing-probe.astro"), "utf8")).toBe(
+      readFileSync(resolve(repoRoot, "tests/fixtures/server/empty-listing-probe.astro"), "utf8"),
+    );
+    expect(existsSync(resolve(repoRoot, "src/pages/empty-listing-probe.astro"))).toBe(false);
   });
 });
 
@@ -89,15 +106,13 @@ describe("the fixture site's root", () => {
   });
 });
 
-describe("the specs that run only on the fixture site", () => {
-  const specs = ["blog-cards-seeded", "blog-seeded", "posts-seeded", "posts-preview-seeded", "home-about-seeded", "seo-seeded", "blog-pagination", "projects-seeded", "projects-preview-seeded", "projects-no-js", "projects-motion", "projects-forced-colors", "projects-reflow"].map((name) => `tests/e2e/${name}.spec.ts`);
+describe("the browser specs", () => {
+  // Slice 11 (FR-026): no spec reads a content file; what they assert comes from the seed or the typed assessment module.
+  const specs = readdirSync(resolve(repoRoot, "tests/e2e")).filter((name) => name.endsWith(".ts"));
 
-  it.each(specs)("%s reads no real content", (spec) => {
-    const source = readFileSync(resolve(repoRoot, spec), "utf8");
-    const imports = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*["'][^"']*helpers\/content(?:\.ts)?["']/g)];
-    const names = imports.flatMap((match) => match[1]!.split(",").map((name) => name.trim()));
-    const real = names.filter((name) => ["posts", "projects", "realPosts", "pages"].includes(name));
-    expect(real).toEqual([]);
+  it.each(specs)("%s imports no content helper", (name) => {
+    const source = readFileSync(resolve(repoRoot, "tests/e2e", name), "utf8");
+    expect(source).not.toMatch(/from\s+["'][^"']*helpers\/content(?:\.ts)?["']/);
   });
 });
 
@@ -149,7 +164,7 @@ describe("the fixture site's seed", () => {
     expect(read(resolve(root, "src/worker.ts"))).toBe(read(resolve(repoRoot, "src/worker.ts")));
     expect(config.send_email).toEqual(real.send_email);
     // `wrangler dev --env-file` binds a value from the file only when `secrets.required` names it, so the Turnstile
-    // test secret is named here (the 4321 server gets it the same way from the real config's list).
+    // test secret is named here (the real Worker gets it the same way from the real config's list).
     expect(config.secrets).toEqual({ required: ["TURNSTILE_SECRET_KEY"] });
     const files = (dir: string): string[] =>
       readdirSync(dir, { recursive: true, withFileTypes: true })

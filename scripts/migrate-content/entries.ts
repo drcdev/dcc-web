@@ -549,6 +549,11 @@ function mapCareer(root: string): MappedEntry[] {
 				year: Number(award.year),
 				...(award.href ? { link: String(award.href) } : {}),
 			}));
+			for (const award of raw.awards as Raw[]) {
+				if (award.href && !/^https:\/\//i.test(String(award.href))) {
+					entry.report.push({ kind: "award-link", message: `${award.name}: the link ${award.href} is not https; kept as given, check it in the admin` });
+				}
+			}
 		}
 		if (Array.isArray(raw.posts) && raw.posts.length) {
 			entry.relations.push({
@@ -589,21 +594,22 @@ function mapNow(root: string): MappedEntry[] {
 		put(entry.data, "mba_research", front.mbaResearch);
 		put(entry.data, "ai_experiments", front.aiExperiments);
 		const text = body.trim();
-		const link = LINK.exec(text);
-		if (link) {
+		// FR-018a: the split takes a body whose last sentence ends in exactly one link, to /contact/. Any
+		// other shape is reported, the whole body is kept as the sentence and the label is left empty.
+		const links = [...text.matchAll(new RegExp(LINK.source, "g"))];
+		const link = links[0];
+		const trailing = link && text.slice(link.index + link[0].length).replace(/^[\s.]*$/, "") === "";
+		if (links.length === 1 && link && trailing && link[2] === "/contact/") {
 			put(entry.data, "open_to_link_label", link[1]);
-			// The template makes the link itself. A link at the end of the sentence is removed; one in
-			// the middle leaves its words in place.
-			const trailing = text.slice(link.index + link[0].length).replace(/^[\s.]*$/, "") === "";
-			entry.data.open_to = trailing
-				? text.slice(0, link.index).trim()
-				: text.replace(LINK, "$1");
-			if (link[2] !== "/contact/") {
-				entry.report.push({ kind: "now-link", message: `the link goes to ${link[2]}, but the template links to the contact page` });
-			}
+			entry.data.open_to = text.slice(0, link.index).trim();
 		} else {
 			entry.data.open_to = text;
-			entry.report.push({ kind: "now-link", message: "the body has no link, so open_to_link_label is empty" });
+			entry.report.push({
+				kind: "now-link",
+				message: links.length
+					? "the body does not end in one link to /contact/, so the whole body is the sentence and open_to_link_label is empty; set the label in the admin"
+					: "the body has no link, so open_to_link_label is empty",
+			});
 		}
 		return entry;
 	});

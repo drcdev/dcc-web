@@ -1,4 +1,4 @@
-// The home page on the fixture site (port 4322, playwright.config.ts project `sections`), whose
+// The home page on the fixture site (port 4321, playwright.config.ts project `sections`), whose
 // home page is the seeded fixture home page (seed/fixtures.json) with the fixture Now file and fixture reading
 // paths (scripts/build-fixture-site.ts). Spec 040: Now (US1), Start here (US2), Recent writing (US3); the
 // introduction card and its buttons (spec 051) at the end.
@@ -266,7 +266,7 @@ test.describe("Recent writing", () => {
   });
 });
 
-// Moved from pages.spec.ts, which ran on the 4321 server, whose database holds no posts (slice 8, FR-028).
+// Moved from pages.spec.ts, which ran on the retired empty server, whose database held no posts (slice 8, FR-028).
 // The case "Recent writing comes after the body content" there repeated "sits after the intro and before
 // Start here" above and was removed.
 test("home Recent writing names the series and links to both (US5)", async ({ page }) => {
@@ -312,7 +312,7 @@ test.describe("home introduction card (FR-016 to FR-019, FR-028a)", () => {
   });
 
   // The old "optimised WebP" row is tests/component/HomeIntro.test.ts ("draws a photo with a stored size as an optimised
-  // WebP"): the fixture photo has no stored size and 4322 refuses resized addresses, so only a component can show it.
+  // WebP"): the fixture photo has no stored size and 4321 refuses resized addresses, so only a component can show it.
   test("the photo loads with high priority", async ({ page }) => {
     await page.goto("/");
     const img = page.locator("main section").first().locator("img");

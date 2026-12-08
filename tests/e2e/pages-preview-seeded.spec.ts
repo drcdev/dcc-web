@@ -1,4 +1,4 @@
-// Draft pages and signed preview links, on the seeded fixture server (port 4322, project `sections`; slice 9,
+// Draft pages and signed preview links, on the seeded fixture server (port 4321, project `sections`; slice 9,
 // task T025; contracts/public-routes.md G4, GC4, GM2; contracts/page-rendering.md T7; spec FR-005, FR-005a,
 // SC-006). Written first and failing (Constitution I): no page route reads the `pages` collection yet.
 // Mirrors tests/e2e/projects-preview-seeded.spec.ts. The fixture-only page `/preview-link/` (tests/fixtures/
@@ -32,7 +32,7 @@ async function signed(request: APIRequestContext, slug: string, expiresIn?: numb
 
 /** The same link with its signature changed on its first character, all six bits of which are data. */
 function altered(path: string): string {
-  const url = new URL(path, "http://localhost:4322");
+  const url = new URL(path, "http://localhost:4321");
   const token = url.searchParams.get("_preview")!;
   const start = token.lastIndexOf(".") + 1;
   expect(start, "the token has a payload and a signature").toBeGreaterThan(0);
@@ -61,7 +61,7 @@ test.describe("a draft page for a visitor (G4, SC-006)", () => {
     const { path: expired } = await signed(request, DRAFT_SLUG, -60);
     const { path: other } = await signed(request, "work-with-me");
     // A valid token for another entry, carried on this draft's address.
-    const otherToken = new URL(other, "http://localhost:4322").searchParams.get("_preview")!;
+    const otherToken = new URL(other, "http://localhost:4321").searchParams.get("_preview")!;
     for (const [name, address] of [
       ["expired", expired],
       ["altered", altered(valid)],

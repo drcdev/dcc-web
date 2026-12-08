@@ -72,7 +72,7 @@ describe("HomeIntro structure", () => {
   });
 
   // Ported from the removed pages.spec.ts "the photo is an optimised WebP loaded with high priority" (slice 9, T053):
-  // the 4322 server refuses resized addresses (localhost is no allowed image host), so only the component shows it.
+  // the 4321 server refuses resized addresses (localhost is no allowed image host), so only the component shows it.
   it("draws a photo with a stored size as an optimised WebP, eager and high priority", () => {
     const [img] = byName(sized, "img");
     expect(img!.attrs.src).toMatch(/\.webp|f=webp/);

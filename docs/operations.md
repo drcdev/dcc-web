@@ -302,12 +302,17 @@ carries its entry's own id (the home page also `posts` and `projects`, About als
 editing or unpublishing a page purges `pages` and the entry's id; saving a menu purges its menu tag. So
 a new link, a renamed link or a reordered menu shows on every page on the next request, not after a deploy.
 
+Now, the reading paths and the career steps work the same way (slice 11). Publishing, editing or
+unpublishing the Now entry purges the `now` tag, a reading path purges `reading_paths` and a career step
+purges `career_steps`. The home page carries `now` and `reading_paths`, and About carries `career_steps`, so
+the change shows on the next request. Nothing is purged by hand.
+
 - A change that purges nothing still shows: a picture's alt text or caption edited in the media library
   shows within 6 minutes (the 5-minute lifetime plus the 1-minute stale window). So does renaming a
   Tag's label in the admin: it purges only EmDash's `emdash:taxonomy:tag` tag, which no page carries, so
   the pills and the Projects filter show the new label within 6 minutes. (Assigning a Tag to an entry or
   removing it does purge the `projects` tag.)
-- A change in code or files (topic settings, career steps, reading paths, templates)
+- A change in code or files (topic settings, templates)
   arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
 - A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
 - Worker Previews are never cached, so on a preview address every change shows on the next request.
@@ -556,3 +561,96 @@ unread. A revert made after the freeze ended is made the same day as the failure
 that day's page or menu changes, copied from the public site into the files by an agent. The `path` rule can
 stay as it is after a revert: the old code does not read it. Once this slice has merged, reverting slice 10
 alone is no longer supported.
+
+## Editing Now, a reading path or a career step
+
+Since slice 11 these are entries in the EmDash admin, like posts, projects and pages: there is no file to
+edit, no pull request, no build and no agent in the path. Don writes, previews and publishes each one
+himself, and it is live within a minute of publishing (see "After a publish"). `docs/content-model.md`
+says what each field is for. An agent can leave a draft; only Don publishes.
+
+**Now.** In the admin, open Now. The home page shows the newest published entry, so to change Now, add a
+new entry (or edit the published one) and publish it. Set `updated` (the date shown), the four one-line
+fields (`working_on`, `reading`, `mba_research`, `ai_experiments`) and the "open to" line. The "open to"
+line is two fields: `open_to` is the sentence and `open_to_link_label` is the words in it that link to the
+contact page. The home page draws the line only when both hold text, so fill in both. The page makes the
+link itself, so it cannot break.
+
+**A reading path.** Open Reading paths. Each path has a title, a one-sentence description, a position from
+1 to 4 and one to five items. An item is a kind (post or project) and that entry's address (its slug), typed
+in reading order. A renamed post or project is followed through EmDash's redirect (at most three steps), as
+`docs/content-model.md` says, and the home page leaves out an item it cannot find or that is not published,
+so check the path after deleting or unpublishing a post or a project.
+
+**A career step.** Open Career steps. Each step has a role, an organization, a start and end month
+(`2021-03`, or `present` for the end), the scope, and optional lists of achievements, leadership items and
+awards (an award link must be an https address). Related posts are picked from the posts. The timeline puts
+the newest start first, and the newest is the current role.
+
+**Preview, then publish.** Use the admin's preview button before publishing. The preview Worker has its own
+copy of the content, so a change made there does not reach the public site; publish on the preview first
+when you want to see the page drawn, then make the same change on production. Publishing purges the
+collection's tag (see "After a publish").
+
+**Conventions, not checks.** These rules used to fail the build when a file broke them. Nothing checks them
+now; they are Don's to keep when he edits:
+- Don's job title appears only on the About page, never in other copy; describe what he leads instead.
+- There is one current role, the newest step, and it is the only step with no end month.
+- There are at most four reading paths, at positions 1 to 4, and each item appears once.
+- There is one Now entry that matters: the newest published one is shown, so unpublish the old one if you
+  add another.
+- `updated` is not in the future.
+- A step's end month is not before its start month.
+
+**Where the first entries came from, and the script.** The seven career steps, two reading paths and the
+Now entry were moved from files by `scripts/operations/migrate-home-about.sh`, which Don runs in a real
+terminal. It asks for a typed `yes` before each round, reads the files from one commit of `main` (it
+prints which) with `git archive`, creates drafts only, and is safe to run again: an entry that already
+exists is left alone, so a second run creates nothing. A run that stops part way exits with a plain message
+saying what failed; run it again once the cause is fixed. Run it as
+
+```
+EMDASH_PREVIEW_URL=<branch preview alias> bash scripts/operations/migrate-home-about.sh
+```
+
+with the environment variables named in the script's header (`EMDASH_PREVIEW_TOKEN`, `EMDASH_PREVIEW_HEADERS`,
+`EMDASH_TOKEN`, `EMDASH_HEADERS`). Both sites sit behind Cloudflare Access ("Getting the script through
+Cloudflare Access", above, says why), so sign in to each with `cloudflared` and export its headers. The branch
+alias is the one placeholder: the pull request body names it.
+
+```
+cloudflared access login https://<alias>-dcc-web.drc-dev.workers.dev
+export EMDASH_PREVIEW_HEADERS="cf-access-token: $(cloudflared access token -app=https://<alias>-dcc-web.drc-dev.workers.dev)"
+cloudflared access login https://www.doncoleman.ca/_emdash/admin
+export EMDASH_HEADERS="cf-access-token: $(cloudflared access token -app=https://www.doncoleman.ca/_emdash/admin)"
+```
+
+The order is backup A first (`bash scripts/operations/backup-content.sh`), then the preview round,
+a pause for you to read the drafts there and publish them, then production. The script prints, for each
+round, one "Created ..." line and the report lines to act on: a reading path item or a related post that is
+missing on that site (`path-item`, `relation`), an award link that is not https (`award-link`) and a Now
+body that did not split into its sentence and link label (`now-link`; fill in the two fields by hand). It
+writes everything printed to `.cache/operations/migrate-home-about-<time>.log`, with every token, header
+value and the preview address removed. That log is the record: write nothing down by hand. After the switch
+merges, `main` holds no content files, so a later run names a commit that does, the merge's first parent
+(`<merge>^1`).
+
+**The freeze.** Career steps, reading paths and Now are frozen from the moment Don starts the production
+round until the agent posts a passing address comparison after the deploy. Don keeps the freeze; no tool
+enforces it. Frozen means no change to those three collections' files on `main`, and no edit, publish,
+unpublish or delete of their entries in the production admin, apart from the repairs listed after the round.
+A change that cannot wait (an urgent Now edit) is made before the merge in both places the same day: a
+content pull request to the file and the same edit to the entry, which is then read again. After the merge
+the file no longer matters, and an urgent edit is made in the admin only.
+
+**Going back.**
+- After the preview round: delete the preview drafts in the preview admin and run the round again, or roll
+  the preview database back with Time Travel.
+- After the production round and before the merge: nothing public reads the three collections from EmDash
+  yet. Delete the drafts or entries in the production admin, or restore production to backup A (backup B once
+  the ten entries are published) with Time Travel, and run the round again.
+- After the merge: revert the pull request through the normal release gate. It brings back the content
+  files, the readers and the second test server. Entries edited in the admin after the merge are not in the
+  files, so a revert made after the freeze ended is made the same day as the failure and carries that day's
+  changes, copied from the public site into the files by an agent. The entries stay in the content database,
+  but no page reads them while reverted, and Don does not edit or publish these entries while reverted.

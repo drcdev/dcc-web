@@ -6,5 +6,5 @@
     "noEmit": true
   },
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "worker", "src/worker.ts", "tests/fixtures/server/built-in-blocks.astro"]
+  "exclude": ["dist", "worker", "src/worker.ts", "tests/fixtures/server/built-in-blocks.astro", "tests/fixtures/server/empty-listing-probe.astro"]
 }

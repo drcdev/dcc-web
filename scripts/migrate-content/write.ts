@@ -79,6 +79,8 @@ export interface WriteSummary {
 	errors: SummaryReportLine[];
 	/** Per page, the counts of the file against the entry (SC-002). */
 	pages: PageComparison[];
+	/** True when a write threw and the run stopped there; `created` holds what was written before it. */
+	stopped?: boolean;
 	/** Entry id by `collection/slug`, for every collection the run looked at. */
 	ids: Record<string, string>;
 }
@@ -306,6 +308,16 @@ export async function writeEntries(
 			if (resolved.length) references[relation.field] = resolved;
 		}
 
+		// A reading path's items point at posts and projects by slug. A missing target is reported and the item stays.
+		if (entry.collection === "reading_paths" && Array.isArray(data.items)) {
+			for (const item of data.items as Array<{ kind?: string; entry?: string }>) {
+				const target = item.kind === "project" ? "projects" : "posts";
+				if (item.entry && !(await idsIn(target)).has(item.entry)) {
+					note(entry, "path-item", `item ${target}/${item.entry} not found on the target; the item is kept, so repair it in the draft`);
+				}
+			}
+		}
+
 		const compared = comparePage(entry, data, pictureFields(data));
 		if (compared) {
 			summary.pages.push(compared.page);
@@ -336,9 +348,22 @@ export async function writeEntries(
 			e.relations.every((r) => r.targets.every((t) => !waiting.has(`${t.collection}/${t.slug}`) || (t.collection === e.collection && t.slug === e.slug))),
 		);
 		const batch = ready.length ? ready : [pending[0]];
-		for (const entry of batch) await write(entry);
+		for (const entry of batch) {
+			try {
+				await write(entry);
+			} catch (error) {
+				// Stop at the first error and keep what was created, so the caller can list it (spec 057 FR-019a).
+				fail(entry, "create-failed", `the run stopped here: ${(error as Error).message}`);
+				summary.stopped = true;
+				return finish();
+			}
+		}
 		pending = pending.filter((e) => !batch.includes(e));
 	}
-	for (const [collection, ids] of known) for (const [slug, id] of ids) summary.ids[`${collection}/${slug}`] = id;
-	return summary;
+	return finish();
+
+	function finish(): WriteSummary {
+		for (const [collection, ids] of known) for (const [slug, id] of ids) summary.ids[`${collection}/${slug}`] = id;
+		return summary;
+	}
 }

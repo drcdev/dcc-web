@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 // Page templates the shell E2E specs run against (contracts/shell-dom.md).
 //
-// Slice 9 (T029, T032): every page row is a seeded fixture page on 4322, drawn on request from the `pages`
+// Slice 9 (T029, T032): every page row is a seeded fixture page on 4321, drawn on request from the `pages`
 // collection (seed/fixtures.json), not a page file on the 4321 server.
 //
 // The not-found page was built in Phase 7 (T071, src/pages/404.astro; T072
@@ -11,15 +11,15 @@ import { fileURLToPath } from "node:url";
 // marked `fixme` while it didn't exist now run and must pass.
 
 /**
- * The fixture site (scripts/build-fixture-site.ts), served on port 4322 by playwright.config.ts.
+ * The fixture site (scripts/build-fixture-site.ts), served on port 4321 by playwright.config.ts.
  * A template on it has an absolute address; `page.goto`, `request.get` and `page.route` all take one.
  */
-export const FIXTURE_SITE = "http://localhost:4322";
+export const FIXTURE_SITE = "http://localhost:4321";
 
 /**
  * The addresses of the fixture home page's two buttons, read from the seed (`intro_link_url` and
  * `intro_second_link_url` of the page at `/`), so a spec never reads a page file for them (slice 9, T029; replaces
- * `homeCtaHref` from tests/helpers/content.ts).
+ * the old content helper's home-button reader).
  */
 const homeButtons = (() => {
   const seed = JSON.parse(readFileSync(fileURLToPath(new URL("../../seed/fixtures.json", import.meta.url)), "utf-8")) as {
@@ -34,7 +34,7 @@ export const FIXTURE_HOME_SECOND_BUTTON: string = homeButtons.second;
 
 // Every template that shows a post (the post page, the listings, the series and topic pages, and the home
 // and About pages that draw from posts) is on the seeded fixture site, whose database holds the posts
-// (slice 8, FR-028). The 4321 server's local database holds none. Its addresses are absolute.
+// (slice 8, FR-028). The empty server that used to share that port held none, and is retired. Its addresses are absolute.
 export const TEMPLATES = [
   { name: "home", path: `${FIXTURE_SITE}/`, built: true },
   { name: "not-found", path: `${FIXTURE_SITE}/nope/`, built: true },

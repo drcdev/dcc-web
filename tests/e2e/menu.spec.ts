@@ -5,7 +5,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { FIXTURE_SITE, MENU_BUTTON, NAV_LIST } from "./templates.ts";
 
-// Slice 9 (T029): the mobile menu is checked on the seeded fixture home page (4322), whose menu comes from EmDash.
+// Slice 9 (T029): the mobile menu is checked on the seeded fixture home page (4321), whose menu comes from EmDash.
 test.use({ baseURL: FIXTURE_SITE, viewport: { width: 390, height: 844 } });
 
 const button = (page: Page) => page.locator(MENU_BUTTON);

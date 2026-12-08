@@ -52,9 +52,6 @@ siblings to these paths instead of new conventions.
 
 | Path | Holds | Later features add |
 |---|---|---|
-| `src/content.config.ts` | Every file-based collection definition (`assessments`, `now`, `readingPaths` and `career`; pages, posts and projects are in EmDash, so there is no `pages`, `landing`, `posts` or `projects` collection) | Nothing; add a collection here |
-| `src/content/collections/` | One `<name>-rules.ts` per collection: its schema, build-time checks and limits | A new collection adds its own rules file |
-| `src/lib/content/schema-fields.ts` | The link-target rule (`linkTarget`) the seed repeats | Nothing; reuse |
 | `src/components/project/` (`BuildLinks`, `ProjectInvitation`, `StoryHeader`, `StoryNav`, `ProjectRow`) | The project story furniture; the story body is drawn from EmDash by `src/lib/cms/EntryBody.astro` | Reused |
 | `src/pages/projects/` | The Projects index and the one story route `[slug].astro` | Nothing |
 | `src/components/Pill.astro` and `src/components/post/TopicPill.astro` | Two pills on purpose, not one: `Pill` is the bordered rectangular text label the portfolio uses for a project's status and themes (`project/StatusPill.astro`, `project/ThemePills.astro`), with a decorative tone (the Retired status alone uses the filled mauve tone, the other statuses stay bordered) and an optional link; `TopicPill` is the blog's rounded, topic-coloured link to a topic page (`post/topic-styles.ts`), used on post cards, the post header and the topic pill row | Reuse the one that matches: a label takes `Pill`, a topic link takes `TopicPill` |

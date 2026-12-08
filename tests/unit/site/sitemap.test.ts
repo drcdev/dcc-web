@@ -1,7 +1,7 @@
 // The site's own `/sitemap.xml` address list (slice 9, FR-016; contracts/public-routes.md G9; research R3). It
 // absorbs the writing sitemap's list (tests/unit/site/sitemap-writing.test.ts, deleted with the route in Phase 7)
 // and adds published pages, `/interactive/wayfinder/` and the leave-outs. This file replaces the old one that
-// ran the `@astrojs/sitemap` integration's build hook: that integration is removed by this slice (spec FR-016,
+// ran the sitemap integration's build hook: that integration is removed by this slice (spec FR-016,
 // T009). Layer: unit; the readers are replaced by fakes, so the test needs no database.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REDIRECT_LINES } from "../../fixtures/redirect-lines.ts";

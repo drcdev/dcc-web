@@ -18,10 +18,11 @@
 // module draws, before the next paint: the content then appears in its final place, and it is far taller than a
 // window (the earlier result and fifteen statements), so dropping the reserved height moves nothing in view.
 // Without JavaScript, or without a result link, the mark never appears and the page is unchanged.
-// The optional `data` prop replaces the collection lookup and exists for component tests only.
+// The optional `data` prop replaces the lookup in src/data/assessments/ and exists for component tests only.
 import linkInit from "../../scripts/assessment-link-init.js?raw";
-import type { Assessment } from "../../content/collections/assessment-rules.ts";
-import { assessmentContentId, headingId, resolveAssessment } from "../../lib/assessment/lookup.ts";
+import { wayfinder } from "../../data/assessments/wayfinder.ts";
+import type { Assessment } from "../../lib/assessment/types.ts";
+import { assessmentContentId, headingId } from "../../lib/assessment/ids.ts";
 import { statementSetVersion } from "../../lib/assessment/version.ts";
 
 export interface Props {
@@ -30,8 +31,9 @@ export interface Props {
 }
 
 const { assessment: id, data } = Astro.props;
-const file = Astro.locals.pageFile ?? "this page";
-const assessment = await resolveAssessment(file, id, data);
+const known: Readonly<Record<string, Assessment>> = { wayfinder };
+const assessment = data ?? known[id];
+if (!assessment) throw new Error(`assessment="${id}" has no definition in src/data/assessments/. Known: ${Object.keys(known).join(", ")}.`);
 
 // Only what the browser needs: no statements (the form holds them) and, of course, no answers.
 const payload = JSON.stringify({

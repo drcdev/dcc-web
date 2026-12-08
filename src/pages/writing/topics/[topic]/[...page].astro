@@ -6,19 +6,14 @@ export const prerender = false;
 // category a published post uses (spec 013 research R9); any other id, a series id (which has its own address)
 // and a page past the last answer the not-found page. It opens with the topic banner (its `h1`), then the
 // topic's posts, paged like all posts, and has no pill row. A topic with no posts gets a message and a link to
-// all posts.
-import BaseLayout from "../../../../layouts/BaseLayout.astro";
-import CardGrid from "../../../../components/post/CardGrid.astro";
-import Pagination from "../../../../components/post/Pagination.astro";
-import TopicBanner from "../../../../components/post/TopicBanner.astro";
-import { blog } from "../../../../config/blog.ts";
-import { findTopic, topics } from "../../../../config/topics.ts";
+// all posts (the markup is in components/post/TopicPage.astro).
+import TopicPage from "../../../../components/post/TopicPage.astro";
+import { topics } from "../../../../config/topics.ts";
 import { cacheWithShell } from "../../../../lib/cms/cache.ts";
 import { answerNotFound, answerReadFailure } from "../../../../lib/cms/failure.ts";
 import { pageNumber, paginate } from "../../../../lib/cms/pagination.ts";
 import { getPublishedPosts } from "../../../../lib/cms/posts.ts";
 import { isInTopic, topicPageIds } from "../../../../lib/cms/topics.ts";
-import { topicLabel } from "../../../../lib/content/topic-ids.ts";
 import { getSiteNavigation } from "../../../../lib/cms/navigation.ts";
 
 const id = Astro.params.topic ?? "";
@@ -39,39 +34,6 @@ const page = paginate(
 if (!page) return answerNotFound(Astro);
 
 cacheWithShell(Astro.cache, read.cacheHint, ["posts"], navigationRead.cacheHint);
-const topic = findTopic(id);
-const name = topic?.name ?? topicLabel(id);
-const navigation = navigationRead.navigation;
-const suffix = page.page > 1 ? `, page ${page.page}` : "";
-const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 ---
 
-<BaseLayout
-  title={`${name}${suffix}`}
-  description={`${topic?.description ?? `Posts on ${name.toLowerCase()}.`}${suffix ? ` (page ${page.page})` : ""}`}
-  navigation={navigation}
->
-  <link slot="head" rel="alternate" type="application/rss+xml" title={blog.feedTitle} href={feedHref} />
-  <div class="mx-auto max-w-screen-lg">
-    <TopicBanner topic={id} page={page.page} />
-
-    {
-      page.items.length > 0 ? (
-        <CardGrid posts={page.items} data-topic-grid="" />
-      ) : (
-        <div>
-          <p class="text-lg text-dusk-700 dark:text-mist-300">There are no posts on this topic yet.</p>
-          <p class="mt-4">
-            <a
-              href="/writing/all/"
-              class="inline-block px-1 py-1 font-medium text-dusk-900 underline underline-offset-4 hover:text-rust-700 dark:text-white dark:hover:text-rust-400"
-              >All posts</a
-            >
-          </p>
-        </div>
-      )
-    }
-
-    <Pagination currentPage={page.page} lastPage={page.totalPages} base={`/writing/topics/${id}/`} />
-  </div>
-</BaseLayout>
+<TopicPage topic={id} page={page} navigation={navigationRead.navigation} />

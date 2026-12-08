@@ -1,4 +1,4 @@
-// Stubs POST /api/questions for the panel journeys. The fixture site on port 4322 is served by
+// Stubs POST /api/questions for the panel journeys. The fixture site on port 4321 is served by
 // `wrangler dev` from the fixture build's generated config, which binds no AI model, so no real
 // model is ever called (specs/022 research R12).
 import type { Page } from "@playwright/test";

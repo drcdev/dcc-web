@@ -1,5 +1,5 @@
-// Local layer of the site check: the crawler runs against the seeded fixture site served by `wrangler dev` (port 4322,
-// project `sections`; slice 9, T056, FR-024: the 4321 server serves no page). It starts from `/sitemap.xml`, which
+// Local layer of the site check: the crawler runs against the seeded fixture site served by `wrangler dev` (port 4321,
+// project `sections`; slice 9, T056, FR-024: the empty server it replaced served no page). It starts from `/sitemap.xml`, which
 // lists the pages, posts, projects and the assessment page, and follows every internal link, including
 // `/privacy-policy/` from the contact template. A broken internal link fails it. The crawler maps the fallback origin
 // the sitemap declares onto the base. No `expectNoindex`: a localhost host does not match the host-scoped `_headers`
@@ -7,7 +7,7 @@
 import { test, expect } from "@playwright/test";
 import { crawl, formatFailures } from "../../scripts/site-check/crawl.ts";
 
-const BASE = "http://localhost:4322";
+const BASE = "http://localhost:4321";
 const POST_PAGE = /^\/writing\/(?!all\/|rss\.xml|topics\/|drift\/|convergence\/)[^/]+\/$/;
 const WAYFINDER = "/interactive/wayfinder/";
 
@@ -30,7 +30,7 @@ test("every sitemap page and internal link resolves", async ({ playwright }) => 
       },
     });
     expect(result.pagesChecked).toBeGreaterThan(0);
-    // The assessment page's definition is real content kept in Git (until slice 11), and it links to real posts that
+    // The assessment page's definition is a typed module in the repository, and it links to real posts that
     // this seeded server does not hold. A link from that page to a post page is not checked here; that every one
     // resolves is the live site check (scripts/site-check, run after a deploy). Every other link, including every link
     // to a seeded post, is checked: a post link from any other page that fails is a failure.

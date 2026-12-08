@@ -10,7 +10,7 @@
 // "total under 30 KB". The total-transfer limit is 150 KB since feature 018 (self-hosted type).
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { FIXTURE_SITE, TEMPLATES } from "./templates.ts";
-import { readAssessment } from "../helpers/content.ts";
+import { wayfinder as assessment } from "../../src/data/assessments/wayfinder.ts";
 
 const BUDGET = {
   lcpMs: 2500,
@@ -88,15 +88,15 @@ async function measure(browser: Browser, path: string, interact?: (page: Page) =
 }
 
 // What this measures, and what it does not (slice 8, T085; FR-028, SC-006). Every post, listing, series, topic,
-// home and About page in TEMPLATES is measured on the seeded fixture site (port 4322), one run each, with the
+// home and About page in TEMPLATES is measured on the seeded fixture site (port 4321), one run each, with the
 // profile above; `writing-all` is the 12-card listing (the fixture has 21 published posts). Slice 10 (T022, SC-006)
 // adds the Projects page and the seeded story `/projects/every-part/` through the same list. The weights are
 // those of the pages the post routes draw, with their scripts, styles and fonts.
 // Slice 9 (T033, SC-005): TEMPLATES now holds the seeded fixture pages, so the fixture home, About, contact and a
-// default page are measured by the same loop on 4322 with the same limits.
+// default page are measured by the same loop on 4321 with the same limits.
 // NOT measured: the weight of resized pictures. The seeded pictures are small flat PNGs served from
 // /fixture-media/ with no stored width or height, and `image.remotePatterns` allows only the site's own
-// https hosts, so the image endpoint refuses them on 4322 and a picture draws at its stored size. The
+// https hosts, so the image endpoint refuses them on 4321 and a picture draws at its stored size. The
 // resized-picture weight is the production check on a cached page (quickstart), and the srcset and sizes the
 // route asks for are unit and component tests (tests/component/post/PostHero.test.ts, PostCard.test.ts).
 
@@ -142,9 +142,8 @@ for (const template of TEMPLATES) {
 
 // specs/037 FR-018b, SC-005 (slice 8 FR-019): the self-assessment page keeps the same budget at load and after
 // the lazily loaded module has run (scroll to the block, answer, show the results). The page is built from
-// the assessment file, on the seeded fixture site. The limits are not changed.
+// the typed assessment module, on the seeded fixture site. The limits are not changed.
 const ASSESSMENT_PAGE = `${FIXTURE_SITE}/interactive/wayfinder/`;
-const assessment = readAssessment("wayfinder");
 test.describe("the self-assessment page — page budget", () => {
   const check = (m: Measurement) => {
     expect(m.lcp, "LCP was recorded").not.toBeNull();

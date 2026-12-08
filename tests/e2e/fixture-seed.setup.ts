@@ -3,12 +3,12 @@ import { expect, test as setup, type APIRequestContext } from "@playwright/test"
 // Loads seed/fixtures.json (bundled into the fixture build) into the fixture server's empty local
 // database through EmDash's own setup call. Content entries are applied in bounded batches, so the
 // call is repeated until `seedComplete` is true. Every other Playwright project depends on this one.
-const SETUP_URL = "http://localhost:4322/_emdash/api/setup";
-const BLOCKS_URL = "http://localhost:4322/built-in-blocks/";
+const SETUP_URL = "http://localhost:4321/_emdash/api/setup";
+const BLOCKS_URL = "http://localhost:4321/built-in-blocks/";
 const MAX_CALLS = 30;
 
 // The one media record fixture-post-11's unsized picture names; the seed cannot make it (issue #244).
-const MEDIA_RECORD_URL = "http://localhost:4322/media-record/";
+const MEDIA_RECORD_URL = "http://localhost:4321/media-record/";
 
 setup("seed the fixture server", async ({ request }) => {
   setup.setTimeout(240_000);

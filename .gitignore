@@ -73,3 +73,6 @@ Thumbs.db
 
 # EmDash's local migration record (generated; emdash-env.d.ts is committed)
 .emdash/migrations.json
+
+# Vitest JSON reporter output
+.vitest/
