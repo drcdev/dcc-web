@@ -643,15 +643,15 @@ together. Each implement subagent re-greps its files before editing; line number
 
 ### W4 Setup-check registry, type, tests and docs/setup.md numerals
 
-- [ ] Test first: change `tests/unit/setup/items.test.ts:84` to `["IV", "IX"]` and `:116` to
+- [x] Test first: change `tests/unit/setup/items.test.ts:84` to `["IV", "IX"]` and `:116` to
   `["IV", "VI", "VIII"]`; run it under the guard and see both fail.
-- [ ] Remap every `principles` array in `scripts/setup-check/items.ts` per the registry table. Narrow
+- [x] Remap every `principles` array in `scripts/setup-check/items.ts` per the registry table. Narrow
   `ConstitutionPrinciple` in `scripts/setup-check/types.ts:50-61` to `"I"` … `"IX"` (drop `"X"`, `"XI"`).
-- [ ] Rewrite the 27 "Constitution principle" blocks in `docs/setup.md` with the new numerals and titles
+- [x] Rewrite the 27 "Constitution principle" blocks in `docs/setup.md` with the new numerals and titles
   (keep the label "Constitution principle" and each block's explanatory clause where still true; replace
   "Secure by Default", "Free-Tier First", "Cloudflare Best Practices", "Private Data: Minimal and
   Protected", "Automated Release Gate" and "the Security Baseline" with the new titles).
-- [ ] Remap the comment citations in `scripts/setup-check/checks/admin-sign-in.ts`,
+- [x] Remap the comment citations in `scripts/setup-check/checks/admin-sign-in.ts`,
   `checks/github-codeowners.ts`, `schemas.ts`, `providers/cloudflare.ts`, `providers/env.ts`, and
   `tests/unit/setup-check/checks/admin-sign-in.test.ts:115`.
 - Do not slim the setup check, change item text, ids or order, or retire sections.

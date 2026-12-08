@@ -1,7 +1,7 @@
 // checks/admin-sign-in.ts (setup item 24, after the merge): each content database has finished
 // EmDash setup and has exactly one user, an Admin (role 50), and media stays open to anonymous
 // visitors. It reads a flag, a count and the lowest role through two fixed SELECTs
-// (providers/cloudflare.ts); it never reads an email address (Principle VII). Tables that do not
+// (providers/cloudflare.ts); it never reads an email address (Principle VI). Tables that do not
 // exist yet mean the database has never been served, which is reported as could-not-check.
 import type { CheckResult, EmdashSetupState, ProviderContext } from "../types.ts";
 import { complete, couldNotCheck, fromProviderError, missing } from "./shared.ts";

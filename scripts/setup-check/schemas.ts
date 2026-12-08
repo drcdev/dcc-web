@@ -1,5 +1,5 @@
 // astro/zod schemas for setup/*.json and the `pnpm setup:check --json` report
-// shape (Principle IV: no separate Zod dependency — this re-exports Astro's).
+// shape (Principle III: no separate Zod dependency — this re-exports Astro's).
 import { z } from "astro/zod";
 
 // Lowercase DNS label: letters/digits, dashes allowed in the middle only.
