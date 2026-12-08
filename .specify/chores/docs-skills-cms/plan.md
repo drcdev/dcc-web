@@ -236,7 +236,7 @@ does not say something, say so.
 **Test:** no behaviour: n/a (new prose; no test reads `docs/operations.md` or `docs/writing.md`). Run
 `tests/unit/content-model` once in case a link edit touched `docs/content-model.md`.
 
-### W3 Rewrite the stale parts of `docs/setup.md` and the setup walkthrough
+### W3 Rewrite the stale parts of `docs/setup.md` and the setup walkthrough [x]
 
 **Files:** `docs/setup.md`, `.claude/skills/setup-walkthrough/SKILL.md`, `docs/design-source.md`.
 
