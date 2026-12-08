@@ -59,7 +59,7 @@ siblings to these paths instead of new conventions.
 | `src/components/sections/` | The widgets the page templates place beside a body: `Now`, `StartHere`, `RecentWriting`, `CareerTimeline` and `ContactForm`, one `.astro` file each | A new widget is placed by a template |
 | `src/components/page/` | `HomeIntro`, `ContentCard`, `DraftNotice` | Post and project furniture in `src/components/post/` and similar |
 | `src/layouts/PageLayout.astro` | Standard page layout inside `BaseLayout` | `PostLayout`, `ProjectLayout` |
-| `src/lib/content/` | Checks shared by several collections (`addresses.ts`), plus view and display helpers | Reused for posts and projects |
+| `src/lib/content/` | The address helpers for posts and projects (`addresses.ts`), plus view and display helpers | Reused for posts and projects |
 | `src/pages/[...slug].astro` | The one route that renders every page, read from EmDash by its `path`; `src/layouts/templates/` holds the four templates | `src/pages/writing/` and `src/pages/projects/` routes; the address check reserves their addresses |
 | `docs/content-model.md` and `docs/operations.md` | The guide for pages, posts and projects, all written in the EmDash admin: `docs/content-model.md` "Pages", "Posts" and "Projects", and `docs/operations.md` "Writing and publishing a page", "a post" and "a project story" | Nothing; add a guide beside them |
 
