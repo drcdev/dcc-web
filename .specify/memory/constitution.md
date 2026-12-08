@@ -6,7 +6,8 @@ covers code and behaviour-changing configuration; pixel comparison is not a test
 is loosened; .specify/chores/constitution-6-0-0/plan.md maps every 5.0.1 rule.
 Modified: I+II → I; III → II; IV → III; V → IV; VI → V; VII → VI;
 VIII → IV, VII, VIII by subject; IX → VIII; X → IX; XI → Workflow section. Technology
-Constraints, Security Baseline and Development Workflow are folded in; endpoint detail is in docs/architecture.md.
+Constraints, Security Baseline and Development Workflow are folded in; endpoint detail is
+in docs/architecture.md.
 Added: site settings and widget areas as content; the draft-only agent account (#254).
 Removed (untrue or finished): the static-page claim, the Spec Kit phase list, two one-time setup
 gates, the per-plan principle checklist, the cite-the-docs rule.
