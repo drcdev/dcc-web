@@ -12,7 +12,8 @@ Workflow section. The old technology, security and workflow sections are folded 
 Added: site settings and widget areas as CMS content (V); the draft-only agent machine account
 (II; #254); pixel comparison is not a test layer, and test-first covers behaviour-changing
 configuration (I); removing a test layer is its own reviewed change (I); adding an /api/
-endpoint is an amendment (IV); the questions bucket fits the Workers AI free allocation (VIII).
+endpoint is an amendment (IV); the layer list names build tests and the performance budget (I);
+the questions bucket fits the Workers AI free allocation (VIII).
 Removed: the pre-built-page claim and the Spec Kit phase list (untrue); two finished one-time
 gates (restore proven, Access before first serve); the per-plan principle checklist and the
 cite-the-docs rule (a plan names the principles it touches; the MUST to consult stays).
@@ -36,9 +37,9 @@ skill or instruction conflicts with this document, this document wins.
   feed, WCAG). Pixel comparison is not a test layer.
 - Every change to code, or to configuration that changes behaviour, starts with a test that
   describes the expected behaviour, is checked against the spec where there is one, and is seen to
-  fail before the change is made. This covers
-  components, pages, templates, the API endpoints, redirects, the committed content model baseline,
-  build configuration, CI and deployment scripts. Docs and the wording of skills are not test-first.
+  fail before the change is made. This covers components, pages, templates, the API endpoints,
+  redirects, the committed content model baseline, build configuration, CI and deployment scripts.
+  Docs and the wording of skills are not test-first.
 - Writing or publishing content in the CMS is not a code change and has no test of its own. The
   templates that draw it are tested against seeded content.
 - Layers: unit tests for logic; component tests with Astro's own testing support; tests against the
@@ -77,7 +78,7 @@ skill or instruction conflicts with this document, this document wins.
 ### III. First-Party Before Custom
 
 - Follow Astro's documented best practices for the current stable version. The official Astro docs,
-  through the Astro Docs MCP server (`astro-docs`), are the source of truth for every Astro choice;
+  through the Astro Docs MCP server (`astro-docs`), are the source of truth for every Astro choice.
   Agents MUST consult them before an Astro choice and MUST NOT rely on memory of older versions or
   third-party tutorials where the docs cover the topic. If the MCP is unavailable, the agent says so
   in the plan or notes and uses docs.astro.build; it MUST NOT proceed silently from memory.
@@ -226,5 +227,3 @@ skill or instruction conflicts with this document, this document wins.
 - Every pull request review checks compliance with this document.
 
 **Version**: 6.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-12-08
-
-
