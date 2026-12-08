@@ -90,7 +90,7 @@ off. The author guide is `docs/writing.md`, the fields are in `docs/content-mode
 and the resources above are in `docs/operations.md`.
 
 Previews are one Worker: every non-`main` branch is a Worker Preview of `dcc-web` behind Access, at
-`<alias>-dcc-web.drc-dev.workers.dev`. The old `dcc-web-preview` Worker is kept until #216 retires it.
+`<alias>-dcc-web.drc-dev.workers.dev`.
 
 ## Spec Kit extensions
 

@@ -235,7 +235,6 @@ describe("checks/contact-bindings", () => {
     it("points at wrangler preview base-config secret put when only the preview secret is missing", async () => {
       const result = await run({ listPreviewBaseSecretNames: async () => [] });
       expect(result.nextAction).toMatch(/wrangler preview base-config secret put TURNSTILE_SECRET_KEY --worker-name dcc-web/);
-      expect(result.nextAction).not.toMatch(/--env preview|dcc-web-preview/);
     });
 
     it("says when dcc-web does not exist yet, without stopping the other parts", async () => {
@@ -244,7 +243,7 @@ describe("checks/contact-bindings", () => {
       expect(result.details.join("\n")).toMatch(/Worker secrets: dcc-web does not exist/);
     });
 
-    it("never reads or asks about dcc-web-preview", async () => {
+    it("reads only dcc-web's Worker script", async () => {
       const asked: string[] = [];
       await run({
         getWorkerScript: async (_a: string, name: string) => {

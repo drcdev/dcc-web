@@ -158,8 +158,7 @@ CMS and serves the built static files (styles, scripts, fonts, pictures) directl
 matches no static file runs the Worker. Production is served only on the Custom Domain
 `www.doncoleman.ca`, so `workers.dev` stays off for `dcc-web`. Previews are the same Worker: each
 non-`main` branch is a Worker Preview at `<alias>-dcc-web.<subdomain>.workers.dev`, set in
-`wrangler.jsonc` (`preview_urls`), behind "Previews only" Access (item 14). The older `dcc-web-preview` Worker still exists
-until slice 3 (#216) deletes it; it is no longer the preview. `wrangler.jsonc` declares the Custom Domain in `routes` and each
+`wrangler.jsonc` (`preview_urls`), behind "Previews only" Access (item 14). `wrangler.jsonc` declares the Custom Domain in `routes` and each
 production deploy applies it, so do not add or remove it in the dashboard.
 
 **Where to do it**
@@ -258,13 +257,11 @@ Do the one-time switch in this order, after step 14 and after the Previews Base 
 3. Under **Branch control**, tick **Enable Preview Builds**. Leave the build command and the
    production deploy command as they are.
 4. Under **Build variables and secrets**, add `PUBLIC_TURNSTILE_SITE_KEY` for previews (see step 16).
-5. Open Workers & Pages → `dcc-web-preview` → Settings → Builds and select **Disconnect**. The
-   `dcc-web-preview` Worker is kept with its builds disconnected until slice 3 (#216) deletes it.
 
 No secret or token is involved in the deploy command. `pnpm run deploy:preview` runs
 `scripts/deploy/preview.ts`, which derives a stable alias from the branch name (the same function
-`astro.config.mjs` uses to resolve the build's own address), applies the preview database migrations,
-then runs `wrangler preview --name <alias>`. It refuses to run on `main`. The preview address is
+`astro.config.mjs` uses to resolve the build's own address), applies the preview database migrations
+through `wrangler.preview-migrations.jsonc`, then runs `wrangler preview --name <alias>`. It refuses to run on `main`. The preview address is
 `https://<alias>-dcc-web.<subdomain>.workers.dev`. No pull request comment is posted, so work the
 address out from the branch name or read it in the build log.
 
@@ -478,7 +475,7 @@ Work through the parts in this order.
 ### Databases
 
 The site's Worker keeps its data in Cloudflare D1: the cached critical thinking questions and their
-usage bucket. Production (`dcc-web`) and preview (`dcc-web-preview`, which the `previews` block and, until #216, `env.preview` in `wrangler.jsonc` both bind) are separate databases so
+usage bucket. Production (`dcc-web`) and preview (`dcc-web-preview`, which the `previews` block in `wrangler.jsonc` binds) are separate databases so
 preview testing never touches the real one.
 
 Read this first. Both databases are created in Western North America (`wnam`). D1 cannot keep
@@ -497,8 +494,8 @@ pnpm exec wrangler d1 create dcc-web-preview --location wnam --env-file /dev/nul
 
 Choose **no** if Wrangler offers to add the binding to the config. The database IDs are not secret;
 once you confirm, the agent runs `pnpm exec wrangler d1 list --json`, copies the two IDs into
-`wrangler.jsonc` (`dcc-web` at the top level, `dcc-web-preview` under both `previews` and `env.preview`), commits and
-pushes. The preview database is the one every branch preview shares; it stays after #216 because D1 has no rename. If a database was created with the wrong name or location and is still empty, remove it and
+`wrangler.jsonc` (`dcc-web` at the top level, `dcc-web-preview` under `previews` and in `wrangler.preview-migrations.jsonc`), commits and
+pushes. The preview database is the one every branch preview shares; it keeps the `dcc-web-preview` name because D1 has no rename. If a database was created with the wrong name or location and is still empty, remove it and
 create it again:
 
 ```sh
@@ -593,8 +590,7 @@ deploy), and the next action is the fix for the first failing part.
   build variables.
 - **Deploy commands:** `dcc-web`'s production deploy command is `pnpm run deploy:production`,
   preview builds are on with the preview command `pnpm run deploy:preview`, its database has
-  applied every file in `migrations/`, and no Cron Trigger is registered on it. `dcc-web-preview` is
-  no longer checked here.
+  applied every file in `migrations/`, and no Cron Trigger is registered on it.
 
 It needs the D1: Read, Turnstile Sites: Read, Workers Builds Configuration: Read and Workers Scripts:
 Read permissions (step 2), and never reads a key or a secret value.
@@ -627,14 +623,12 @@ mail records stay as they are.
 4. Run `pnpm setup:check --item contact-email`; it should report complete.
 
 After the release, within 7 days (hygiene, not a security deadline), delete the two retired Worker
-secrets from both Workers. `--env-file /dev/null` keeps Wrangler on your dashboard login instead of
+secrets from `dcc-web`. `--env-file /dev/null` keeps Wrangler on your dashboard login instead of
 the read-only token in `.env`:
 
 ```sh
 pnpm exec wrangler secret delete CONTACT_READ_TOKEN --env "" --env-file /dev/null
 pnpm exec wrangler secret delete IP_HASH_SALT --env "" --env-file /dev/null
-pnpm exec wrangler secret delete CONTACT_READ_TOKEN --env preview --env-file /dev/null
-pnpm exec wrangler secret delete IP_HASH_SALT --env preview --env-file /dev/null
 ```
 
 Also retire or reconfigure any scheduled assistant that called the old retrieval endpoint.
@@ -819,9 +813,6 @@ Rules that apply throughout:
 - **Never use `wrangler versions secret put` or `wrangler versions deploy` on `dcc-web`.** They have
   wiped every secret on the Worker before. The script uses `wrangler secret put` and `wrangler preview
   base-config secret put` only.
-- **`dcc-web-preview` stays exposed until slice 3 (#216).** The old preview Worker is still reachable
-  on its `workers.dev` address and serves no admin. It does not get the CMS secrets or bindings, so it
-  cannot serve content management. Slice 3 removes it.
 - **Every step can be repeated safely.** The check names what is still missing, so a half-done step
   shows exactly what is left. A check that cannot reach Cloudflare, or whose token lacks a permission,
   says "could not check" with the permission to add; it is never shown as complete.
@@ -1063,9 +1054,7 @@ On 2026-10-09 a burst of requests to an `/api/` path returned 429 once it went p
 **Why it covers the whole API**
 It is a rule on the zone, so it only sees requests that arrive through the zone. Every public
 address of `dcc-web` is in the zone, because its `workers.dev` address is off and its preview and
-version addresses on `workers.dev` answer only to Don and the service token (Access, item 14). The
-old `dcc-web-preview` Worker keeps its public `workers.dev` address, outside the rule as before,
-until slice 3 deletes it. Turning `workers_dev` on, or removing Access, would put traffic outside
+version addresses on `workers.dev` answer only to Don and the service token (Access, item 14). Turning `workers_dev` on, or removing Access, would put traffic outside
 the rule.
 
 **Constitution principle**

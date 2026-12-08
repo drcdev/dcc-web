@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // scripts/deploy/preview.ts — `pnpm run deploy:preview`, the non-production deploy command of the
 // `dcc-web` Workers Builds project (docs/setup.md item 9). Applies D1 migrations to the preview
-// database on every build (not always additive: 0003_drop_messages.sql drops the old messages
-// table), then runs `wrangler preview --name <alias> --var EMDASH_SITE_URL:<origin>`, which creates a Worker Preview of `dcc-web`
+// database (wrangler.preview-migrations.jsonc) on every build (not always additive:
+// 0003_drop_messages.sql drops the old messages table), then runs `wrangler preview --name <alias> --var EMDASH_SITE_URL:<origin>`, which creates a Worker Preview of `dcc-web`
 // without deploying it. The alias comes from the same function astro.config.mjs uses to compute
 // the build's `site`, so a preview build is reachable at the address its own metadata points to
 // (specs/002-site-foundation/contracts/site-origin.md). `main` is refused: on `dcc-web` it runs
@@ -44,7 +44,10 @@ export function previewDeploySteps(env: DeployPreviewEnv): string[][] {
     throw new Error("Could not derive a preview alias from the current branch name.");
   }
   return [
-    ["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"],
+    // `wrangler d1 migrations apply` does not read the `previews` block, so it gets the preview
+    // database from the migrations config Cloudflare's Previews docs prescribe. Without --config it
+    // cannot find this name in wrangler.jsonc and stops, so it cannot reach production.
+    ["d1", "migrations", "apply", "dcc-web-preview", "--remote", "--config", "wrangler.preview-migrations.jsonc"],
     // The CMS checks sign-in and request origins against EMDASH_SITE_URL, so a preview names its own
     // address (the same function the build's `site` and the CI crawl use).
     ["preview", "--name", alias, "--var", `EMDASH_SITE_URL:${previewOrigin(branch, setupConfig)}`],

@@ -54,9 +54,8 @@
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "dcc-web-media" }],
   "kv_namespaces": [{ "binding": "SESSION", "id": "05daa6d0aea84ff78ada13073a73e343" }],
   // Worker Previews (#82). A preview inherits nothing from the top level, so everything a preview
-  // needs is repeated here. Until slice 3 (#216) removes `env.preview`, this block must match it
-  // (tests/unit/site/config-files.test.ts checks), and adds the preview copies of the CMS's
-  // resources, which `env.preview` does not get (it serves no admin). No routes or triggers: they do not target previews.
+  // needs is repeated here, including the preview copies of the CMS's resources. No routes or
+  // triggers: they do not target previews.
   "previews": {
     "vars": { "ALLOW_TURNSTILE_TESTING": "true", "SITE_ENVIRONMENT": "preview" },
     "ai": { "binding": "AI" },
@@ -83,32 +82,5 @@
     ],
     "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "dcc-web-media-preview" }],
     "kv_namespaces": [{ "binding": "SESSION", "id": "8d17c069042443b2a2302d9d120aef8a" }]
-  },
-  "env": {
-    "preview": {
-      "name": "dcc-web-preview",
-      "workers_dev": true,
-      "preview_urls": true,
-      "routes": [],
-      "vars": { "ALLOW_TURNSTILE_TESTING": "true", "SITE_ENVIRONMENT": "preview" },
-      "ai": { "binding": "AI" },
-      "triggers": { "crons": [] },
-      "secrets": { "required": ["TURNSTILE_SECRET_KEY"] },
-      "send_email": [
-        {
-          "name": "CONTACT_EMAIL",
-          "destination_address": "contact@doncoleman.ca",
-          "allowed_sender_addresses": ["contact-form@drc.dev"]
-        }
-      ],
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "dcc-web-preview",
-          "database_id": "ab1b7308-0b0b-4b88-87dd-74e88b8dbef1",
-          "migrations_dir": "migrations"
-        }
-      ]
-    }
   }
 }

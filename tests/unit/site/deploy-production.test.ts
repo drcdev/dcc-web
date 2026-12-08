@@ -28,7 +28,7 @@ describe("productionDeploySteps", () => {
     expect(() =>
       productionDeploySteps({
         WORKERS_CI_BRANCH: "main",
-        WRANGLER_CI_OVERRIDE_NAME: "dcc-web-preview",
+        WRANGLER_CI_OVERRIDE_NAME: "other-worker",
       }),
     ).toThrow(/WRANGLER_CI_OVERRIDE_NAME/);
   });

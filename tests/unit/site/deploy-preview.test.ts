@@ -6,14 +6,24 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { previewOrigin } from "../../../src/lib/site-origin.ts";
 import setupConfig from "../../../setup/config.json" with { type: "json" };
+import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
 import { previewDeploySteps } from "../../../scripts/deploy/preview.ts";
 
 const origin = (branch: string) => previewOrigin(branch, setupConfig);
 
+const wrangler = JSON.parse(
+  stripJsonc(readFileSync(fileURLToPath(new URL("../../../wrangler.jsonc", import.meta.url)), "utf-8")),
+);
+const dbEntry = (block: { d1_databases: { binding: string; database_name: string }[] }) =>
+  block.d1_databases.find((d) => d.binding === "DB")!;
+const MIGRATIONS = [
+  "d1", "migrations", "apply", "dcc-web-preview", "--remote", "--config", "wrangler.preview-migrations.jsonc",
+];
+
 describe("previewDeploySteps", () => {
   it("on a branch, applies preview migrations then runs wrangler preview named for the alias", () => {
     expect(previewDeploySteps({ WORKERS_CI_BRANCH: "002-site-foundation" })).toEqual([
-      ["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"],
+      MIGRATIONS,
       ["preview", "--name", "br-002-site-foundation", "--var", `EMDASH_SITE_URL:${origin("002-site-foundation")}`],
     ]);
   });
@@ -29,7 +39,7 @@ describe("previewDeploySteps", () => {
       `EMDASH_SITE_URL:${origin("053-emdash-install")}`,
     ]);
     // The migrations step is unchanged and targets the site database only: EmDash migrates its own.
-    expect(steps.slice(0, -1)).toEqual([["d1", "migrations", "apply", "DB", "--remote", "--env", "preview"]]);
+    expect(steps.slice(0, -1)).toEqual([MIGRATIONS]);
   });
 
   it("refuses main, which runs the production deploy command on dcc-web", () => {
@@ -46,9 +56,19 @@ describe("previewDeploySteps", () => {
     }
   });
 
-  it("names no database, only the DB binding", () => {
+  it("migrates the previews database by name through the migrations config, never by --env (W1)", () => {
+    const steps = previewDeploySteps({ WORKERS_CI_BRANCH: "feature-x" });
+    const migrate = steps[0]!;
+    const name = dbEntry(wrangler.previews).database_name;
+    expect(migrate[migrate.indexOf("apply") + 1]).toBe(name);
+    expect(name).not.toBe(dbEntry(wrangler).database_name);
+    expect(migrate[migrate.indexOf("--config") + 1]).toBe("wrangler.preview-migrations.jsonc");
+    expect(steps.flat()).not.toContain("--env");
+  });
+
+  it("never names the production database", () => {
     const flat = previewDeploySteps({ WORKERS_CI_BRANCH: "feature-x" }).flat();
-    expect(flat).not.toContain("dcc-web");
+    expect(flat).not.toContain(dbEntry(wrangler).database_name);
   });
 
   it("accepts WRANGLER_CI_OVERRIDE_NAME when it is dcc-web or unset", () => {
@@ -60,7 +80,7 @@ describe("previewDeploySteps", () => {
 
   it("refuses when WRANGLER_CI_OVERRIDE_NAME names another Worker", () => {
     expect(() =>
-      previewDeploySteps({ WORKERS_CI_BRANCH: "x", WRANGLER_CI_OVERRIDE_NAME: "dcc-web-preview" }),
+      previewDeploySteps({ WORKERS_CI_BRANCH: "x", WRANGLER_CI_OVERRIDE_NAME: "other-worker" }),
     ).toThrow(/WRANGLER_CI_OVERRIDE_NAME/);
   });
 
@@ -111,9 +131,5 @@ describe("docs/setup.md {#workers-builds}", () => {
   it("says the build command stays pnpm run build and points to the production deploy command", () => {
     expect(section).toMatch(/build command[^.]*unchanged/i);
     expect(section).toContain("pnpm run deploy:production");
-  });
-
-  it("says dcc-web-preview builds are disconnected", () => {
-    expect(section).toMatch(/`dcc-web-preview`[^.]*disconnected|disconnect[^.]*`dcc-web-preview`/i);
   });
 });

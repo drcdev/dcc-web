@@ -1,6 +1,6 @@
 // SC-006, FR-024: production and preview hold separate data.
 // This file runs in both Vitest projects of worker/vitest.config.ts. The `production` project
-// loads wrangler.jsonc as-is; the `preview` project loads it with `environment: "preview"`.
+// loads wrangler.jsonc as-is; the `preview` project loads it too and adds the `previews.vars` entries.
 // Each project injects EXPECTED_ENVIRONMENT, EXPECTED_DATABASE_NAME and OTHER_DATABASE_NAME (read from
 // the resolved wrangler configs, not typed here), so the same assertions prove each side against the other.
 import { env } from "cloudflare:workers";
