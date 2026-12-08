@@ -15,7 +15,7 @@ costs. The pipeline skills point to `.claude/skills/_shared/verify-gate.md` for 
 | Component | `pnpm run test:unit`, same project | One Astro component or template rendered through the container API | `tests/component/**`, 61 files |
 | Build | `pnpm run test:build`, Vitest `build` project | What only the output of a real `astro build` shows (below) | `tests/build/production-build.test.ts`, one file, one build |
 | Worker | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with a local D1 where one is used | `worker/test/`, 16 test files |
-| E2E | `pnpm run test:e2e`, Playwright `e2e` project | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px, the theme token each key component resolves to in both themes | 1082 tests |
+| E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all five projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px, the theme token each key component resolves to in both themes | 1082 tests |
 | Accessibility | Playwright `a11y` project (axe) | WCAG 2.2 AA per template, both widths, both themes | 793 tests |
 | Visual | Playwright `visual` project | Pixel baselines of the design system, per platform (see "Visual coverage") | 82 tests, 82 images per platform |
 | Budget | `pnpm run test:budget`, Playwright `budget` project | LCP, CLS, long tasks and bytes under throttling, at one worker | 70 tests |
@@ -23,7 +23,7 @@ costs. The pipeline skills point to `.claude/skills/_shared/verify-gate.md` for 
 
 `playwright.config.ts` declares five projects: `fixture-seed` (the setup project, 1 test), `a11y`, `budget`,
 `visual` and `e2e`. In all, `playwright test --list` reports 2028 tests in 46 files. `e2e` takes every spec the other
-three do not match, so a new spec runs without a config change. Every project depends on `fixture-seed`, so any
+three do not match, so a new spec runs without a config change. Every other project depends on `fixture-seed`, so any
 project selected alone still has a seeded server. `pnpm run test:e2e` runs all five; `pnpm run test:e2e:parallel`
 runs `e2e`, `a11y` and `visual`, and `pnpm run test:budget` runs `budget` alone.
 
@@ -237,7 +237,7 @@ The "Think while you read" panel and its API are covered once each, at the cheap
 ## Visual coverage
 
 The `visual` project snapshots the design system only, on the seeded fixture site, so a content edit cannot fail it.
-There are 82 shots, each at two widths and in two themes, with a baseline per platform in
+There are 82 shots, counting each width and theme, with a baseline per platform in
 `tests/e2e/visual.spec.ts-snapshots/` (82 `*-darwin.png` and 82 `*-linux.png`). The subjects are:
 
 - The shell: header, footer and the open mobile menu, and the not-found page.
@@ -294,7 +294,10 @@ Each figure is one run on the day shown. Before is the base commit of slice 12 (
 | Local `pnpm run test` (Vitest and Worker tests) | 93.07 s | 70.18 s |
 | CI `verify`, full tier, wall time | 7:59 (run 47988143044); median of the last three full-tier pushes to `main` 10:06 | AFTER-PENDING |
 
-The before runs were 208 Vitest files with 3335 tests, 17 Worker files with 247 tests and 2028 Playwright tests. The after runs were 190 Vitest files with 2922 tests, and the same Worker and Playwright counts. CI per-job times in the before run: `changes` 0:08, `static` 2:18,
+The before runs were 208 Vitest files with 3335 tests, 17 Worker files with 247 tests and 2028 Playwright tests.
+The after runs were 190 Vitest files with 2922 tests, and the same Worker and Playwright counts. The Worker layer has
+16 test files (above) but reports 17, because its two Vitest projects run `worker/test/environments.test.ts` twice:
+once in `production` and once in `preview`. CI per-job times in the before run: `changes` 0:08, `static` 2:18,
 `build-tests` 1:21 and `e2e` 7:36 (of which the Playwright step 5:25, the budget project 0:54 and the gate's
 `pnpm run build` 0:10). `e2e` is the long pole, so a change that does not shorten it shortens `static` and
 `build-tests` only, which are off the critical path.

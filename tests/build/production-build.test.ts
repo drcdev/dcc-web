@@ -2,7 +2,7 @@
 // everything only its output shows (specs/057-last-content-from-emdash T016, contracts/removal-and-tooling.md PB1 to
 // PB3; slice 8 research R10; slice 9 GW3, GW4, FR-006a; T060c G12; T115 GW1, GW2; FR-024a). It holds the rows of the
 // three build test files that preceded it (local-site, on-demand-routes, production-build), run against one build
-// instead of four, so the project does the work once (issue #225).
+// instead of five, so the project does the work once (issue #225).
 //   - PB1: the build builds.
 //   - PB2: every file under dist/client/_astro/ is named by a client file or by the server code. A name the server
 //     holds only as an inlined-SVG declaration (`createSvgComponent({ "meta": { "src": ... } })`) or in the
