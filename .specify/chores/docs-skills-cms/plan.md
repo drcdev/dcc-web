@@ -174,7 +174,7 @@ GitHub. Each item reads `CLAUDE.md`, `VOICE.md` and the files it names; keeps th
 (short declarative sentences, no marketing words); makes no behaviour change; and commits nothing (the
 orchestrator commits).
 
-### W1 Move the roadmap's lasting content into the operations, content-model and testing docs
+### W1 Move the roadmap's lasting content into the operations, content-model and testing docs [x]
 
 **Files:** `docs/emdash-roadmap.md` (read only), `docs/operations.md`, `docs/content-model.md`,
 `docs/testing.md`, new `.specify/chores/docs-skills-cms/roadmap-mapping.md`.

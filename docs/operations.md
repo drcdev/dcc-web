@@ -6,16 +6,57 @@ the two routines that touch production: an EmDash upgrade and a content-model ch
 
 Everything here is run by Don, on his own machine, when he chooses. Agents never run a backup,
 a restore, a `content:pull` or any command that writes to the Cloudflare account, a remote
-database or an R2 bucket (roadmap decision 14). Cloudflare and EmDash steps below come from their
+database or an R2 bucket (see "Why the site is set up this way"). Cloudflare and EmDash steps below come from their
 current docs, cited where they appear. Where a docs page does not say something, this page says
 so instead of guessing.
 
 The two production resources are the content database `dcc-web-content` (Cloudflare D1) and the
 media bucket `dcc-web-media` (Cloudflare R2). The shared preview uses `dcc-web-content-preview`.
-Production content is filling slice by slice; slices 8 to 11 of `docs/emdash-roadmap.md` move the real
-content in, and slice 8 could not start until the drill below passed.
+All authored content is in EmDash and none is left in files, so a lost or damaged database is the one way to
+lose content. The backups below are the recovery path.
 
-## Backups
+## Why the site is set up this way
+
+These choices still govern the site. Each one is a fact about how it runs today.
+
+| Topic | How it is |
+|---|---|
+| Rendering | Public pages are drawn on request, served from Cloudflare's edge cache and purged when Don publishes. See "After a publish" for what each change purges and when it shows. |
+| Who publishes | Only Don publishes. Publishing is the review of a content change, in place of a pull request. A signed preview link shows a draft on the real site first. |
+| Agents and the CMS | Agents have no CMS account. They never sign in to the admin, never publish and never edit an entry. An agent drafts text in the conversation or a scratch file and Don puts it into the admin. If an account is added later, it is a Contributor machine account, which can draft new entries only (it cannot publish or edit a published entry, so edits to live entries stay Don's), and the MCP endpoint stays off (`mcp: false`). |
+| History | Content has no mirror in Git. EmDash keeps revisions per entry, and the backups below cover recovery. |
+| Plan and cost | The site stays on Workers Free. An admin save or a publish can run near the Free plan's CPU and D1 query limits, so Cloudflare may refuse one. Workers Paid (USD 5 a month) is the fallback and is one dashboard change. |
+| Admin sign-in | Cloudflare Access sits in front of `/_emdash/*` on production, with a bypass for media files, and in front of every preview. The preview crawl in CI signs in with an Access service token held as two GitHub secrets. |
+| Preview addresses | Branch previews are on `workers.dev` and are not edge-cached, so a preview shows uncached timings. The performance budget is judged on production. |
+| Preview content | Every preview shares one preview database, a copy of production that Don refreshes with `pnpm content:pull` when he chooses, never on a schedule, because a refresh wipes a test in progress. The preview admin is a place to test, not a place to write. |
+| Databases | The content database (`dcc-web-content`) is separate from the questions database, so restoring content never rewinds the questions usage bucket. |
+| `dcc-web-preview` | The old preview Worker stays until #216 retires it. Its D1 database stays after that, because D1 has no rename. |
+
+## Known risks
+
+- **EmDash releases often.** A release comes every week or two. The markup and default styles of the built-in code,
+  table and image blocks come from EmDash and can change in a minor release. The fixture seed holds one of each
+  built-in block the site uses, so the visual, accessibility and CSP checks show a change at an upgrade. See
+  "Upgrading EmDash".
+- **A built-in block can fail the strict CSP or the accessibility gate.** If one does, that one block gets a site
+  renderer, because those gates outrank the rule that a body uses only built-in blocks.
+- **Project stories can drift from the four-part shape.** Nothing checks a story's shape. The shape is written down in
+  the author guide, and Don reads every story before publishing.
+- **The model can differ between databases.** Production, the preview and local databases each hold the model, so
+  they can drift. The committed baseline and "Changing the content model on production" are the cover.
+- **A bad publish has no gate.** A publish reaches production with no CI run. Templates leave out what they cannot
+  use, revisions record changes, and a preview link shows a draft first.
+- **Cloudflare can refuse a save on Workers Free.** If it does, Don cannot save or publish until the plan changes.
+- **Worker Previews are in open beta.** A fault in the feature, or a mistake in the `previews` block of the Worker
+  configuration, is closer to production than a separate preview Worker was.
+
+## Going back
+
+There is no file content to return to. Recovery of content is a restore from backup (see "Restoring"), which rewinds
+all content to the chosen point, not one entry. A code change is reverted by pull request. A content-model change is
+undone by a further model change, made the way "Changing the content model on production" describes.
+
+## Backups## Backups
 
 What exists:
 
