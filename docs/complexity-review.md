@@ -1,0 +1,217 @@
+# Complexity and constitution review
+
+Reviewed 8 December 2026, after the move of content into EmDash finished.
+
+The rules, tests and tooling that carried the move are still in the repository, and most of the
+weight is there, not in the site. This plan removes that weight, puts the saved effort into the
+parts that support the CMS, and brings a full CI run from about ten minutes to about five.
+
+| | Now | After the plan |
+|---|---|---|
+| Constitution | 347 lines, 11 principles | about 150 lines, 9 principles |
+| Content model fields | 68 | 49 |
+| Full CI run | 8–11 min | 4–5 min |
+| Docs-only CI run | 2.2–2.9 min | under 1 min |
+| Playwright tests at run time | 2,028 | about 1,300 |
+| Tracked files | 1,614 | about 1,350 |
+
+The "after" figures are estimates from reading the code and 30 recent CI runs. Nothing was built
+or run for this review.
+
+## What the review found
+
+1. **The SEO panel is switched on and the site never reads it.** Posts, pages and projects all
+   show EmDash's SEO panel in the admin. No template reads it, so a title, description, share
+   image or noindex typed there does nothing. Four model fields (`description` and `share_image`
+   on pages and on projects) exist only to do the panel's job.
+2. **Pixel comparison is cheap to run and expensive to keep.** The visual project takes about 12
+   seconds of a CI run. But 43 of 149 merged pull requests (29%) had to refresh baselines,
+   including each of the last six content pull requests. It holds 164 PNGs (12 MB in the tree,
+   240 MB in history) and needs a Linux container, a helper script, a shared skill file and its
+   own section in `CLAUDE.md`.
+3. **CI time goes to repetition, not coverage.** The accessibility project is 53% of browser
+   time. The home page is scanned by axe 12 times in one run. The shared header and footer are
+   tested once per template, 17 times. About 950 of the 2,028 Playwright tests come from that
+   template matrix.
+4. **More than half of the unit test code tests operations scripts.** 11,011 of 20,512 unit test
+   lines cover setup-check, setup, backup and migration scripts. One restore-drill test file
+   takes 48.6 seconds of a 50-second unit step. About 80 more cases check the wording of docs and
+   skills, which is why a docs-only change still runs Vitest.
+5. **44% of tracked files are per-change process records.** `specs/`, `.specify/chores` and
+   `.specify/bugs` hold 706 files and 105,612 lines, and 43% of all commits touch nothing else.
+   No test, build or check reads them. The checklists (184 files) and quickstarts (48 files) are
+   never referenced again after they are written.
+6. **The constitution repeats itself and has fallen behind.** The Access rule appears in five
+   places, the contact API in six, the questions bucket in four. Three statements are no longer
+   true: it describes prerendered pages (every route is now rendered on request), it mentions
+   "both Workers", and it prescribes a Spec Kit flow that most merges do not follow (69 of the
+   131 pipeline merges were chores).
+7. **Widgets fit this site less well than menus, the SEO panel, sections and settings do.**
+   EmDash 1.7.0 has five fixed component widgets and no way to register one of your own. A widget
+   has no draft, preview or revision history. The built-in widget renderer draws a fixed `h3`
+   title and the table block that already failed the site's content security policy.
+8. **Migration tooling is still in the tree.** 655 lines of scripts and 1,028 lines of tests have
+   no caller left. The setup check is 5,157 lines with 7,039 lines of tests, has no schedule, and
+   is run only by the setup walkthrough skill.
+9. **CMS support is the thin side.** Backups are run by hand and nothing reports the age of the
+   last one. Purge on publish is never exercised before production. Nothing checks live content
+   after a publish, which is now the only place content can break a page. A new route with no
+   cache rule is silently left uncached.
+
+## Decisions
+
+Don settled these on 8 December 2026. Decisions 4 and 10 were made after reading an export of
+production content (see "Checked against production").
+
+| | Decision | Outcome |
+|---|---|---|
+| 1 | Pixel comparison | **Remove it all.** The visual project, both sets of baselines and the Linux container routine go, with the other display pinning (exact gaps, ratios, computed colours, class lists). Reflow at 320 px, contrast, target size, forced colours and reduced motion stay covered by functional and accessibility tests. |
+| 2 | Widgets | **A small trial.** Three rich-text widgets: a footer note, the views note under posts and the Recent writing intro. Now stays a collection. Revisit when EmDash lets a site register its own component widget. |
+| 3 | Site settings | **Move them into the CMS.** Site name, tagline, social links and the default share image. The amendment adds settings to what is authored in the CMS. The 500 page keeps a fallback in code. |
+| 4 | Career reflections and project link labels | **Remove the four reflections; keep the two labels.** `changed`, `wish` and `next_move` are empty on all 7 career steps, and `decision` is filled on one; Don moves that sentence into the step's achievements or scope first. `demo_title` and `stand_in_label` carry custom wording on all three projects that have such a link. |
+| 5 | Setup check | **Slim it.** Keep a small live check (hosts answer, Access is in front of the admin and previews, contact email is routed) and the test that holds the branch ruleset in step with CI. |
+| 6 | Old specs, chores and bug records | **Keep them in the tree.** Add them to `.secretlintignore` so CI stops scanning them. The code comments that cite a spec number stay valid. |
+| 7 | Pipelines | **One pipeline with a size switch.** Plan, implement, one fresh-eyes review, then the gate. A feature keeps specify and clarify. Checklist, analyze and converge go, so more rests on review and the gate. |
+| 8 | Questions API and the `worker/` package | **Leave both alone.** Out of scope for this plan. Revisit after phase F. |
+| 9 | Scheduled check of the live site | **Yes, weekly.** A scheduled job walks the live sitemap for broken links, accessibility failures and policy violations. It needs no secret. |
+| 10 | `replaced_by_name` and `replaced_by_url` on projects | **Remove both.** They are empty on all 6 projects. The `replaced_by` link stays (Tempo points to Cadence). A replacement outside this site is named in the story's text. |
+
+## The plan
+
+Six phases, in the order that makes each later one cheaper. The rules change first so the rest is
+allowed. CI and the pipeline come next so every following pull request costs less. Deletions come
+before the model work, so the model work lands in a smaller codebase. About twenty pull requests
+in all.
+
+### A. Rules: one constitution amendment
+
+One pull request, made with the speckit-constitution skill. It merges principles and narrows
+test-first, so it is a major version: 6.0.0.
+
+| | Change | Effect |
+|---|---|---|
+| A1 | Merge to nine principles: tests and the release gate; human review; first-party before custom; architecture; content in the CMS; privacy and secrets; Access and security; cost; accessible, fast and private. | Each rule is stated once. About 150 lines. |
+| A2 | Say what tests are for: behaviour, accessibility and standards. No pixel comparison. Test-first applies to code and to configuration that changes behaviour, not to docs or skill wording. | Allows phases B and C. |
+| A3 | Replace the per-plan Constitution Check table and the cite-the-docs-page rule with: the plan names any principle it touches. | 38 of 49 feature plans left the complexity table empty. |
+| A4 | Correct what is no longer true: prerendered pages, "both Workers", the deleted roadmap reference, the Spec Kit phase list. Drop the finished one-time gates and the header essay with its carried TODOs. | The document matches the repository. |
+| A5 | Add site settings and widget areas to what is authored in the CMS (decisions 2 and 3). Settle whether an agent may hold a draft-only account (issue #254), since the constitution and `CLAUDE.md` disagree today. | Allows phase E. |
+| A6 | Move the per-endpoint detail (contact API, questions API, routes) to a short `docs/architecture.md`. | Implementation detail leaves the rules. |
+
+### B. Tests and CI
+
+Four pull requests. The job and project layout is pinned by `workflows.test.ts` and
+`config-files.test.ts`, so each one edits those and `docs/testing.md` as well.
+
+| | Change | Removes or saves |
+|---|---|---|
+| B1 | **Remove pixel and display pinning.** The visual project and its machinery; the `theme-tokens` and `content-card` specs; the gap, ratio and placement blocks in the blog, home, timeline, questions and contact specs; component tests that assert class lists or SVG markup; CSS source regex tests. Keep reflow, target size, contrast, forced colours and reduced motion. | 82 shots, 164 PNGs, about 180 other tests, the Linux baseline routine, and baseline refreshes on roughly three pull requests in ten. |
+| B2 | **Collapse the template matrix.** One axe scan per address, width and theme, driven from the sitemap. Shell behaviour (skip link, menu, theme, no JavaScript) on three representative templates, plus one no-JavaScript read per template. Fold the two blog accessibility files and the four small project files into their parents. Trim the budget file to its 19 measurements and reuse the built fixture. | About 500 tests and 250 worker-seconds; about 1.5 min of wall time. |
+| B3 | **CI mechanics.** Cache the Playwright browser (2 of 30 runs lost ten minutes installing it). Split the end-to-end job across two runners. Run the shell-script tests and setup-check tests only when their paths change. Once the doc-wording tests are gone, make the docs tier secretlint only. | About 3 min of wall time; unit step from 50 s to about 12 s; docs runs under 1 min. |
+| B4 | **Add the standards cover that is missing.** HTML validation and the policy-violation listener on every sitemap address. Validation of the served feed. One "everything optional is empty, every reference dangles" entry per collection in the fixtures, to hold templates to the tolerance rule. Turn on axe's best-practice rules and delete the hand-written heading and landmark tests they replace. | Adds about 20 s. Covers what a CMS can actually break. |
+
+### C. Pipelines, docs and repository weight
+
+Three pull requests, none of which touch the site.
+
+| | Change | Removes or saves |
+|---|---|---|
+| C1 | **One pipeline with a size switch** (decision 7), built on a shared frame file. Commit only the spec and plan for a feature and the plan for anything smaller; the rest goes in the pull request body. Fix the tasks template so tests are required, and drop the four override sentences that work around it. Fix the stale lines: Fly.io, yarn detection, the hard-coded repository path that is wrong in a worktree, "the only pause is clarify". | About 900 lines of skill text become about 350. A feature drops from 15–17 subagents to about 6. |
+| C2 | **Remove what nothing uses.** Four speckit skills no pipeline calls, the disabled hooks, the workflow file, the PowerShell and Python copies of the git scripts (1,942 lines) and the setup walkthrough skill. The old per-change records stay (decision 6) and go into `.secretlintignore`. | About 20 files. Secretlint stops scanning 105,000 lines on every run. |
+| C3 | **Docs.** Cut the migration history from `content-model.md` (27% of it) and `operations.md`. Move the one section of `setup.md` still in use (edge protections) into `operations.md` and retire the other 1,000 lines. Delete the doc-wording tests, keeping only "every path and script a doc names exists". Trim `CLAUDE.md` to match. | About 1,300 lines of tests and 1,400 of docs. "Agents have no CMS account" is said once, not five times. |
+
+### D. Code the migration left behind
+
+Three pull requests. All low risk except D3's build change, which one production-mode build
+proves.
+
+| | Change | Removes or saves |
+|---|---|---|
+| D1 | **Delete migration-only tooling.** The address comparison (`scripts/site-check/reference.ts`, `cli.ts`) and the run-once `scripts/setup/cms-resources.sh`, which refuses any branch but one that has merged. Slim the setup check (decision 5). | About 2,350 lines of code and 3,000 of tests. |
+| D2 | **Dead code and stale comments.** `src/lib/build-mode.ts` (imported only by its own test), unused config keys, six comments that describe files or behaviour that no longer exist. Stop the fixture build rewriting a source constant: seed eleven fixture projects so tests run the code that ships. | About 100 lines, and the one place tests and production run different code. |
+| D3 | **Simplify what served prerendered pages.** Replace the `_headers` parser with a plain header object and one parity test. Shrink `src/lib/site-origin.ts`. Remove the prerender settings from `astro.config.mjs` and, if the build allows, the `sharp` dependency. Fold the four listing routes that share one preamble, and the two series routes that differ by one constant. | About 400 lines of code and 350 of tests. |
+
+### E. Content model and EmDash built-ins
+
+Four or five pull requests. Each follows the same order: the code learns to read the built-in,
+Don moves the values in the admin (14 descriptions, the home buttons, the contact note and one
+career sentence), and the old fields are removed last. Don applies every model change, on the preview database first, with a script an agent
+drafts and he runs.
+
+| | Change | Fields | Notes |
+|---|---|---|---|
+| E0 | **A routine for model changes.** One guarded script that removes fields, regenerates types and exports the baseline. Settle the open question in `operations.md`: does the export reproduce `seed/seed.json` exactly? Make the three-way pin between seed, docs and types a generated check, not a hand-kept one. | – | No script exists today; the one-off ones were removed in slice 12. |
+| E1 | **Read the SEO panel.** Title, description, share image, canonical and noindex come from the panel, with today's fallbacks. A noindex entry leaves the sitemap. Remove `description` and `share_image` from pages and projects. | −4 | The alternative is to switch the panel off. Leaving it on and unread is the one wrong state. |
+| E2 | **Pages from 17 fields to 8.** The two home buttons become a third menu (label, address and order are built in). The contact note becomes the contact page's own body, which that template never draws today. `intro_name` already falls back to the title; `intro_tagline` folds into the bio or site settings. | −7 | A menu has no draft. Two validation patterns go with the link fields. |
+| E3 | **Small removals.** `list_image_description` (the image carries its own alt text). `updated` on Now (use the entry's own update time). Detach Tags from posts and Categories from projects: each shows a picker the site never reads. Drop the style-only patterns that the reader already re-checks. Remove the four career reflections (decision 4) and `replaced_by_name` and `replaced_by_url` (decision 10). | −8 | Career steps go from 14 fields to 10, projects from 19 to 14 with E1. Posts (7 fields) and reading paths (4) stay as they are. |
+| E4 | **Topics from the CMS.** A topic's name and description come from the Category term, so renaming one in the admin works. Colour and series picture stay in code, because a term has no custom fields. One series route in place of two. | – | Today a rename in the admin changes nothing, and a new series needs code in four places. |
+| E5 | **Sections, settings and the widget trial.** More starter sections for the things written most (today there is one, the project story). Site settings for name, tagline, social links and default share image. Then the small widget trial from decision 2, read in `src/lib/cms` so the page is tagged for purge. | – | Sections are copied in on insert; they are a writing aid, not a live include. |
+
+Fields that stay because nothing built in does the job: the page `path` (EmDash's address pattern
+cannot express `/` or a nested address), post `date` and `updated`, `intro_photo` and
+`intro_bio`, `content_after`, the project links and their labels, the `replaced_by` link, the
+`diagram` slot, and the reading path items (a relation targets one collection, and a path mixes posts and projects).
+
+### F. CMS support
+
+Where the saved effort goes. Each item is a gap found in the review, roughly in order of what a
+failure would cost.
+
+| | Change | Why |
+|---|---|---|
+| F1 | **Scheduled backup, and a report of its age.** Options to choose from: a Cron Trigger in the Worker that copies to R2, or a scheduled job with a narrow backup-only token. Either way something says when the last good backup is older than a week. | 810 lines of backup script and 1,098 of tests exist, and nothing runs them on a schedule. |
+| F2 | **Weekly check of the live site** (decision 9): links, axe and policy violations over the live sitemap. | Content now changes without a deploy or a CI run. |
+| F3 | **Cache and purge.** A test that fails when a route has no cache rule. A test on the seeded site that a publish asks for a purge with the right tags. Longer lifetimes for the feed, sitemap and robots file. Write down what does not purge (restoring a revision, editing media) in `docs/writing.md`. | A broken tag shows only as a stale live page. The five-minute lifetime is the only safety net. |
+| F4 | **Fail soft when the database is down.** The 404 and error pages should draw without reading menus. | Every page reads D1 for its menus, so an outage turns every miss into a 500. |
+| F5 | **Stop reading EmDash's private tables.** Three modules query `_emdash_*` tables directly. Use the public reference option where one exists, and cover the other two with a test that fails loudly on an EmDash upgrade. | Upgrade risk on every EmDash release. |
+| F6 | **Media and preview content.** Handle a picture with no stored size. Move the PDFs in `public/files` into the media library. Make refreshing the preview database one command, since the preview crawl depends on it. | Small; each removes a manual step or a silent failure. |
+
+## What stays as it is
+
+Nothing in the plan loosens these. Where a phase edits a file near one of them, the guard test
+stays.
+
+- The `main` ruleset: Don's approval as code owner, the required `verify` check, no bypass, pull
+  requests from the agents account. The test that holds the ruleset in step with CI stays.
+- CI as the gate, the fail-closed change tiers, and the rule that a check is never weakened to
+  get a change through. Removing pixel tests is its own reviewed change under an amended rule,
+  not a way through the gate.
+- Access in front of the admin and every preview. Previews never bind a production resource.
+- Only Don publishes. Agents hold no publishing credential.
+- Contact data: stored nowhere, one fixed destination, nothing logged. The secrets rules, the
+  hashed content security policy and the header parity test.
+- The $13 ceiling and the bounded questions bucket.
+- WCAG 2.2 AA through the accessibility project, and the performance budget in the gate.
+- Backups, the restore procedure, and the memory guard for heavy runs.
+
+## Not yet verified
+
+These came from reading code, not from running it. Each is checked in the phase that depends on
+it.
+
+- Whether the SEO panel's values arrive on a list query as well as a single-entry read (E1).
+  Pages are read by a list query today.
+- Whether EmDash's seed export reproduces `seed/seed.json` exactly. It also writes settings and
+  widget content, which the current "model only" test would reject (E0).
+- Whether `sharp` and the prerender settings can go without changing the production build (D3).
+  Production builds have differed from previews before.
+- The CI savings. They are estimates from job logs, and the two-runner split in B3 is the largest
+  single one.
+- Whether anything has been typed into the SEO panel. The production export shows no SEO values
+  on any entry, which means either none were entered or the export leaves them out.
+
+## Checked against production
+
+From an EmDash export of production taken on 8 December 2026: 28 live entries (7 career steps,
+8 pages, 4 posts, 6 projects, 2 reading paths, 1 Now).
+
+- `share_image` is empty on all 8 pages and all 6 projects, so E1 has only descriptions to move:
+  8 on pages and 6 on projects.
+- `list_image_description` is empty on all 6 projects.
+- Posts carry only Categories and projects carry only Tags, as the code reads them. Detaching the
+  unused picker from each loses nothing.
+- All 4 posts have a `date` in 2025 and were published in the CMS in December 2026. The post
+  `date` field stays, whatever the admin allows for backdating.
+- The home `intro_*` fields and `contact_note` are each filled on one page only.
+- The site title and tagline are already set in EmDash's site settings.
+- `diagram` is empty on all 6 projects. It stays as the one slot that lets an SVG into the media
+  library.
