@@ -242,7 +242,7 @@ only by `tests/unit/migrate-content/body.test.ts`.
 - [x] `scripts/lib/content-pull.ts` line 92: describe the `EMDASH_HEADERS` format directly instead of pointing at
       `scripts/migrate-content/cli.ts` (help text only; check `tests/unit/scripts/content-pull*.test.ts` for a help
       assertion first and keep it passing).
-- [ ] `src/lib/content/addresses.ts` header comment: handled in W4.
+- [x] `src/lib/content/addresses.ts` header comment: handled in W4.
 - [x] Run `docs-operations-structure.test.ts`, `docs-content-structure.test.ts` and the content-pull tests.
 
 Files: the four above. Test: existing tests must keep passing; assertions removed per the mapping.
@@ -253,13 +253,13 @@ about how Don writes, publishes and reverts in the admin stays.
 
 ### W4 — Trim `src/lib/content/addresses.ts` to the live href helpers
 
-- [ ] In `tests/unit/content/addresses.test.ts`, keep the "module split" (no `node:fs`) and the `postHref`/`projectHref`
+- [x] In `tests/unit/content/addresses.test.ts`, keep the "module split" (no `node:fs`) and the `postHref`/`projectHref`
       rows; delete the `addressFromPath`, `idFromPath`, `slugFromPostPath` and `slugFromPath` rows.
-- [ ] In `addresses.ts`, delete those four functions, their constants and the `contentError` import; rewrite the
+- [x] In `addresses.ts`, delete those four functions, their constants and the `contentError` import; rewrite the
       header comment (href helpers only, no `node:fs`, used by the Worker-drawn pages and the feed).
-- [ ] `git grep -n "content/errors"`: if only `addresses.ts` and `tests/unit/content/errors.test.ts` used it, delete
+- [x] `git grep -n "content/errors"`: if only `addresses.ts` and `tests/unit/content/errors.test.ts` used it, delete
       `src/lib/content/errors.ts` and `tests/unit/content/errors.test.ts`.
-- [ ] Run `tests/unit/content/`, `tests/component/` files that render `ProjectRow`/`StoryNav`, `tests/unit/site/feed.test.ts`;
+- [x] Run `tests/unit/content/`, `tests/component/` files that render `ProjectRow`/`StoryNav`, `tests/unit/site/feed.test.ts`;
       `pnpm run typecheck`.
 
 Files: `src/lib/content/addresses.ts`, `src/lib/content/errors.ts`, the two tests. Test: existing tests must keep
