@@ -164,7 +164,7 @@ Coverage mapping:
 
 ### W2 — Delete `theme-tokens.spec.ts` and `content-card.spec.ts`, moving the kept checks first
 
-- [ ] Done
+- [x] Done
 
 Files:
 - `tests/e2e/pages-seeded.spec.ts`: add "links in a page body are underlined (moved from theme-tokens.spec.ts)":
