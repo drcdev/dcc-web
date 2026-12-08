@@ -1,4 +1,4 @@
-// Pages drawn on request from the seeded fixture server (port 4321, project `sections`; slice 9, task T024;
+// Pages drawn on request from the seeded fixture server (port 4321, project `e2e`; slice 9, task T024;
 // contracts/page-rendering.md T1 to T6, T8 to T15; contracts/public-routes.md G1 to G3, G5, GC2, GC4, GC6;
 // spec FR-001 to FR-008, FR-007b). Written first and failing (Constitution I): no catch-all route or template
 // reads the `pages` collection yet. Every visitor request sends no cookies (Playwright's `request` and `page`

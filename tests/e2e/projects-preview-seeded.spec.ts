@@ -1,4 +1,4 @@
-// Draft project stories and signed preview links, on the seeded fixture server (port 4321, project `sections`;
+// Draft project stories and signed preview links, on the seeded fixture server (port 4321, project `e2e`;
 // slice 10, task T016; contracts/public-routes.md PV1 to PV3, PC4; spec FR-002a, FR-017, SC-007). Written first
 // and failing (Constitution I): the project pages do not read EmDash yet. Mirrors the posts' cases in
 // tests/e2e/posts-preview-seeded.spec.ts. The fixture-only page `/preview-link/` (tests/fixtures/server/

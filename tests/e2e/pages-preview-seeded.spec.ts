@@ -1,4 +1,4 @@
-// Draft pages and signed preview links, on the seeded fixture server (port 4321, project `sections`; slice 9,
+// Draft pages and signed preview links, on the seeded fixture server (port 4321, project `e2e`; slice 9,
 // task T025; contracts/public-routes.md G4, GC4, GM2; contracts/page-rendering.md T7; spec FR-005, FR-005a,
 // SC-006). Written first and failing (Constitution I): no page route reads the `pages` collection yet.
 // Mirrors tests/e2e/projects-preview-seeded.spec.ts. The fixture-only page `/preview-link/` (tests/fixtures/

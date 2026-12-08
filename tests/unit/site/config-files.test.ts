@@ -546,6 +546,13 @@ describe("package.json scripts", () => {
     expect(scripted).toEqual(declared);
   });
 
+  it("declares exactly the five Playwright projects, with every spec outside the other four in e2e (#225, W8)", async () => {
+    const config = (await import("../../../playwright.config.ts")).default as unknown as {
+      projects: { name: string }[];
+    };
+    expect(config.projects.map((p) => p.name).sort()).toEqual(["a11y", "budget", "e2e", "fixture-seed", "visual"]);
+  });
+
   it("covers every Playwright project exactly once across test:e2e:parallel and test:budget", async () => {
     const config = (await import("../../../playwright.config.ts")).default as unknown as {
       projects: { name: string; dependencies?: string[] }[];

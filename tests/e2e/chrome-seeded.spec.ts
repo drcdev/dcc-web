@@ -1,4 +1,4 @@
-// The site chrome from EmDash on the seeded fixture server (port 4321, project `sections`; slice 9, tasks T026 to
+// The site chrome from EmDash on the seeded fixture server (port 4321, project `e2e`; slice 9, tasks T026 to
 // T028; contracts/public-routes.md GM1 to GM6, GC2 to GC4, G5 to G13, GI2; spec FR-006 to FR-008, FR-016 to
 // FR-019, FR-021, SC-006). Written first and failing (Constitution I): the menus are still built from page
 // files, the sitemap, robots and redirects are still static or built, and the not-found page is still a built

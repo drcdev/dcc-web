@@ -363,14 +363,14 @@ Coverage mapping:
 
 ### W8 — Fold the `sections` and `e2e` Playwright projects
 
-- [ ] Record `pnpm exec playwright test --list | tail -1` (total) before the change.
-- [ ] `playwright.config.ts`: delete `FIXTURE_SITE_SPECS` and the `sections` project; `e2e` keeps
+- [x] Record `pnpm exec playwright test --list | tail -1` (total) before the change. **Recorded:** total 2028 tests in 46 files; fixture-seed 1, a11y 793, budget 70, visual 82, e2e 319, sections 763. **After:** total 2028; fixture-seed 1, a11y 793, budget 70, visual 82, e2e 1082 (319 + 763); no `sections`.
+- [x] `playwright.config.ts`: delete `FIXTURE_SITE_SPECS` and the `sections` project; `e2e` keeps
       `testIgnore: [a11y, budget, visual]` (the setup file does not match the default `testMatch`); update the comments
       that name `sections`.
-- [ ] `package.json` `test:e2e:parallel`: `--project=e2e --project=a11y --project=visual`.
-- [ ] Comments in `tests/e2e/*.spec.ts` that say "project `sections`" (e.g. `site-links`, `pages-seeded`, `seo-seeded`,
+- [x] `package.json` `test:e2e:parallel`: `--project=e2e --project=a11y --project=visual`.
+- [x] Comments in `tests/e2e/*.spec.ts` that say "project `sections`" (e.g. `site-links`, `pages-seeded`, `seo-seeded`,
       `headers`, `blog-pagination`): reword to `e2e`. Comments only; no assertion reads the name.
-- [ ] Run `config-files.test.ts` (every spec in exactly one project; every project covered once across
+- [x] Run `config-files.test.ts` (every spec in exactly one project; every project covered once across
       `test:e2e:parallel` and `test:budget`; `fixture-seed` dependency) and `--list` again: same total.
 
 Files: `playwright.config.ts`, `package.json`, spec comments. Test: existing `config-files.test.ts` rows must keep

@@ -1,5 +1,5 @@
 // Posts, lists, feed, sitemap, redirect and bodies served from EmDash, on the seeded fixture server (port
-// 4321, project `sections`; seed/fixtures.json; slice 8, tasks T032 to T034; contracts/public-routes.md rows
+// 4321, project `e2e`; seed/fixtures.json; slice 8, tasks T032 to T034; contracts/public-routes.md rows
 // R1 to R13, contracts/post-rendering.md P1 to P9, B-rows, L1). Written first and failing (FR-024a step 1):
 // until the routes read EmDash, the seeded posts that only the seed holds (fixture-both-series,
 // fixture-no-alt, the reserved-slug post `all`) are not served and the lists, feed and sitemap do not follow

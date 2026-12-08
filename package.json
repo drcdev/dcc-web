@@ -21,7 +21,7 @@
     "test:build": "vitest run --project build",
     "test:worker": "pnpm --filter ./worker test",
     "test:e2e": "playwright test",
-    "test:e2e:parallel": "playwright test --project=e2e --project=a11y --project=visual --project=sections",
+    "test:e2e:parallel": "playwright test --project=e2e --project=a11y --project=visual",
     "test:a11y": "playwright test --project=a11y",
     "test:budget": "playwright test --project=budget --workers=1",
     "test:visual": "playwright test --project=visual",

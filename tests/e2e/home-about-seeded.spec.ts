@@ -1,4 +1,4 @@
-// The home page and About drawn on request from the seeded fixture server (port 4321, project `sections`;
+// The home page and About drawn on request from the seeded fixture server (port 4321, project `e2e`;
 // slice 8, task T036; contracts/public-routes.md R8, R9, L3, L4; spec FR-003, FR-003a, FR-003b). Written
 // first and failing (FR-024a step 1): the home and About sections still read posts from files, not from
 // EmDash. Fixed expectations and fixture slugs are literals on purpose (test-owned seed content,

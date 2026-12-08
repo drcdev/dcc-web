@@ -1,4 +1,4 @@
-// Search and sharing metadata of every public page, on the seeded fixture server (port 4321, project `sections`;
+// Search and sharing metadata of every public page, on the seeded fixture server (port 4321, project `e2e`;
 // slice 8, T087, FR-028; slice 9, T055, FR-024). The built pages' rows of the removed tests/e2e/seo.spec.ts moved here:
 // every address in `/sitemap.xml` (the pages, the home page and About, every listing, series and topic page, every
 // published post and project and the assessment page) is opened, robots.txt names the page origin, and the not-found

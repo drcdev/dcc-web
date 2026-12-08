@@ -2,7 +2,7 @@
 // as a reader sees them"): the fixture-only page /built-in-blocks/ (tests/fixtures/server/built-in-blocks.astro)
 // draws the seeded `built-in-blocks` post with EmDash's <PortableText>, so a code block with a file name,
 // a table (through BlockTable) and a captioned image reach the browser on the fixture Worker (port 4321,
-// the `sections` project) with its seeded D1. Layer: e2e, because only the running Worker with the seeded
+// the `e2e` project) with its seeded D1. Layer: e2e, because only the running Worker with the seeded
 // database shows EmDash's renderers on the wire; the table renderer alone is in
 // tests/component/portable-text/BlockTable.test.ts. Accessibility and pixels are second layers in
 // a11y.spec.ts and visual.spec.ts (the template rule, Principle X).

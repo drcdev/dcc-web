@@ -1,5 +1,5 @@
 // Local layer of the site check: the crawler runs against the seeded fixture site served by `wrangler dev` (port 4321,
-// project `sections`; slice 9, T056, FR-024: the empty server it replaced served no page). It starts from `/sitemap.xml`, which
+// project `e2e`; slice 9, T056, FR-024: the empty server it replaced served no page). It starts from `/sitemap.xml`, which
 // lists the pages, posts, projects and the assessment page, and follows every internal link, including
 // `/privacy-policy/` from the contact template. A broken internal link fails it. The crawler maps the fallback origin
 // the sitemap declares onto the base. No `expectNoindex`: a localhost host does not match the host-scoped `_headers`

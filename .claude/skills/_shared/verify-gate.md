@@ -10,7 +10,7 @@ and component tests, the worker tests and the real `astro build`. It is the inne
 for implement and fix subagents. It leaves out the build tests and every Playwright
 project, so it never counts as the gate. The full `pnpm run verify` runs the whole gate
 (secret lint, lint, type check, unit, component, build and worker tests, the site build, and
-every Playwright project — E2E, accessibility, sections, performance budget and visual), and
+every Playwright project — E2E, accessibility, performance budget and visual), and
 it is the only check that counts before a PR for a code change.
 
 Before the gate, commit everything (the tier reads committed changes only, so

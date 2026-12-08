@@ -1,5 +1,5 @@
 // What `wrangler dev` serves from the production build matches public/_headers, and the page
-// CSP holds on a page drawn on request (the fixture site, port 4321, project `sections`; slice 9, T057) (contracts/http-responses.md; research R8; FR-010d,
+// CSP holds on a page drawn on request (the fixture site, port 4321, project `e2e`; slice 9, T057) (contracts/http-responses.md; research R8; FR-010d,
 // FR-024, FR-024a, FR-024c). Expected values are read from public/_headers, so this spec
 // restates none; the unit tests hold the rules themselves.
 import { test, expect } from "@playwright/test";
