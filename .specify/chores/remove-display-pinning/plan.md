@@ -365,7 +365,7 @@ Test: existing tests keep passing; run the component suite before and after unde
 
 ### W5 — Delete the CSS source regex unit tests
 
-- [ ] Done
+- [x] Done
 
 Files: `git rm tests/unit/site/global-css.test.ts tests/unit/site/portfolio-css.test.ts
 tests/unit/site/design-tokens.test.ts`. Leave `tests/unit/content/topics.test.ts` (it reads `global.css` to compute
