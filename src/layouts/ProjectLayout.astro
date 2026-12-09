@@ -12,6 +12,8 @@ import StoryHeader from "../components/project/StoryHeader.astro";
 import TitleTransition from "../components/project/TitleTransition.astro";
 import type { SiteNavigation } from "../lib/cms/navigation.ts";
 import { mediaSource, pixels } from "../lib/cms/media.ts";
+import { readPanelImage } from "../lib/cms/share-image.ts";
+import { resolveHeadMetadata } from "../lib/cms/seo-panel.ts";
 import EntryBody from "../lib/cms/EntryBody.astro";
 import type { ProjectView } from "../lib/cms/projects.ts";
 import { transitionHash } from "../lib/content/title-transition.ts";
@@ -33,15 +35,31 @@ const height = pixels(picture?.height);
 if (picture && width && height) {
   share = (await getImage({ src: mediaSource(picture, Astro.url.origin), width: 1200, height: Math.round((1200 * height) / width), format: "jpeg" })).src;
 }
-const alt = (picture as { alt?: string } | undefined)?.alt || project.title;
+let alt = (picture as { alt?: string } | undefined)?.alt || project.title;
+// The SEO panel comes first (spec 058): its image when it can be used, then the title, description, canonical and
+// noindex. An empty panel leaves today's head. The panel never removes a preview's noindex.
+const panelImage = await readPanelImage(project.seo.image, { origin: Astro.url.origin, title: project.title });
+if (panelImage) {
+  share = panelImage.src;
+  alt = panelImage.alt;
+}
+const head = resolveHeadMetadata({
+  collection: "projects",
+  panel: project.seo,
+  origin: Astro.site!.origin,
+  requestedPath: Astro.url.pathname,
+  title: project.title,
+  fields: { description: project.description, problem: project.problem },
+});
 ---
 
 <BaseLayout
-  title={project.title}
-  description={project.description || project.problem}
+  title={head.title}
+  description={head.description}
+  canonicalPath={head.canonicalPath}
   navigation={navigation}
   {...(share ? { image: share, imageAlt: alt } : {})}
-  {...(project.isPreview ? { noindex: true } : {})}
+  {...(project.isPreview || head.noindex ? { noindex: true } : {})}
 >
   <TitleTransition slugs={[project.slug]} />
   <ReadingProgress />
