@@ -5,7 +5,7 @@
 //
 // Seed data these cases name (seed/fixtures.json, data-model.md section 7). Published, newest first:
 //   minimal (2026-01-01), every-part, every-setting, retired (replaced by minimal), retired-named,
-//   retired-to-draft (its picked replacement is the draft). The draft is `draft` (2026-01-02).
+//   retired-to-draft (its picked replacement is the draft), fixture-empty (2020, every optional field empty). The draft is `draft` (2026-01-02).
 //
 // Not covered here, with the layer that covers it: PS9 (the sharing picture is a resized `/_image` address,
 // which this server refuses because `localhost` is not an allowed image host; the layout is a component test and
@@ -25,8 +25,8 @@ const ORIGIN = "https://www.doncoleman.ca";
 const INDEX = "/projects/";
 const story = (slug: string) => `/projects/${slug}/`;
 
-// The six published projects, newest first, and the draft.
-const PUBLISHED = ["minimal", "every-part", "every-setting", "retired", "retired-named", "retired-to-draft"];
+// The seven published projects, newest first, and the draft.
+const PUBLISHED = ["minimal", "every-part", "every-setting", "retired", "retired-named", "retired-to-draft", "fixture-empty"];
 const DRAFT = "draft";
 const DRAFT_TITLE = "Draft project";
 // The themes in use by a published project (the draft's own `tooling` tag is shared with `minimal`).
@@ -54,7 +54,7 @@ async function draftId(page: Page): Promise<string> {
 }
 
 test.describe("the Projects page (PR2, PI1, PI2)", () => {
-  test("PR2 PI1 lists the six published projects newest first, no draft, with the list picture eager on the first row and lazy on the rest", async ({
+  test("PR2 PI1 lists the seven published projects newest first, no draft, with the list picture eager on the first row and lazy on the rest", async ({
     page,
   }) => {
     const response = await page.goto(INDEX);
@@ -215,8 +215,12 @@ test.describe("the invitation and story navigation (PS6, PS7)", () => {
     await expect(nav.locator('a[rel="prev"]')).toHaveAttribute("href", "/projects/retired/");
     await expect(nav.locator('a[rel="next"]')).toHaveAttribute("href", "/projects/retired-to-draft/");
     await page.goto(story("retired-to-draft"));
-    await expect(nav.locator('a[rel="next"]')).toHaveCount(0);
+    await expect(nav.locator('a[rel="next"]')).toHaveAttribute("href", "/projects/fixture-empty/");
     await expect(nav.locator('a[rel="prev"]')).toHaveAttribute("href", "/projects/retired-named/");
+    await expect(nav).not.toContainText(DRAFT_TITLE);
+    await page.goto(story("fixture-empty"));
+    await expect(nav.locator('a[rel="next"]')).toHaveCount(0);
+    await expect(nav.locator('a[rel="prev"]')).toHaveAttribute("href", "/projects/retired-to-draft/");
     await expect(nav).not.toContainText(DRAFT_TITLE);
   });
 });
@@ -456,7 +460,7 @@ test.describe("redirects and the sitemaps (PR4 to PR7)", () => {
 
   // FR-016 (slice 9) changes PR4 and PR5: one `/sitemap.xml` replaces the index, the built sitemap and
   // sitemap-writing.xml.
-  test("PR4 (FR-016) /sitemap.xml lists /projects/ and the six published projects, and not the draft", async ({ request }) => {
+  test("PR4 (FR-016) /sitemap.xml lists /projects/ and the seven published projects, and not the draft", async ({ request }) => {
     const response = await request.get("/sitemap.xml");
     expect(response.status()).toBe(200);
     const xml = await response.text();
@@ -590,7 +594,7 @@ test.describe("caching and headers for a visitor (PC2 to PC5, PH1 to PH3)", () =
 });
 
 // Behaviour the old production-build spec (`projects.spec.ts`, removed in slice 10, T035) covered and the switch keeps:
-// it now runs on the seeded server, against the six published projects.
+// it now runs on the seeded server, against the seven published projects.
 test.describe("kept from the old project spec (T035)", () => {
   test("the Projects page opens a story from its row, and the header Projects link is current on both", async ({ page }) => {
     for (const [path, value] of [

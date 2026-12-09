@@ -46,7 +46,15 @@ const PAGE_SLUGS = [
   "home", "about", "contact", "work-with-me", "privacy-policy", "terms-of-use", "technology",
   "fixture-home-text", "contact-form", "built-in-blocks", "fixture-app", "fixture-draft-page", "fixture-no-alt-page",
   "fixture-h1-body", "fixture-about-short", "fixture-contact-plain", "fixture-missing-picture", "fixture-rich-page",
+  "fixture-empty-default", "fixture-empty-home", "fixture-empty-about", "fixture-empty-contact",
 ].sort();
+// [slug, field] of every picture that names a media record that is not in the library.
+const ABSENT_PICTURES = [
+  ["fixture-missing-picture", "feature_image"],
+  ["fixture-empty", "feature_image"],
+  ["fixture-empty", "list_image"], ["fixture-empty", "share_image"], ["fixture-empty", "diagram"],
+  ...["default", "home", "about", "contact"].flatMap((template) => ["share_image", "feature_image", "intro_photo"].map((name) => [`fixture-empty-${template}`, name])),
+] as Array<[string, string]>;
 const COLLECTIONS = ["posts", "pages", "projects", "career_steps", "reading_paths", "now"];
 const field = (collection: string, slug: string) => fixtures.collections.find((c) => c.slug === collection)?.fields.find((f) => f.slug === slug);
 const mediaUrls = (value: unknown): string[] => {
@@ -84,13 +92,46 @@ describe("seed/fixtures.json", () => {
     const slugs = (name: string) => (content[name] ?? []).map((entry) => entry.slug);
     expect(slugs("posts")).toEqual(expect.arrayContaining(["text-only", "long-title", "every-part", "built-in-blocks"]));
     expect(slugs("posts")).toEqual(expect.arrayContaining(["fixture-draft", "fixture-both-series", "fixture-no-alt", "all"]));
-    expect(content.posts).toHaveLength(21);
+    expect(content.posts).toHaveLength(22);
     expect(slugs("posts").filter((slug) => slug?.startsWith("fixture-post-"))).toHaveLength(13);
-    expect(content.projects).toHaveLength(7);
+    expect(content.projects).toHaveLength(8);
     expect(slugs("pages").sort()).toEqual(PAGE_SLUGS);
-    expect(content.career_steps).toHaveLength(5);
+    expect(content.career_steps).toHaveLength(6);
     expect(content.reading_paths).toHaveLength(7);
     expect(content.now).toHaveLength(3);
+  });
+
+  it("holds one entry per collection, and one page per template, with every optional field empty and every reference dangling", () => {
+    const empties: Array<[string, string, string?]> = [
+      ["posts", "fixture-empty"], // a post has no reference field
+      ["projects", "fixture-empty", "$ref:projects:draft"],
+      ["pages", "fixture-empty-default"], ["pages", "fixture-empty-home"], ["pages", "fixture-empty-about"], ["pages", "fixture-empty-contact"],
+      ["career_steps", "00-empty-step", "$ref:posts:fixture-draft"],
+      ["reading_paths", "fixture-path-empty"],
+    ];
+    const seeded = new Set(Object.values(content).flat().map((entry) => entry.slug));
+    for (const [name, slug, draft] of empties) {
+      const entry = (content[name] ?? []).find((e) => e.slug === slug);
+      const where = `${name}/${slug}`;
+      expect(entry, where).toBeDefined();
+      expect(entry!.status, where).toBe("published");
+      expect(entry!.taxonomies, where).toBeUndefined();
+      const fields = fixtures.collections.find((c) => c.slug === name)!.fields;
+      for (const [key, value] of Object.entries(entry!.data)) {
+        const f = fields.find((x) => x.slug === key)!;
+        // The reading path's items are the point of that entry: each names an entry that is not seeded (checked below).
+        if (f.required || (name === "reading_paths" && key === "items")) continue;
+        // Optional and set: only a reference naming the draft or a picture naming a record that is not in the library.
+        if (f.type === "image") expect(value, `${where} ${key}`).toMatchObject({ provider: "local", id: expect.stringMatching(/^fixture-absent-/) });
+        else if (f.type === "reference") expect(value, `${where} ${key}`).toEqual(f.validation?.relationSide === "child" || name === "projects" ? draft : [draft]);
+        else expect.unreachable(`${where} ${key} is optional and not a reference or a picture`);
+      }
+      if (name === "pages") for (const key of ["share_image", "feature_image", "intro_photo"]) expect(entry!.data[key], `${where} ${key}`).toBeDefined();
+      if (draft) expect(Object.values(entry!.data).flat().filter((v) => typeof v === "string" && v.startsWith("$ref:")), where).toEqual([draft]);
+    }
+    // fixture-path-empty sets only required fields, and each item names an entry that is not seeded.
+    const path = (content.reading_paths ?? []).find((e) => e.slug === "fixture-path-empty")!;
+    for (const item of path.data.items as Array<{ entry: string }>) expect(seeded.has(item.entry), item.entry).toBe(false);
   });
 
   it("has unique ids and slugs, and every entry's data names fields of its collection and sets every required one", () => {
@@ -138,8 +179,9 @@ describe("seed/fixtures.json", () => {
               expect(Array.isArray(value), where).toBe(true);
               break;
             case "image":
-              // The one picture naming a media record that is not in the library (data-model.md section 5).
-              if (entry.slug === "fixture-missing-picture" && key === "feature_image") {
+              // The pictures naming a media record that is not in the library (data-model.md section 5): the one
+              // missing-picture page and the empty entries. Any other local picture fails.
+              if (ABSENT_PICTURES.some(([slug, name]) => entry.slug === slug && key === name)) {
                 expect(value, where).toMatchObject({ provider: "local", id: expect.stringMatching(/^fixture-absent-/) });
               } else {
                 expect(value, where).toMatchObject({ provider: "external", src: expect.stringMatching(/^\/fixture-media\//) });
@@ -285,10 +327,10 @@ describe("seed/fixtures.json", () => {
       return found;
     };
 
-    it("has six published projects and one draft", () => {
+    it("has seven published projects and one draft", () => {
       const projects = content.projects ?? [];
       expect(projects.filter((entry) => entry.status !== "draft").map((entry) => entry.slug).sort()).toEqual(
-        ["every-part", "every-setting", "minimal", "retired", "retired-named", "retired-to-draft"],
+        ["every-part", "every-setting", "fixture-empty", "minimal", "retired", "retired-named", "retired-to-draft"],
       );
       expect(projects.filter((entry) => entry.status === "draft").map((entry) => entry.slug)).toEqual(["draft"]);
     });
@@ -439,8 +481,8 @@ describe("seed/fixtures.json Now, reading path and career additions (data-model.
     expect(new Set(titles).size).toBe(2);
   });
 
-  it("holds five career steps: four published and a draft", () => {
-    expect(entries("career_steps").map((e) => e.slug).sort()).toEqual(["01-first-role", "02-second-role", "03-current-role", "04-newest-not-present", "05-draft-step"]);
+  it("holds six career steps: five published and a draft", () => {
+    expect(entries("career_steps").map((e) => e.slug).sort()).toEqual(["00-empty-step", "01-first-role", "02-second-role", "03-current-role", "04-newest-not-present", "05-draft-step"]);
     expect(entries("career_steps").filter((e) => e.status === "draft").map((e) => e.slug)).toEqual(["05-draft-step"]);
     expect(String(bySlug("career_steps", "05-draft-step")?.data.start)).toBe("2025-01");
   });

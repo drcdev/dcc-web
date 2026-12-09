@@ -78,12 +78,14 @@ function httpsAddress(value: unknown): string | undefined {
   }
 }
 
+// EmDash fills `meta.storageKey` from the media record when it saves a local picture (`normalizeFieldValues`), so a
+// value with neither an address nor a storage key names a record that is gone and is left out, as for pages.
 function toImage(value: unknown): ImageValue | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const image = value as Record<string, unknown>;
-  const hasSrc = typeof image.src === "string" && image.src !== "";
-  const hasId = typeof image.id === "string" && image.id !== "";
-  return hasSrc || hasId ? (image as unknown as ImageValue) : undefined;
+  const storageKey = (image.meta as { storageKey?: unknown } | undefined)?.storageKey;
+  const usable = (typeof image.src === "string" && image.src !== "") || (typeof storageKey === "string" && storageKey !== "");
+  return usable ? (image as unknown as ImageValue) : undefined;
 }
 
 /** Tags only; Categories are ignored (FR-004). Each key once, in term order. */

@@ -3,10 +3,10 @@
 // step opened by hand, light and dark, phone and desktop. Runs on the fixture site (port 4321) so the steps
 // are fixed; the categories offered are read from the page.
 import AxeBuilder from "@axe-core/playwright";
+import { AXE_TAGS } from "./axe.ts";
 import { expect, test, type Page } from "@playwright/test";
 import { setTheme } from "./color-theme.ts";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 const THEMES = ["dark", "light"] as const;
 const SIZES = [
   { name: "phone", width: 390, height: 844 },
@@ -16,7 +16,7 @@ const ABOUT = "http://localhost:4321/about/";
 const timeline = "[data-career]";
 
 async function expectNoAxeViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).include(timeline).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page }).include(timeline).withTags([...AXE_TAGS]).analyze();
   expect(results.violations).toEqual([]);
 }
 
@@ -42,12 +42,12 @@ for (const size of SIZES) {
         await expectNoAxeViolations(page);
       });
 
-      // Slice 11 (T014, HA1): the four published seeded steps (the draft step is never drawn), every one opened, with the
+      // Slice 11 (T014, HA1): the five published seeded steps (the draft step is never drawn), every one opened, with the
       // related posts and both award kinds (an https link and an http award shown without a link) in view.
-      test("has zero axe violations with the four seeded steps open", async ({ page }) => {
-        await expect(page.locator("[data-career] [data-step]")).toHaveCount(4);
+      test("has zero axe violations with the five seeded steps open", async ({ page }) => {
+        await expect(page.locator("[data-career] [data-step]")).toHaveCount(5);
         for (const summary of await page.locator("[data-career] summary").all()) await summary.click();
-        await expect(page.locator("[data-career] [data-step-detail]:visible")).toHaveCount(4);
+        await expect(page.locator("[data-career] [data-step-detail]:visible")).toHaveCount(5);
         await expect(page.locator("[data-career] [data-list=posts] a")).toHaveCount(2);
         await expectNoAxeViolations(page);
       });

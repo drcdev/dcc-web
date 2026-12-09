@@ -12,20 +12,20 @@ spacing, colour or class names.
 | Layer | Command | What only it can show | Files |
 |---|---|---|---|
 | secretlint, lint, typecheck | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck` | A committed secret, a lint error, type drift | Whole repository |
-| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 120 files |
+| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the HTML-validity and RSS 2.0 helpers, the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 122 files |
 | Component | `pnpm run test:unit`, same project | One Astro component or template rendered through the container API | `tests/component/**`, 61 files |
 | Shell-script | `pnpm run test:scripts`, Vitest `scripts` project | What Don's shell scripts and the `content:pull` runner do when run, in a sandbox: the restore drill, the backup and CMS-resource scripts, `scripts/run-guarded.sh` and the content-pull runner. CI runs them only when a path they can read changed (see "Shell-script tests") | `tests/scripts/**`, 5 files, about a minute |
 | Build | `pnpm run test:build`, Vitest `build` project | What only the output of a real `astro build` shows (below) | `tests/build/production-build.test.ts`, one file, one build |
 | Worker | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with a local D1 where one is used | `worker/test/`, 16 test files |
-| E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px | 831 tests |
-| Accessibility | Playwright `a11y` project (axe) | WCAG 2.2 AA on every sitemap address and every address outside it that the scan lists, both widths, both themes | 324 tests |
+| E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px, valid HTML of every scanned address and the RSS 2.0 rules of the served feed | 846 tests |
+| Accessibility | Playwright `a11y` project (axe) | WCAG 2.2 AA and axe best practice on every sitemap address and every address outside it that the scan lists, both widths, both themes | 317 tests |
 | Budget | Playwright `budget` project (`pnpm run test:e2e` runs it last) | LCP, CLS, long tasks and bytes under throttling, at one worker | 19 tests |
 | Preview crawl | `node scripts/site-check/preview.ts` | Sitemap and links on the deployed preview of the PR; it also waits for the Workers Builds preview build and fails if it failed | Once per PR, in the `e2e` job |
 
 `playwright.config.ts` declares four projects: `fixture-seed` (the setup project, 1 test), `a11y`, `budget` and `e2e`.
-In all, `playwright test --list` reports 1175 tests in 37 files: `a11y` 324 (283 in `a11y.spec.ts`, 25 in
+In all, `playwright test --list` reports 1183 tests in 39 files: `a11y` 317 (276 in `a11y.spec.ts`, 25 in
 `self-assessment.a11y.spec.ts` and 16 in `career-timeline.a11y.spec.ts`; the `a11y` project takes every spec whose
-name ends in `a11y.spec.ts`), `e2e` 831, `budget` 19 and `fixture-seed` 1. A listing of one project with
+name ends in `a11y.spec.ts`), `e2e` 846, `budget` 19 and `fixture-seed` 1. A listing of one project with
 `--project` counts the `fixture-seed` test as well, so it reads one high, except `--project=budget`, which lists
 every project it depends on (`fixture-seed`, `a11y` and `e2e` as well as its own tests). `e2e` takes every spec the other two do
 not match, so a new spec runs without a config change. Every other project depends on `fixture-seed`, so any
@@ -98,7 +98,8 @@ Worker answers every address that has no static file (`wrangler.jsonc` has no `n
 - **Changing the seed.** `seed/fixtures.json` is maintained by hand. Edit the JSON, then run
   `tests/unit/content-model/fixture-seed.test.ts`, which runs `validateSeed`, checks the content against the
   fields and checks that everything except content and terms equals `seed/seed.json`. Then run the seeded specs
-  that name what you changed: `tests/e2e/*-seeded.spec.ts` and the component tests count its posts and pictures.
+  that name what you changed: `tests/e2e/*-seeded.spec.ts` and the component tests count its posts and pictures. The empty entries (see "Where a test goes") must stay empty:
+  `fixture-seed.test.ts` pins them, so a field filled in or a reference repaired fails it.
 - **Empty listings.** Nothing on 4321 is empty, so the empty states are scanned on a fixture-only page,
   `/empty-listing-probe/`, which renders the real series and topic components with no posts.
   `tests/component/cms/empty-listings.test.ts` ties its markup to the real routes.
@@ -139,7 +140,7 @@ is the one check that branch protection requires.
 - A new script, or a new Playwright or Vitest project, must be added to one of these jobs. The config tests (the
   per-layer script and project-coverage guards and the workflow tests) fail when a project runs in no job.
 - Playwright runs on two runners at 4 workers each, and each runner builds, seeds and serves its own fixture site.
-  The `e2e` leg runs `--project=e2e`, which pulls in `fixture-seed` and runs the 831 `e2e` tests. The `budget` leg
+  The `e2e` leg runs `--project=e2e`, which pulls in `fixture-seed` and runs the 846 `e2e` tests. The `budget` leg
   runs `--project=budget`, which pulls in `fixture-seed` and `a11y` and then runs the 19 budget tests alone at one
   worker (`workers: 1` in its project), because they measure timing. The job sets `E2E_SPLIT=1`, which makes
   `playwright.config.ts` list `fixture-seed` and `a11y` as the only dependencies of `budget`; without it
@@ -188,6 +189,9 @@ only that tier's checks: `pnpm run lint:secrets` for skip-safe, `pnpm run lint:s
 docs, and `pnpm run verify` for full. On the full tier the reason ends by saying whether the shell-script tests run. The full local gate
 (`verify`, through `vitest run`) and `verify:quick` always run the shell-script tests; only CI narrows them. CI
 recomputes the tier and remains the gate.
+
+The docs tier stays at secretlint and `test:unit` until the doc-wording unit tests are deleted (#266, C3); only then
+can it become secretlint only and run in under a minute.
 
 ### Shell-script tests
 
@@ -247,11 +251,36 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
 - Previews are `noindex` and never serve an unpublished entry to a visitor, and a template leaves out what it cannot
   use instead of failing. The seeded specs prove both.
 - A second layer needs a reason, written in the test's comment.
-- **The axe scan reads the sitemap.** `a11y.spec.ts` scans every address the fixture sitemap lists (56 of them), each
+- **The axe scan reads the sitemap.** `a11y.spec.ts` scans every address the fixture sitemap lists (62 of them), each
   once per width and theme pair, so a new page is scanned without a list edit. An address the sitemap does not list
-  (a not-found, an error page, a signed preview, a query-string state) goes in `OUTSIDE_SITEMAP` in that file (8
-  addresses now; 256 scans in all with the sitemap ones). A guard test compares them to the sitemap by full address,
-  query string included, because `/projects/?theme=tooling` shares its path with a sitemap address.
+  (a not-found, an error page, a signed preview, a query-string state) goes in `OUTSIDE_SITEMAP` in
+  `tests/e2e/addresses.ts` (8 addresses now; 280 scans in all with the sitemap ones). A guard test compares them to
+  the sitemap by full address, query string included, because `/projects/?theme=tooling` shares its path with a
+  sitemap address. Every scan records content security policy violations and asserts there are none, asserts no `h1`
+  outside `main` and that the first heading is an `h1`, and runs axe with the WCAG A and AA tags plus
+  `best-practice`, from the one list in `tests/e2e/axe.ts` that every axe call uses. A per-address exception goes in
+  `EXPECTED` in `addresses.ts`, with its reason; no rule is turned off for the whole site. There is one: axe's
+  `heading-order` on the element `#career-heading` at `/fixture-about-short/` and `/fixture-empty-about/`, because
+  the About template draws Career as an `h3` whatever the body holds (issue #273). It is filtered per node, so the
+  rest of those two scans still counts, and the fix for #273 removes both entries.
+- **HTML validity.** `tests/e2e/html-validity.spec.ts` (in the `e2e` project) fetches the served HTML of each
+  scanned address once, not once per width and theme, and checks it with `html-validate`'s `html-validate:standard`
+  preset, with no rule turned off (`tests/helpers/html-validity.ts`; its unit test is
+  `tests/unit/site/html-validity.test.ts`). It reads its addresses from `tests/e2e/addresses.ts`, so the list stays
+  single. The second layer, beside the unit test of the helper, is that only the running site draws real entries.
+- **The feed.** `rssProblems` (`tests/helpers/rss-feed.ts`) checks a feed against the RSS 2.0 rules. Its unit test
+  is `tests/unit/site/rss-feed-check.test.ts`, and `R6 the served feed is a valid RSS 2.0 feed` in
+  `posts-seeded.spec.ts` runs it on the served feed, because only the running site shows the real feed.
+- **Empty entries.** A template leaves out what it cannot use. The seed holds one entry per collection with every
+  optional field empty and every reference dangling, to hold the templates to that: the post and the project
+  `fixture-empty`, the career step `00-empty-step`, and four pages, `fixture-empty-default`, `fixture-empty-home`,
+  `fixture-empty-about` and `fixture-empty-contact`, one for each page template because each template reads
+  different optional fields. A reference dangles by naming the collection's draft, which a visitor never sees (EmDash
+  skips a reference to a missing entry when it applies the seed), and a picture by naming a media record that is not
+  in the library. The reading-path one is `fixture-path-empty`, whose items all name entries that
+  do not exist. There is no empty Now entry: every Now field is required and Now has no reference. The sitemap scan
+  covers the addresses of the empty entries, and `tests/e2e/empty-entries-seeded.spec.ts` checks what each leaves
+  out.
 - **Shell behaviour is tested on three templates, not all.** The header, footer, skip link, menu, forced colours,
   reduced motion and no-JavaScript render are the same on every template, so they run on `SHELL_TEMPLATES` in
   `tests/e2e/templates.ts`: `home`, `writing-post` and `project-story`. Each draws a different page shell and puts
@@ -277,10 +306,10 @@ data in a unit or component test (use neutral example data). The assessment defi
 - A fixed literal is allowed for content the test owns: the fixture seed and inline strings. Expected values for
   the seed are written in the spec, never computed from the seed, and the specs expect fixed counts and an exact
   order.
-- The seed holds 21 posts (20 published and the draft `fixture-draft`), 7 projects (6 published and the draft
-  `draft`), the fixture pages and menus, 5 career steps (4 published and a draft), 7 reading paths (6 published and
-  a draft; one holds only missing items) and 3 Now entries (the current one, an older one and a draft). No real
-  entry is in it.
+- The seed holds 22 posts (21 published and the draft `fixture-draft`), 8 projects (7 published and the draft
+  `draft`), the fixture pages (four of them empty) and menus, 6 career steps (5 published and a draft), 7 reading
+  paths (6 published and a draft; one holds only missing items) and 3 Now entries (the current one, an older one
+  and a draft). No real entry is in it.
 - The seeded specs for the home, About and assessment content are `home-about-seeded.spec.ts`,
   `career-timeline.spec.ts` and `self-assessment.spec.ts`. The readers are unit-tested in `tests/unit/assessment/`.
 
@@ -311,9 +340,11 @@ Where a template or component is covered, by subject:
 | Header, footer and menu | `shell.spec.ts` and `no-js.spec.ts` on the three shell templates (home, writing-post, project-story); `menu.spec.ts` and `theme.spec.ts` on one page (the home page); `chrome-seeded.spec.ts` checks the menus on eight kinds of page; the geometry test (`geometry.spec.ts`); `a11y` contrast in both themes |
 | Home, About, Contact and other pages | `pages-seeded.spec.ts`, `home-about-seeded.spec.ts`, `contact.spec.ts` (submits the form to the real contact API on 4321) |
 | Writing listings | `posts-seeded.spec.ts`, `blog-seeded.spec.ts`, `blog-cards-seeded.spec.ts`, `blog-pagination.spec.ts` |
-| A post | `blog-seeded.spec.ts`, `posts-seeded.spec.ts`, `blog-forced-colors.spec.ts`; axe in the sitemap scan |
+| A post | `blog-seeded.spec.ts`, `posts-seeded.spec.ts`, `blog-forced-colors.spec.ts`; axe and HTML validity in the sitemap scan |
 | A series | `posts-seeded.spec.ts` |
-| Projects and stories | `projects-seeded.spec.ts` (82 tests), `projects-preview-seeded.spec.ts`, `projects-filter-seeded.spec.ts`; axe in the sitemap scan |
+| Projects and stories | `projects-seeded.spec.ts` (82 tests), `projects-preview-seeded.spec.ts`, `projects-filter-seeded.spec.ts`; axe and HTML validity in the sitemap scan |
+| Standards on every address | The axe scan in `a11y.spec.ts` (WCAG, best practice, content security policy, the heading checks) and `html-validity.spec.ts`; the feed in `posts-seeded.spec.ts` |
+| An entry with nothing filled in | `empty-entries-seeded.spec.ts` and the sitemap scan, on the empty entries of the seed |
 
 Specs that need a colour theme before first paint share `tests/e2e/color-theme.ts`.
 
@@ -329,36 +360,19 @@ budget is 150 KB. The sharing image is checked by `tests/unit/site/og-image.test
 
 ## Measured gate time
 
-Each figure is one run. Before is run 48191135407, the last full-tier run before the template matrix was collapsed
-(#261); after is the first full-tier CI run of the pull request that collapsed it.
+Each figure is one run. Before is run 48218807764, the first full-tier push to `main` after the CI mechanics change
+(B3, #262); after is to be recorded from the first full-tier CI run of the pull request that added the standards
+checks (B4, #263) and from the first full-tier push to `main` after its merge. `[PREVIEW-CHECK]`
 
 | Measure | Before | After |
 |---|---|---|
-| Playwright tests | 1877 in 43 files | 1175 in 37 files |
-| CI `e2e` job | 505 s | 474 s (run 48209698891) |
-| CI Playwright step | 378 s, and the budget step 58 s (436 s) | 389 s (one step now, the budget project last) |
-| CI `verify`, full tier, whole run | 525 s | 496 s |
-| Local `pnpm run verify`, Mac | not re-measured in #261 | not re-measured in #261 |
+| Playwright tests | 1175 in 37 files | 1183 in 39 files |
+| CI full tier, whole run | 304 s | to be recorded |
+| CI `e2e` leg | 215 s | to be recorded |
+| CI `budget` leg | 287 s | to be recorded |
 
-Playwright time in CI fell by 47 s, about half of the 90 s the change aimed for; the browser install took 41 s in the
-after run and 24 s in the before run. Locally, the whole of `a11y.spec.ts` takes about 81 s on the `a11y` project.
-`e2e` is the long pole of CI, so a change that does not shorten it shortens `static` and `build-tests` only, which are off the critical path.
-
-### CI mechanics (B3, #262)
-
-The before figures are the medians and ranges over the last green runs before the change (full tier 21 runs, docs
-tier 9 runs; the outliers are noted). The after figures are from the first two full-tier runs of the change, on 9 December 2026: the pull request and the push to `main`.
-
-| Measure | Before | After |
-|---|---|---|
-| Full tier, whole run | median 524 s (range 435 to 670 s); two outliers of 1096 s and 1134 s | 304 s on the push to `main` (run 48218807764); 281 s on the pull request (run 48217942882), crawl included |
-| Docs tier, whole run | median 138 s (range 107 to 168 s) | 97 s (run 48219566525); the unit step takes 29 s of it |
-| `e2e` job | about 460 to 500 s; Playwright step 344 s | `e2e` leg 215 s and 256 s, `budget` leg 287 s and 242 s (push, pull request); Playwright step 155 to 233 s |
-| Chromium install | 15 to 42 s normally; two runs of 625 s and 602 s, both in `apt` | none (Playwright's image); the image pull takes 20 to 28 s |
-| Unit step (`test:unit`) | 42 to 50 s on full runs, 42 to 62 s on docs runs | 37 s and 27 s (push, pull request), without the shell-script tests; their own step takes 45 s and 37 s when it runs |
-
-The docs tier stays at secretlint and `test:unit` until the doc-wording unit tests are deleted (#266, C3); only then
-can it become secretlint only and run in under a minute.
+`e2e` and `budget` are the two legs of one job, and the longer one sets the whole run. A change that does not
+shorten the longer leg shortens `static` and `build-tests` only, which are off the critical path.
 
 Method:
 

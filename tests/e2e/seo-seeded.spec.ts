@@ -26,7 +26,7 @@ async function expectDefaultSharingImage(response: { headers(): Record<string, s
   expect(png.readUInt32BE(20)).toBe(630);
 }
 
-const SHARED_TITLE = new Set(["/fixture-home-text/", "/writing/built-in-blocks/"]);
+const SHARED_TITLE = new Set(["/fixture-home-text/", "/fixture-empty-home/", "/writing/built-in-blocks/"]);
 
 const isPostPath = (path: string) =>
   /^\/writing\/[^/]+\/$/.test(path) && !["/writing/all/", "/writing/drift/", "/writing/convergence/"].includes(path);
@@ -46,7 +46,7 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
     const title = await page.title();
     expect(title.trim(), path).toBeTruthy();
     // Two fixture addresses repeat a title by design: a home-template page draws no page title (the site name only), so
-    // the second one the seed holds for the partial-fields case shares the home page's; and the built-in blocks post
+    // the second one the seed holds for the partial-fields case shares the home page's (the empty home-template page is one of them); and the built-in blocks post
     // shares its title with the built-in blocks page. Every other address has its own.
     if (SHARED_TITLE.has(path)) {
       shared += 1;

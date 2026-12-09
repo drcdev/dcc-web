@@ -135,16 +135,17 @@ test.describe("the sitemap (G9, G10, GC3)", () => {
     expect([ORIGIN, LOCAL]).toContain([...origins][0]);
     const addresses = locs.map((loc) => new URL(loc).pathname).sort();
     const generated = Array.from({ length: 13 }, (_, i) => `fixture-post-${String(i + 1).padStart(2, "0")}`);
-    const posts = ["every-part", "fixture-no-alt", "fixture-both-series", "long-title", "text-only", ...generated, "built-in-blocks"];
+    const posts = ["every-part", "fixture-no-alt", "fixture-both-series", "long-title", "text-only", ...generated, "built-in-blocks", "fixture-empty"];
     const expected = [
       "/", "/about/", "/contact/", "/work-with-me/", "/privacy-policy/", "/terms-of-use/", "/technology/",
       "/fixture-home-text/", "/contact-form/", "/built-in-blocks/", "/privacy/fixture-app/", "/fixture-no-alt-page/",
       "/fixture-h1-body/", "/fixture-about-short/", "/fixture-contact-plain/", "/fixture-missing-picture/", "/fixture-rich-page/",
+      "/fixture-empty-default/", "/fixture-empty-home/", "/fixture-empty-about/", "/fixture-empty-contact/",
       "/writing/", "/writing/all/", "/writing/all/2/", "/writing/drift/", "/writing/convergence/",
       "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/", "/writing/topics/compliant-data/",
       "/writing/topics/healthcare-leadership/", "/writing/topics/technology-teams/", "/writing/topics/cloud-cost/",
       "/writing/topics/fixture-cards/",
-      "/projects/", ...["minimal", "every-part", "every-setting", "retired", "retired-named", "retired-to-draft"].map((slug) => `/projects/${slug}/`),
+      "/projects/", ...["minimal", "every-part", "every-setting", "retired", "retired-named", "retired-to-draft", "fixture-empty"].map((slug) => `/projects/${slug}/`),
       "/interactive/wayfinder/",
       ...posts.map((slug) => `/writing/${slug}/`),
     ].sort();

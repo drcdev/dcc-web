@@ -71,6 +71,13 @@ describe("toPostSummary", () => {
     expect(toPostSummary(entry("p", { feature_image: null }) as never)?.featureImage).toBeUndefined();
   });
 
+  it("leaves out a feature picture whose media record is gone, and keeps one that carries its storage key", () => {
+    const gone = { provider: "local", id: "gone" };
+    expect(toPostSummary(entry("p", { feature_image: gone }) as never)?.featureImage).toBeUndefined();
+    const kept = { provider: "local", id: "m", meta: { storageKey: "m.jpg" } };
+    expect(toPostSummary(entry("p", { feature_image: kept }) as never)?.featureImage?.value).toMatchObject(kept);
+  });
+
   it("leaves out an updated date before the date, or one that does not parse", () => {
     expect(toPostSummary(entry("p", { updated: "2026-01-01T00:00:00.000Z" }) as never)?.updated).toBeUndefined();
     expect(toPostSummary(entry("p", { updated: "not a date" }) as never)?.updated).toBeUndefined();

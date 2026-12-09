@@ -6,12 +6,12 @@
 // typed assessment module (src/data/assessments/wayfinder.ts), from which the statements are read.
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { AXE_TAGS } from "./axe.ts";
 import { wayfinder as assessment } from "../../src/data/assessments/wayfinder.ts";
 import { setTheme } from "./color-theme.ts";
 import { encodeResult } from "../../src/lib/assessment/result-link.ts";
 import { statementSetVersion } from "../../src/lib/assessment/version.ts";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 const THEMES = ["dark", "light"] as const;
 const ADDRESS = "/interactive/wayfinder/";
 const PAGE = `http://localhost:4321${ADDRESS}`;
@@ -119,7 +119,7 @@ for (const theme of THEMES) {
 
     test("has no axe violations while collapsed, and the button is at least 24 x 24 with a visible focus ring (FR-001a)", async ({ page }) => {
       await reach(page);
-      const results = await new AxeBuilder({ page }).withTags(TAGS).include("[data-assessment]").analyze();
+      const results = await new AxeBuilder({ page }).withTags([...AXE_TAGS]).include("[data-assessment]").analyze();
       expect(results.violations).toEqual([]);
       const box = await summary(page).boundingBox();
       expect(box!.width).toBeGreaterThanOrEqual(24);
@@ -141,7 +141,7 @@ for (const theme of THEMES) {
       test(`has no axe violations in the ${name} state`, async ({ page }) => {
         await open(page);
         await enter(page);
-        const results = await new AxeBuilder({ page }).withTags(TAGS).include("[data-assessment]").analyze();
+        const results = await new AxeBuilder({ page }).withTags([...AXE_TAGS]).include("[data-assessment]").analyze();
         expect(results.violations).toEqual([]);
       });
     }
@@ -150,7 +150,7 @@ for (const theme of THEMES) {
       test(`has no axe violations in the ${name} state`, async ({ page }) => {
         await openLinked(page, state.url);
         await state.enter(page);
-        const results = await new AxeBuilder({ page }).withTags(TAGS).include("[data-assessment]").analyze();
+        const results = await new AxeBuilder({ page }).withTags([...AXE_TAGS]).include("[data-assessment]").analyze();
         expect(results.violations).toEqual([]);
       });
     }

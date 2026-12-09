@@ -1,23 +1,23 @@
-// Accessibility gate (successor of placeholder.a11y.spec.ts). Runs axe with every WCAG 2.0/2.1/2.2 A and AA tag
-// (FR-020, FR-020a, FR-020b, FR-021, FR-021a, FR-022a, FR-027, SC-002; contracts/verify-gate.md). What this file holds:
+// Accessibility gate (successor of placeholder.a11y.spec.ts). Runs axe with every WCAG 2.0/2.1/2.2 A and AA tag plus
+// axe's best-practice rules (the list is in axe.ts) (FR-020, FR-020a, FR-020b, FR-021, FR-021a, FR-022a, FR-027, SC-002;
+// contracts/verify-gate.md). What this file holds:
 //   - the sitemap-driven scan: every address in the sitemap at phone and desktop width in both themes, each also
-//     checked for CSP violations, status, one h1 and no CSS transition while loading; and the list of addresses outside
-//     the sitemap, scanned the same way;
-//   - four per-template tests, run once for every page template: structure (one main, one h1, no skipped heading
-//     levels, a non-empty title, lang="en"), readable with JavaScript off with an axe scan, no sideways scroll at 200%
-//     zoom, and no clipped navigation or sideways scroll with WCAG 1.4.12 text spacing;
+//     checked for CSP violations, status, one h1 (none outside main, and the first heading an h1) and no CSS
+//     transition while loading; and the list of addresses outside the sitemap, scanned the same way;
+//   - four per-template tests, run once for every page template: a non-empty title and lang="en" (the heading and
+//     landmark structure is held by the scan), readable with JavaScript off with an axe scan, no sideways scroll at
+//     200% zoom, and no clipped navigation or sideways scroll with WCAG 1.4.12 text spacing;
 //   - the shell checks (menu open, skip link, forced colours, reduced motion), run on the three shell templates only
 //     (SHELL_TEMPLATES);
 //   - the contact, portfolio and blog templates, and the blog states the default views do not show.
-import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { AXE_TAGS } from "./axe.ts";
+import { EXPECTED, OUTSIDE_SITEMAP, sitemapPaths, type ScanExpectation } from "./addresses.ts";
 import { FIXTURE_SITE, SHELL_TEMPLATES, TEMPLATES } from "./templates.ts";
 import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 import { stubQuestionsApi, type StubResponse } from "./questions-stub.ts";
-
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
-
 
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },
@@ -32,7 +32,7 @@ const MENU_BUTTON = 'button[aria-controls="primary-nav-list"]';
 const THEME_SWITCH = "footer button[data-theme-toggle]";
 
 async function expectNoAxeViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page }).withTags([...AXE_TAGS]).analyze();
   expect(results.violations).toEqual([]);
 }
 
@@ -58,27 +58,6 @@ const MAX_SLICE = 12;
 
 type Size = (typeof WIDTHS)[number];
 
-type ScanExpectation = {
-  /** The status the address must answer; undefined checks nothing. */
-  status?: number;
-  /** The number of `main h1` elements (1 unless an address says otherwise). */
-  h1?: number;
-  /** A notice that must be visible. */
-  notice?: string;
-  /** A selector that must match once before axe runs. */
-  ready?: string;
-  /** The number of `[data-post-body]` elements, when the address is a post. */
-  postBody?: number;
-};
-
-// The two addresses that differ from the default, as fixed literals (never computed from the seed):
-// a page whose body starts with a level-1 heading draws a second h1 as written (rule 32), and the seeded
-// built-in-blocks post holds exactly one post body.
-const EXPECTED: Record<string, ScanExpectation> = {
-  "/fixture-h1-body/": { h1: 2 },
-  "/writing/built-in-blocks/": { postBody: 1 },
-};
-
 async function scanAddress(page: Page, address: string, size: Size, theme: Theme, expected: ScanExpectation = {}) {
   const shown = address.replace(FIXTURE_SITE, "");
   test.info().annotations.push({ type: "axe-scan", description: `${shown} ${size.width} ${theme}` });
@@ -101,6 +80,14 @@ async function scanAddress(page: Page, address: string, size: Size, theme: Theme
   if (expected.status !== undefined) expect.soft(response?.status(), `${shown}: status`).toBe(expected.status);
   await expectThemeClass(page, theme);
   await expect.soft(page.locator("main h1"), `${shown}: main h1 count`).toHaveCount(expected.h1 ?? 1);
+  // Generic heading structure, at every address: no h1 outside main, and the first heading is an h1.
+  await expect.soft(page.locator("h1:not(main h1)"), `${shown}: no h1 outside main`).toHaveCount(0);
+  expect
+    .soft(
+      await page.locator("h1, h2, h3, h4, h5, h6").first().evaluate((el) => el.tagName).catch(() => "none"),
+      `${shown}: the first heading is an h1`,
+    )
+    .toBe("H1");
   if (expected.postBody !== undefined) {
     await expect.soft(page.locator("[data-post-body]"), `${shown}: post body count`).toHaveCount(expected.postBody);
   }
@@ -110,60 +97,31 @@ async function scanAddress(page: Page, address: string, size: Size, theme: Theme
   await page.waitForTimeout(500);
   const started = await page.evaluate(() => (window as unknown as { __transitions: string[] }).__transitions);
   expect.soft(started, `${shown}: CSS transitions while loading`).toEqual([]);
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page }).withTags([...AXE_TAGS]).analyze();
+  // Drop only the nodes an exception names; any other node of the same rule still fails.
+  const violations = results.violations
+    .map((v) => ({
+      ...v,
+      nodes: v.nodes.filter(
+        (n) => !(expected.axeExceptions ?? []).some((e) => e.rule === v.id && e.selector === n.target.join(" ")),
+      ),
+    }))
+    .filter((v) => v.nodes.length > 0);
+  // An exception that matches no node is stale: it hides nothing, so it must go.
+  for (const e of expected.axeExceptions ?? []) {
+    const matched = results.violations.some(
+      (v) => v.id === e.rule && v.nodes.some((n) => n.target.join(" ") === e.selector),
+    );
+    expect.soft(matched, `${shown}: the axe exception ${e.rule} ${e.selector} matched nothing; remove it (#273)`).toBe(true);
+  }
   expect
     .soft(
-      results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+      violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
       `${shown}: axe violations`,
     )
     .toEqual([]);
   expect.soft(await cspViolations(page), `${shown}: CSP violations`).toEqual([]);
 }
-
-async function sitemapPaths(request: APIRequestContext): Promise<string[]> {
-  const response = await request.get(`${FIXTURE_SITE}/sitemap.xml`);
-  expect(response.status(), "/sitemap.xml answers").toBe(200);
-  const xml = await response.text();
-  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1].replace(/&amp;/g, "&")).pathname);
-  return [...new Set(paths)].sort();
-}
-
-// Addresses the sitemap never lists, each a fixed literal: error and not-found pages, signed draft previews and
-// the two states of the filtered Projects index that need a query string. A signed preview needs the fixture-only
-// page `/preview-link/` (a seeded draft's id is made at seed time). The error page is drawn by its own address:
-// the seeded server cannot make its database fail, so the failure path (500, no-store) is covered by
-// tests/component/ServerError.test.ts, and this case covers the page's contrast and CSP.
-const previewOf = (collection: string, slug: string) => async (page: Page): Promise<string> => {
-  const response = await page.request.get(`${FIXTURE_SITE}/preview-link/?collection=${collection}&slug=${slug}`);
-  expect(response.status(), "the fixture-only preview-link page answers").toBe(200);
-  return `${FIXTURE_SITE}${((await response.json()) as { path: string }).path}`;
-};
-const OUTSIDE_SITEMAP: { name: string; address: string | ((page: Page) => Promise<string>); expected: ScanExpectation }[] = [
-  { name: "not-found", address: "/nope/", expected: { status: 404 } },
-  { name: "project not-found", address: "/projects/no-such-project/", expected: { status: 404 } },
-  { name: "error page", address: "/500/", expected: {} },
-  {
-    name: "page draft preview",
-    address: previewOf("pages", "fixture-draft-page"),
-    expected: { status: 200, notice: "This page is a placeholder and will change." },
-  },
-  {
-    name: "draft preview",
-    address: previewOf("posts", "fixture-draft"),
-    expected: { notice: "This post is a draft and is not on the live site." },
-  },
-  {
-    name: "project draft preview",
-    address: previewOf("projects", "draft"),
-    expected: { status: 200, notice: "This project is not published yet and will change." },
-  },
-  { name: "the filtered index", address: "/projects/?theme=tooling", expected: { status: 200, ready: "project-filter[data-ready]" } },
-  {
-    name: "the empty index (unknown theme)",
-    address: "/projects/?theme=nonsense",
-    expected: { status: 200, ready: "project-filter[data-ready]" },
-  },
-];
 
 test.describe("axe scan of every sitemap address", () => {
   test("the sitemap lists every template but the not-found page, and no outside-sitemap address", async ({ request }) => {
@@ -208,7 +166,7 @@ test.describe("axe scan of the addresses outside the sitemap", () => {
         test(`${outside.name}: no CSP violations, no transitions and zero axe violations at ${size.name} width in the ${theme} theme`, async ({
           page,
         }) => {
-          const address = typeof outside.address === "string" ? outside.address : await outside.address(page);
+          const address = typeof outside.address === "string" ? outside.address : await outside.address(page.request);
           await scanAddress(page, address, size, theme, outside.expected);
         });
       }
@@ -218,18 +176,8 @@ test.describe("axe scan of the addresses outside the sitemap", () => {
 
 for (const template of TEMPLATES) {
   test.describe(`${template.name} template`, () => {
-    test('has one main landmark, one h1 with no skipped heading levels, a non-empty title and lang="en"', async ({ page }) => {
+    test('has a non-empty title and lang="en"', async ({ page }) => {
       await page.goto(template.path);
-      await expect.soft(page.locator("main"), "exactly one main landmark").toHaveCount(1);
-      await expect.soft(page.locator("h1"), "exactly one h1").toHaveCount(1);
-      const levels = await page.evaluate(() =>
-        Array.from(document.querySelectorAll("h1,h2,h3,h4,h5,h6")).map((el) => Number(el.tagName.slice(1))),
-      );
-      let previous = 0;
-      for (const level of levels) {
-        expect.soft(level - previous, "no skipped heading level").toBeLessThanOrEqual(1);
-        previous = level;
-      }
       expect.soft((await page.title()).trim().length, "a non-empty title").toBeGreaterThan(0);
       await expect.soft(page.locator("html"), 'lang="en" on the root element').toHaveAttribute("lang", "en");
     });
@@ -630,20 +578,9 @@ test.describe("blog templates (FR-019, FR-047 to FR-054)", () => {
 
   for (const template of blogTemplates) {
     test.describe(`${template.name} template (blog checks)`, () => {
-        test("has one h1, no skipped heading levels, and the document title of FR-048", async ({ page }) => {
+        test("has the skip link and the document title of FR-048", async ({ page }) => {
           await page.goto(template.path);
-          await expect(page.locator("h1")).toHaveCount(1);
-          const levels = await page.evaluate(() =>
-            Array.from(document.querySelectorAll("main h1,main h2,main h3,main h4,main h5,main h6")).map((el) =>
-              Number(el.tagName.slice(1)),
-            ),
-          );
-          expect(levels[0]).toBe(1);
-          let previous = 0;
-          for (const level of levels) {
-            expect(level - previous).toBeLessThanOrEqual(1);
-            previous = level;
-          }
+          await expect(page.getByRole("link", { name: "Skip to main content" })).toHaveCount(1);
           const title = await page.title();
           expect(title.endsWith(SUFFIX)).toBe(true);
           expect(title.length).toBeGreaterThan(SUFFIX.length);
@@ -651,14 +588,6 @@ test.describe("blog templates (FR-019, FR-047 to FR-054)", () => {
             const h1 = (await page.locator("h1").innerText()).replace(/\s+/g, " ").trim();
             expect(title).toBe(`${h1}${SUFFIX}`);
           }
-        });
-
-        test("has the skip link, one banner, one main and one footer landmark", async ({ page }) => {
-          await page.goto(template.path);
-          await expect(page.getByRole("link", { name: "Skip to main content" })).toHaveCount(1);
-          await expect(page.getByRole("banner")).toHaveCount(1);
-          await expect(page.getByRole("main")).toHaveCount(1);
-          await expect(page.getByRole("contentinfo")).toHaveCount(1);
         });
 
         test("tabs through every control in DOM and visual order, each with the site's focus indicator", async ({
@@ -973,13 +902,8 @@ test.describe("blog templates (FR-019, FR-047 to FR-054)", () => {
     });
   }
 
-  test("the writing landing lead keeps heading levels in order and has no axe violations", async ({ page }) => {
+  test("the writing landing series intro has two level-3 headings and no axe violations", async ({ page }) => {
     await page.goto(`${FIXTURE_SITE}/writing/`);
-    const levels = await page
-      .locator("main h1, main h2, main h3")
-      .evaluateAll((els) => els.map((el) => Number(el.tagName.slice(1))));
-    expect(levels[0]).toBe(1);
-    for (let i = 1; i < levels.length; i++) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);
     const intro = page.locator("[data-series-intro]");
     await expect(intro.getByRole("heading", { level: 3 })).toHaveCount(2);
     const results = await new AxeBuilder({ page }).include("[data-series-intro]").analyze();
@@ -1035,25 +959,10 @@ test.describe("blog states the default views do not show", () => {
 
   for (const target of TARGETS) {
     test.describe(target.name, () => {
-      test("has one h1, no skipped heading levels, the landmarks and the title of FR-048", async ({ page }) => {
+      test("has the skip link and the title of FR-048", async ({ page }) => {
         await page.goto(target.url);
-        await expect(page.locator("h1")).toHaveCount(1);
-        const levels = await page.evaluate(() =>
-          Array.from(document.querySelectorAll("main h1,main h2,main h3,main h4,main h5,main h6")).map((el) =>
-            Number(el.tagName.slice(1)),
-          ),
-        );
-        expect(levels[0]).toBe(1);
-        let previous = 0;
-        for (const level of levels) {
-          expect(level - previous).toBeLessThanOrEqual(1);
-          previous = level;
-        }
         expect(await page.title()).toBe(target.title);
         await expect(page.getByRole("link", { name: "Skip to main content" })).toHaveCount(1);
-        await expect(page.getByRole("banner")).toHaveCount(1);
-        await expect(page.getByRole("main")).toHaveCount(1);
-        await expect(page.getByRole("contentinfo")).toHaveCount(1);
       });
 
       test("does not scroll sideways at 320 px", async ({ page }) => {
