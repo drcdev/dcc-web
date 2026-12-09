@@ -202,7 +202,8 @@ no pull request, no build and no agent in the path. Don writes, previews and pub
 it is live within a minute of publishing (see "After a publish" in `docs/operations.md`). `docs/content-model.md`, "Pages", says
 what each field is for.
 
-**Write.** In the admin, add an entry to Pages. Set the title, the path (the address, in
+**Write.** In the admin, add an entry to Pages. Set the title, the description (still a required
+field until it is removed; see "The SEO panel"), the path (the address, in
 lower-case words with hyphens, starting and ending with a slash, for example `/about/`) and the template.
 The path refuses the first words `writing`, `projects`, `interactive`, `api`, `files`, `404`, `500` and
 `pages`, because code owns those addresses; the admin tells you when a path is refused.
