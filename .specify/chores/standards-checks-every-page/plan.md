@@ -278,7 +278,7 @@ Run: `--project=a11y` for `a11y.spec.ts`, and `--project=e2e` for `pages-seeded.
 
 ### W3 — Valid HTML on every scanned address
 
-- [ ] Done.
+- [x] Done.
 
 Files: `package.json` and `pnpm-lock.yaml` (`html-validate` `10.17.1`, exact); new `tests/e2e/addresses.ts`;
 `tests/e2e/a11y.spec.ts` (imports only); new `tests/helpers/html-validity.ts`; new
