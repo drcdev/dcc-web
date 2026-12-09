@@ -393,7 +393,7 @@ Format section explaining `[layer: …]`. Nothing else.
 
 ### W5: Update the direct references
 
-- [ ] Done
+- [x] Done
 
 **Files:** `CLAUDE.md`, `docs/testing.md`, `.specify/extensions/git/git-config.yml`, `docs/complexity-review.md`.
 

@@ -77,7 +77,7 @@ auto_commit:
   after_taskstoissues:
     enabled: true
     message: "[Spec Kit] Sync tasks to issues"
-  # Bug extension events (used by the /squash pipeline). The bug extension
+  # Bug extension events (bug size of the /change pipeline). The bug extension
   # declares no hooks, and default is false, so these must be enabled here
   # for speckit-git-commit to commit after each bug phase.
   after_bug_assess:
@@ -86,10 +86,7 @@ auto_commit:
   after_bug_fix:
     enabled: true
     message: "[Spec Kit] Apply bug fix"
-  after_bug_test:
-    enabled: true
-    message: "[Spec Kit] Add bug verification report"
-  # Chore pipeline events (used by /chore). No extension declares these
+  # Chore pipeline events (small size of the /change pipeline). No extension declares these
   # either, so they are enabled here the same way as the bug events.
   after_chore_plan:
     enabled: true
@@ -97,6 +94,3 @@ auto_commit:
   after_chore_implement:
     enabled: true
     message: "[Spec Kit] Chore implementation progress"
-  after_chore_review:
-    enabled: true
-    message: "[Spec Kit] Add chore review report"

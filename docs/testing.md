@@ -3,7 +3,7 @@
 `pnpm run verify` is the gate for every PR and every push to `main`. CI runs the same scripts split across
 parallel jobs and narrows them by the kind of change (see "CI jobs" and "Change tiers"). This page says what each
 layer is for, how the one seeded server works, how CI runs the layers, where a new test goes and what the gate
-costs. The pipeline skills point to `.claude/skills/_shared/verify-gate.md` for the gate rules; they are not repeated
+costs. The pipeline skill's frame file, `.claude/skills/change/frame.md`, holds the gate rules; they are not repeated
 here. There is no pixel comparison (Principle I); a test checks behaviour, accessibility or a standard, never exact
 spacing, colour or class names.
 
