@@ -1,26 +1,18 @@
 <!--
 Sync Impact Report
-Version change: 5.0.1 → 6.0.0 (made with the speckit-constitution skill)
-Bump rationale: MAJOR (#259). 11 principles become 9; Principle I is redefined. No control is
-loosened; .specify/chores/constitution-6-0-0/plan.md maps every 5.0.1 rule.
-Modified (old → new): I Test-First + II Automated Release Gate → I Tests and the Release Gate;
-III → II, IV → III, VI → V, IX → VIII, X → IX (titles unchanged); V Cached by Default →
-IV Architecture; VII Private Data: Minimal and Protected → VI Privacy and Secrets; VIII
-Cloudflare Best Practices → split by subject into IV, V (model changes), VI (verified email
-destination), VII (access, HTTPS, abuse) and VIII (plan limits); XI Spec Kit Workflow → the
-Workflow section. The old technology, security and workflow sections are folded in.
-Added: site settings and widget areas as CMS content (V); the draft-only agent machine account
-(II; #254); pixel comparison is not a test layer, and test-first covers behaviour-changing
-configuration (I); removing a test layer is its own reviewed change (I); adding an /api/
-endpoint is an amendment (IV); the layer list names build tests and the performance budget (I);
-the questions bucket fits the Workers AI free allocation (VIII).
-Removed: the pre-built-page claim and the Spec Kit phase list (untrue); two finished one-time
-gates (restore proven, Access before first serve); the per-plan principle checklist and the
-cite-the-docs rule (a plan names the principles it touches; the MUST to consult stays).
-Follow-ups: #260 removes the visual project, which stays in the gate until then; doc-wording
-tests go in phase C3; HTML and feed validation in phase B4; the tasks-template layer field in
-phase C1; Don confirms CONTACT_READ_TOKEN and IP_HASH_SALT are deleted from the Worker's secret
-store (from 4.0.0); #254 confirms a Contributor cannot change a published entry first.
+Version change: 6.0.0 → 6.1.0 (made with the speckit-constitution skill; replaces the unreleased
+6.0.1 on the same branch)
+Bump rationale: MINOR (#264). The Workflow rule changes in substance, so it is more than wording
+(PATCH); it removes or redefines no principle (MAJOR). The four pipeline skills are replaced by one
+pipeline skill that takes a size, and a small visible tweak to existing components or copy now runs
+as a small change with a plan, not a spec.
+Modified: Workflow bullet 1 (no longer names /deliver, /tweak, /squash and /chore; the small size
+covers a small visible tweak; only a feature gets a spec).
+Added: none. Removed: none.
+Follow-ups: none new from 6.1.0. The 6.0.0 report's "tasks-template layer field in phase C1" is
+done in #264. Still open from 6.0.0: doc-wording tests go in phase C3; Don confirms
+CONTACT_READ_TOKEN and IP_HASH_SALT are deleted from the Worker's secret store (from 4.0.0); #254
+confirms a Contributor cannot change a published entry first.
 -->
 
 # doncoleman.ca Constitution
@@ -206,10 +198,11 @@ skill or instruction conflicts with this document, this document wins.
 
 ## Workflow
 
-- Work runs through the pipeline skills in `.claude/skills/`: `/deliver` for a feature, `/tweak` for
-  a small visible change, `/squash` for a bug and `/chore` for maintenance. Each plans the change,
-  implements it, test-first where Principle I applies, passes the gate, and opens a pull request
-  from the machine account with auto-merge armed. A feature or visible change also gets a spec.
+- Work runs through the one pipeline skill in `.claude/skills/`, sized as a feature, a small change
+  (no visible effect, or a small visible tweak to existing components or copy), or a bug. Each size
+  plans the change, implements it, test-first where Principle I applies, passes the gate, and opens
+  a pull request from the machine account with auto-merge armed. A feature also gets a spec; a small
+  change gets a plan only.
 - A plan names any principle the change touches and says how it complies.
 - Branches and records follow the pipeline: a numbered feature branch with its `specs/` directory, a
   `chore/<slug>` branch with `.specify/chores/<slug>/`, a `bugfix/<slug>` branch with
@@ -226,4 +219,4 @@ skill or instruction conflicts with this document, this document wins.
   principle or materially expanding one; PATCH for wording and clarifications.
 - Every pull request review checks compliance with this document.
 
-**Version**: 6.0.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-12-08
+**Version**: 6.1.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-12-08

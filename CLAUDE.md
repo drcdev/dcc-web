@@ -4,8 +4,8 @@ Working notes for agents in this repository. The constitution at
 `.specify/memory/constitution.md` governs what gets built and how it is reviewed; this file
 records the local conventions that are not written down anywhere else. When the two conflict,
 the constitution wins.
-Constitution 6.0.0 governs a site whose content lives in EmDash. The move of content into the CMS is done,
-and the writing guide and the pipeline skills describe it as it is now. How the site runs, route by
+Constitution 6.1.0 governs a site whose content lives in EmDash. The move of content into the CMS is done,
+and the writing guide and the pipeline skill describe it as it is now. How the site runs, route by
 route and binding by binding, is in `docs/architecture.md`.
 
 ## Local toolchain
@@ -46,7 +46,7 @@ route and binding by binding, is in `docs/architecture.md`.
 - The repository allows **merge commits only**; squash and rebase merges are disabled. Any
   `--squash` or `--rebase` form of `gh pr merge` fails.
 - **Arm auto-merge on every PR.** Run `gh pr merge --auto --merge` right after the final push
-  (`.claude/skills/_shared/open-pr.md`). Branch protection holds the merge until Don approves
+  (`.claude/skills/change/frame.md`, "Open the PR"). Branch protection holds the merge until Don approves
   and `verify` is green, then it lands on its own.
 - Open `[PREVIEW-CHECK]` items are listed in the PR body under their own heading. Don checks
   them on the preview before approving, so they do not hold back auto-merge.
@@ -57,17 +57,15 @@ route and binding by binding, is in `docs/architecture.md`.
 
 ## Orchestration skills
 
-`/deliver`, `/tweak`, `/squash` and `/chore` in `.claude/skills/` are the end-to-end pipelines
-Don uses for feature, small-change, bug and maintenance work. The first three began as ports
-from Don's `cadence` project (read-only clone at `.reference/cadence`, gitignored like
-`.reference/flux` for the design theme).
-`/chore` is local to this repository: it has no spec phase (a chore changes no user-visible
-behaviour), plans into `.specify/chores/<slug>/` on a `chore/<slug>` branch, and adds a
-fresh-eyes review phase before verify. There is no content pipeline: content is written and published in
+`/change` in `.claude/skills/change/` is the one pipeline for every change. It is sized small (no
+visible change, or a small visible tweak to existing components or copy; plans into `.specify/chores/<slug>/` on `chore/<slug>`), feature (spec, plan and tasks
+in `specs/<NNN-slug>/` on a numbered branch, through Spec Kit's specify, clarify, plan, tasks and
+implement) or bug (assessment in `.specify/bugs/<slug>/` on `bugfix/<slug>`, through the bug extension's
+assess, fix and test), and each size runs only the phases it needs. It began as a merge of four ported and local
+pipelines; the ported ones came from Don's `cadence` project (read-only clone at `.reference/cadence`,
+gitignored like `.reference/flux` for the design theme). Wording shared by the skill and its subagents lives
+once in `.claude/skills/change/frame.md`. There is no content pipeline: content is written and published in
 the EmDash admin, not in a pipeline (see Content below).
-
-Wording the four pipelines share lives once in `.claude/skills/_shared/`. Each skill reads it at
-the point of use, and no skill restates it; the Local toolchain rules live above in this file.
 
 ## Content
 
@@ -84,10 +82,14 @@ Previews are one Worker: every non-`main` branch is a Worker Preview of `dcc-web
 
 ## Spec Kit extensions
 
-The Spec Kit `git` extension creates feature branches and auto-commits after each phase with
-conventional commit messages (`.specify/extensions/git/git-config.yml`). The `bug` extension
-used by `/squash` declares no hooks and `auto_commit.default` is `false`, so the
-`after_bug_assess`, `after_bug_fix` and `after_bug_test` events are enabled **by hand** in
-that config file, as are the `after_chore_plan`, `after_chore_implement` and
-`after_chore_review` events used by `/chore`. Do not remove them as unused, and re-add them if
-the git extension is ever reinstalled from its template.
+The Spec Kit `git` extension creates the numbered feature branch for a feature and auto-commits after each
+phase with conventional commit messages (`.specify/extensions/git/git-config.yml`). The pipeline commits through
+`speckit-git-commit` with `after_specify`, `after_clarify`, `after_plan`, `after_tasks` and `after_implement`
+(feature), `after_chore_plan` and `after_chore_implement` (small), and `after_bug_assess` and `after_bug_fix`
+(bug; the bug test phase commits nothing). The bug and chore events are enabled **by hand** in that config file, because no extension declares them. Do not remove
+them as unused, and re-add them if the git extension is ever reinstalled from its template.
+
+The `speckit-*` skills are never edited in place, because a Spec Kit update overwrites them; the pipeline
+adjusts their behaviour through the prompt it gives the phase subagent. The project's tasks template lives in
+`.specify/templates/overrides/tasks-template.md`, which Spec Kit reads before its own template and an update
+leaves alone.
