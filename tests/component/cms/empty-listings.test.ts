@@ -5,7 +5,7 @@
 // landmark, one `h1` that names the page, no skipped heading level, a message paragraph, and a link with a text
 // alternative back to all posts. What this does not cover here is what only a browser measures (colour contrast,
 // target size, focus visibility): the fixture-only probe page (tests/fixtures/server/empty-listing-probe.astro) is
-// scanned in a browser by tests/e2e/blog-fixture.a11y.spec.ts, and the last describe below ties the probe to the real
+// scanned in a browser by tests/e2e/a11y.spec.ts ("blog states the default views do not show"), and the last describe below ties the probe to the real
 // templates: its `<main>` must equal the real route's for each listing.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";

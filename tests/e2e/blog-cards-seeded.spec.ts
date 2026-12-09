@@ -98,7 +98,7 @@ test.describe("very long title", () => {
 
 // The oldest generated post, fixture-post-13, also carries the free-form topic `cloud-cost`
 // (seed/fixtures.json). The seed holds posts for both series, so the empty series page is not on this server; the
-// fixture-only probe page draws it for the browser scan (see the note in blog-fixture.a11y.spec.ts).
+// fixture-only probe page draws it for the browser scan (see "blog states the default views do not show" in a11y.spec.ts).
 test.describe("free-form topic page on the fixture site", () => {
   test("renders a plain banner and a listing of the posts that name the topic", async ({ page }) => {
     await page.goto("/writing/topics/cloud-cost/");

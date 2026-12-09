@@ -379,7 +379,7 @@ describe (`<target> (probe page)`: 12 axe, 4 menu-open, 3 without scripts, 19), 
 are not in the sitemap and the empty-menu variant has no menu to open. Count: 6 + 12 + 3 + 19 = 40; a11y.spec
 243 + 40 = 283.
 
-### W8 — Comments that name folded files or moved tests
+### W8 — Comments that name folded files or moved tests [x]
 
 Files: `src/styles/global.css:335` (the test is now the load-time transition check of the axe scan in
 `tests/e2e/a11y.spec.ts`), `tests/component/cms/empty-listings.test.ts:8` and
