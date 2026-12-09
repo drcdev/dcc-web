@@ -6,13 +6,20 @@ import { defineConfig, devices } from "@playwright/test";
 // wrangler.jsonc) are applied
 // the same way they are in production (specs/002-site-foundation/tasks.md,
 // "Execution environment"; research R11).
+// CI runs Playwright on two runners (.github/workflows/ci.yml, job e2e, matrix project): one runs
+// `--project=e2e`, the other `--project=budget`. With E2E_SPLIT=1, budget waits for a11y only, because e2e runs
+// on the other runner, so the budget runner does fixture-seed, then a11y, then budget alone at one worker.
+// Without it (every local run), budget waits for e2e and a11y as before.
+const split = process.env.E2E_SPLIT === "1";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
   // CI runs 4 workers; locally Playwright's default applies. The `budget` project is the
   // exception: it measures timing, so it sets `workers: 1` and depends on `e2e` and `a11y`,
   // which makes it start only after every other test has finished, on the same server, with
-  // nothing running beside it (https://playwright.dev/docs/api/class-testproject).
+  // nothing running beside it (https://playwright.dev/docs/api/class-testproject). In CI it runs on its own
+  // runner after a11y only (see E2E_SPLIT above).
   workers: process.env.CI ? 4 : undefined,
   reporter: "list",
   retries: 0,
@@ -64,7 +71,7 @@ export default defineConfig({
     {
       name: "budget",
       workers: 1,
-      dependencies: ["fixture-seed", "e2e", "a11y"],
+      dependencies: split ? ["fixture-seed", "a11y"] : ["fixture-seed", "e2e", "a11y"],
       testMatch: /budget\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"] },
     },

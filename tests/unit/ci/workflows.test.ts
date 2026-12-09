@@ -44,7 +44,7 @@ describe(".github/workflows/ci.yml", () => {
     const owners: Record<string, string[]> = {
       static: ["pnpm run lint:secrets", "pnpm run lint", "pnpm run typecheck", "pnpm run test:unit", "pnpm run test:scripts", "pnpm run test:worker"],
       "build-tests": ["pnpm run build", "pnpm run test:build"],
-      e2e: ["pnpm run test:e2e"],
+      e2e: ["pnpm run test:e2e --project=${{ matrix.project }}"],
     };
     for (const [id, commands] of Object.entries(owners)) {
       const text = job(contents, id);
@@ -54,9 +54,23 @@ describe(".github/workflows/ci.yml", () => {
       }
     }
     expect(contents).not.toMatch(/pnpm run verify/);
+    expect(runCount(contents, "pnpm run test:e2e")).toBe(0);
+    expect(contents).not.toMatch(/--shard/);
     for (const retired of ["pnpm run test:e2e:parallel", "pnpm run test:budget"]) {
       expect(runCount(contents, retired), `${retired} is gone from ci.yml`).toBe(0);
     }
+  });
+
+  it("splits e2e across two runners by project, never by shard", () => {
+    const text = job(contents, "e2e");
+    expect(text).toContain("        project: [e2e, budget]");
+    expect(text).toContain("      fail-fast: false");
+    expect(text).toContain('E2E_SPLIT: "1"');
+    expect(contents.split("E2E_SPLIT").length - 1).toBe(1);
+    expect(text).not.toContain("--project=budget");
+    expect(text).not.toContain("--project=e2e");
+    expect(text).toContain("name: e2e (${{ matrix.project }})");
+    expect(text).toContain("name: playwright-output-${{ matrix.project }}");
   });
 
   it("installs with --frozen-lockfile", () => {
@@ -161,6 +175,7 @@ describe(".github/workflows/ci.yml preview crawl", () => {
 
   it("references each Access secret exactly once in ci.yml, inside the crawl step", () => {
     expect(step).toContain("Check the preview's sitemap and links");
+    expect(step).toContain("if: github.event_name == 'pull_request' && matrix.project == 'e2e'");
     for (const name of ["secrets.CF_ACCESS_CLIENT_ID", "secrets.CF_ACCESS_CLIENT_SECRET"]) {
       expect(contents.split(name).length - 1).toBe(1);
       expect(step.split(name).length - 1).toBe(1);

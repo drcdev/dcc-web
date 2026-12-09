@@ -329,6 +329,8 @@ Run: the edited unit test files, then `bash scripts/run-guarded.sh 300 pnpm run 
 
 ### W3 — Split the Playwright run across two runners
 
+- [x] Done.
+
 Files: `playwright.config.ts`, `.github/workflows/ci.yml`, `tests/unit/site/config-files.test.ts`,
 `tests/unit/ci/workflows.test.ts`.
 

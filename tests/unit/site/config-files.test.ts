@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
@@ -555,6 +555,8 @@ describe("package.json scripts", () => {
   });
 
   it("runs the budget project alone, at one worker, after e2e and a11y", async () => {
+    vi.stubEnv("E2E_SPLIT", "");
+    vi.resetModules();
     const config = (await import("../../../playwright.config.ts")).default as unknown as {
       projects: { name: string; workers?: number; dependencies?: string[] }[];
     };
@@ -564,6 +566,36 @@ describe("package.json scripts", () => {
     expect(config.projects.filter((p) => p.dependencies?.includes("budget"))).toEqual([]);
     expect(pkg.scripts["test:e2e:parallel"]).toBeUndefined();
     expect(pkg.scripts["test:budget"]).toBeUndefined();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("in CI's split, budget waits for a11y only, and the two legs cover every project", async () => {
+    vi.stubEnv("E2E_SPLIT", "1");
+    vi.resetModules();
+    try {
+      const config = (await import("../../../playwright.config.ts")).default as unknown as {
+        projects: { name: string; workers?: number; dependencies?: string[] }[];
+      };
+      const byName = new Map(config.projects.map((p) => [p.name, p]));
+      const budget = byName.get("budget");
+      expect(budget?.workers).toBe(1);
+      expect([...(budget?.dependencies ?? [])].sort()).toEqual(["a11y", "fixture-seed"]);
+      expect(config.projects.filter((p) => p.dependencies?.includes("budget"))).toEqual([]);
+      const closure = (name: string, seen = new Set<string>()): Set<string> => {
+        if (seen.has(name)) return seen;
+        seen.add(name);
+        for (const dep of byName.get(name)?.dependencies ?? []) closure(dep, seen);
+        return seen;
+      };
+      expect([...closure("e2e")].sort()).toEqual(["e2e", "fixture-seed"]);
+      expect([...closure("budget")].sort()).toEqual(["a11y", "budget", "fixture-seed"]);
+      const union = new Set([...closure("e2e"), ...closure("budget")]);
+      expect([...union].sort()).toEqual(config.projects.map((p) => p.name).sort());
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
 });
