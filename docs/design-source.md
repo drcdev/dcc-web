@@ -65,7 +65,7 @@ are in [content-model.md](content-model.md).
 | `src/layouts/PageLayout.astro` | Standard page layout inside `BaseLayout` | `PostLayout`, `ProjectLayout` |
 | `src/lib/content/` | The address helpers for posts and projects (`addresses.ts`), plus view and display helpers | Reused for posts and projects |
 | `src/pages/[...slug].astro` | The one route that renders every page, read from EmDash by its `path`; `src/layouts/templates/` holds the four templates | `src/pages/writing/` and `src/pages/projects/` routes; the address check reserves their addresses |
-| `docs/content-model.md` and `docs/operations.md` | The guide for pages, posts and projects, all written in the EmDash admin: `docs/content-model.md` "Pages", "Posts" and "Projects", and `docs/operations.md` "Writing and publishing a page", "a post" and "a project story" | Nothing; add a guide beside them |
+| `docs/writing.md` and `docs/content-model.md` | The guide for pages, posts and projects, all written in the EmDash admin: `docs/writing.md` "Writing and publishing a post", "a project story" and "a page"; the fields are in `docs/content-model.md` | Nothing; add a guide beside them |
 
 Test support for this structure:
 

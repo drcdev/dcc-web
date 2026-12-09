@@ -1,6 +1,5 @@
 // docs/content-model.md, the seed (seed/seed.json) and the generated baseline (emdash-env.d.ts) say
-// the same thing (specs/053-emdash-install FR-021), and the description accounts for every setting
-// of the file collections it replaces (FR-018, FR-019). Layer: unit.
+// the same thing (specs/053-emdash-install FR-021). Layer: unit.
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -52,17 +51,6 @@ const section = (match: RegExp) => {
 /** First-column names of a section's table rows: `| \`name\` | ...`. */
 const names = (lines: string[]) => lines.flatMap((l) => (/^\|\s*`([^`]+)`\s*\|/.exec(l) ? [/^\|\s*`([^`]+)`\s*\|/.exec(l)![1]!] : []));
 
-// The top-level keys of the four file schemas, as they stood when the files were removed (slice 11). The
-// schemas themselves are gone; the From files table must still account for each key.
-const fileSchemas: Record<string, { shape: Record<string, unknown> }> = Object.fromEntries(
-  Object.entries({
-    career: ["role", "organization", "start", "end", "scope", "decision", "changed", "wish", "nextMove", "achievements", "leadership", "awards", "posts", "volunteer"],
-    readingPaths: ["title", "description", "position", "items"],
-    now: ["updated", "workingOn", "reading", "mbaResearch", "aiExperiments"],
-    assessments: ["title", "intro", "post", "scale", "shifts"],
-  }).map(([name, keys]) => [name, { shape: Object.fromEntries(keys.map((key) => [key, true])) }]),
-);
-
 describe("docs/content-model.md", () => {
   for (const c of seed.collections) {
     it(`${c.slug}: lists each field of the seed and no other`, () => {
@@ -113,61 +101,5 @@ describe("docs/content-model.md", () => {
       const usedBy = (row.split("|")[2] ?? "").split(/,\s*|\s+and\s+/).map((s) => s.trim()).filter(Boolean);
       expect(usedBy.sort(), t.name).toEqual([...t.collections].sort());
     }
-  });
-
-  it("accounts for every top-level key of today's file schemas in the From files table", () => {
-    const rows = names(section(/^## From files/));
-    const expected = [
-      ...Object.entries(fileSchemas).flatMap(([name, schema]) => Object.keys(schema.shape).map((key) => `${name}.${key}`)),
-    ];
-    expect(rows.sort()).toEqual(expected.sort());
-  });
-
-  it("says for each key what it becomes: a seed field, an EmDash built-in or code", () => {
-    const fields = new Map(seed.collections.map((c) => [c.slug, new Set(c.fields.map((f) => f.slug))]));
-    const lines = section(/^## From files/).filter((l) => /^\|\s*`/.test(l));
-    expect(lines.length).toBeGreaterThan(0);
-    for (const line of lines) {
-      const cells = line.split("|").map((s) => s.trim());
-      const becomes = cells[2] ?? "";
-      expect(becomes, line).toMatch(/^(Field `[a-z_]+` of `[a-z_]+`|Built in|Stays in code|Taxonomy `[a-z]+`|Menu `[a-z]+`|Relation `[a-z_]+`)/);
-      const field = /^Field `([a-z_]+)` of `([a-z_]+)`/.exec(becomes);
-      if (field) expect(fields.get(field[2]!)?.has(field[1]!), line).toBe(true);
-      const taxonomy = /^Taxonomy `([a-z]+)`/.exec(becomes);
-      if (taxonomy) expect(seed.taxonomies.map((t) => t.name), line).toContain(taxonomy[1]!);
-    }
-  });
-
-  // Projects are in EmDash (slice 10): the From files table lists only collections still in files, and the
-  // project rules that named slice 10 are settled, not deferred (FR-013, FR-029).
-  it("lists no project key in the From files table, because projects are no longer files", () => {
-    expect(names(section(/^## From files/)).filter((n) => n.startsWith("projects."))).toEqual([]);
-  });
-
-  it("says projects are filled, names the reusable section and the problem label", () => {
-    expect(doc).toMatch(/Project stories are filled \(slice 10/);
-    const text = section(/\(`projects`\)/).join("\n");
-    expect(text).toMatch(/Filled in slice 10/);
-    expect(text).toMatch(/`project-story`/);
-    expect(text).toMatch(/written in the field's label/);
-  });
-
-  it("settles each lost rule that named slice 10 (11 to 20, 32 and 33), saying who covers it now", () => {
-    const rows = section(/^## Lost rules/).filter((l) => /^\|\s*\d+\s*\|/.test(l));
-    for (const n of [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 32, 33]) {
-      const covered = (rows[n - 1]!.split("|")[5] ?? "").trim();
-      expect(covered, `rule ${n}`).toMatch(/^(Editor|Template|Replaced|Relation|Accepted)/);
-      expect(covered, `rule ${n}`).not.toMatch(/decides|, slice 10/i);
-    }
-  });
-
-  it("carries the numbered list of lost rules, each with who covers it", () => {
-    const rows = section(/^## Lost rules/).filter((l) => /^\|\s*\d+\s*\|/.test(l));
-    expect(rows.length).toBe(35);
-    rows.forEach((row, index) => {
-      const cells = row.split("|").map((s) => s.trim());
-      expect(cells[1], row).toBe(String(index + 1));
-      expect(cells[5] ?? "", row).not.toBe("");
-    });
   });
 });

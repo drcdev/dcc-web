@@ -14,13 +14,8 @@ instead of guessing.
 
 ## What agents may do
 
-Agents have no CMS account. They never sign in to the admin, never publish and never edit an
-entry. An agent drafts text in the conversation or in a scratch file, and Don puts it into the
-admin. The constitution permits one Contributor machine account that drafts only and cannot publish
-or change a published entry, with the MCP endpoint off. None exists until #254 is done. EmDash's
-roles page says a Contributor creates content and edits its own drafts and needs approval to
-publish. It does not say whether a Contributor can edit published content, or who approves, so this
-site treats a Contributor as able to draft new entries only.
+What agents may do is in `CLAUDE.md`, "Content". EmDash's roles page does not say whether a Contributor can
+edit published content, so this site treats a Contributor as able to draft new entries only.
 
 ## Previewing
 
@@ -57,7 +52,7 @@ item does not change other entries. EmDash's media page does not say whether alt
 good alt text. On this site, give every picture alt text; a picture saved without it is drawn as decorative, which
 is a safety net and not a reason to leave it out. A photo goes with no caption unless it needs one. SVG is not
 accepted by default, so a diagram is uploaded through the entry's `diagram` field (see "Writing and publishing a
-project story").
+project story"). Unused media stays in the bucket until Don removes it by hand.
 
 ## Code blocks
 
@@ -72,6 +67,9 @@ visitors keep the live version until Don chooses Publish changes. A slug change 
 published address that changes forwards to the new one, but a draft's does not. Unpublish removes the live
 version and keeps the draft. EmDash lists the 20 newest revisions of an entry, and Restore copies one into a new
 draft without publishing it.
+
+Saving a draft of a published entry puts its SEO fields and taxonomy terms live at once, and revisions do not
+record them (EmDash issue emdash#4028, open). Treat a change to either on a published entry as a publish.
 
 ## After you publish
 
@@ -131,7 +129,7 @@ step".
 
 Project stories are entries in the EmDash admin, like posts: no pull request, no build and no agent in the
 path. Don writes, previews and publishes a story himself, and it is live within a minute of publishing
-(see "After a publish" in `docs/operations.md`). `docs/content-model.md`, "Projects", says what each field is for.
+(see "After a publish" in `docs/operations.md`). `docs/content-model.md`, "Project stories", says what each field is for.
 
 **Write.** In the admin, add an entry to Projects and fill in the form: the title, the Problem line (its
 label states the rule: one sentence, at most 140 characters, ending in a full stop, question mark or

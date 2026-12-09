@@ -1,12 +1,12 @@
 # Operations
 
-How to back up the content database and the media bucket, how to restore them, the record of the
-one real restore drill, how to copy production content to local development and the preview, and
+How to back up the content database and the media bucket, how to restore them, how to copy
+production content to local development and the preview, and
 the two routines that touch production: an EmDash upgrade and a content-model change.
 
 Everything here is run by Don, on his own machine, when he chooses. Agents never run a backup,
 a restore, a `content:pull` or any command that writes to the Cloudflare account, a remote
-database or an R2 bucket (see "Why the site is set up this way"). Cloudflare and EmDash steps below come from their
+database or an R2 bucket (the constitution, Principle V). Cloudflare and EmDash steps below come from their
 current docs, cited where they appear. Where a docs page does not say something, this page says
 so instead of guessing.
 
@@ -14,23 +14,6 @@ The two production resources are the content database `dcc-web-content` (Cloudfl
 media bucket `dcc-web-media` (Cloudflare R2). The shared preview uses `dcc-web-content-preview`.
 All authored content is in EmDash and none is left in files, so a lost or damaged database is the one way to
 lose content. The backups below are the recovery path.
-
-## Why the site is set up this way
-
-These choices still govern the site. Each one is a fact about how it runs today.
-
-| Topic | How it is |
-|---|---|
-| Rendering | Public pages are drawn on request, served from Cloudflare's edge cache and purged when Don publishes. See "After a publish" for what each change purges and when it shows. |
-| Who publishes | Only Don publishes. Publishing is the review of a content change, in place of a pull request. A signed preview link shows a draft on the real site first. |
-| Agents and the CMS | Agents have no CMS account. They never sign in to the admin, never publish and never edit an entry. An agent drafts text in the conversation or a scratch file and Don puts it into the admin. The constitution permits one Contributor machine account, which can draft new entries only (it cannot publish or change a published entry, so edits to live entries stay Don's), with the MCP endpoint off (`mcp: false`). None exists until #254 is done. |
-| History | Content has no mirror in Git. EmDash keeps revisions per entry, and the backups below cover recovery. |
-| Plan and cost | The site stays on Workers Free. An admin save or a publish can run near the Free plan's CPU and D1 query limits, so Cloudflare may refuse one. Workers Paid (USD 5 a month) is the fallback and is one dashboard change. |
-| Admin sign-in | Cloudflare Access sits in front of `/_emdash/*` on production, with a bypass for media files, and in front of every preview. The preview crawl in CI signs in with an Access service token held as two GitHub secrets. |
-| Preview addresses | Branch previews are on `workers.dev` and are not edge-cached, so a preview shows uncached timings. The performance budget is judged on production. |
-| Preview content | Every preview shares one preview database, a copy of production that Don refreshes with `pnpm content:pull` when he chooses, never on a schedule, because a refresh wipes a test in progress. The preview admin is a place to test, not a place to write. |
-| Databases | The content database (`dcc-web-content`) is separate from the questions database, so restoring content never rewinds the questions usage bucket. |
-| `dcc-web-preview` | The preview questions database. It keeps this name because D1 has no rename. |
 
 ## Known risks
 
@@ -51,8 +34,66 @@ These choices still govern the site. Each one is a fact about how it runs today.
   already cached keep working, and nothing is charged
   (https://developers.cloudflare.com/images/pricing/). The site has few pictures, so watch the allowance.
 - **Cloudflare can refuse a save on Workers Free.** If it does, Don cannot save or publish until the plan changes.
+- **Previews are not edge-cached.** Branch previews on `workers.dev` show uncached timings, so the performance
+  budget is judged on production.
 - **Worker Previews are in open beta.** A fault in the feature, or a mistake in the `previews` block of the Worker
   configuration, is closer to production than a separate preview Worker was.
+
+## Edge protections
+
+These are dashboard settings Don made by hand on 2026-10-09, for
+issue #91. They are recorded here for reference. They are not setup items, they are not in the
+24-item registry, and `pnpm setup:check` does not check them.
+
+### API rate-limiting rule
+
+**What it is for**
+Stops one address from hammering the public API. Without a per-sender limit in the Worker, this rule and
+the contact form's Turnstile check are the limits on contact abuse; this rule keeps abusive traffic from reaching the Worker at all.
+
+**Where it is**
+Cloudflare dashboard → the zone → Security → WAF → Rate limiting rules. There is one rule, which is
+all the Free plan allows. It matches "URI Path starts with `/api/`" (the Free plan matches on path
+only, not on host and path together), counts requests per IP over a 10-second period, and blocks the
+address for 10 seconds once it is past the limit. The request threshold is Don's choice, set in the
+dashboard, and is deliberately not published here.
+
+**How it was confirmed**
+On 2026-10-09 a burst of requests to an `/api/` path returned 429 once it went past the threshold.
+
+**Why it covers the whole API**
+It is a rule on the zone, so it only sees requests that arrive through the zone. Every public
+address of `dcc-web` is in the zone, because its `workers.dev` address is off and its preview and
+version addresses on `workers.dev` answer only to Don and the service token (Access, item 14 in `docs/setup.md`). Turning `workers_dev` on, or removing Access, would put traffic outside
+the rule.
+
+**Constitution principle**
+IV (Architecture) and VII (Access and Security). A zone rule is not Worker
+configuration, which is why it is set in the dashboard rather than in `wrangler.jsonc`.
+
+### HTTP DDoS attack alert
+
+**What it is for**
+Emails Don when Cloudflare mitigates an HTTP DDoS attack on the zone.
+
+**Where it is**
+Cloudflare dashboard → the account's Notifications (`dash.cloudflare.com/<account-id>/notifications`).
+The HTTP DDoS Attack Alert was saved there on 2026-10-09.
+
+**Constitution principle**
+VII (Access and Security).
+
+### Plan tier
+
+**What it is**
+The account is on Workers Free. That was Don's decision on 2026-10-04.
+
+**Where it is**
+Only Don changes the tier, and billing would tell him if it changed, so there is no `setup:check`
+item for it.
+
+**Constitution principle**
+VIII (Cost Ceiling) — the free-plan limits apply, and Workers Free costs nothing.
 
 ## Going back
 
@@ -97,8 +138,8 @@ file names, sizes and counts only, goes to `.cache/operations/`.
 
 ## Restoring
 
-This section describes what a restore involves. The drill below proved parts of it on scratch
-resources. A restore of production itself is a different act and has not been done.
+This section describes what a restore involves. The restore drill (`scripts/operations/restore-drill.sh`) proved parts of it on scratch
+resources on 2026-12-04. A restore of production itself is a different act and has not been done.
 
 **Time Travel, in place.** Restoring overwrites the database where it stands, cancels queries in
 flight, and cannot be done into a second database. Record a bookmark first
@@ -128,96 +169,27 @@ the `CONTENT_DB` binding in `wrangler.jsonc`, made by pull request.
 - The search index. A restored database has none; EmDash rebuilds it the first time
   `/_emdash/api/search` is called. To do that at once, request `/_emdash/api/search?q=a` once.
 
+The media check in the drill proves every object named in production's `media` table copied intact. It does
+not cover an object in a bucket that no `media` row names, because `wrangler r2 object` has no list command.
+The `backups/` prefix EmDash may write to the media bucket is in that gap. The drill also did not prove that
+the restored database works under a running site (a binding pointed at it and a page loaded), or that
+restoring production in place behaves as the scratch restore did.
+
 Pair each recovery point with the application version, the media copy and the key it belongs to.
+
+Restoring content never rewinds the questions usage bucket, because the questions database is separate from
+`dcc-web-content`.
 
 Unknown: this page has not been written from a real production restore, so the order of steps
 under a live outage (who stops writes, how long the site would read an empty database) is not
 tested. The first time it happens, write down what was done.
-
-## Restore drill record
-
-**Drill of 2026-12-03 and 2026-12-04. Result: pass.** Run by Don with
-`scripts/operations/restore-drill.sh`. EmDash 1.7.0, Wrangler 4.169.1, Node 24. The drill read
-production (`dcc-web-content`, `dcc-web-media`) and wrote only to scratch resources. It did not
-touch production or the preview.
-
-**What was restored into what.**
-
-- The four-file dump of `dcc-web-content`, taken at 2026-12-03 21:33 UTC (schema 34,426 bytes,
-  folders 32 bytes, data 60,479 bytes with 211 `INSERT` statements, indexes 71,453 bytes; no line
-  near 100,000 bytes), was imported into a new scratch database, `dcc-web-content-drill`.
-- D1 Time Travel was exercised on that scratch database.
-- The media bucket was copied by Super Slurper: `dcc-web-media` to `dcc-web-media-backup`, then
-  `dcc-web-media-backup` to a new scratch bucket, `dcc-web-media-drill`.
-
-**Checks and results.**
-
-| Check | Result |
-|---|---|
-| Row counts, production against the restored scratch database, table by table | All 81 tables match (80 tables plus `media_folders`). The search index tables are left out by design. Largest: `_emdash_migrations` 98 rows, `_emdash_fields` 68. One post, one project, one media row, one user. |
-| Time Travel: bookmark, create a marker table, restore to the bookmark | The marker table was gone after the restore, and all 81 counts still matched. |
-| Media: fetch every object named in production's `media` table from all three buckets, compare size and SHA-256 | 1 object, 820,204 bytes, SHA-256 prefix `1d3078a47799` identical in `dcc-web-media`, `dcc-web-media-backup` and `dcc-web-media-drill`. Passing run: 2026-12-04 02:19 UTC. |
-
-**How long each part took** (from the logs): the backup 20 s; creating the scratch database 1 s
-and importing the four files 9 s in total (2, 3, 2 and 2 s); comparing 81 tables 182 s; Time
-Travel bookmark, marker and restore 6 s (1, 2 and 3 s), and its check 182 s; creating the scratch
-bucket 5 s; the Super Slurper wait, which is Don's time in the dashboard, about 3 h 15 min from
-21:40 UTC on 2026-12-03 to 00:55 UTC on 2026-12-04; the final media comparison 6 s; deleting the
-scratch database 3 s and the scratch bucket 47 s, which includes emptying it in the dashboard.
-The passing run (`--resume-media`) took 61 s.
-
-**What was created and deleted.** Created: `dcc-web-media-backup` (the standing backup bucket, kept),
-`dcc-web-content-drill` and `dcc-web-media-drill` (scratch). Deleted at the end of the passing run:
-both scratch resources. The two R2 access keys made for Super Slurper are deleted by Don after
-the copy, in the same dashboard page that made them. The offsite dump stays on Don's machine.
-
-**What the drill found, and how it was fixed in the same change.**
-
-1. **On a first run the standing backup bucket is empty, so two Super Slurper migrations are
-   needed, in this order:** `dcc-web-media` to `dcc-web-media-backup`, then `dcc-web-media-backup`
-   to `dcc-web-media-drill`. The drill script now checks the standing bucket and, when it is empty or does
-   not match, prints both migrations in that order, with the access keys each one needs.
-2. **`wrangler r2 bucket info` figures lagged the finished migrations.** The first run's check at 00:55 UTC and three
-   `--resume-media` runs at 00:57, 00:58 and 01:14 UTC on 2026-12-04 still showed 0
-   objects for both new buckets (that is the logged part). Don saw in the dashboard that both
-   migrations had completed more than 20 minutes before the last of those runs; that part is his
-   observation, not in the logs. By the passing run at 02:19 UTC, about an hour and a half later,
-   the figures were right. The media
-   check was changed to fetch every object named in production's `media` table from each bucket
-   and compare size and SHA-256. The bucket figures are printed for information only and never
-   fail the run.
-3. **R2 refuses to delete a non-empty bucket, and Wrangler has no bulk delete.** Cleanup of the
-   scratch bucket therefore has a dashboard step, which the script prints: R2 object storage,
-   Overview, select the bucket, Settings tab, Empty Bucket, Empty, confirm. Docs:
-   https://developers.cloudflare.com/r2/buckets/delete-buckets/. Emptying cannot be undone.
-
-**What the media check does not cover:** an object sitting in a bucket that no `media` row names.
-It proves every object production's database knows about copied intact. It does not list the
-buckets, because `wrangler r2 object` has no list command. The `backups/` prefix EmDash may write
-to the media bucket is in that gap.
-
-**Not proved:** that the restored database works under a running site (a binding pointed at it
-and a page loaded), and that restoring production in place behaves as the scratch restore did.
-The drill proved the dump restores into a new database and that Time Travel works on a scratch
-database, with a near-empty site.
-
-**Local proof of `pnpm content:pull`** (2026-12-03, local only, port 4330). 5 posts and 13 media
-items were exported from a local development site (26 files, 5.8 MiB) and imported into the reset
-local target in about 7 s, with counts equal (5 and 13) and the import receipt "verified". The drop
-file (118 statements, from 461 schema rows) emptied a local `CONTENT_DB`; EmDash re-migrated,
-setup ran, and the package imported again. That proof found four defects, fixed test-first before
-this page: the local address was fixed at one port (now `--local-url`, loopback only); a freshly
-set-up site holds the seed's relation definitions, which EmDash counts as content, so the script
-removes those first; the drop file failed when a parent table was dropped before its children, so
-tables are ordered children first; and the analyze step's refusal is now printed. The remote runs
-(production to preview) are Don's and have not been done.
 
 ## Copying content between environments
 
 `pnpm content:pull` copies production content (entries, drafts, revisions and media; not users,
 tokens or plugin data) to local development or to the shared preview, using EmDash's own site
 export and site import. Run `pnpm content:pull --help` for the options; the script is the source
-of the exact steps.
+of the exact steps. The remote runs (production to preview) have not been done yet.
 
 **Don runs it when he chooses and never on a schedule.** A pull into the preview wipes whatever is
 being tested on the previews, so it must not happen on a timer or while a test is in progress.
