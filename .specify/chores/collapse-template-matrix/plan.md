@@ -396,7 +396,7 @@ src tests docs .claude scripts .github playwright.config.ts package.json CLAUDE.
 Test: no behaviour: n/a (comments only). `pnpm run lint` and `pnpm run typecheck` pass. A `.astro` and a `.css`
 comment change takes the full tier, which the PR takes anyway.
 
-### W9 — docs/testing.md
+### W9 — docs/testing.md [x]
 
 Files: `docs/testing.md`. Keep every heading (docs-structure tests read them).
 
