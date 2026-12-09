@@ -376,7 +376,7 @@ before committing, and Acceptance criteria 1–3 by hand.
 
 ### W4: Tasks template says tests are required
 
-- [ ] Done
+- [x] Done
 
 **Files:** `.specify/templates/tasks-template.md` only.
 
