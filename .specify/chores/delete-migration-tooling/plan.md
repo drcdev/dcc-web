@@ -461,7 +461,7 @@ files named in it, run under the guard.
 
 ### W8: Check the constitution clause against the kept checks
 
-- [ ] Confirm, with no edit to the constitution, that each thing Principle IV, bullet 7, names is still confirmed
+- [x] Confirm, with no edit to the constitution, that each thing Principle IV, bullet 7, names is still confirmed
   by a kept check, as the table under Principles touched, IV, says.
 - For each row of that table, name the kept check file and the line that reads it, and list the service-token
   gap. Put the result in the PR body under "Constitution" so Don sees the one gap.
@@ -471,7 +471,7 @@ files named in it, run under the guard.
 
 ### W9: Measure and update row D1
 
-- [ ] Run every acceptance command, and replace the "Removes or saves" cell of row D1 in
+- [x] Run every acceptance command, and replace the "Removes or saves" cell of row D1 in
   `docs/complexity-review.md`, keeping the text there. Follow it, as C2 and C3 do, with "Done: …" (decision 12),
   covering:
   - What went: the address comparison, `cms-resources.sh`, `docs/setup.md`, `setup/dns-baseline.json`, and 16 of
