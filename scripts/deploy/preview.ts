@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // scripts/deploy/preview.ts — `pnpm run deploy:preview`, the non-production deploy command of the
-// `dcc-web` Workers Builds project (docs/setup.md item 9). Applies D1 migrations to the preview
+// `dcc-web` Workers Builds project (docs/operations.md#workers-builds). Applies D1 migrations to the preview
 // database (wrangler.preview-migrations.jsonc) on every build (not always additive:
 // 0003_drop_messages.sql drops the old messages table), then runs `wrangler preview --name <alias> --var EMDASH_SITE_URL:<origin>`, which creates a Worker Preview of `dcc-web`
 // without deploying it. The alias comes from the same function astro.config.mjs uses to compute

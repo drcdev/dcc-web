@@ -1,3 +1,0 @@
-[
-  { "type": "MX", "name": "mail.doncoleman.ca", "content": "mx01.mail.icloud.com", "priority": 10, "ttl": 3600, "proxied": false }
-]

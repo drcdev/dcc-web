@@ -68,21 +68,5 @@ export function createGitHubReader(execer: GitHubExecer = defaultExecer): GitHub
         throw classifyGhError(err);
       }
     },
-    async authStatus(): Promise<{ signedIn: boolean; login: string | null }> {
-      try {
-        const { stdout } = await execer(["auth", "status"], {
-          timeoutMs: GITHUB_TIMEOUT_MS,
-          env: sanitizedEnv(),
-        });
-        const match = stdout.match(/Logged in to [^\s]+ account (\S+)/);
-        return { signedIn: true, login: match ? match[1]! : null };
-      } catch (err) {
-        const classified = classifyGhError(err);
-        if (/not signed in/i.test(classified.reason)) {
-          return { signedIn: false, login: null };
-        }
-        throw classified;
-      }
-    },
   };
 }

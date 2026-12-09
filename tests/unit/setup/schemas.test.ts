@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   checkReportSchema,
   configSchema,
-  dnsBaselineSchema,
   githubRulesetSchema,
 } from "../../../scripts/setup-check/schemas.ts";
 
@@ -60,41 +59,6 @@ describe("configSchema (setup/config.json)", () => {
   });
 });
 
-describe("dnsBaselineSchema (setup/dns-baseline.json)", () => {
-  const validRecord = {
-    type: "A",
-    name: "doncoleman.ca",
-    content: "192.0.2.1",
-    priority: null,
-    ttl: 3600,
-  };
-
-  it("accepts an empty baseline", () => {
-    expect(dnsBaselineSchema.safeParse({ records: [] }).success).toBe(true);
-  });
-
-  it("accepts a valid populated baseline", () => {
-    expect(dnsBaselineSchema.safeParse({ records: [validRecord] }).success).toBe(true);
-  });
-
-  it("rejects a record missing a required field", () => {
-    expect(dnsBaselineSchema.safeParse({ records: [omit(validRecord, "ttl")] }).success).toBe(false);
-  });
-
-  it("rejects an MX record without a priority", () => {
-    const result = dnsBaselineSchema.safeParse({
-      records: [{ ...validRecord, type: "MX", content: "mx1.example.net", priority: null }],
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("accepts an MX record with a priority", () => {
-    const result = dnsBaselineSchema.safeParse({
-      records: [{ ...validRecord, type: "MX", content: "mx1.example.net", priority: 10 }],
-    });
-    expect(result.success).toBe(true);
-  });
-});
 
 describe("githubRulesetSchema (setup/github-ruleset.json)", () => {
   const valid = {
@@ -153,7 +117,7 @@ describe("checkReportSchema (--json report shape)", () => {
     details: [],
     nextAction: null,
     step: "Step 1 of 18",
-    docs: "docs/setup.md#local-tools",
+    docs: "docs/operations.md#live-check",
     reason: null,
     needsDon: true,
   };
@@ -162,7 +126,7 @@ describe("checkReportSchema (--json report shape)", () => {
     const result = checkReportSchema.safeParse({
       generatedAt: new Date().toISOString(),
       ok: true,
-      counts: { complete: 1, missing: 0, pending: 0, couldNotCheck: 0, waiting: 0, total: 1 },
+      counts: { complete: 1, missing: 0, pending: 0, couldNotCheck: 0, total: 1 },
       results: [validResult],
     });
     expect(result.success).toBe(true);
@@ -172,7 +136,7 @@ describe("checkReportSchema (--json report shape)", () => {
     const result = checkReportSchema.safeParse({
       generatedAt: new Date().toISOString(),
       ok: false,
-      counts: { complete: 0, missing: 1, pending: 0, couldNotCheck: 0, waiting: 0, total: 1 },
+      counts: { complete: 0, missing: 1, pending: 0, couldNotCheck: 0, total: 1 },
       results: [{ ...validResult, status: "missing", nextAction: null }],
     });
     expect(result.success).toBe(false);
@@ -182,7 +146,7 @@ describe("checkReportSchema (--json report shape)", () => {
     const result = checkReportSchema.safeParse({
       generatedAt: new Date().toISOString(),
       ok: false,
-      counts: { complete: 0, missing: 0, pending: 0, couldNotCheck: 1, waiting: 0, total: 1 },
+      counts: { complete: 0, missing: 0, pending: 0, couldNotCheck: 1, total: 1 },
       results: [
         { ...validResult, status: "could-not-check", nextAction: "Do something.", reason: null },
       ],
@@ -194,44 +158,9 @@ describe("checkReportSchema (--json report shape)", () => {
     const result = checkReportSchema.safeParse({
       generatedAt: new Date().toISOString(),
       ok: false,
-      counts: { complete: 0, missing: 0, pending: 0, couldNotCheck: 0, waiting: 0, total: 1 },
+      counts: { complete: 0, missing: 0, pending: 0, couldNotCheck: 0, total: 1 },
       results: [{ ...validResult, status: "unknown" }],
     });
     expect(result.success).toBe(false);
-  });
-});
-
-describe("checkReportSchema: the waiting status (T004)", () => {
-  const waiting = {
-    id: "example-item",
-    title: "Example item",
-    status: "waiting",
-    summary: "Waiting for an outside event.",
-    details: [],
-    nextAction: "Nothing to do yet.",
-    step: "Step 1 of 1",
-    docs: "docs/setup.md#example-item",
-    reason: null,
-    needsDon: true,
-  };
-  const report = (result: unknown) => ({
-    generatedAt: new Date().toISOString(),
-    ok: true,
-    counts: { complete: 0, missing: 0, pending: 0, couldNotCheck: 0, waiting: 1, total: 1 },
-    results: [result],
-  });
-
-  it("accepts a waiting result with a nextAction", () => {
-    expect(checkReportSchema.safeParse(report(waiting)).success).toBe(true);
-  });
-
-  it("rejects a waiting result without a nextAction", () => {
-    expect(checkReportSchema.safeParse(report({ ...waiting, nextAction: null })).success).toBe(false);
-  });
-
-  it("requires counts.waiting", () => {
-    const body = report(waiting);
-    delete (body.counts as Record<string, unknown>).waiting;
-    expect(checkReportSchema.safeParse(body).success).toBe(false);
   });
 });

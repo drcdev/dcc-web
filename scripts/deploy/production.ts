@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // scripts/deploy/production.ts — `pnpm run deploy:production`, the deploy command of the
-// `dcc-web` Workers Builds project (docs/setup.md item 10). Applies D1 migrations to the
+// `dcc-web` Workers Builds project (docs/operations.md#workers-builds). Applies D1 migrations to the
 // production database, then deploys the production Worker. Refuses to run off `main` or when
 // pointed at another Worker (specs/007-contact-form/contracts/worker-config.md).
 import { assertWorkerName, runSteps } from "./run.ts";

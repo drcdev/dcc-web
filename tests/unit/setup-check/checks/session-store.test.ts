@@ -1,4 +1,4 @@
-// Layer: unit. Setup item 21: the two session KV namespaces exist and match wrangler.jsonc.
+// Layer: unit. Setup item 7: the two session KV namespaces exist and match wrangler.jsonc.
 import { describe, expect, it } from "vitest";
 import { check } from "../../../../scripts/setup-check/checks/session-store.ts";
 import { ProviderAccessError } from "../../../../scripts/setup-check/types.ts";
@@ -14,7 +14,7 @@ function run(list: unknown = namespaces, opts: { wrangler?: string | null } = {}
   return check(cmsContext({ cloudflare: { listKvNamespaces: async () => list } as never }, opts));
 }
 
-describe("checks/session-store (item 21)", () => {
+describe("checks/session-store (item 7)", () => {
   it("is complete when both namespaces exist with the committed IDs", async () => {
     const result = await run();
     expect(result.status).toBe("complete");
@@ -32,6 +32,8 @@ describe("checks/session-store (item 21)", () => {
     const mismatch = await run([{ ...namespaces[0], id: "cccccccccccccccccccccccccccccccc" }, namespaces[1]]);
     expect(mismatch.status).toBe("missing");
     expect(mismatch.details.join(" ")).toMatch(/does not match/);
+    expect(mismatch.nextAction).toMatch(/dcc-web-session/);
+    expect(mismatch.nextAction).toMatch(/dashboard/);
     const placeholder = await run(namespaces, { wrangler: wranglerCms(PLACEHOLDER_CMS_IDS) });
     expect(placeholder.status).toBe("missing");
     expect(placeholder.details.join(" ")).toMatch(/placeholder/);

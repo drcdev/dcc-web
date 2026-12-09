@@ -20,37 +20,34 @@ describe("expectRedacted helper (T008)", () => {
   });
 });
 
-describe("waiting report output (T008)", () => {
-  const waiting: CheckResult = {
-    id: "web-analytics",
-    status: "waiting",
-    summary: `Waiting for an outside event. ${SECRETS[0]}`,
+describe("report output redaction (T008)", () => {
+  const leaky: CheckResult = {
+    id: "content-database",
+    status: "missing",
+    summary: `Not set up yet. ${SECRETS[0]}`,
     details: [`account ${SECRETS[1]}`],
-    nextAction: `Nothing to do yet. ${SECRETS[2]}`,
-    step: "Step 15 of 16",
-    docs: "docs/setup.md#web-analytics",
+    nextAction: `Create it. ${SECRETS[2]}`,
+    step: "Step 5 of 8",
+    docs: "docs/operations.md#live-check",
     reason: null,
   };
   const item: SetupItem = {
-    id: "web-analytics",
-    order: 15,
+    id: "content-database",
+    order: 5,
     title: "Example item",
     purpose: "p",
     where: "w",
     confirmedBy: "c",
     needsDon: false,
     principles: ["II"],
-    requirements: ["FR-017"],
     secrets: [],
-    dependsOn: [],
-    phase: "after-merge",
-    check: async () => waiting,
+    check: async () => leaky,
   };
 
   it("redacts known secret values from the human and JSON output", () => {
-    const report = buildReport([waiting], [item], { secretValues: SECRETS });
+    const report = buildReport([leaky], [item], { secretValues: SECRETS });
     expectRedacted(formatHumanReport(report), SECRETS);
     expectRedacted(formatJsonReport(report), SECRETS);
-    expect(formatHumanReport(report)).toContain("waiting");
+    expect(formatHumanReport(report)).toContain("missing");
   });
 });

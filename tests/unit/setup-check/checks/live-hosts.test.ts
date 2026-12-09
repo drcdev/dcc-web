@@ -1,4 +1,4 @@
-// Setup item 18 "live-hosts" (spec 034, contracts/setup-check.md): recorded responses only, no network.
+// Setup item 4 "live-hosts" (spec 034, contracts/setup-check.md): recorded responses only, no network.
 import { describe, expect, it, vi } from "vitest";
 import { check, GHOST_PROBE } from "../../../../scripts/setup-check/checks/live-hosts.ts";
 import { ProviderAccessError } from "../../../../scripts/setup-check/types.ts";

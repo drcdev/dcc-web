@@ -15,7 +15,6 @@ const STATUS_SYMBOL: Record<CheckResult["status"], string> = {
   missing: "[!]",
   pending: "[~]",
   "could-not-check": "[?]",
-  waiting: "[-]",
 };
 
 const STATUS_WORD: Record<CheckResult["status"], string> = {
@@ -23,7 +22,6 @@ const STATUS_WORD: Record<CheckResult["status"], string> = {
   missing: "missing",
   pending: "pending",
   "could-not-check": "could not check",
-  waiting: "waiting",
 };
 
 const STATUS_ANSI: Record<CheckResult["status"], string> = {
@@ -31,7 +29,6 @@ const STATUS_ANSI: Record<CheckResult["status"], string> = {
   missing: "\u001b[31m", // red
   pending: "\u001b[33m", // yellow
   "could-not-check": "\u001b[36m", // cyan
-  waiting: "\u001b[34m", // blue
 };
 const ANSI_RESET = "\u001b[0m";
 
@@ -80,14 +77,12 @@ export function buildReport(results: CheckResult[], items: SetupItem[], options:
     missing: entries.filter((e) => e.status === "missing").length,
     pending: entries.filter((e) => e.status === "pending").length,
     couldNotCheck: entries.filter((e) => e.status === "could-not-check").length,
-    waiting: entries.filter((e) => e.status === "waiting").length,
     total: entries.length,
   };
 
   return {
     generatedAt: options.generatedAt ?? new Date().toISOString(),
-    // A waiting item is reported but does not fail the check.
-    ok: entries.every((e) => e.status === "complete" || e.status === "waiting"),
+    ok: entries.every((e) => e.status === "complete"),
     counts,
     results: entries,
   };
@@ -130,8 +125,7 @@ export function formatHumanReport(report: CheckReport, options: FormatHumanOptio
 
   lines.push(
     `  ${report.counts.complete} of ${report.counts.total} complete · ${report.counts.missing} missing · ` +
-      `${report.counts.pending} pending · ${report.counts.couldNotCheck} could not check · ` +
-      `${report.counts.waiting} waiting`,
+      `${report.counts.pending} pending · ${report.counts.couldNotCheck} could not check`,
   );
 
   return lines.join("\n");

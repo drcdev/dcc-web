@@ -1,10 +1,10 @@
-// checks/session-store.ts (setup item 21): the two session KV namespaces exist, their IDs equal
+// checks/session-store.ts (setup item 7): the two session KV namespaces exist, their IDs equal
 // wrangler.jsonc (top level and `previews`), and the two differ.
 import type { CheckResult, ProviderContext } from "../types.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
-import { NAMESPACE_TITLES, PERMISSION_KV, SCRIPT, isCheckResult, requireCms } from "./cms-shared.ts";
+import { NAMESPACE_TITLES, PERMISSION_KV, isCheckResult, requireCms } from "./cms-shared.ts";
 
-const ITEM = { id: "session-store", order: 21 };
+const ITEM = { id: "session-store", order: 7 };
 const SUMMARY = "Could not read the session stores.";
 
 export async function check(ctx: ProviderContext): Promise<CheckResult> {
@@ -34,7 +34,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       return missing(
         ITEM,
         "The session stores are not all in place.",
-        `Create the namespaces with the guarded setup script (${SCRIPT}, docs/setup.md#session-store), then copy each ID into wrangler.jsonc.`,
+        "Create dcc-web-session and dcc-web-session-preview in the Cloudflare dashboard (Storage & databases, KV), then copy each ID into wrangler.jsonc.",
         problems,
       );
     }
@@ -44,7 +44,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       ITEM,
       SUMMARY,
       err,
-      `Check the Cloudflare API token in .env is valid and has Account → ${PERMISSION_KV}, then try again (docs/setup.md#local-credentials).`,
+      `Check the Cloudflare API token in .env is valid and has Account → ${PERMISSION_KV}, then try again (docs/operations.md#live-check).`,
     );
   }
 }

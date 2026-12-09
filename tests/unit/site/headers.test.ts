@@ -123,7 +123,7 @@ describe("public/_headers", () => {
 
 // FR-020 regression guard: the X-Robots-Tag: noindex on previews must never
 // be hidden from crawlers by a robots.txt crawl block, per
-// docs/setup.md#preview-access's "never block crawling with
+// docs/operations.md (Live check, Preview Access)'s "never block crawling with
 // robots.txt" rule (T146).
 describe("public/robots.txt", () => {
   it("either does not exist, or contains no Disallow rule", () => {

@@ -1,18 +1,18 @@
-// checks/live-hosts.ts (setup item 18, spec 034 contracts/setup-check.md): the live hosts match the
+// checks/live-hosts.ts (setup item 4, spec 034 contracts/setup-check.md): the live hosts match the
 // main-address arrangement. www.doncoleman.ca serves the site; http://www, the bare domain and
 // http://bare answer 301 to it, keeping the path and query; the old Ghost address reaches its page on
 // www from both hosts. Public requests only: no credentials, no Cloudflare API call. Each hop is one GET
 // with `redirect: "manual"`, at most 3 redirects per probe, no retry. Only the www and bare hosts are
 // ever followed, so a redirect to a foreign host is reported, never requested. Every HTTPS response
 // (the redirect hops and the final page) must also carry Strict-Transport-Security with includeSubDomains
-// and a positive max-age (the zone HSTS setting, docs/setup.md#live-hosts); plain http replies are not
+// and a positive max-age (the zone HSTS setting, docs/operations.md#live-check); plain http replies are not
 // required to, and the max-age value itself is not pinned.
 import { FALLBACK_ORIGIN } from "../../../src/lib/site-origin.ts";
 import { ProviderAccessError } from "../types.ts";
 import type { CheckResult, ProviderContext, SetupConfig } from "../types.ts";
 import { complete, fromProviderError, missing, pending } from "./shared.ts";
 
-const ITEM = { id: "live-hosts", order: 18 };
+const ITEM = { id: "live-hosts", order: 4 };
 const MAX_REDIRECTS = 3;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
@@ -128,7 +128,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
     return missing(
       ITEM,
       "Problem: the live hosts do not match the main-address arrangement.",
-      "Finish the live swap in docs/setup.md#live-hosts (or roll back as described there), or turn zone HSTS back on as described in the Zone HSTS section of docs/setup.md#live-hosts, then run the check again.",
+      "Fix the host or redirect each problem names (the hosts row in docs/operations.md#live-check says what the check expects), or turn zone HSTS back on as described in the Zone HSTS section of docs/operations.md#live-check, then run the check again.",
       problems,
     );
   }

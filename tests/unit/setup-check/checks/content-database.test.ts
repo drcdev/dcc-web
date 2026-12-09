@@ -1,4 +1,4 @@
-// Layer: unit. Setup item 19: the two content databases exist in WNAM and match wrangler.jsonc.
+// Layer: unit. Setup item 5: the two content databases exist in WNAM and match wrangler.jsonc.
 import { describe, expect, it } from "vitest";
 import { check } from "../../../../scripts/setup-check/checks/content-database.ts";
 import { ProviderAccessError } from "../../../../scripts/setup-check/types.ts";
@@ -16,12 +16,12 @@ function run(list: unknown = databases, opts: { wrangler?: string | null } = {})
   );
 }
 
-describe("checks/content-database (item 19)", () => {
+describe("checks/content-database (item 5)", () => {
   it("is complete when both databases exist in WNAM with the committed IDs", async () => {
     const result = await run();
     expect(result.status).toBe("complete");
     expect(result.id).toBe("content-database");
-    expect(result.docs).toBe("docs/setup.md#content-database");
+    expect(result.docs).toBe("docs/operations.md#live-check");
     expect(result.nextAction).toBeNull();
   });
 
@@ -29,7 +29,8 @@ describe("checks/content-database (item 19)", () => {
     const result = await run([databases[0]]);
     expect(result.status).toBe("missing");
     expect(result.details.join(" ")).toContain("dcc-web-content-preview");
-    expect(result.nextAction).toMatch(/cms-resources\.sh/);
+    expect(result.nextAction).toMatch(/dcc-web-content/);
+    expect(result.nextAction).toMatch(/dashboard/);
   });
 
   it("is missing when an ID does not match wrangler.jsonc", async () => {

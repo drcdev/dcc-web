@@ -7,11 +7,9 @@ import type { ItemLabel } from "./shared.ts";
 
 export { isCheckResult };
 
-export const SCRIPT = "scripts/setup/cms-resources.sh";
 export const DATABASE_NAMES = { production: "dcc-web-content", preview: "dcc-web-content-preview" } as const;
 export const BUCKET_NAMES = { production: "dcc-web-media", preview: "dcc-web-media-preview" } as const;
 export const NAMESPACE_TITLES = { production: "dcc-web-session", preview: "dcc-web-session-preview" } as const;
-export const CMS_SECRET_NAMES = ["EMDASH_ENCRYPTION_KEY", "CF_ACCESS_AUDIENCE"] as const;
 
 /** The permission names Cloudflare's API token documentation uses (read 2026-12-02). */
 export const PERMISSION_R2 = "Workers R2 Storage Read";
@@ -101,10 +99,6 @@ export function requireCms(ctx: ProviderContext, item: ItemLabel, summary: strin
   const config = readCmsConfig(ctx);
   if (!config) return wranglerUnreadable(item, summary);
   return { accountId: access.accountId, config };
-}
-
-export function workerName(ctx: ProviderContext): string {
-  return ctx.fs.readJson<{ workerName?: string }>("setup/config.json")?.workerName ?? "dcc-web";
 }
 
 /** True when a response is a redirect to a `*.cloudflareaccess.com` sign-in page. */

@@ -33,7 +33,7 @@ route and binding by binding, is in `docs/architecture.md`.
   an author's approval on their own PR, so Don (`drcdev`) can approve only a PR he did not
   author. Both accounts are in the local `gh` keyring. Run
   `gh auth switch --user drc-agents` immediately before `gh pr create`, and
-  `gh auth switch --user drcdev` straight after (the setup check reads as Don). A PR opened
+  `gh auth switch --user drcdev` straight after. A PR opened
   under `drcdev` by mistake must be closed and reopened from `drc-agents`; do not work around
   the ruleset.
 - **What branch protection enforces** (ruleset `main-protection`, committed as

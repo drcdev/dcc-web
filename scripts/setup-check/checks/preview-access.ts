@@ -1,4 +1,4 @@
-// checks/preview-access.ts (setup item 14): every preview and version address of `dcc-web` on
+// checks/preview-access.ts (setup item 1): every preview and version address of `dcc-web` on
 // workers.dev sends an anonymous visitor to Cloudflare Access sign-in ("Previews only"). It
 // requests the newest deployed version's address and, when a pull request is open, that
 // branch's preview address, each without following the redirect. The no-index header is no
@@ -8,7 +8,7 @@ import { previewOrigin } from "../../../src/lib/site-origin.ts";
 import type { CheckResult, ProviderContext, SetupConfig } from "../types.ts";
 import { complete, couldNotCheck, fromProviderError, missing } from "./shared.ts";
 
-const ITEM = { id: "preview-access", order: 14 };
+const ITEM = { id: "preview-access", order: 1 };
 const NEXT_ACTION =
   "Turn on Access for dcc-web: Workers & Pages > dcc-web > Access > Protect this Worker behind Access > Previews only";
 
@@ -35,7 +35,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       ITEM,
       "Could not find the newest dcc-web version to check.",
       "CLOUDFLARE_API_TOKEN is not set in .env.",
-      "Create a read-only token (docs/setup.md#local-credentials) and add it to .env.",
+      "Create a read-only token (docs/operations.md#live-check) and add it to .env.",
     );
   }
   const accountId = ctx.env.get("CLOUDFLARE_ACCOUNT_ID");
@@ -44,7 +44,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       ITEM,
       "Could not find the newest dcc-web version to check.",
       "CLOUDFLARE_ACCOUNT_ID is not set in .env.",
-      "Add CLOUDFLARE_ACCOUNT_ID to .env (docs/setup.md#local-credentials).",
+      "Add CLOUDFLARE_ACCOUNT_ID to .env (docs/operations.md#live-check).",
     );
   }
 

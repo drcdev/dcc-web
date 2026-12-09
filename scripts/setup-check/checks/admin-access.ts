@@ -1,4 +1,4 @@
-// checks/admin-access.ts (setup item 23): Access guards the production admin and leaves the media
+// checks/admin-access.ts (setup item 8): Access guards the production admin and leaves the media
 // path open. It lists two self-hosted applications on www.doncoleman.ca, one on /_emdash with only
 // Allow policies and one on /_emdash/api/media/file with a Bypass policy that includes Everyone,
 // then asks anonymously for the admin page and expects a redirect to cloudflareaccess.com. It
@@ -8,11 +8,11 @@ import { complete, fromProviderError, missing } from "./shared.ts";
 import { requireCloudflareAccess, isCheckResult } from "./contact-shared.ts";
 import { PERMISSION_ACCESS, SITE_HOST, redirectsToAccess } from "./cms-shared.ts";
 
-const ITEM = { id: "admin-access", order: 23 };
+const ITEM = { id: "admin-access", order: 8 };
 const SUMMARY = "Could not read the admin sign-in rules.";
 const ADMIN_URI = `${SITE_HOST}/_emdash`;
 const MEDIA_URI = `${SITE_HOST}/_emdash/api/media/file`;
-const DOCS = "docs/setup.md#admin-access";
+const DOCS = "docs/operations.md#live-check";
 
 function find(apps: CloudflareAccessApplication[], uri: string): CloudflareAccessApplication | undefined {
   return apps.find((a) => a.type === "self_hosted" && a.uris.includes(uri));
@@ -62,7 +62,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       ITEM,
       SUMMARY,
       err,
-      `Check the Cloudflare API token in .env is valid and has Account → ${PERMISSION_ACCESS}, then try again (docs/setup.md#local-credentials).`,
+      `Check the Cloudflare API token in .env is valid and has Account → ${PERMISSION_ACCESS}, then try again (docs/operations.md#live-check).`,
     );
   }
 }

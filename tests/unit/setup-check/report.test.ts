@@ -13,10 +13,7 @@ function item(id: string, order: number, needsDon = true): SetupItem {
     confirmedBy: "confirmedBy",
     needsDon,
     principles: ["II"],
-    requirements: ["FR-001"],
     secrets: [],
-    dependsOn: [],
-    phase: "before-merge",
     check: async () => complete(id, order),
   };
 }
@@ -29,7 +26,7 @@ function complete(id: string, order: number): CheckResult {
     details: [],
     nextAction: null,
     step: `Step ${order} of 18`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason: null,
   };
 }
@@ -42,7 +39,7 @@ function missing(id: string, order: number): CheckResult {
     details: ["a detail"],
     nextAction: `Do something for ${id}.`,
     step: `Step ${order} of 18`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason: null,
   };
 }
@@ -55,7 +52,7 @@ function pendingResult(id: string, order: number): CheckResult {
     details: [],
     nextAction: "Nothing to do now; propagation can take up to 24 hours. Run the check again later.",
     step: `Step ${order} of 18`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason: null,
   };
 }
@@ -68,7 +65,7 @@ function couldNotCheckResult(id: string, order: number, reason: string): CheckRe
     details: [],
     nextAction: `Fix access for ${id}.`,
     step: `Step ${order} of 18`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason,
   };
 }
@@ -178,12 +175,12 @@ describe("setup-check/report", () => {
     expect(report.results[0]!.nextAction).toMatch(/hour|later|wait/i);
   });
 
-  it("formats step as 'Step N of 18' and docs as 'docs/setup.md#<id>'", () => {
+  it("formats step as 'Step N of 18' and docs as 'docs/operations.md#live-check'", () => {
     const items = [item("dns-records-parity", 4)];
     const report = buildReport([complete("dns-records-parity", 4)], items);
 
     expect(report.results[0]!.step).toBe("Step 4 of 18");
-    expect(report.results[0]!.docs).toBe("docs/setup.md#dns-records-parity");
+    expect(report.results[0]!.docs).toBe("docs/operations.md#live-check");
   });
 
   it("redacts a canary secret value from both the human and JSON output, keeping the secret's name", () => {
@@ -234,58 +231,5 @@ describe("setup-check/report", () => {
     const report = buildReport([bad], items, { secretValues: [leaked] });
     expect(formatJsonReport(report)).not.toContain(leaked);
     expect(formatHumanReport(report)).not.toContain(leaked);
-  });
-});
-
-describe("setup-check/report: the waiting status (T004)", () => {
-  function waitingResult(id: string, order: number): CheckResult {
-    return {
-      id,
-      status: "waiting",
-      summary: "Waiting for an outside event.",
-      details: [],
-      nextAction: "Nothing to do yet.",
-      step: `Step ${order} of 18`,
-      docs: `docs/setup.md#${id}`,
-      reason: null,
-    };
-  }
-
-  it("counts waiting results in counts.waiting", () => {
-    const items = [item("a", 1), item("b", 2), item("c", 3)];
-    const report = buildReport([complete("a", 1), waitingResult("b", 2), waitingResult("c", 3)], items);
-    expect(report.counts.waiting).toBe(2);
-    expect(report.counts.complete).toBe(1);
-    expect(report.counts.total).toBe(3);
-    expect(report.counts.missing).toBe(0);
-  });
-
-  it("keeps ok true when every result is complete or waiting, and false once something is missing", () => {
-    const items = [item("a", 1), item("b", 2), item("c", 3)];
-    expect(buildReport([complete("a", 1), waitingResult("b", 2), complete("c", 3)], items).ok).toBe(true);
-    expect(buildReport([complete("a", 1), waitingResult("b", 2), missing("c", 3)], items).ok).toBe(false);
-  });
-
-  it("prints the word waiting beside the symbol, never colour alone", () => {
-    const items = [item("a", 1)];
-    const report = buildReport([waitingResult("a", 1)], items);
-    const plain = formatHumanReport(report, { color: false });
-    expect(plain).toMatch(/\[[^\]]+\] waiting\s+Step 1 of 18/);
-    expect(plain).toMatch(/^\s*Next: Nothing to do yet\./m);
-  });
-
-  it("adds '<w> waiting' to the summary line", () => {
-    const items = [item("a", 1), item("b", 2), item("c", 3)];
-    const report = buildReport([complete("a", 1), waitingResult("b", 2), waitingResult("c", 3)], items);
-    const human = formatHumanReport(report);
-    expect(human).toContain("1 of 3 complete");
-    expect(human).toContain("2 waiting");
-    expect(human).not.toContain("for the switch");
-  });
-
-  it("validates a waiting result against the report schema, and counts.waiting is part of the schema", () => {
-    const items = [item("a", 1)];
-    const report = buildReport([waitingResult("a", 1)], items);
-    expect(checkReportSchema.safeParse(JSON.parse(formatJsonReport(report))).success).toBe(true);
   });
 });

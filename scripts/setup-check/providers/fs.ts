@@ -1,4 +1,4 @@
-// Read-only repository-file provider: reads setup/*.json and docs/setup.md
+// Read-only repository-file provider: reads setup/*.json
 // relative to the repository root. No write capability exists here.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

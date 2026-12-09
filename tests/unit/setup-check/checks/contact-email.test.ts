@@ -1,4 +1,4 @@
-// Layer: unit. Setup item 17 reads two parts (destination address verified, Email Routing on for the
+// Layer: unit. Setup item 3 reads two parts (destination address verified, Email Routing on for the
 // sending domain drc.dev) through a fake Cloudflare reader.
 import { describe, expect, it, vi } from "vitest";
 import { check } from "../../../../scripts/setup-check/checks/contact-email.ts";
@@ -38,29 +38,22 @@ function run(opts: {
         listZones: vi.fn(fn(opts.zones, [drcZone]) as (name: string) => Promise<CloudflareZone[]>),
         getEmailRoutingSettings: vi.fn(fn(opts.routing, routingOn) as (zoneId: string) => Promise<unknown>),
       } as never,
-      dns: { resolve: vi.fn(async () => []) },
     },
     { wrangler: opts.wrangler === undefined ? WRANGLER : opts.wrangler },
   );
   return { ctx, result: check(ctx) };
 }
 
-describe("checks/contact-email (item 17)", () => {
+describe("checks/contact-email (item 3)", () => {
   it("is complete with the plain summary when both parts pass, reading the drc.dev zone", async () => {
     const { ctx, result: pending } = run({});
     const result = await pending;
     expect(result.status).toBe("complete");
     expect(result.id).toBe("contact-email");
     expect(result.summary).toBe("Email Routing is on for drc.dev and contact@doncoleman.ca is verified.");
-    expect(result.docs).toBe("docs/setup.md#contact-email");
+    expect(result.docs).toBe("docs/operations.md#live-check");
     expect(ctx.cloudflare.listZones).toHaveBeenCalledWith("drc.dev");
     expect(ctx.cloudflare.getEmailRoutingSettings).toHaveBeenCalledWith("zone-drc");
-  });
-
-  it("never reads public DNS for a sending subdomain", async () => {
-    const { ctx, result } = run({});
-    await result;
-    expect(ctx.dns.resolve).not.toHaveBeenCalled();
   });
 
   it("is missing when the destination was never added", async () => {

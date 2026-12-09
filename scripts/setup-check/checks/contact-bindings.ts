@@ -1,4 +1,4 @@
-// checks/contact-bindings.ts (setup item 16): the Cloudflare bindings the contact form needs are
+// checks/contact-bindings.ts (setup item 2): the Cloudflare bindings the contact form needs are
 // all in place. Five read-only parts run in one pass, so one run shows every gap:
 //   Databases         both D1 databases exist, their IDs equal wrangler.jsonc (a placeholder ID counts
 //                     as missing) and each reports region WNAM. `running_in_region` is not in
@@ -33,9 +33,9 @@ import {
 import { FALLBACK_ORIGIN } from "../../../src/lib/site-origin.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
 
-const ITEM = { id: "contact-bindings", order: 16 };
+const ITEM = { id: "contact-bindings", order: 2 };
 const SUMMARY = "Could not read the contact bindings.";
-const DOCS = "docs/setup.md#contact-bindings";
+const DOCS = "docs/operations.md#live-check";
 const WIDGET_NAME = "dcc-web contact";
 // The main address is www (spec 034); the widget may list the bare domain too, but must list this host.
 const PRODUCTION_HOST = new URL(FALLBACK_ORIGIN).host;

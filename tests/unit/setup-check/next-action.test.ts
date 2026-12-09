@@ -4,24 +4,10 @@
 // verb, never a bare screen path ("Cloudflare dashboard →", "Repository
 // Settings →"), never "This slice's…", never "At …". `pending` next actions
 // are exempt (they are informational, e.g. "Nothing to do now…").
-import { describe, expect, it, vi } from "vitest";
-import type { CheckResult, ProviderContext } from "../../../scripts/setup-check/types.ts";
-import { ProviderAccessError } from "../../../scripts/setup-check/types.ts";
-import { check as checkCloudflareWorker } from "../../../scripts/setup-check/checks/cloudflare-worker.ts";
-import { check as checkCloudflareZone } from "../../../scripts/setup-check/checks/cloudflare-zone.ts";
-import { check as checkDnsRecordsParity } from "../../../scripts/setup-check/checks/dns-records-parity.ts";
-import { check as checkGithubCiWorkflow } from "../../../scripts/setup-check/checks/github-ci-workflow.ts";
-import { check as checkGithubCodeowners } from "../../../scripts/setup-check/checks/github-codeowners.ts";
-import { check as checkGithubMachineAccount } from "../../../scripts/setup-check/checks/github-machine-account.ts";
-import { check as checkGithubMainProtection } from "../../../scripts/setup-check/checks/github-main-protection.ts";
-import { check as checkGithubSecretScanning } from "../../../scripts/setup-check/checks/github-secret-scanning.ts";
-import { check as checkLocalCredentials } from "../../../scripts/setup-check/checks/local-credentials.ts";
-import { check as checkLocalTools } from "../../../scripts/setup-check/checks/local-tools.ts";
-import { check as checkPipelineSecrets } from "../../../scripts/setup-check/checks/pipeline-secrets.ts";
+import { describe, expect, it } from "vitest";
+import type { CheckResult } from "../../../scripts/setup-check/types.ts";
 import { check as checkPreviewAccess } from "../../../scripts/setup-check/checks/preview-access.ts";
-import { check as checkWebAnalytics } from "../../../scripts/setup-check/checks/web-analytics.ts";
-import { check as checkWorkersBuilds } from "../../../scripts/setup-check/checks/workers-builds.ts";
-import { fakeProviderContext, envFrom, loadFixture, toCloudflareZone } from "./checks/test-helpers.ts";
+import { fakeProviderContext, envFrom } from "./checks/test-helpers.ts";
 
 // The imperative verbs actually used to open a nextAction string across
 // scripts/setup-check/checks/*.ts. A screen path ("Cloudflare dashboard →",
@@ -64,68 +50,12 @@ function fsJson(map: Record<string, unknown>) {
   return ((path: string) => (path in map ? map[path] : null)) as never;
 }
 
-function githubApiRoutes(routes: Record<string, unknown>) {
-  return vi.fn(async (path: string) => {
-    for (const [match, value] of Object.entries(routes)) {
-      if (path.includes(match)) return value;
-    }
-    throw new Error(`unexpected path: ${path}`);
-  }) as never;
-}
-
 const CONFIG = {
   owner: "drcdev",
   repo: "dcc-web",
   zone: "doncoleman.ca",
   workerName: "dcc-web",
-  machineAccount: "drc-agents",
 };
-
-const COMPLETE_BASELINE = {
-  records: [
-    {
-      type: "A",
-      name: "doncoleman.ca",
-      content: "192.0.2.10",
-      priority: null,
-      ttl: 3600,
-    },
-  ],
-};
-
-const VALID_CODEOWNERS = `
-* @drcdev
-`;
-
-const CF_ENV = {
-  CLOUDFLARE_API_TOKEN: "cf-token-value",
-  CLOUDFLARE_ACCOUNT_ID: "account-123",
-  CLOUDFLARE_ZONE_ID: "zone-123",
-};
-
-/** A ProviderContext where the zone, DNS parity and workers-builds all report
- * complete — needed to reach the deeper branches of web-analytics. */
-async function dependenciesSatisfiedContext(overrides: Parameters<typeof fakeProviderContext>[0] = {}): Promise<ProviderContext> {
-  const zoneRaw = loadFixture<Parameters<typeof toCloudflareZone>[0]>("cloudflare", "zone-active-free-plan");
-  return fakeProviderContext({
-    env: overrides.env ?? envFrom(CF_ENV),
-    fs: overrides.fs ?? { readJson: fsJson({ "setup/config.json": CONFIG, "setup/dns-baseline.json": COMPLETE_BASELINE }) },
-    cloudflare: {
-      getZone: async () => toCloudflareZone(zoneRaw),
-      listDnsRecords: async () => [
-        { type: "A", name: "doncoleman.ca", content: "192.0.2.10", priority: null, ttl: 3600, proxied: false },
-      ],
-      ...overrides.cloudflare,
-    },
-    http: overrides.http ?? { get: async () => ({ status: 200, headers: {}, body: "<!doctype html><html></html>" }) },
-    github: overrides.github ?? {
-      api: githubApiRoutes({
-        "/commits/main/check-runs": loadFixture("github", "check-runs-workers-builds-success"),
-        "/pulls": [],
-      }),
-    },
-  });
-}
 
 interface Scenario {
   name: string;
@@ -134,209 +64,6 @@ interface Scenario {
 }
 
 const scenarios: Scenario[] = [
-  {
-    name: "local-tools",
-    missing: () =>
-      checkLocalTools(
-        fakeProviderContext({
-          env: envFrom({ npm_config_user_agent: "pnpm/11.15.1 npm/? node/v18.0.0 darwin arm64" }),
-        }),
-      ),
-    couldNotCheck: () => checkLocalTools(fakeProviderContext({})),
-  },
-  {
-    name: "local-credentials",
-    missing: () => checkLocalCredentials(fakeProviderContext({ env: envFrom({}) })),
-    couldNotCheck: () =>
-      checkLocalCredentials(
-        fakeProviderContext({
-          env: envFrom(CF_ENV),
-          cloudflare: {
-            verifyToken: async () => {
-              throw new ProviderAccessError("Cloudflare rejected the API token (401).");
-            },
-          },
-        }),
-      ),
-  },
-  {
-    name: "cloudflare-zone",
-    missing: () =>
-      checkCloudflareZone(
-        fakeProviderContext({
-          env: envFrom(CF_ENV),
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          cloudflare: {
-            getZone: async () => {
-              throw new ProviderAccessError("Cloudflare request failed: The specified zone was not found (1049)");
-            },
-          },
-        }),
-      ),
-    couldNotCheck: () => checkCloudflareZone(fakeProviderContext({ env: envFrom({}) })),
-  },
-  {
-    name: "dns-records-parity",
-    missing: () =>
-      checkDnsRecordsParity(
-        fakeProviderContext({
-          env: envFrom(CF_ENV),
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          cloudflare: { listDnsRecords: async () => [] },
-        }),
-      ),
-    couldNotCheck: () => checkDnsRecordsParity(fakeProviderContext({ env: envFrom({}) })),
-  },
-  {
-    name: "cloudflare-worker",
-    missing: () =>
-      checkCloudflareWorker(
-        fakeProviderContext({
-          env: envFrom({ CLOUDFLARE_API_TOKEN: "x", CLOUDFLARE_ACCOUNT_ID: "acct-123" }),
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          cloudflare: { getWorkerScript: async () => null },
-        }),
-      ),
-    couldNotCheck: () => checkCloudflareWorker(fakeProviderContext({ env: envFrom({ CLOUDFLARE_API_TOKEN: "x" }) })),
-  },
-  {
-    name: "github-machine-account",
-    missing: () =>
-      checkGithubMachineAccount(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: { api: async () => loadFixture("github", "collaborator-permission-admin") },
-        }),
-      ),
-    couldNotCheck: () =>
-      checkGithubMachineAccount(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: {
-            api: async () => {
-              throw new ProviderAccessError("gh is not signed in as Don; run gh auth login and try again");
-            },
-          },
-        }),
-      ),
-  },
-  {
-    name: "github-secret-scanning",
-    missing: () =>
-      checkGithubSecretScanning(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: { api: async () => loadFixture("github", "repo-settings-secret-scanning-off") },
-        }),
-      ),
-    couldNotCheck: () =>
-      checkGithubSecretScanning(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: {
-            api: async () => {
-              throw new ProviderAccessError("gh api access denied (401/403)");
-            },
-          },
-        }),
-      ),
-  },
-  {
-    name: "github-ci-workflow",
-    missing: () =>
-      checkGithubCiWorkflow(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: {
-            api: githubApiRoutes({
-              "/actions/workflows": { workflows: [{ path: ".github/workflows/other.yml", name: "Other" }] },
-            }),
-          },
-        }),
-      ),
-    couldNotCheck: () =>
-      checkGithubCiWorkflow(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: {
-            api: async () => {
-              throw new ProviderAccessError("gh api access denied (401/403)");
-            },
-          },
-        }),
-      ),
-  },
-  {
-    name: "github-codeowners",
-    missing: () =>
-      checkGithubCodeowners(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }), readText: (() => null) as never },
-        }),
-      ),
-    couldNotCheck: () =>
-      checkGithubCodeowners(
-        fakeProviderContext({
-          fs: {
-            readJson: fsJson({ "setup/config.json": CONFIG }),
-            readText: (() => VALID_CODEOWNERS) as never,
-          },
-          github: {
-            api: async () => {
-              throw new ProviderAccessError("gh is not signed in as Don; run gh auth login and try again");
-            },
-          },
-        }),
-      ),
-  },
-  {
-    name: "github-main-protection",
-    missing: () =>
-      checkGithubMainProtection(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: { api: async () => loadFixture("github", "ruleset-none") },
-        }),
-      ),
-    couldNotCheck: () =>
-      checkGithubMainProtection(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: {
-            api: async () => {
-              throw new ProviderAccessError("gh is not signed in as Don; run gh auth login and try again");
-            },
-          },
-        }),
-      ),
-  },
-  {
-    name: "pipeline-secrets",
-    missing: () =>
-      checkPipelineSecrets(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: {
-            api: githubApiRoutes({
-              "/actions/secrets": { total_count: 1, secrets: [{ name: "SOME_UNDOCUMENTED_SECRET" }] },
-              "/actions/variables": loadFixture("github", "actions-variables-empty"),
-              "/dependabot/secrets": { total_count: 0, secrets: [] },
-            }),
-          },
-        }),
-      ),
-    couldNotCheck: () =>
-      checkPipelineSecrets(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: {
-            api: async () => {
-              throw new ProviderAccessError("gh is not signed in as Don; run gh auth login and try again");
-            },
-          },
-        }),
-      ),
-  },
   {
     name: "preview-access",
     missing: () =>
@@ -347,43 +74,6 @@ const scenarios: Scenario[] = [
           cloudflare: { getLatestVersionId: async () => "f4baefbc-0000" },
           github: { api: (async () => []) as never },
           http: { get: async () => ({ status: 200, headers: {}, body: "" }) },
-        }),
-      ),
-  },
-  {
-    name: "web-analytics (no site yet)",
-    missing: () =>
-      dependenciesSatisfiedContext({
-        cloudflare: { listWebAnalyticsSites: async () => loadFixture("cloudflare", "web-analytics-site-absent") },
-      }).then((ctx) => checkWebAnalytics(ctx)),
-  },
-  {
-    name: "web-analytics (automatic setup off)",
-    missing: () =>
-      dependenciesSatisfiedContext({
-        cloudflare: {
-          listWebAnalyticsSites: async () => [{ siteTag: "t1", host: CONFIG.zone, autoInstall: false, zoneName: null }],
-        },
-      }).then((ctx) => checkWebAnalytics(ctx)),
-  },
-  {
-    name: "workers-builds",
-    missing: () =>
-      checkWorkersBuilds(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: { api: githubApiRoutes({ "/commits/main/check-runs": { check_runs: [] } }) },
-        }),
-      ),
-    couldNotCheck: () =>
-      checkWorkersBuilds(
-        fakeProviderContext({
-          fs: { readJson: fsJson({ "setup/config.json": CONFIG }) },
-          github: {
-            api: async () => {
-              throw new ProviderAccessError("gh is not signed in as Don; run gh auth login and try again");
-            },
-          },
         }),
       ),
   },

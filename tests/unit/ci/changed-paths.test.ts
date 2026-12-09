@@ -39,7 +39,7 @@ const UNSAFE = [
   ".github/dependabot.yml",
   "setup/github-ruleset.json",
   "nested/VOICE.md",
-  "docs/setup.md",
+  "docs/operations.md",
   "docs/pages.md",
   "docs/design-source.md",
   "README.md",
@@ -289,7 +289,7 @@ describe("decide() script_tests", () => {
     expect(d.reason).toContain("shell-script tests run");
   });
   it("runs the script tests for a mixed change", () => {
-    expect(pr(["src/pages/index.astro", "scripts/setup/cms-resources.sh"]).scriptTests).toBe(true);
+    expect(pr(["src/pages/index.astro", "scripts/run-guarded.sh"]).scriptTests).toBe(true);
   });
   it("runs the script tests for a malformed path", () => {
     const d = pr(["src/../scripts/run-guarded.sh"]);

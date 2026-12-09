@@ -1,13 +1,13 @@
-// checks/content-database.ts (setup item 19): the two EmDash content databases exist in WNAM and
+// checks/content-database.ts (setup item 5): the two EmDash content databases exist in WNAM and
 // their IDs equal wrangler.jsonc (top level and `previews`), and the two differ. Reads D1 list only.
 import type { CheckResult, ProviderContext } from "../types.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
 import { EXPECTED_REGION } from "./contact-shared.ts";
-import { SCRIPT, isCheckResult, requireCms, type CmsResourceConfig } from "./cms-shared.ts";
+import { isCheckResult, requireCms, type CmsResourceConfig } from "./cms-shared.ts";
 
-const ITEM = { id: "content-database", order: 19 };
+const ITEM = { id: "content-database", order: 5 };
 const SUMMARY = "Could not read the content databases.";
-const NEXT = `Create the databases with the guarded setup script (${SCRIPT}, docs/setup.md#content-database), then copy each ID into wrangler.jsonc.`;
+const NEXT = "Create dcc-web-content and dcc-web-content-preview in the Cloudflare dashboard (Storage & databases, D1, location WNAM), then copy each ID into wrangler.jsonc.";
 
 export async function check(ctx: ProviderContext): Promise<CheckResult> {
   const gate = requireCms(ctx, ITEM, SUMMARY);
@@ -46,7 +46,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       ITEM,
       SUMMARY,
       err,
-      "Check the Cloudflare API token in .env is valid and has Account → D1 Read, then try again (docs/setup.md#local-credentials).",
+      "Check the Cloudflare API token in .env is valid and has Account → D1 Read, then try again (docs/operations.md#live-check).",
     );
   }
 }

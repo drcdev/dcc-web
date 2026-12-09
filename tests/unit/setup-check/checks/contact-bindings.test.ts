@@ -48,7 +48,7 @@ describe("checks/contact-bindings", () => {
     const result = await run();
     expect(result.status).toBe("complete");
     expect(result.id).toBe("contact-bindings");
-    expect(result.docs).toBe("docs/setup.md#contact-bindings");
+    expect(result.docs).toBe("docs/operations.md#live-check");
     expect(result.nextAction).toBeNull();
   });
 
@@ -106,7 +106,7 @@ describe("checks/contact-bindings", () => {
       expect(result.summary).toBe("Some contact bindings are not in place.");
       expect(result.details.join("\n")).toMatch(/Databases: .*dcc-web-preview.*not found/);
       expect(result.nextAction).toMatch(/wrangler d1 create/);
-      expect(result.nextAction).toContain("docs/setup.md#contact-bindings");
+      expect(result.nextAction).toContain("docs/operations.md#live-check");
     });
 
     it("is missing when wrangler.jsonc still holds the placeholder IDs", async () => {
