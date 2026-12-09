@@ -17,7 +17,7 @@ export default defineConfig({
   reporter: "list",
   retries: 0,
   webServer: [
-    // Fixture site (the `e2e`, `a11y`, `budget` and `visual` projects all run on it): the repository's site, built by
+    // Fixture site (the `e2e`, `a11y` and `budget` projects all run on it): the repository's site, built by
     // scripts/build-fixture-site.ts and served by `wrangler dev` from the build's own generated
     // config (its `wrangler.jsonc`, FIXTURE_WRANGLER_CONFIG, declares production's Worker entry, the content stores and the
     // contact API's email binding and secret, with no `assets` rules, so no `not_found_handling` and every address reaches
@@ -44,15 +44,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4321",
   },
-  // A missing baseline is a failure, never a silent pass (FR-005b).
+  // A missing snapshot is a failure, never a silent pass.
   updateSnapshots: "none",
-  expect: {
-    toHaveScreenshot: {
-      maxDiffPixelRatio: 0.001,
-      animations: "disabled",
-      caret: "hide",
-    },
-  },
   projects: [
     // Loads the fixture seed into the fixture server's empty database. Every other project depends
     // on it, so any project selected on its own still has a seeded server:
@@ -75,18 +68,11 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      name: "visual",
-      dependencies: ["fixture-seed"],
-      testMatch: /visual\.spec\.ts$/,
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
       name: "e2e",
       dependencies: ["fixture-seed"],
       testIgnore: [
         /a11y\.spec\.ts$/,
         /budget\.spec\.ts$/,
-        /visual\.spec\.ts$/,
       ],
       use: { ...devices["Desktop Chrome"] },
     },

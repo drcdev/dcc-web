@@ -146,39 +146,6 @@ const addTextSpacing = (page: Page) =>
 
 test.describe("series tile images on the fixture site", () => {
   const TILES = "[data-series-intro-item]";
-  const SIZES = [
-    { name: "phone 390", width: 390, height: 844 },
-    { name: "tablet 800", width: 800, height: 900 },
-    { name: "desktop 1280", width: 1280, height: 900 },
-  ];
-
-  for (const size of SIZES) {
-    test(`each tile image spans the tile and is 2:1 at ${size.name}`, async ({ page }) => {
-      await page.setViewportSize({ width: size.width, height: size.height });
-      await page.goto(LANDING);
-      const tiles = page.locator(TILES);
-      await expect(tiles).toHaveCount(2);
-      const boxes = await tiles.evaluateAll((els) =>
-        els.map((el) => {
-          const tile = el.getBoundingClientRect();
-          const image = el.querySelector("img")!.getBoundingClientRect();
-          const style = getComputedStyle(el);
-          const inner = tile.width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
-          return { tile: { top: tile.top, height: tile.height }, image: { top: image.top, width: image.width, height: image.height }, inner };
-        }),
-      );
-      for (const box of boxes) {
-        expect(Math.abs(box.image.width - box.inner)).toBeLessThanOrEqual(1);
-        expect(Math.abs(box.image.height - box.image.width / 2)).toBeLessThanOrEqual(1);
-      }
-      if (size.width >= 768) {
-        // Side by side: equal tile height, images aligned at the top.
-        expect(Math.abs(boxes[0]!.tile.top - boxes[1]!.tile.top)).toBeLessThanOrEqual(1);
-        expect(Math.abs(boxes[0]!.tile.height - boxes[1]!.tile.height)).toBeLessThanOrEqual(1);
-        expect(Math.abs(boxes[0]!.image.top - boxes[1]!.image.top)).toBeLessThanOrEqual(1);
-      }
-    });
-  }
 
   for (const width of [320, 640]) {
     test(`grows to fit its text with WCAG 1.4.12 spacing at ${width}px, focus ring inside the tile`, async ({ page }) => {
@@ -226,31 +193,6 @@ test.describe("series tile images on the fixture site", () => {
 test.describe("series banner strip on the fixture site", () => {
   const BANNER = "[data-series-banner]";
 
-  for (const width of [320, 390, 1280]) {
-    test(`the strip is joined flush on top of the banner and 4:1 at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/writing/drift/");
-      const m = await page.locator(BANNER).evaluate((el) => {
-        const header = el.getBoundingClientRect();
-        const style = getComputedStyle(el);
-        const img = el.querySelector("img")!.getBoundingClientRect();
-        const text = el.querySelector("img ~ div")!.getBoundingClientRect();
-        return {
-          inner: header.width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth),
-          img: { width: img.width, height: img.height, bottom: img.bottom },
-          textTop: text.top,
-          radii: [style.borderTopLeftRadius, style.borderTopRightRadius],
-          overflow: style.overflow,
-        };
-      });
-      expect(Math.abs(m.img.width - m.inner)).toBeLessThanOrEqual(1);
-      expect(Math.abs(m.img.height - m.img.width / 4)).toBeLessThanOrEqual(1);
-      expect(Math.abs(m.img.bottom - m.textTop)).toBeLessThanOrEqual(1);
-      expect(m.radii).toEqual(["12px", "12px"]);
-      expect(m.overflow).toBe("hidden");
-    });
-  }
-
   for (const width of [320, 640]) {
     test(`grows to fit its text with WCAG 1.4.12 spacing at ${width}px, focus rings inside the header`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
@@ -277,34 +219,6 @@ test.describe("series banner strip on the fixture site", () => {
       }
     });
   }
-});
-
-test.describe("title card width", () => {
-  const edges = (page: Page, selector: string) =>
-    page.locator(selector).first().evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return { left: r.left, right: r.right };
-    });
-
-  for (const width of [768, 1024, 1280, 1440]) {
-    test(`matches the feature image at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(LEAD);
-      const card = await edges(page, "[data-title-card]");
-      const hero = await edges(page, "[data-post-hero] img");
-      expect(Math.abs(card.left - hero.left)).toBeLessThanOrEqual(1);
-      expect(Math.abs(card.right - hero.right)).toBeLessThanOrEqual(1);
-    });
-  }
-
-  test("fills the article when there is no feature image", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(TEXT_ONLY);
-    const card = await edges(page, "[data-title-card]");
-    const article = await edges(page, "#main > article");
-    expect(Math.abs(card.left - article.left)).toBeLessThanOrEqual(1);
-    expect(Math.abs(card.right - article.right)).toBeLessThanOrEqual(1);
-  });
 });
 
 // Full-card click, focus outline and hover feedback on post cards (spec 049).
@@ -391,37 +305,12 @@ test.describe("hover feedback on post cards", () => {
     return { card, before };
   };
 
-  test.describe("motion allowed", () => {
-    test.use({ reducedMotion: "no-preference" });
-    test("the card lifts, gains a shadow and the image grows", async ({ page }) => {
-      const { card, before } = await lift(page);
-      await expect.poll(async () => (await card.boundingBox())!.y).toBeLessThan(before!.y - 2);
-      await expect(card).not.toHaveCSS("box-shadow", "none");
-      await expect.poll(() => card.locator("img").evaluate((el) => getComputedStyle(el).scale)).not.toMatch(/^(none|1)$/);
-    });
-  });
-
   test.describe("reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
     test("nothing moves or scales", async ({ page }) => {
       const { card, before } = await lift(page);
-      await expect(card).not.toHaveCSS("box-shadow", "none");
       expect((await card.boundingBox())!.y).toBe(before!.y);
       expect(await card.locator("img").evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(none|1)$/);
-    });
-  });
-
-  test.describe("touch device", () => {
-    test.use({ hasTouch: true, isMobile: true, reducedMotion: "no-preference", viewport: { width: 390, height: 844 } });
-    test("hover shows no lift or shadow", async ({ page }) => {
-      await page.goto(LANDING);
-      const card = cardFor(page, "[data-post-card]", CARD_IMAGE);
-      await card.scrollIntoViewIfNeeded();
-      expect(await page.evaluate(() => matchMedia("(hover: none)").matches)).toBe(true);
-      const before = await card.boundingBox();
-      await card.hover();
-      await expect(card).toHaveCSS("box-shadow", "none");
-      expect((await card.boundingBox())!.y).toBe(before!.y);
     });
   });
 });

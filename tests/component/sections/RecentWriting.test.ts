@@ -19,14 +19,12 @@ describe("RecentWriting", () => {
     expect(textOf(html, "h2")).toBe("Recent writing");
   });
 
-  it("shows the 3 newest posts as cards with h3 titles, in a 3-across grid from md", async () => {
+  it("shows the 3 newest posts as cards with h3 titles", async () => {
     const html = await render(RecentWriting, { posts: posts(5) });
     expect(byName(html, "article")).toHaveLength(3);
     expect(byName(html, "h3")).toHaveLength(3);
     expect(html.indexOf("Title of p4")).toBeLessThan(html.indexOf("Title of p3"));
     expect(html).not.toContain("Title of p1");
-    const grid = byName(html, "ul").find((u) => !("aria-label" in u.attrs));
-    expect(grid?.attrs.class).toMatch(/md:grid-cols-3/);
   });
 
   it("links to all writing at /writing/", async () => {

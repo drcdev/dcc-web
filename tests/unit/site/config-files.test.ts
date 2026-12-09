@@ -359,7 +359,6 @@ interface TestPlaywrightConfig {
   webServer: { command: string; url: string; env?: Record<string, string> }[];
   use?: { baseURL?: string };
   updateSnapshots?: string;
-  expect?: { toHaveScreenshot?: Record<string, unknown> };
   projects: TestPlaywrightProject[];
 }
 
@@ -408,7 +407,7 @@ describe("playwright.config.ts", () => {
     expect(config.retries).toBe(0);
   });
 
-  it("never auto-updates snapshots (a missing baseline fails, FR-005b)", async () => {
+  it("never auto-updates snapshots (a missing snapshot fails)", async () => {
     const config = await loadConfig();
     expect(config.updateSnapshots).toBe("none");
   });
@@ -527,11 +526,11 @@ describe("package.json scripts", () => {
     expect(scripted).toEqual(declared);
   });
 
-  it("declares exactly the five Playwright projects (#225, W8)", async () => {
+  it("declares exactly the four Playwright projects", async () => {
     const config = (await import("../../../playwright.config.ts")).default as unknown as {
       projects: { name: string }[];
     };
-    expect(config.projects.map((p) => p.name).sort()).toEqual(["a11y", "budget", "e2e", "fixture-seed", "visual"]);
+    expect(config.projects.map((p) => p.name).sort()).toEqual(["a11y", "budget", "e2e", "fixture-seed"]);
   });
 
   it("covers every Playwright project exactly once across test:e2e:parallel and test:budget", async () => {

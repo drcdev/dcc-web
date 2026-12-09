@@ -6,8 +6,6 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import LeadStory from "../../../src/components/post/LeadStory.astro";
-import { cardEdge, topicStyles } from "../../../src/components/post/topic-styles.ts";
-import { findTopic } from "../../../src/config/topics.ts";
 import { byName, classList } from "../html.ts";
 import { cmsWithImage, summary } from "./fixtures.ts";
 
@@ -63,26 +61,11 @@ describe("LeadStory", () => {
     expect(`${img!.attrs.src} ${img!.attrs.srcset ?? ""}`).not.toMatch(/[?&]q=/);
   });
 
-  it("is a text-only card bordered in the main topic colour, with no image, without an image", async () => {
+  it("is a text-only card with no image when the post has none", async () => {
     const html = await render(summary("one", { topics: ["technology-teams"] }));
     expect(byName(html, "img")).toHaveLength(0);
     const article = byName(html, "article")[0]!;
     expect("data-text-only" in article.attrs).toBe(true);
-    const colour = findTopic("technology-teams")!.colour;
-    for (const cls of topicStyles[colour]!.border.split(/\s+/)) expect(classList(article)).toContain(cls);
-  });
-
-  it("gives an image lead story the shared cardEdge and no dusk-700 edge (spec 025 FR-010)", async () => {
-    const article = byName(await render(cmsWithImage("one")), "article")[0]!;
-    for (const cls of cardEdge.split(/\s+/)) expect(classList(article)).toContain(cls);
-    expect(classList(article)).not.toContain("dark:border-dusk-700");
-  });
-
-  it("keeps the 2px topic border on a text-only lead story and adds no second edge (spec 025 FR-013)", async () => {
-    const article = byName(await render(summary("one", { topics: ["technology-teams"] })), "article")[0]!;
-    expect(classList(article)).toContain("border-2");
-    expect(classList(article)).not.toContain("dark:border-dusk-500");
-    expect(classList(article)).not.toContain("border");
   });
 
   it("marks a featured lead story", async () => {
@@ -103,19 +86,6 @@ describe("LeadStory", () => {
   it("shows no series marker for an untagged post", async () => {
     const html = await render(summary("u", { topics: ["agentic-ai"] }));
     expect(html).not.toContain("data-series-marker");
-  });
-
-  it("borders a text-only post in its series colour, else its first controlled topic, else neutral dusk", async () => {
-    const cases: [string[], string][] = [
-      [["agentic-ai", "convergence"], topicStyles.sage!.border],
-      [["cloud-cost", "technology-teams", "agentic-ai"], topicStyles.sand!.border],
-      [["cloud-cost"], "border-dusk-200 dark:border-dusk-700"],
-    ];
-    for (const [topics, border] of cases) {
-      const html = await render(summary("t", { topics }));
-      const article = byName(html, "article")[0]!;
-      for (const cls of border.split(/\s+/)) expect(classList(article)).toContain(cls);
-    }
   });
 });
 

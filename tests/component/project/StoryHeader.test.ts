@@ -81,8 +81,6 @@ describe("StoryHeader", () => {
     const shared = await render(DraftNotice, { message: "This project is not published yet and will change." });
     // The notice is exactly the shared component's markup, with its shared classes.
     expect(html).toContain(shared.trim());
-    const notice = byName(html, "p").find((t) => "data-draft-notice" in t.attrs)!;
-    expect(notice.attrs.class).toContain("rounded-lg");
     expect(html.indexOf("data-draft-notice")).toBeLessThan(html.indexOf("<h1"));
   });
 

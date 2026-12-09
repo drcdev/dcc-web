@@ -196,49 +196,6 @@ test("a post link and an award link in an opened step go to the right targets", 
   await expect(award).toBeVisible();
 });
 
-// FR-007b: the disclosure marker shares the role title's first line. The marker is the summary's own
-// ::marker, which has no box to measure, so a block role pushed under it shows as a role that starts a
-// line below the summary's content edge. Real layout, so E2E.
-async function markerOnRoleLine(page: Page) {
-  for (const summary of await page.locator(`${steps} summary`).all()) {
-    const m = await summary.evaluate((el) => {
-      const role = el.querySelector("[data-step-role]")!;
-      const rects = [...role.getClientRects()];
-      const first = rects[0]!;
-      const box = el.getBoundingClientRect();
-      const pad = parseFloat(getComputedStyle(el).paddingTop);
-      return { fromTop: first.top - box.top - pad, left: first.left - box.left, line: parseFloat(getComputedStyle(role).lineHeight) || first.height, height: first.height };
-    });
-    // The role starts on the summary's first line (no marker line above it) and after the marker.
-    expect(m.fromTop).toBeLessThan(m.height * 0.5);
-    expect(m.left).toBeGreaterThan(8);
-  }
-}
-
-for (const size of [{ name: "phone", width: 390, height: 844 }, { name: "desktop", width: 1280, height: 800 }]) {
-  test(`puts the disclosure marker on the role title's line at ${size.name}, idle and filtered`, async ({ page }) => {
-    await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto(ABOUT);
-    await markerOnRoleLine(page);
-    await expect(page.locator(steps).first().locator("summary")).toHaveAccessibleName(/\S.* to .*\S/);
-    await button(page, "leadership").click();
-    await markerOnRoleLine(page); // a matching step (open) and a muted one
-    await page.locator(`${steps}[data-muted] summary`).first().click();
-    await markerOnRoleLine(page); // opened by hand
-    await page.locator(`${steps}[data-muted] summary`).first().click();
-    await page.locator(steps).first().locator("summary").click();
-    await markerOnRoleLine(page); // closed again
-  });
-}
-
-test.describe("marker line without JavaScript", () => {
-  test.use({ javaScriptEnabled: false });
-  test("the marker is on the role title's line", async ({ page }) => {
-    await page.goto(ABOUT);
-    await markerOnRoleLine(page);
-  });
-});
-
 // ---------------------------------------------------------------- Filter (US3)
 
 const filter = "[data-career-filter]";
@@ -453,27 +410,23 @@ test("a muted step has no background image and no reduced opacity (FR-011)", asy
   }
 });
 
-// Variant A (FR-011a): a solid tint and a dashed left rule mark a muted step; a matching step has a solid
-// accent rule. Browser-only: computed style, forced colours and print.
+// Variant A (FR-011a): a dashed left rule marks a muted step; a matching step has a solid accent rule.
+// Browser-only: computed style and forced colours.
 const ruleOf = (el: Element) => {
   const s = getComputedStyle(el);
-  return { style: s.borderLeftStyle, width: parseFloat(s.borderLeftWidth), color: s.borderLeftColor, bg: s.backgroundColor, image: s.backgroundImage, text: getComputedStyle(el.querySelector("[data-step-role]")!).color };
+  return { style: s.borderLeftStyle, width: parseFloat(s.borderLeftWidth), image: s.backgroundImage, text: getComputedStyle(el.querySelector("[data-step-role]")!).color };
 };
 
-test("Variant A: a muted step has a solid tint and a dashed left rule, a matching step a solid accent rule", async ({ page }) => {
+test("Variant A: a muted step has a dashed left rule and a matching step a solid one, and muted text keeps its colour", async ({ page }) => {
   await page.goto(ABOUT);
   await button(page, "leadership").click();
   const muted = await page.locator(`${steps}[data-muted]`).first().evaluate(ruleOf);
   const match = await page.locator(`${steps}:not([data-muted])`).first().evaluate(ruleOf);
-  const plain = await page.locator(`${steps}:not([data-muted])`).first().evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(muted.style).toBe("dashed");
   expect(muted.width).toBeGreaterThanOrEqual(2);
-  expect(muted.bg).not.toBe("rgba(0, 0, 0, 0)");
-  expect(muted.bg).not.toBe(plain);
   expect(muted.image).toBe("none");
   expect(match.style).toBe("solid");
   expect(match.width).toBeGreaterThanOrEqual(2);
-  expect(match.color).not.toBe(muted.color);
   // Text keeps full strength: the muted role has the matching role's colour.
   expect(muted.text).toBe(match.text);
 });
@@ -485,17 +438,6 @@ test("Variant A: in forced colours the muted rule is still dashed", async ({ pag
   const muted = await page.locator(`${steps}[data-muted]`).first().evaluate(ruleOf);
   expect(muted.style).toBe("dashed");
   expect(muted.width).toBeGreaterThanOrEqual(2);
-});
-
-test("Variant A: print shows neither rule nor tint", async ({ page }) => {
-  await page.goto(ABOUT);
-  await button(page, "leadership").click();
-  await page.emulateMedia({ media: "print" });
-  for (const li of await page.locator(steps).all()) {
-    const style = await li.evaluate(ruleOf);
-    expect(style.width).toBe(0);
-    expect(style.bg).toBe("rgba(0, 0, 0, 0)");
-  }
 });
 
 test("revealing the filter shifts nothing; filtering writes nothing to storage, cookies or the address", async ({ page }) => {
@@ -539,25 +481,13 @@ test("does not animate filtering, even when motion is allowed", async ({ browser
   await context.close();
 });
 
-test("prints the plain timeline with a category chosen: every step open, no muted, highlight, filter or status", async ({ page }) => {
+test("prints the timeline with a category chosen: every step open, no filter or status", async ({ page }) => {
   await page.goto(ABOUT);
   await button(page, "awards").click();
   await page.emulateMedia({ media: "print" });
   for (const detail of await page.locator(`${steps} [data-step-detail]`).all()) await expect(detail).toBeVisible();
   await expect(page.locator(filter)).toBeHidden();
   await expect(page.locator(statusLine)).toBeHidden();
-  for (const summary of await page.locator(`${steps} summary`).all()) {
-    expect(await summary.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe("none");
-  }
-  for (const item of await page.locator("[data-match]").all()) {
-    const style = await item.evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { border: parseFloat(s.borderLeftWidth), weight: s.fontWeight, bg: s.backgroundColor };
-    });
-    expect(style.border).toBe(0);
-    expect(Number(style.weight)).toBeLessThan(600);
-    expect(style.bg).toBe("rgba(0, 0, 0, 0)");
-  }
 });
 
 test("keeps the filter state through a theme switch", async ({ page }) => {

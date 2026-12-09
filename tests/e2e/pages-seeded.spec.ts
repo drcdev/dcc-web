@@ -191,6 +191,14 @@ test.describe("body blocks (T9, FR-007b)", () => {
     await expect(page.locator("main figure")).toHaveCount(4);
   });
 
+  test("links in a page body are underlined (moved from theme-tokens.spec.ts)", async ({ page }) => {
+    // WCAG 1.4.1: a link in running text must not be told apart by colour alone.
+    await page.goto("/fixture-rich-page/");
+    const link = page.locator("#content-section a", { hasText: "Architecture reviews" });
+    await expect(link).toHaveCount(1);
+    expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain("underline");
+  });
+
   test("T9 the rich fixture page draws a block quote, a bulleted list, a numbered list, bold, italic and inline code", async ({
     page,
   }) => {

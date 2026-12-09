@@ -6,8 +6,8 @@
 //
 // Overlap with other specs: this spec owns the per-template sideways-scroll check at 320, 390 and
 // 1280 px with JavaScript on (menu button, theme switch and islands present), including WCAG
-// 1.4.10 reflow at 320. no-js.spec.ts keeps the check with JavaScript off, and a11y.spec.ts keeps
-// it at 200% zoom and with text spacing. The extra assertions cost no extra page load.
+// 1.4.10 reflow at 320; the dark-theme check at 320 lives at the end of this file. no-js.spec.ts keeps the check with
+// JavaScript off, and a11y.spec.ts keeps it at 200% zoom and with text spacing. The extra assertions cost no extra page load.
 //
 // Skip rule for the "no element wider than the viewport" walk. An element is exempt when:
 //   - its box has zero width or height (display: none, the closed mobile menu list, empty
@@ -21,6 +21,7 @@
 // An element is an offender when its box starts left of the viewport or ends right of it, with
 // 1 px of tolerance for sub-pixel rounding. There is no per-template exemption.
 import { test, expect } from "@playwright/test";
+import { setTheme } from "./color-theme.ts";
 import { NOT_FOUND_PENDING, TEMPLATES } from "./templates.ts";
 
 const WIDTHS = [
@@ -127,3 +128,21 @@ test("the long unbroken address wraps inside the text column at 320 px (ported f
   }));
   expect(scrollWidth, "page scrolls horizontally").toBeLessThanOrEqual(clientWidth);
 });
+
+// Moved from content-card.spec.ts (SC-004): the loop above runs in the light theme only, so this is the
+// dark-theme reflow check at 320 px.
+for (const path of ["/about/", "/nope/"]) {
+  test(`${path} does not scroll sideways at 320 px in the dark theme (moved from content-card.spec.ts, SC-004)`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await setTheme(page, "dark");
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth, "page scrolls horizontally").toBeLessThanOrEqual(clientWidth);
+  });
+}

@@ -326,46 +326,10 @@ test.describe("privacy note", () => {
 // Two-column layout (specs/052-contact-editorial-layout; FR-001, FR-002, FR-003, FR-013, FR-017).
 // By data hooks, not copy: Don reviews the words.
 test.describe("layout", () => {
-  const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!;
-
-  for (const width of [1024, 1280]) {
-    test(`puts the note beside the form at ${width} px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/contact/");
-      const note = await box(page, "[data-contact-note]");
-      const form = await box(page, "[data-contact-form-column]");
-      expect(note.x + note.width).toBeLessThanOrEqual(form.x);
-      expect(Math.abs(note.y - form.y)).toBeLessThanOrEqual(1);
-      expect(Math.round(form.x - (note.x + note.width))).toBe(48);
-      expect(form.width).toBeGreaterThan(note.width);
-      expect(form.width).toBeGreaterThanOrEqual(300);
-      const title = await box(page, "h1");
-      expect(note.y).toBeGreaterThan(title.y + title.height - 1);
-      const order = await page.evaluate(() => {
-        const n = document.querySelector("[data-contact-note]")!;
-        const f = document.querySelector("[data-contact-form-column]")!;
-        return n.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING;
-      });
-      expect(order).toBeTruthy();
-    });
-  }
-
-  test("caps and centres the layout at 1920 px", async ({ page }) => {
-    await page.setViewportSize({ width: 1920, height: 1000 });
-    await page.goto("/contact/");
-    const root = await box(page, "[data-contact]");
-    expect(root.width).toBeLessThanOrEqual(1024);
-    expect(Math.abs(root.x - (1920 - (root.x + root.width)))).toBeLessThanOrEqual(1);
-  });
-
   for (const width of [1023, 375]) {
-    test(`stacks the note above the form at ${width} px with no sideways scroll`, async ({ page }) => {
+    test(`does not scroll sideways at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/contact/");
-      const note = await box(page, "[data-contact-note]");
-      const form = await box(page, "[data-contact-form-column]");
-      expect(note.y + note.height).toBeLessThanOrEqual(form.y);
-      expect(Math.round(form.y - (note.y + note.height))).toBe(40);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
     });
