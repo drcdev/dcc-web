@@ -419,7 +419,7 @@ root. Its header lists the commands and what it guarantees.
    `node scripts/operations/model-change.ts baseline <backup directory>`. It loads the dump into a
    temporary SQLite database outside the repository, runs `emdash export-seed`, drops the content,
    writes `seed/seed.json` and regenerates `emdash-env.d.ts`. It refuses a dump directory inside the
-   repository. Its log is `.cache/operations/model-change-<stamp>.log`.
+   repository. Its log is `.cache/operations/model-change-<stamp>-<id>.log`.
 6. Commit `seed/seed.json`, `emdash-env.d.ts` and the change to the field tables in
    `docs/content-model.md` in one pull request with the code that depends on them. If you edit
    `seed/seed.json` by hand instead, run `node scripts/operations/model-change.ts types` to

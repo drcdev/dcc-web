@@ -204,7 +204,7 @@ second output, `script_tests`, which is `true` or `false`, and the `static` job 
 `false`. A pull request gets `false` only when every changed file is skip-safe, docs, or under a prefix none of
 those tests can read: `src/`, `worker/`, `public/`, `migrations/`, `tests/unit/`, `tests/component/`,
 `tests/build/`, `tests/e2e/`, `tests/fixtures/` or `tests/helpers/`. Every other path runs them: root config files,
-`package.json`, `pnpm-lock.yaml`, `.nvmrc`, `vitest.config.ts`, `.github/`, `setup/`, `scripts/`, `tests/scripts/`
+`package.json`, `pnpm-lock.yaml`, `.nvmrc`, `vitest.config.ts`, `.github/`, `setup/`, `scripts/`, `tests/scripts/`,
 `seed/` (the model-change tests read the seed files) and any path not recognised.
 
 The rule fails closed. The tests also run on every full-tier push to `main`, whatever the paths, and whenever the event is

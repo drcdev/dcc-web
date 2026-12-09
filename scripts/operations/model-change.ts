@@ -32,7 +32,7 @@
  *   - It runs only from the repository root, on the .nvmrc Node major.
  *   - The dump stays outside the repository: a directory inside the working tree (a symlink into it
  *     included) is refused. The temporary database is deleted on success and on failure.
- *   - It makes no network call and needs no token. It never prints a row or a secret; the log in
+ *   - `types` and `baseline` make no network call and need no token. No command prints a row or a secret; the log in
  *     .cache/operations/ holds file names and counts only.
  *
  * Erasable TypeScript only (Node type stripping runs it). A command is one entry in `commands`.
