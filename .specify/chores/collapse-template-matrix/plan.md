@@ -336,7 +336,7 @@ the file header comments of both specs. Drop the now-unused `NOT_FOUND_PENDING` 
 loop over `SHELL_TEMPLATES` makes them dead (all three rows are `built: true`); keep the export if any other file
 still uses it. Counts: no-js 30 + 17 + 4 = 51; shell 3 + 1 + 2 + 4 + 2 + 2 + 6 + 1 + 2 = 23.
 
-### W6 — Fold blog.a11y.spec.ts into a11y.spec.ts
+### W6 — Fold blog.a11y.spec.ts into a11y.spec.ts [x]
 
 Files: `tests/e2e/a11y.spec.ts`; delete `tests/e2e/blog.a11y.spec.ts`.
 
