@@ -311,7 +311,7 @@ Count after W4: after W3 the loop holds 13 tests per template (main, h1, title, 
 skip link, forced colours, reduced motion, text spacing, JavaScript-off axe, menu-open x2), 13 x 17 = 221; after W4,
 68 + 15 = 83. a11y.spec 303 - 221 + 83 = 165.
 
-### W5 — Shell specs on three templates (no-js.spec.ts, shell.spec.ts)
+### W5 — Shell specs on three templates (no-js.spec.ts, shell.spec.ts) [x]
 
 Files: `tests/e2e/no-js.spec.ts`, `tests/e2e/shell.spec.ts`.
 
