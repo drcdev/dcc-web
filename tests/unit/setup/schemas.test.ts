@@ -15,7 +15,6 @@ describe("configSchema (setup/config.json)", () => {
   const valid = {
     owner: "drcdev",
     repo: "dcc-web",
-    machineAccount: "drc-agents",
     workerName: "dcc-web",
     zone: "doncoleman.ca",
   };

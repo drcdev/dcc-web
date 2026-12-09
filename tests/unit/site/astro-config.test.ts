@@ -97,28 +97,6 @@ describe("astro.config.mjs site resolution", () => {
     expect(hasTailwindPlugin).toBe(true);
   });
 
-  it("declares typed env.schema entries for the two Workers Builds variables (research R3)", async () => {
-    const config = (await importFreshConfig()) as unknown as {
-      env?: { schema?: Record<string, { type?: string; context?: string; access?: string; optional?: boolean }> };
-    };
-    for (const name of ["WORKERS_CI", "WORKERS_CI_BRANCH"]) {
-      expect(config.env?.schema?.[name], name).toMatchObject({
-        type: "string",
-        context: "server",
-        access: "public",
-        optional: true,
-      });
-    }
-  });
-
-  it("gives WORKERS_CI_BRANCH no default, so a Workers Builds build with no branch hands over undefined (FR-046)", async () => {
-    const config = (await importFreshConfig()) as unknown as {
-      env?: { schema?: Record<string, { default?: unknown }> };
-    };
-    expect(config.env?.schema?.WORKERS_CI_BRANCH).toBeDefined();
-    expect(config.env?.schema?.WORKERS_CI_BRANCH).not.toHaveProperty("default");
-  });
-
   // Slice 11 (RM4, FR-023): no content file is read, so nothing needs an MDX integration, a Markdown
   // processor, Shiki settings or the step that pruned unreferenced content images.
   it("registers no MDX integration and sets no Markdown options (RM4)", async () => {

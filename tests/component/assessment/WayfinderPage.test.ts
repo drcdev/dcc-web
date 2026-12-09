@@ -3,7 +3,7 @@
 // to the post inside the main landmark and before the assessment, whose own heading is level 2; the
 // canonical link is the page's address with no query string; the page is open to search engines.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { wayfinder } from "../../../src/data/assessments/wayfinder.ts";
 import { byName, meta, tags, textOf } from "../html.ts";
 
@@ -89,14 +89,8 @@ describe("the assessment page", () => {
   });
 });
 
-describe("the assessment page in a main build", () => {
-  afterEach(() => {
-    vi.doUnmock("astro:env/server");
-  });
-
+describe("the assessment page", () => {
   it("is open to search engines: no robots meta", async () => {
-    vi.resetModules();
-    vi.doMock("astro:env/server", () => ({ WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }));
     const { default: Page } = await import("../../../src/pages/interactive/wayfinder.astro");
     const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
     const out = await container.renderToString(Page, { partial: false, request: new Request(`${ORIGIN}/interactive/wayfinder/`) });

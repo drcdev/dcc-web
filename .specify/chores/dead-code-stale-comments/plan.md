@@ -208,7 +208,7 @@ If a sibling worktree holds the port, say so and leave the Playwright run to the
 
 ### W2: Remove the three unused config keys and the dead mocks
 
-- [ ] Remove `WORKERS_CI` and `WORKERS_CI_BRANCH` from `env.schema` in `astro.config.mjs` (lines 196-197) and the
+- [x] Remove `WORKERS_CI` and `WORKERS_CI_BRANCH` from `env.schema` in `astro.config.mjs` (lines 196-197) and the
   comment at lines 190-193. Keep the Turnstile comment at 185-189 and the `PUBLIC_TURNSTILE_SITE_KEY` entry
   unchanged. Remove `machineAccount` from `setup/config.json`, `configSchema` in
   `scripts/setup-check/schemas.ts:13`, `SetupConfig` in `scripts/setup-check/types.ts:100` and the `valid` fixture
