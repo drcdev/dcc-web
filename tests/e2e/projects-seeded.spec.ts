@@ -5,7 +5,7 @@
 //
 // Seed data these cases name (seed/fixtures.json, data-model.md section 7). Published, newest first:
 //   minimal (2026-01-01), every-part, every-setting, fixture-project-01 to 04 (2025-05 to 2025-02, no theme, so
-//   the index passes the filter threshold), retired (replaced by minimal), retired-named,
+//   the index passes the filter threshold of 10), retired (replaced by minimal), retired-named,
 //   retired-to-draft (its picked replacement is the draft), fixture-empty (2020, every optional field empty). The draft is `draft` (2026-01-02).
 //
 // Not covered here, with the layer that covers it: PS9 (the sharing picture is a resized `/_image` address,
@@ -72,7 +72,7 @@ test.describe("the Projects page (PR2, PI1, PI2)", () => {
     await expect(row.locator("[data-status]")).toHaveAttribute("data-status", "in-progress");
   });
 
-  test("PI2 the filter shows at the fixture threshold, with each theme in use once and none from the draft", async ({ page }) => {
+  test("PI2 the filter shows above the threshold of 10, with each theme in use once and none from the draft", async ({ page }) => {
     await page.goto(INDEX);
     await expect(page.locator("project-filter[data-ready]")).toHaveCount(1);
     const keys = await page.locator("button[data-theme]").evaluateAll((els) => els.map((el) => el.getAttribute("data-theme")));

@@ -321,7 +321,7 @@ If a sibling worktree holds the port, say so and leave the Playwright run to the
 
 ### W5: Stop the fixture build rewriting the threshold
 
-- [ ] Test-first. Add the "copy equals source" test, see it fail, then remove the rewrite.
+- [x] Test-first. Add the "copy equals source" test, see it fail, then remove the rewrite.
 - Order:
   1. `tests/unit/site/fixture-site-content.test.ts`: replace the describe "the fixture site's filter threshold"
      (lines 39-58) with a describe "the fixture site's source". It holds one test: "copies every file under src/
