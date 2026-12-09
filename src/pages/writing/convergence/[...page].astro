@@ -2,34 +2,16 @@
 export const prerender = false;
 // The Convergence series, /writing/convergence/ and /writing/convergence/{n}/, drawn on request from the published posts EmDash holds
 // (slice 8, R4; spec 013 US4; contracts/writing-pages.md "Series page"). Cut into pages of `blog.pageSize` by
-// src/lib/cms/pagination.ts; the body is shared in SeriesPage.astro. A page past the last, page 1 with a number
+// src/lib/cms/pagination.ts (through readPostListing); the body is shared in SeriesPage.astro. A page past the last, page 1 with a number
 // and a non-number answer the not-found page.
 import SeriesPage from "../../../components/post/SeriesPage.astro";
-import { cacheWithShell } from "../../../lib/cms/cache.ts";
-import { answerNotFound, answerReadFailure } from "../../../lib/cms/failure.ts";
-import { getSiteNavigation } from "../../../lib/cms/navigation.ts";
-import { pageNumber, paginate } from "../../../lib/cms/pagination.ts";
-import { getPublishedPosts } from "../../../lib/cms/posts.ts";
+import { readPostListing } from "../../../lib/cms/post-listing.ts";
 import { isInTopic } from "../../../lib/cms/topics.ts";
 
 const SERIES = "convergence";
 
-const number = pageNumber(Astro.params.page);
-if (number === undefined) return answerNotFound(Astro);
-let read: Awaited<ReturnType<typeof getPublishedPosts>>;
-let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
-try {
-  [read, navigationRead] = await Promise.all([getPublishedPosts(), getSiteNavigation()]);
-} catch (error) {
-  return answerReadFailure(Astro, error);
-}
-const page = paginate(
-  read.posts.filter((post) => isInTopic(post, SERIES)),
-  number,
-);
-if (!page) return answerNotFound(Astro);
-
-cacheWithShell(Astro.cache, read.cacheHint, ["posts"], navigationRead.cacheHint);
+const listing = await readPostListing(Astro, (posts) => posts.filter((post) => isInTopic(post, SERIES)));
+if (listing instanceof Response) return listing;
 ---
 
-<SeriesPage series={SERIES} page={page} navigation={navigationRead.navigation} />
+<SeriesPage series={SERIES} page={listing.page} navigation={listing.navigation} />

@@ -57,11 +57,11 @@ const flatten = (plugins: unknown[]): unknown[] => plugins.flatMap((p) => (Array
 // adapter itself is checked in tests/unit/site/config-files.test.ts and by the real build.
 export default async (env: Parameters<typeof siteConfig>[0]) => {
   const config = await siteConfig(env);
-  // `cloudflare:workers` exists only in the Worker. The prerender environment already stands in for it with an empty
-  // module (astro.config.mjs, A5), and the tests do the same, so a module that reads `env` at request time (the
+  // `cloudflare:workers` exists only in the Worker. The tests alias it to an empty module
+  // (tests/helpers/cloudflare-workers-stub.mjs), so a module that reads `env` at request time (the
   // no-index decision, src/lib/site-environment.ts) loads under Node with nothing set, which is production. A test
   // that needs a value mocks the module (`vi.mock("cloudflare:workers")`).
-  const workersStub = fileURLToPath(new URL("./src/lib/prerender/cloudflare-workers-stub.mjs", import.meta.url));
+  const workersStub = fileURLToPath(new URL("./tests/helpers/cloudflare-workers-stub.mjs", import.meta.url));
   const alias = { ...((config.resolve?.alias as Record<string, string> | undefined) ?? {}), "cloudflare:workers": workersStub };
   return { ...config, resolve: { ...config.resolve, alias }, plugins: flatten(config.plugins ?? []).filter((p) => !isCloudflarePlugin(p)) as typeof config.plugins };
 };

@@ -14,7 +14,6 @@ const ALLOWED = new Set([
   "src/live.config.ts",
   "src/worker.ts",
   "src/lib/emdash-options.ts",
-  "src/lib/prerender/cloudflare-workers-stub.mjs",
 ]);
 // Slice 8: the one place a route reaches the CMS is src/lib/cms/ (the on-demand routes read through
 // it, and the guard still bans the CMS in every route, component and layout).

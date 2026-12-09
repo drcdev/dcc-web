@@ -1,24 +1,47 @@
-// The header contract in public/_headers, parsed so the site and the tests read it one way.
-// Pure, with no Node imports and no Workers-only types, so the Worker bundle, `astro check` and
-// the unit tests can all load it.
+// The header contract as one plain object, shared by the middleware and the tests. public/_headers carries
+// the same rules for the static files Cloudflare's asset layer serves; tests/unit/site/header-contract.test.ts
+// holds the two equal, byte for byte. Pure, with no Node imports and no Workers-only types, so the Worker
+// bundle, `astro check` and the unit tests can all load it.
 
 export type HeaderRules = Map<string, Map<string, string>>;
 
+/**
+ * Each rule of public/_headers in file order: the path or host pattern, then header name (as the file
+ * writes it) to value. Three rules besides `/*` can reach an on-demand response: the question source, the
+ * workers.dev host and `/_astro/*` on a miss.
+ */
+export const HEADER_RULES: Record<string, Record<string, string>> = {
+  "/*": {
+    "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "X-Frame-Options": "DENY",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  },
+  "/_astro/*": {
+    "Cache-Control": "public, max-age=31536000, immutable",
+  },
+  "/_astro/*.svg": {
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src data:; sandbox",
+  },
+  "/writing/*/question-source.json": {
+    "X-Robots-Tag": "noindex",
+  },
+  "https://:worker.:subdomain.workers.dev/*": {
+    "X-Robots-Tag": "noindex",
+  },
+};
+
 /** Header name (lowercase) → value for each rule, keyed by the rule's path or host pattern. */
-export function parseHeaderRules(text: string): HeaderRules {
-  const result: HeaderRules = new Map();
-  let current: Map<string, string> | undefined;
-  for (const line of text.split("\n")) {
-    if (line.trim() === "" || line.trim().startsWith("#")) continue;
-    if (!/^\s/.test(line)) {
-      current = new Map();
-      result.set(line.trim(), current);
-      continue;
-    }
-    const colon = line.indexOf(":");
-    current!.set(line.slice(0, colon).trim().toLowerCase(), line.slice(colon + 1).trim());
-  }
-  return result;
+export function headerRules(rules: Record<string, Record<string, string>> = HEADER_RULES): HeaderRules {
+  return new Map(
+    Object.entries(rules).map(([pattern, headers]) => [
+      pattern,
+      new Map(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value])),
+    ]),
+  );
 }
 
 const escape = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
