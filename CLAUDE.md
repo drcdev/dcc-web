@@ -4,7 +4,7 @@ Working notes for agents in this repository. The constitution at
 `.specify/memory/constitution.md` governs what gets built and how it is reviewed; this file
 records the local conventions that are not written down anywhere else. When the two conflict,
 the constitution wins.
-Constitution 6.0.1 governs a site whose content lives in EmDash. The move of content into the CMS is done,
+Constitution 6.1.0 governs a site whose content lives in EmDash. The move of content into the CMS is done,
 and the writing guide and the pipeline skill describe it as it is now. How the site runs, route by
 route and binding by binding, is in `docs/architecture.md`.
 
@@ -58,7 +58,7 @@ route and binding by binding, is in `docs/architecture.md`.
 ## Orchestration skills
 
 `/change` in `.claude/skills/change/` is the one pipeline for every change. It is sized small (no
-visible change; plans into `.specify/chores/<slug>/` on `chore/<slug>`), feature (spec, plan and tasks
+visible change, or a small visible tweak to existing components or copy; plans into `.specify/chores/<slug>/` on `chore/<slug>`), feature (spec, plan and tasks
 in `specs/<NNN-slug>/` on a numbered branch, through Spec Kit's specify, clarify, plan, tasks and
 implement) or bug (assessment in `.specify/bugs/<slug>/` on `bugfix/<slug>`, through the bug extension's
 assess, fix and test), and each size runs only the phases it needs. It began as a merge of four ported and local
@@ -88,3 +88,8 @@ phase with conventional commit messages (`.specify/extensions/git/git-config.yml
 (feature), `after_chore_plan` and `after_chore_implement` (small), and `after_bug_assess` and `after_bug_fix`
 (bug; the bug test phase commits nothing). The bug and chore events are enabled **by hand** in that config file, because no extension declares them. Do not remove
 them as unused, and re-add them if the git extension is ever reinstalled from its template.
+
+The `speckit-*` skills are never edited in place, because a Spec Kit update overwrites them; the pipeline
+adjusts their behaviour through the prompt it gives the phase subagent. The project's tasks template lives in
+`.specify/templates/overrides/tasks-template.md`, which Spec Kit reads before its own template and an update
+leaves alone.

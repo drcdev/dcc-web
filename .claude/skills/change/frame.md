@@ -29,8 +29,12 @@ A change to shared wording edits this file, not a copy in `SKILL.md`.
 - **First-party before custom** (Principle III). Use the Astro Docs MCP for Astro choices and the tool's own
   docs otherwise.
 - **Scope.** Do the change and nothing else. Follow-ups go to the PR body.
-- **No visible change in a small change.** If the work would change what a visitor sees, stop and say so. That
-  is promotion to a feature.
+- **A small change stays small.** A small change makes no visible change, or a small visible tweak within the
+  bound in `.claude/skills/change/SKILL.md`, "Size switch". If the work would go beyond that bound, stop and say so. That is promotion to
+  a feature.
+- **Context.** Read only what your phase needs: the frame sections named, your record file and the files of your
+  own item, never whole directories. If your context is getting large, stop after your last commit and say what
+  is left; a fresh subagent takes the rest.
 - **Checks stay.** Never skip, disable or weaken a check to get a change through. A change that makes a check
   cheaper must show it still guards the same thing.
 - **Secrets.** Never print or commit `.env*` or secrets.
@@ -50,13 +54,14 @@ A change to shared wording edits this file, not a copy in `SKILL.md`.
 For the small size only; a feature plan follows "Feature plan" below. A plan holds:
 
 - **Goal**: one paragraph, with the issue link.
-- **Acceptance**: measurable or mechanical, with the before-measurement and its source.
+- **Acceptance**: measurable or mechanical, with the before-measurement and its source. For a small visible
+  tweak, the five or fewer criteria a visitor would see.
 - **Scope**: in, out and follow-ups.
 - **Principles touched**: each one and how the change complies.
 - **Work items**: `### W<n>: title` headings, each with a `- [ ]` line, its files, and its test (existing,
   new-first, unit over config, or `no behaviour: n/a (<reason>)`). A new or moved test names its one primary
   layer. A test move or removal carries the coverage mapping. An item a subagent cannot verify locally carries
-  `[PREVIEW-CHECK]`. Keep to about 3-6 items.
+  `[PREVIEW-CHECK]`. One fresh subagent implements each item, so size each to fit one context.
 - **Risks**.
 
 `[NEEDS DECISION]` marks a genuine fork for the user: list the options, recommended first. Do not use it for

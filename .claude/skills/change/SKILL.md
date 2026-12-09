@@ -9,10 +9,15 @@ disable-model-invocation: false
 # /change — one pipeline with a size switch
 
 You are the **orchestrator**. Run each phase in its own subagent (fresh context, one at a time, Agent tool with
-`run_in_background: false`). Hold only thin summaries. The records on disk are the hand-off between phases; never
-load them into your own context. Read `.claude/skills/change/frame.md` before you start. It holds the subagent
-prompt, the rules for every phase, the plan format, the gate, preview checks, the PR steps and the PR body. This
-file refers to its sections by name and does not restate them. Write one short status line per phase.
+`run_in_background: false`). Optimise for the context size of each agent, yours included, not for the number of
+subagents: more, smaller subagents are fine. Read `.claude/skills/change/frame.md` before you start. It holds the
+subagent prompt, the rules for every phase, the plan format, the gate, preview checks, the PR steps and the PR
+body. This file refers to its sections by name and does not restate them.
+
+Your own context holds only the capped phase summaries. The records on disk are the hand-off between phases:
+never read a record, a diff or a log into your context. Get the few facts you need with `grep`, `wc` or `tail`
+(item headings, counts, the `RUN_EXIT=` line), and write the PR body from the summaries. Write one short status
+line per phase.
 
 ## Input
 
@@ -30,26 +35,30 @@ it yourself; the assess skill carries the URL trust policy.
 ## Size switch
 
 - **Bug**: there is a failing reproduction, or a defect against intended behaviour.
-- **Feature**: anything a visitor sees or does changes, however small. The constitution gives every visible change
-  a spec.
-- **Small**: everything else (tests, CI, tooling, dependencies, docs, skills, refactors), with acceptance criteria
-  that can be stated up front.
+- **Small**: no visible change (tests, CI, tooling, dependencies, docs, skills, refactors), or a small visible
+  tweak. A small visible tweak meets all of these:
+  1. It changes existing components, styles or copy only (spacing, colour, wording, a small adjustment).
+  2. No new route, page, template or island, and no redirect change.
+  3. No content-model, dependency, CI, deployment, design-token or constitution change.
+  4. No new script, and no change to the contact form or an API.
+  5. It states in five or fewer acceptance criteria a visitor would see.
+- **Feature**: any other new or changed behaviour, and any visible change beyond that bound.
 
-With no size given, infer it from the labels and text. Between small and feature, choose feature. A fix that
-restores intended behaviour is a bug even when it is visible; new behaviour is a feature.
+With no size given, infer it from the labels and text. A fix that restores intended behaviour is a bug even when
+it is visible. A small visible tweak still gets its tests where Principle I applies, the accessibility check in
+review (WCAG 2.2 AA) and its preview checks; its plan states the acceptance a visitor would see.
 
 | Size    | Phases                                           | Branch                                   | Records (the only committed records)            | Commit events                                                                    |
 | ------- | ------------------------------------------------ | ---------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- |
-| small   | plan, implement, review                          | `chore/<slug>`                           | `.specify/chores/<slug>/plan.md`                | `after_chore_plan`, `after_chore_implement`                                      |
+| small   | (explore), plan, implement, review               | `chore/<slug>`                           | `.specify/chores/<slug>/plan.md`                | `after_chore_plan`, `after_chore_implement`                                      |
 | feature | specify, clarify, plan, tasks, implement, review | `NNN-<short>` from `speckit-git-feature` | `specs/<feature>/spec.md`, `plan.md`, `tasks.md` | `after_specify`, `after_clarify`, `after_plan`, `after_tasks`, `after_implement` |
 | bug     | assess, fix, test, review                        | `bugfix/<slug>`                          | `.specify/bugs/<slug>/assessment.md`            | `after_bug_assess`, `after_bug_fix` (test commits nothing)                       |
 
-A feature and a bug run Spec Kit's minimum steps; a small change uses no Spec Kit phase skill. A small run takes
-about 3 subagents, a feature about 7 (specify, clarify, plan, tasks, implement 1-2, review) and a bug 4, plus 2 per
-fix round (3 for a bug, which re-runs test).
+A feature and a bug run Spec Kit's minimum steps; a small change uses no Spec Kit phase skill. The `speckit-*`
+skills are never edited (a Spec Kit update overwrites them); the phase prompt carries any project adjustment.
 
-**Promotion is one-way.** If a small change turns out to change what a visitor sees, or a bug turns out to need
-new behaviour, stop and tell the user to re-run as a feature. Preflight stops a feature run started on a
+**Promotion is one-way.** If a small change outgrows the bound above, or a bug turns out to need new behaviour,
+stop and tell the user to re-run as a feature. Preflight stops a feature run started on a
 `chore/<slug>` or `bugfix/<slug>` branch, so start the feature run fresh from `origin/main` and pass the old plan
 to specify as input with `git show <old-branch>:<plan path>`. Never demote: a feature is never shortened partway.
 
@@ -107,23 +116,31 @@ No unticked decisions and no markers means no pause. Do not manufacture a questi
 
 ## Phases
 
-Fill the frame's Subagent prompt for each phase and name the frame sections it must read. Models are in brackets.
+Fill the frame's Subagent prompt for each phase and name the frame sections it must read. A subagent reads only
+what its phase needs: those sections, its record file and the files of its own item, never whole directories.
+Every final message is 3-6 sentences plus the items its phase returns; review's is at most 40 lines. Models are in
+brackets.
 
 - **specify** (feature, opus, `speckit-specify`). Pass the description and the gate decisions as args. The
   `before_specify` hook creates the branch; pass it the `--number` value. Run the skill's quality check, but commit only `spec.md`, not
   `checklists/requirements.md`. State the accessibility expectation (WCAG 2.2 AA). Return the branch, the spec
   directory and the requirement count.
 - **clarify** (feature, opus, `speckit-clarify`). See "Clarify" below.
+- **explore** (small, optional, sonnet, `Explore` agent type, read-only). When the change touches many files, run
+  it before plan so the plan subagent does not carry the search. It returns a list of at most about 25 lines: the
+  files involved, with a few words on each. Paste the list into the plan prompt.
 - **plan** (small, opus, no skill). Write `plan.md` per the frame's "Plan format", which is for the small size
-  only. Explore the codebase yourself; there is no separate explore phase. Pass the description and the gate
-  decisions. Return the work-item count, any `[NEEDS DECISION]` items verbatim, the goal and acceptance with the
-  before-measurement, and the decisions made.
+  only. Pass the description, the gate decisions and the explore list if there is one. For a small visible tweak,
+  check the bound in "Size switch" and state the acceptance a visitor would see. Return the work-item count, any
+  `[NEEDS DECISION]` items verbatim, the goal and acceptance with the before-measurement, and the decisions made.
 - **plan** (feature, opus, `speckit-plan`). Pass the description and the gate decisions as args. The subagent
   follows the frame's "Feature plan": it folds what matters from the side files into `plan.md`, deletes them,
   and commits with `after_plan`. Return the requirement coverage, any `[NEEDS DECISION]` items verbatim, the
   decisions made, and the validation scenarios and contract notes for the PR body.
-- **tasks** (feature, sonnet, `speckit-tasks`). Follow the tasks template: tests are required and every test
-  task names its layer. A task a subagent cannot verify locally carries `[PREVIEW-CHECK]`. Commit with
+- **tasks** (feature, sonnet, `speckit-tasks`). The prompt says: "Test tasks follow constitution Principle I and
+  the tasks template (`.specify/templates/overrides/tasks-template.md`), not the skill's 'optional' default: code
+  and behaviour-changing configuration get test tasks written first, each naming its layer; docs and skill
+  wording get none." A task a subagent cannot verify locally carries `[PREVIEW-CHECK]`. Commit with
   `after_tasks`. Return the task count, the `## Phase` headings and the preview-check tasks.
 - **assess** (bug, opus, `speckit-bug-assess`, automated mode). Pass the report, the URL if any and `slug=`. Name
   the layer the reproducing test belongs at. Return the verdict, the severity, the root cause in one sentence and
@@ -158,15 +175,16 @@ size takes the promotion path.
 ### Implement
 
 Small: get the items with `grep -E '^### W[0-9]+' <plan>`. Feature: get the task phases with
-`grep -E '^## Phase' specs/<feature>/tasks.md`. One sonnet subagent takes the items or phases in order and commits
-after each. When there are more than 4, split them across two subagents. Replace a subagent that stops with work
-left, or that reports a large context, with a fresh one for the rest.
+`grep -E '^## Phase' specs/<feature>/tasks.md`. Spawn one fresh sonnet subagent per work item (small) or per task
+phase (feature), in order, each committing when its item or phase is done. If a subagent reports that its context
+is getting large, it stops after its last commit and a fresh one takes the rest.
 
 Prompt: the frame's Subagent prompt, plus: "Read frame sections 'Rules for every phase', 'Inner loop and gate' and
-'Preview checks'. Small: do only items N-M and tick each in `plan.md`. Feature: invoke `speckit-implement` for
-task phases N-M only, in order; it ticks each task in `tasks.md`. Leave ignore files alone unless a task names
-them. Work test-first. Test moves and visible changes in a small run follow the frame's 'Rules for every phase'.
-If the plan or tasks are wrong, stop and say so plainly rather than improvising."
+'Preview checks', and the files of your own item. Small: do only work item N, tick it in `plan.md`, then stop.
+Feature: invoke `speckit-implement` for task phase N only, then stop; it ticks each task in `tasks.md`. Leave
+ignore files alone unless a task names them. Work test-first where Principle I applies. Test moves and a change
+that outgrows a small run follow the frame's 'Rules for every phase'. If the plan or tasks are wrong, stop and say
+so plainly rather than improvising."
 
 It returns the files changed, the tests run with results and layers, the preview checks, and anything the plan or
 tasks got wrong. A red suite it cannot fix, or a wrong plan, stops the run and reports which items or tasks are
@@ -198,7 +216,8 @@ frame's 'Rules for every phase' and 'Plan format' (small) or 'Feature plan' (fea
 
 - every work item or task is done as planned and nothing beyond it;
 - for a feature, every functional requirement is covered and tested, and nothing is left unbuilt;
-- tests are present, at the layer the plan or tasks name, and green per the implement or test summaries;
+- where Principle I applies, tests are present, at the layer the plan or tasks name, and green per the
+  implement or test summaries;
 - every coverage mapping is true and no check is weakened;
 - the change complies with the constitution, including accessibility (WCAG 2.2 AA) for any visible change and
   Principle VI (privacy and secrets) when the contact form or an API changes;
@@ -215,7 +234,7 @@ pair, follow-ups and preview checks.
 
 - **CRITICAL** (a constitution violation, a false coverage mapping, a weakened check, scope beyond the plan) or
   **HIGH** (an item or task not done as planned, a missing test): a fresh sonnet implement subagent gets the
-  findings verbatim, then a fresh review runs. For a bug the round is a fresh fix (`speckit-bug-fix` with the
+  findings verbatim, then a fresh review runs. Many findings across items may go to one fresh subagent per item. For a bug the round is a fresh fix (`speckit-bug-fix` with the
   findings), a fresh test, then a fresh review.
 - **Bug:** a `failed` test, a still-failing reproduction, or a fix subagent that reports the assessment wrong,
   first gets a fresh opus re-assess. It invokes `speckit-bug-assess` for the same `slug=<slug>`, and the prompt
@@ -229,7 +248,8 @@ pair, follow-ups and preview checks.
 ## Gate
 
 Run the tier yourself per the frame's "Inner loop and gate". A full tier needs Don's go-ahead first, then
-`pnpm run verify` in the foreground under the guard with a 600 s limit. Red: dispatch a fix subagent that fixes
+`pnpm run verify` in the foreground under the guard with a 600 s limit. Pipe the output through `tail` and keep
+only the `RUN_EXIT=` line and the failing test names. Red: dispatch a fix subagent that fixes
 the cause and never the check, then run the gate again. If it cannot resolve the failure, stop (a bug: enter the fix
 rounds). Never proceed red. A run whose goal is the gate's own duration records this run's wall time next to
 the before-measurement.

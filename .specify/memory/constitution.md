@@ -1,11 +1,15 @@
 <!--
 Sync Impact Report
-Version change: 6.0.0 → 6.0.1 (made with the speckit-constitution skill)
-Bump rationale: PATCH (#264). Names only, no rule changes: the four pipeline skills are replaced by
-one pipeline skill that takes a size.
-Modified: Workflow bullet 1 (no longer names /deliver, /tweak, /squash and /chore).
+Version change: 6.0.0 → 6.1.0 (made with the speckit-constitution skill; replaces the unreleased
+6.0.1 on the same branch)
+Bump rationale: MINOR (#264). The Workflow rule changes in substance, so it is more than wording
+(PATCH); it removes or redefines no principle (MAJOR). The four pipeline skills are replaced by one
+pipeline skill that takes a size, and a small visible tweak to existing components or copy now runs
+as a small change with a plan, not a spec.
+Modified: Workflow bullet 1 (no longer names /deliver, /tweak, /squash and /chore; the small size
+covers a small visible tweak; only a feature gets a spec).
 Added: none. Removed: none.
-Follow-ups: none new from 6.0.1. The 6.0.0 report's "tasks-template layer field in phase C1" is
+Follow-ups: none new from 6.1.0. The 6.0.0 report's "tasks-template layer field in phase C1" is
 done in #264. Still open from 6.0.0: doc-wording tests go in phase C3; Don confirms
 CONTACT_READ_TOKEN and IP_HASH_SALT are deleted from the Worker's secret store (from 4.0.0); #254
 confirms a Contributor cannot change a published entry first.
@@ -195,9 +199,10 @@ skill or instruction conflicts with this document, this document wins.
 ## Workflow
 
 - Work runs through the one pipeline skill in `.claude/skills/`, sized as a feature, a small change
-  with no visible effect, or a bug. Each size plans the change, implements it, test-first where
-  Principle I applies, passes the gate, and opens a pull request from the machine account with
-  auto-merge armed. A feature or visible change also gets a spec.
+  (no visible effect, or a small visible tweak to existing components or copy), or a bug. Each size
+  plans the change, implements it, test-first where Principle I applies, passes the gate, and opens
+  a pull request from the machine account with auto-merge armed. A feature also gets a spec; a small
+  change gets a plan only.
 - A plan names any principle the change touches and says how it complies.
 - Branches and records follow the pipeline: a numbered feature branch with its `specs/` directory, a
   `chore/<slug>` branch with `.specify/chores/<slug>/`, a `bugfix/<slug>` branch with
@@ -214,4 +219,4 @@ skill or instruction conflicts with this document, this document wins.
   principle or materially expanding one; PATCH for wording and clarifications.
 - Every pull request review checks compliance with this document.
 
-**Version**: 6.0.1 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-12-08
+**Version**: 6.1.0 | **Ratified**: 2026-09-28 | **Last Amended**: 2026-12-08

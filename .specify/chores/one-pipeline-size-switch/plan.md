@@ -464,3 +464,16 @@ and a plain implement subagent for features and bugs.
    goes in the PR body, and those files are never committed.
 4. The small size does not use Spec Kit and stays as planned: a custom `plan.md` with `### W<n>` items, a plain
    implement subagent and the review.
+5. A small visible tweak runs as the small size: a plan, implement, review and the gate, with no spec. The skill
+   bounds it (existing components, styles or copy only; no new route, page, template or island; no content-model,
+   dependency, CI, deployment, design-token or constitution change; no new script and no contact-form or API
+   change; five or fewer acceptance criteria). Anything beyond the bound is a feature. Constitution Workflow
+   bullet 1 is amended to match (6.1.0).
+6. The pipeline optimises for the context size of each agent and the orchestrator, not for the number of
+   subagents. Implement runs one fresh subagent per work item or task phase, a small plan may be preceded by a
+   read-only explore subagent with a capped list, and the orchestrator keeps only capped phase summaries.
+7. The `speckit-*` skills are not edited in place, because a Spec Kit update overwrites them. The edit to
+   `speckit-tasks` is reverted; the pipeline's tasks prompt carries the project rule, and the tasks template
+   moved to `.specify/templates/overrides/tasks-template.md`, which Spec Kit resolves first.
+8. Tests are required only where constitution Principle I applies: code and behaviour-changing configuration.
+   A task or work item that changes only docs or skill wording has none.
