@@ -790,7 +790,7 @@ changes what visitors see.
 Rules that apply throughout:
 
 - **You never paste a secret into the chat or into a repository file.** The guarded script
-  `scripts/setup/cms-resources.sh` asks for each value without echoing it. The setup check only ever
+  scripts/setup/cms-resources.sh asks for each value without echoing it. The setup check only ever
   confirms a secret by name.
 - **The two audience tags must differ, and the two encryption keys must differ.** Production and
   previews each get their own, so a leak in one place cannot open the other. The setup check sees

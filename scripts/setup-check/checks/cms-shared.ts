@@ -7,7 +7,6 @@ import type { ItemLabel } from "./shared.ts";
 
 export { isCheckResult };
 
-export const SCRIPT = "scripts/setup/cms-resources.sh";
 export const DATABASE_NAMES = { production: "dcc-web-content", preview: "dcc-web-content-preview" } as const;
 export const BUCKET_NAMES = { production: "dcc-web-media", preview: "dcc-web-media-preview" } as const;
 export const NAMESPACE_TITLES = { production: "dcc-web-session", preview: "dcc-web-session-preview" } as const;

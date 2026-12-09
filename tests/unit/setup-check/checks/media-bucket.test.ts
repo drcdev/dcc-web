@@ -23,7 +23,9 @@ describe("checks/media-bucket (item 20)", () => {
     const result = await run([{ name: "dcc-web-media" }]);
     expect(result.status).toBe("missing");
     expect(result.details.join(" ")).toContain("dcc-web-media-preview");
-    expect(result.nextAction).toMatch(/cms-resources\.sh/);
+    expect(result.nextAction).toMatch(/dcc-web-media/);
+    expect(result.nextAction).toMatch(/dashboard/);
+    expect(result.nextAction).not.toMatch(/cms-resources/);
   });
 
   it("is missing when wrangler.jsonc names a different bucket", async () => {

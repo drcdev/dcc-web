@@ -3,11 +3,11 @@
 import type { CheckResult, ProviderContext } from "../types.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
 import { EXPECTED_REGION } from "./contact-shared.ts";
-import { SCRIPT, isCheckResult, requireCms, type CmsResourceConfig } from "./cms-shared.ts";
+import { isCheckResult, requireCms, type CmsResourceConfig } from "./cms-shared.ts";
 
 const ITEM = { id: "content-database", order: 5 };
 const SUMMARY = "Could not read the content databases.";
-const NEXT = `Create the databases with the guarded setup script (${SCRIPT}, docs/setup.md#content-database), then copy each ID into wrangler.jsonc.`;
+const NEXT = "Create dcc-web-content and dcc-web-content-preview in the Cloudflare dashboard (Storage & databases, D1, location WNAM), then copy each ID into wrangler.jsonc.";
 
 export async function check(ctx: ProviderContext): Promise<CheckResult> {
   const gate = requireCms(ctx, ITEM, SUMMARY);

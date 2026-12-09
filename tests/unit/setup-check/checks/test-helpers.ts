@@ -1,10 +1,7 @@
 // Shared test helpers for scripts/setup-check/checks/*.test.ts: a fake
 // ProviderContext builder (every reader defaults to "not configured for this
-// test" so a check calling an un-stubbed reader fails loudly) and a loader for
-// the recorded fixtures under tests/fixtures/providers/ (FR-006). Not a test
+// test" so a check calling an un-stubbed reader fails loudly). Not a test
 // file itself (no .test.ts suffix), so vitest's include glob skips it.
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { expect, vi } from "vitest";
 import type {
   CloudflareReader,
@@ -16,14 +13,6 @@ import type {
   ProviderContext,
   RepoReader,
 } from "../../../../scripts/setup-check/types.ts";
-
-const fixturesRoot = fileURLToPath(new URL("../../../fixtures/providers/", import.meta.url));
-
-/** Loads a recorded fixture JSON file (tests/fixtures/providers/<category>/<name>.json). */
-export function loadFixture<T = unknown>(category: string, name: string): T {
-  const text = readFileSync(`${fixturesRoot}${category}/${name}.json`, "utf-8");
-  return JSON.parse(text) as T;
-}
 
 /** Raw Cloudflare zone fixture shape (snake_case, as the SDK returns it) -> CloudflareZone. */
 export function toCloudflareZone(raw: {

@@ -1,7 +1,7 @@
 // checks/media-bucket.ts (setup item 20): the two R2 buckets exist and wrangler.jsonc names them.
 import type { CheckResult, ProviderContext } from "../types.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
-import { BUCKET_NAMES, PERMISSION_R2, SCRIPT, isCheckResult, requireCms } from "./cms-shared.ts";
+import { BUCKET_NAMES, PERMISSION_R2, isCheckResult, requireCms } from "./cms-shared.ts";
 
 const ITEM = { id: "media-bucket", order: 6 };
 const SUMMARY = "Could not read the media buckets.";
@@ -25,7 +25,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       return missing(
         ITEM,
         "The media buckets are not all in place.",
-        `Create the buckets with the guarded setup script (${SCRIPT}, docs/setup.md#media-bucket).`,
+        "Create dcc-web-media and dcc-web-media-preview in the Cloudflare dashboard (Storage & databases, R2).",
         problems,
       );
     }

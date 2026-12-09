@@ -100,7 +100,7 @@ const seeds: ItemSeed[] = [
     purpose:
       "The CMS keeps the site's content in its own D1 database, one for production and one for previews, so a preview can never touch live content. They sit in Western North America (wnam), the same region as the other databases.",
     where:
-      "Run the guarded setup script scripts/setup/cms-resources.sh yourself (docs/setup.md#content-database), then copy the two database IDs it reports into wrangler.jsonc (CONTENT_DB at the top level and under previews).",
+      "Cloudflare dashboard, Storage & databases, D1: create dcc-web-content and dcc-web-content-preview in WNAM, then copy the two database IDs into wrangler.jsonc (CONTENT_DB at the top level and under previews).",
     confirmedBy:
       "D1 lists dcc-web-content and dcc-web-content-preview in WNAM, their IDs equal CONTENT_DB at the top level and under previews in wrangler.jsonc, and the two differ",
     needsDon: true,
@@ -113,7 +113,7 @@ const seeds: ItemSeed[] = [
     title: "Media bucket",
     purpose: "Uploaded images and files live in an R2 bucket, one for production and one for previews.",
     where:
-      "Created by the same guarded setup script (docs/setup.md#media-bucket). The bucket names are fixed in wrangler.jsonc, so nothing is copied back.",
+      "Cloudflare dashboard, Storage & databases, R2: create dcc-web-media and dcc-web-media-preview. The bucket names are fixed in wrangler.jsonc, so nothing is copied back.",
     confirmedBy: "R2 lists dcc-web-media and dcc-web-media-preview, and they match MEDIA at the top level and under previews in wrangler.jsonc",
     needsDon: true,
     principles: ["IV", "V", "VIII"],
@@ -125,7 +125,7 @@ const seeds: ItemSeed[] = [
     title: "Session store",
     purpose: "The CMS keeps sign-in sessions in a Workers KV namespace, one for production and one for previews.",
     where:
-      "Created by the same guarded setup script (docs/setup.md#session-store). Copy the two namespace IDs it reports into wrangler.jsonc (SESSION at the top level and under previews).",
+      "Cloudflare dashboard, Storage & databases, KV: create dcc-web-session and dcc-web-session-preview, then copy the two namespace IDs into wrangler.jsonc (SESSION at the top level and under previews).",
     confirmedBy:
       "KV lists dcc-web-session and dcc-web-session-preview, their IDs equal SESSION at the top level and under previews in wrangler.jsonc, and the two differ",
     needsDon: true,

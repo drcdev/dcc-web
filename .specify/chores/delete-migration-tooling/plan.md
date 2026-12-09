@@ -373,7 +373,7 @@ files named in it, run under the guard.
 
 ### W5: Delete the run-once CMS resources script and reword the three next actions
 
-- [ ] Reword the next action of `content-database`, `media-bucket` and `session-store` (decision 14), test-first.
+- [x] Reword the next action of `content-database`, `media-bucket` and `session-store` (decision 14), test-first.
   Then delete `scripts/setup/cms-resources.sh` (and with it `scripts/setup/`) and
   `tests/scripts/cms-resources.test.ts`.
 - Order:

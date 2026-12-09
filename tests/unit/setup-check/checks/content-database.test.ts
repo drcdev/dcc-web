@@ -29,7 +29,9 @@ describe("checks/content-database (item 19)", () => {
     const result = await run([databases[0]]);
     expect(result.status).toBe("missing");
     expect(result.details.join(" ")).toContain("dcc-web-content-preview");
-    expect(result.nextAction).toMatch(/cms-resources\.sh/);
+    expect(result.nextAction).toMatch(/dcc-web-content/);
+    expect(result.nextAction).toMatch(/dashboard/);
+    expect(result.nextAction).not.toMatch(/cms-resources/);
   });
 
   it("is missing when an ID does not match wrangler.jsonc", async () => {

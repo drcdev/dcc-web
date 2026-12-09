@@ -126,7 +126,7 @@ proves.
 
 | | Change | Removes or saves |
 |---|---|---|
-| D1 | **Delete migration-only tooling.** The address comparison (`reference.ts` and `cli.ts` in `scripts/site-check`) and the run-once `scripts/setup/cms-resources.sh`, which refuses any branch but one that has merged. Slim the setup check (decision 5). | About 2,350 lines of code and 3,000 of tests. |
+| D1 | **Delete migration-only tooling.** The address comparison (`reference.ts` and `cli.ts` in `scripts/site-check`) and the run-once scripts/setup/cms-resources.sh, which refuses any branch but one that has merged. Slim the setup check (decision 5). | About 2,350 lines of code and 3,000 of tests. |
 | D2 | **Dead code and stale comments.** `src/lib/build-mode.ts` (imported only by its own test), unused config keys, six comments that describe files or behaviour that no longer exist. Stop the fixture build rewriting a source constant: seed eleven fixture projects so tests run the code that ships. | About 100 lines, and the one place tests and production run different code. |
 | D3 | **Simplify what served prerendered pages.** Replace the `_headers` parser with a plain header object and one parity test. Shrink `src/lib/site-origin.ts`. Remove the prerender settings from `astro.config.mjs` and, if the build allows, the `sharp` dependency. Fold the four listing routes that share one preamble, and the two series routes that differ by one constant. | About 400 lines of code and 350 of tests. |
 

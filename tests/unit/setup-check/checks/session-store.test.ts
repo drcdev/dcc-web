@@ -32,6 +32,9 @@ describe("checks/session-store (item 21)", () => {
     const mismatch = await run([{ ...namespaces[0], id: "cccccccccccccccccccccccccccccccc" }, namespaces[1]]);
     expect(mismatch.status).toBe("missing");
     expect(mismatch.details.join(" ")).toMatch(/does not match/);
+    expect(mismatch.nextAction).toMatch(/dcc-web-session/);
+    expect(mismatch.nextAction).toMatch(/dashboard/);
+    expect(mismatch.nextAction).not.toMatch(/cms-resources/);
     const placeholder = await run(namespaces, { wrangler: wranglerCms(PLACEHOLDER_CMS_IDS) });
     expect(placeholder.status).toBe("missing");
     expect(placeholder.details.join(" ")).toMatch(/placeholder/);
