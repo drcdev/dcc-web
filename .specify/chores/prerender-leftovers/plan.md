@@ -215,7 +215,7 @@ Each item leaves the tree green. Implementers run the targeted files named under
 
 ### W2: Trim `src/lib/site-origin.ts`
 
-- [ ] Existing tests hold the behaviour; no new test (no behaviour changes).
+- [x] Existing tests hold the behaviour; no new test (no behaviour changes).
 - Files: `src/lib/site-origin.ts`; line 2 of `tests/unit/site/site-origin.test.ts` (stale "does not exist yet").
 - Steps: per decision 4. Keep `FALLBACK_ORIGIN`, `SiteOriginConfig`, `previewAlias`, `previewOrigin`,
   `resolveSiteOrigin` and their behaviour exactly. Check `git grep -n "SiteOriginEnv\|PREVIEW_SERVING_WORKER_NAME"`

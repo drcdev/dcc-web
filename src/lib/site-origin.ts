@@ -2,17 +2,14 @@
 // <alias>-<worker>.<subdomain>.workers.dev (docs/operations.md#workers-builds).
 // Pure resolver for the address a build is served from (contracts/site-origin.md,
 // specs/002-site-foundation/research.md R2). Called from astro.config.mjs (which
-// reads process.env, not import.meta.env — Astro's config file runs before
-// .env files are loaded) and from scripts/deploy/preview.ts, so the site's
-// `site` value and the preview upload's alias always agree.
+// reads process.env, not import.meta.env: Astro's config file runs before .env
+// files are loaded), Seo.astro and the deploy, setup-check and site-check
+// scripts, so the build's `site` value and every address built for a preview agree.
 
-/**
- * Used whenever the served address cannot be determined (spec Assumptions), and the production
- * address. It is the www host since spec 034, which supersedes 011 FR-010a (the bare domain).
- */
+/** The production address, and the answer whenever the served address cannot be determined. */
 export const FALLBACK_ORIGIN = "https://www.doncoleman.ca";
 
-export interface SiteOriginEnv {
+interface SiteOriginEnv {
   WORKERS_CI?: string | undefined;
   WORKERS_CI_BRANCH?: string | undefined;
 }
@@ -24,7 +21,7 @@ export interface SiteOriginConfig {
 
 const DNS_LABEL_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 /** The Worker that serves previews, and whose name bounds the alias. */
-export const PREVIEW_SERVING_WORKER_NAME = "dcc-web";
+const PREVIEW_SERVING_WORKER_NAME = "dcc-web";
 /** Cloudflare alias rule: alias + "-" + worker name must be <= 63 characters. */
 const MAX_ALIAS_LENGTH = 63 - `-${PREVIEW_SERVING_WORKER_NAME}`.length;
 
@@ -73,19 +70,9 @@ export function previewOrigin(branch: string, config: SiteOriginConfig): string 
   return `https://${alias}-${config.workerName}.${config.workersSubdomain}.workers.dev`;
 }
 
-/**
- * Resolves the origin a build should treat as its own served address, per the
- * resolution table in contracts/site-origin.md. Always falls back to
- * `FALLBACK_ORIGIN` rather than guessing.
- */
+/** The origin a build treats as its own address (contracts/site-origin.md); never guesses. */
 export function resolveSiteOrigin(env: SiteOriginEnv, config: SiteOriginConfig): string {
-  if (env.WORKERS_CI !== "1") return FALLBACK_ORIGIN;
-  if (!isValidHost(config.workerName)) return FALLBACK_ORIGIN;
-
   const branch = env.WORKERS_CI_BRANCH;
-  if (!branch) return FALLBACK_ORIGIN;
-
-  if (branch === "main") return FALLBACK_ORIGIN;
-
+  if (env.WORKERS_CI !== "1" || !branch || branch === "main") return FALLBACK_ORIGIN;
   return previewOrigin(branch, config) ?? FALLBACK_ORIGIN;
 }

@@ -1,5 +1,4 @@
 // Unit tests for the pure site-origin resolver (contracts/site-origin.md).
-// src/lib/site-origin.ts does not exist yet — this is seen failing first.
 import { describe, expect, it } from "vitest";
 import {
   FALLBACK_ORIGIN,
