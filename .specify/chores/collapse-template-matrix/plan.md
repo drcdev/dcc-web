@@ -358,7 +358,7 @@ keep readable contrast on hover in the <theme> theme` (2, per theme because it i
 horizontal scroll at 320px` and `… at 200% zoom` (8), `the writing landing lead keeps heading levels in order and has
 no axe violations` (1). Count: 56 + 1 + 2 + 7 + 3 + 8 + 1 = 78; a11y.spec 165 + 78 = 243.
 
-### W7 — Fold blog-fixture.a11y.spec.ts into a11y.spec.ts
+### W7 — Fold blog-fixture.a11y.spec.ts into a11y.spec.ts [x]
 
 Files: `tests/e2e/a11y.spec.ts`; delete `tests/e2e/blog-fixture.a11y.spec.ts`.
 
