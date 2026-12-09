@@ -9,10 +9,10 @@
 // heading levels, a non-empty title, lang="en", no horizontal scroll at
 // 200% zoom (the 320 px check lives in geometry.spec.ts), readable without JavaScript, and a
 // first Tab stop with an accessible name and a visible focus style (now the skip link).
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { TEMPLATES } from "./templates.ts";
-import { expectThemeClass, setTheme } from "./color-theme.ts";
+import { FIXTURE_SITE, TEMPLATES } from "./templates.ts";
+import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
@@ -43,20 +43,180 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 }
 
-for (const template of TEMPLATES) {
-  test.describe(`${template.name} template`, () => {
-    for (const size of WIDTHS) {
-      for (const theme of THEMES) {
-        test(`has zero axe violations at ${size.name} width in the ${theme} theme`, async ({ page }) => {
-          await page.setViewportSize({ width: size.width, height: size.height });
-          await setTheme(page, theme);
-          await page.goto(template.path);
-          await expectThemeClass(page, theme);
-          await expectNoAxeViolations(page);
+// One scan per address, width and theme, driven from the fixture site's own /sitemap.xml, so a new page is
+// covered without editing a list (issue #261). Playwright can parameterise only from data available when the
+// file loads (https://playwright.dev/docs/test-parameterize) and `--list` collects tests with no server
+// running, so the titles are fixed (a slice number, a width and a theme) and each slice test fetches the
+// sitemap at run time and loops over its share, one `test.step` per address. Soft assertions let one slice
+// report every failing address; the step title and each message carry the address. The same helper records
+// the three things every page load must show: no Content Security Policy violation, no CSS transition while
+// loading (a half-faded colour once read 4.23:1 on the home call to action, so axe would sample it), and zero
+// axe violations.
+const SLICES = 8;
+const MAX_SLICE = 12;
+
+type Size = (typeof WIDTHS)[number];
+
+type ScanExpectation = {
+  /** The status the address must answer; undefined checks nothing. */
+  status?: number;
+  /** The number of `main h1` elements (1 unless an address says otherwise). */
+  h1?: number;
+  /** A notice that must be visible. */
+  notice?: string;
+  /** A selector that must match once before axe runs. */
+  ready?: string;
+  /** The number of `[data-post-body]` elements, when the address is a post. */
+  postBody?: number;
+};
+
+// The two addresses that differ from the default, as fixed literals (never computed from the seed):
+// a page whose body starts with a level-1 heading draws a second h1 as written (rule 32), and the seeded
+// built-in-blocks post holds exactly one post body.
+const EXPECTED: Record<string, ScanExpectation> = {
+  "/fixture-h1-body/": { h1: 2 },
+  "/writing/built-in-blocks/": { postBody: 1 },
+};
+
+async function scanAddress(page: Page, address: string, size: Size, theme: Theme, expected: ScanExpectation = {}) {
+  const shown = address.replace(FIXTURE_SITE, "");
+  test.info().annotations.push({ type: "axe-scan", description: `${shown} ${size.width} ${theme}` });
+  await recordCspViolations(page);
+  await page.setViewportSize({ width: size.width, height: size.height });
+  await setTheme(page, theme);
+  await page.addInitScript(() => {
+    const started: string[] = [];
+    (window as unknown as { __transitions: string[] }).__transitions = started;
+    document.addEventListener(
+      "transitionrun",
+      (event) => {
+        const target = event.target as Element;
+        started.push(`${target.tagName.toLowerCase()}.${String(target.className)} ${event.propertyName}`);
+      },
+      true,
+    );
+  });
+  const response = await page.goto(address.startsWith("http") ? address : `${FIXTURE_SITE}${address}`);
+  if (expected.status !== undefined) expect.soft(response?.status(), `${shown}: status`).toBe(expected.status);
+  await expectThemeClass(page, theme);
+  await expect.soft(page.locator("main h1"), `${shown}: main h1 count`).toHaveCount(expected.h1 ?? 1);
+  if (expected.postBody !== undefined) {
+    await expect.soft(page.locator("[data-post-body]"), `${shown}: post body count`).toHaveCount(expected.postBody);
+  }
+  if (expected.notice) await expect.soft(page.getByText(expected.notice), `${shown}: notice`).toBeVisible();
+  if (expected.ready) await expect.soft(page.locator(expected.ready), `${shown}: ready`).toHaveCount(1);
+  // Longer than any transition on the site (300 ms), so a late one is caught.
+  await page.waitForTimeout(500);
+  const started = await page.evaluate(() => (window as unknown as { __transitions: string[] }).__transitions);
+  expect.soft(started, `${shown}: CSS transitions while loading`).toEqual([]);
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  expect
+    .soft(
+      results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+      `${shown}: axe violations`,
+    )
+    .toEqual([]);
+  expect.soft(await cspViolations(page), `${shown}: CSP violations`).toEqual([]);
+}
+
+async function sitemapPaths(request: APIRequestContext): Promise<string[]> {
+  const response = await request.get(`${FIXTURE_SITE}/sitemap.xml`);
+  expect(response.status(), "/sitemap.xml answers").toBe(200);
+  const xml = await response.text();
+  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1].replace(/&amp;/g, "&")).pathname);
+  return [...new Set(paths)].sort();
+}
+
+// Addresses the sitemap never lists, each a fixed literal: error and not-found pages, signed draft previews and
+// the two states of the filtered Projects index that need a query string. A signed preview needs the fixture-only
+// page `/preview-link/` (a seeded draft's id is made at seed time). The error page is drawn by its own address:
+// the seeded server cannot make its database fail, so the failure path (500, no-store) is covered by
+// tests/component/ServerError.test.ts, and this case covers the page's contrast and CSP.
+const previewOf = (collection: string, slug: string) => async (page: Page): Promise<string> => {
+  const response = await page.request.get(`${FIXTURE_SITE}/preview-link/?collection=${collection}&slug=${slug}`);
+  expect(response.status(), "the fixture-only preview-link page answers").toBe(200);
+  return `${FIXTURE_SITE}${((await response.json()) as { path: string }).path}`;
+};
+const OUTSIDE_SITEMAP: { name: string; address: string | ((page: Page) => Promise<string>); expected: ScanExpectation }[] = [
+  { name: "not-found", address: "/nope/", expected: { status: 404 } },
+  { name: "project not-found", address: "/projects/no-such-project/", expected: { status: 404 } },
+  { name: "error page", address: "/500/", expected: {} },
+  {
+    name: "page draft preview",
+    address: previewOf("pages", "fixture-draft-page"),
+    expected: { status: 200, notice: "This page is a placeholder and will change." },
+  },
+  {
+    name: "draft preview",
+    address: previewOf("posts", "fixture-draft"),
+    expected: { notice: "This post is a draft and is not on the live site." },
+  },
+  {
+    name: "project draft preview",
+    address: previewOf("projects", "draft"),
+    expected: { status: 200, notice: "This project is not published yet and will change." },
+  },
+  { name: "the filtered index", address: "/projects/?theme=tooling", expected: { status: 200, ready: "project-filter[data-ready]" } },
+  {
+    name: "the empty index (unknown theme)",
+    address: "/projects/?theme=nonsense",
+    expected: { status: 200, ready: "project-filter[data-ready]" },
+  },
+];
+
+test.describe("axe scan of every sitemap address", () => {
+  test("the sitemap lists every template but the not-found page, and no outside-sitemap address", async ({ request }) => {
+    const paths = await sitemapPaths(request);
+    expect(paths.length, "the sitemap lists addresses").toBeGreaterThan(0);
+    for (const template of TEMPLATES) {
+      if (template.name === "not-found") continue;
+      expect(paths, `the sitemap lists the ${template.name} template`).toContain(new URL(template.path).pathname);
+    }
+    for (const outside of OUTSIDE_SITEMAP) {
+      if (typeof outside.address !== "string") continue;
+      // The whole address, query string included: `/projects/?theme=tooling` is a state of a sitemap
+      // address, not the same address.
+      expect(paths, `${outside.name} is outside the sitemap, so it must not be scanned twice`).not.toContain(
+        outside.address,
+      );
+    }
+    expect(Math.ceil(paths.length / SLICES), "addresses per slice").toBeLessThanOrEqual(MAX_SLICE);
+  });
+
+  for (const size of WIDTHS) {
+    for (const theme of THEMES) {
+      for (let slice = 0; slice < SLICES; slice += 1) {
+        test(`slice ${slice + 1} of ${SLICES} at ${size.name} width in the ${theme} theme`, async ({ page, request }) => {
+          test.setTimeout(180_000);
+          const paths = (await sitemapPaths(request)).filter((_, index) => index % SLICES === slice);
+          for (const path of paths) {
+            await test.step(path, async () => {
+              await scanAddress(page, path, size, theme, { status: 200, ...EXPECTED[path] });
+            });
+          }
         });
       }
     }
+  }
+});
 
+test.describe("axe scan of the addresses outside the sitemap", () => {
+  for (const outside of OUTSIDE_SITEMAP) {
+    for (const size of WIDTHS) {
+      for (const theme of THEMES) {
+        test(`${outside.name}: no CSP violations, no transitions and zero axe violations at ${size.name} width in the ${theme} theme`, async ({
+          page,
+        }) => {
+          const address = typeof outside.address === "string" ? outside.address : await outside.address(page);
+          await scanAddress(page, address, size, theme, outside.expected);
+        });
+      }
+    }
+  }
+});
+
+for (const template of TEMPLATES) {
+  test.describe(`${template.name} template`, () => {
     for (const theme of THEMES) {
       test(`has zero axe violations with the mobile menu open at phone width in the ${theme} theme`, async ({
         page,
@@ -103,37 +263,6 @@ for (const template of TEMPLATES) {
       await expectNoAxeViolations(page);
       await context.close();
     });
-
-    // A colour transition that runs while the page loads leaves axe sampling a
-    // half-faded colour (the home call to action once read 4.23:1 mid-fade).
-    // Chromium started one from the browser's default link style for every
-    // transitioned element inside a size container (container-type), so no
-    // transition may run during load, in either theme or at either width.
-    for (const size of WIDTHS) {
-      for (const theme of THEMES) {
-        test(`runs no CSS transitions while loading at ${size.name} width in the ${theme} theme`, async ({ page }) => {
-          await page.setViewportSize({ width: size.width, height: size.height });
-          await setTheme(page, theme);
-          await page.addInitScript(() => {
-            const started: string[] = [];
-            (window as unknown as { __transitions: string[] }).__transitions = started;
-            document.addEventListener(
-              "transitionrun",
-              (event) => {
-                const target = event.target as Element;
-                started.push(`${target.tagName.toLowerCase()}.${String(target.className)} ${event.propertyName}`);
-              },
-              true,
-            );
-          });
-          await page.goto(template.path);
-          // Longer than any transition on the site (300 ms), so a late one is caught.
-          await page.waitForTimeout(500);
-          const started = await page.evaluate(() => (window as unknown as { __transitions: string[] }).__transitions);
-          expect(started).toEqual([]);
-        });
-      }
-    }
 
     test("has exactly one main landmark", async ({ page }) => {
       await page.goto(template.path);
@@ -373,191 +502,7 @@ test.describe("contact form states", () => {
 // fixture site (port 4321, playwright.config.ts), which every run serves.
 const FIXTURE = "http://localhost:4321";
 
-// EmDash's built-in blocks (code with a file name, a table through BlockTable, a captioned image) on
-// the fixture-only page /built-in-blocks/, seeded from seed/fixtures.json (slice 6, #219). Layer: a11y,
-// as a second layer over tests/e2e/built-in-blocks.spec.ts, because that spec asserts the blocks are
-// drawn and only axe judges the contrast and names EmDash's default block styles leave behind; the
-// template rule (Principle IX; docs/testing.md, "Built-in blocks are tested as a reader sees them") makes
-// every block renderer the site uses a tested template.
-test.describe("built-in-blocks fixture page", () => {
-  for (const size of WIDTHS) {
-    for (const theme of THEMES) {
-      test(`has zero axe violations at ${size.name} width in the ${theme} theme`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width: size.width, height: size.height });
-        await setTheme(page, theme);
-        await page.goto(`${FIXTURE}/built-in-blocks/`);
-        await expectThemeClass(page, theme);
-        await expectNoAxeViolations(page);
-      });
-    }
-  }
-});
-
-// A seeded post page, drawn by the post template with EmDash's renderers (slice 8, T126; FR-011, B2, B4):
-// `/writing/built-in-blocks/` holds the code block, the table and the captioned picture. Written first and
-// failing: the post route does not read EmDash until T044, and the dark-theme caption fails contrast on
-// `/built-in-blocks/` above until the block CSS (T042) replaces the page-local rule T125 removed. Zero CSP
-// violations are part of the check (B4). "moved post templates on the seeded server" below extends the CSP
-// check to every other moved template.
-test.describe("seeded post page", () => {
-  for (const size of WIDTHS) {
-    for (const theme of THEMES) {
-      test(`has zero axe violations and no CSP violations at ${size.name} width in the ${theme} theme`, async ({
-        page,
-      }) => {
-        await recordCspViolations(page);
-        await page.setViewportSize({ width: size.width, height: size.height });
-        await setTheme(page, theme);
-        const response = await page.goto(`${FIXTURE}/writing/built-in-blocks/`);
-        expect(response!.status()).toBe(200);
-        await expect(page.locator("[data-post-body]")).toHaveCount(1);
-        await expectThemeClass(page, theme);
-        await expectNoAxeViolations(page);
-        expect(await cspViolations(page)).toEqual([]);
-      });
-    }
-  }
-});
-
-// The moved post templates on the seeded server (slice 8, T084; FR-008, FR-028, SC-005): every address that
-// shows a post or reads the content database, at phone and desktop width in both themes, with zero CSP
-// violations. The TEMPLATES loop above holds the axe, structure and keyboard checks for the post page, the
-// listings, the series and topic pages, home and About; this matrix adds the CSP check for each of them and
-// the two pages the loop cannot reach: the signed draft preview (its notice and contrast) and the error
-// page. The draft preview needs a signed address, which only the fixture-only page `/preview-link/` can make
-// (a seeded draft's id is made at seed time). The error page is drawn here by its own address: the seeded
-// server cannot make its database fail, so the failure path (status 500, no-store) is covered by
-// tests/component/ServerError.test.ts, and this case covers the page's contrast and CSP.
-test.describe("moved post templates on the seeded server", () => {
-  const previewOf = (collection: string, slug: string) => async (page: Page): Promise<string> => {
-    const response = await page.request.get(`${FIXTURE}/preview-link/?collection=${collection}&slug=${slug}`);
-    expect(response.status(), "the fixture-only preview-link page answers").toBe(200);
-    return `${FIXTURE}${((await response.json()) as { path: string }).path}`;
-  };
-  const draftPreview = previewOf("posts", "fixture-draft");
-  const targets: { name: string; address: string | ((page: Page) => Promise<string>); axe: boolean; notice?: string; status?: number; h1?: number }[] = [
-    { name: "post page", address: "/writing/every-part/", axe: false },
-    { name: "post page without a feature image", address: "/writing/text-only/", axe: false },
-    { name: "writing landing", address: "/writing/", axe: false },
-    { name: "all posts", address: "/writing/all/", axe: false },
-    { name: "topic page", address: "/writing/topics/technology-teams/", axe: false },
-    { name: "series page", address: "/writing/drift/", axe: false },
-    { name: "built-in blocks post", address: "/writing/built-in-blocks/", axe: false },
-    // Slice 9 (T032, SC-004): the pages drawn from EmDash's `pages` collection are judged by axe as well, at both
-    // widths and both themes, with the WCAG 2.0, 2.1 and 2.2 A and AA tags (target size included) and no CSP
-    // violation: a default page, the nested page, the home page with and without body text, About with and without
-    // its closing text, both contact pages, a page whose picture has no alt text, a page whose body starts with a
-    // level-1 heading (a second `h1`, drawn as written, rule 32), a draft preview and the not-found page. The built-in
-    // blocks page and the assessment page have their own rows in this file.
-    { name: "home", address: "/", axe: true },
-    { name: "home with body text", status: 200, address: "/fixture-home-text/", axe: true },
-    { name: "About", address: "/about/", axe: true },
-    { name: "About with an empty second part", status: 200, address: "/fixture-about-short/", axe: true },
-    { name: "default page", status: 200, address: "/work-with-me/", axe: true },
-    { name: "nested page", status: 200, address: "/privacy/fixture-app/", axe: true },
-    { name: "contact page", status: 200, address: "/contact/", axe: true },
-    { name: "second contact page", status: 200, address: "/contact-form/", axe: true },
-    { name: "contact page without a note", status: 200, address: "/fixture-contact-plain/", axe: true },
-    { name: "rich page (every body block)", status: 200, address: "/fixture-rich-page/", axe: true },
-    { name: "page with a picture without alt text", status: 200, address: "/fixture-no-alt-page/", axe: true },
-    { name: "page whose body starts with a level-1 heading", status: 200, address: "/fixture-h1-body/", axe: true, h1: 2 },
-    { name: "page draft preview", status: 200, address: previewOf("pages", "fixture-draft-page"), axe: true, notice: "This page is a placeholder and will change." },
-    { name: "not-found", status: 404, address: "/no-such-address/", axe: true },
-    { name: "draft preview", address: draftPreview, axe: true, notice: "This post is a draft and is not on the live site." },
-    // Slice 10 (T021; SC-005): every seeded published story (the retired variants included), the Projects page, a
-    // draft preview of `draft` and the not-found page under /projects/.
-    { name: "Projects page", status: 200, address: "/projects/", axe: true },
-    { name: "project story every-part", status: 200, address: "/projects/every-part/", axe: true },
-    { name: "project story every-setting", status: 200, address: "/projects/every-setting/", axe: true },
-    { name: "project story minimal", status: 200, address: "/projects/minimal/", axe: true },
-    { name: "project story retired", status: 200, address: "/projects/retired/", axe: true },
-    { name: "project story retired-named", status: 200, address: "/projects/retired-named/", axe: true },
-    { name: "project story retired-to-draft", status: 200, address: "/projects/retired-to-draft/", axe: true },
-    { name: "project draft preview", status: 200, address: previewOf("projects", "draft"), axe: true, notice: "This project is not published yet and will change." },
-    { name: "project not-found", status: 404, address: "/projects/no-such-project/", axe: true },
-    { name: "error page", address: "/500/", axe: true },
-    { name: "self-assessment page", address: "/interactive/wayfinder/", axe: true },
-  ];
-  for (const target of targets) {
-    for (const size of WIDTHS) {
-      for (const theme of THEMES) {
-        test(`${target.name}: no CSP violations${target.axe ? " and zero axe violations" : ""} at ${size.name} width in the ${theme} theme`, async ({
-          page,
-        }) => {
-          await recordCspViolations(page);
-          await page.setViewportSize({ width: size.width, height: size.height });
-          await setTheme(page, theme);
-          const address = typeof target.address === "string" ? `${FIXTURE}${target.address}` : await target.address(page);
-          const response = await page.goto(address);
-          // A project target names its status: a story that is not drawn answers 404, and axe passes the 404 page.
-          if (target.status) expect(response?.status(), address).toBe(target.status);
-          await expectThemeClass(page, theme);
-          await expect(page.locator("main h1")).toHaveCount(target.h1 ?? 1);
-          if (target.notice) await expect(page.getByText(target.notice)).toBeVisible();
-          if (target.axe) await expectNoAxeViolations(page);
-          expect(await cspViolations(page)).toEqual([]);
-        });
-      }
-    }
-  }
-});
-
-// Slice 11 (T014, HA1): the home page as the new seed draws it, Now from the newest published entry with its open-to line and
-// Start here with four reading paths, judged by axe with the WCAG 2.0, 2.1 and 2.2 A and AA tags, both widths and both themes.
-// `/`, `/about/` and the assessment page are scanned in the matrix above and stay as they are (regression guards).
-test.describe("home with Now and four reading paths on the seeded server", () => {
-  for (const size of WIDTHS) {
-    for (const theme of THEMES) {
-      test(`has zero axe violations and no CSP violation at ${size.name} width in the ${theme} theme`, async ({ page }) => {
-        await recordCspViolations(page);
-        await page.setViewportSize({ width: size.width, height: size.height });
-        await setTheme(page, theme);
-        await page.goto(`${FIXTURE}/`);
-        await expectThemeClass(page, theme);
-        await expect(page.locator("[data-start-here] [data-reading-path]")).toHaveCount(4);
-        await expect(page.locator("[data-now-open-to] a")).toHaveAttribute("href", "/contact/");
-        await expectNoAxeViolations(page);
-        expect(await cspViolations(page)).toEqual([]);
-      });
-    }
-  }
-});
-
 test.describe("portfolio states", () => {
-  const states = [
-    { name: "the every-part fixture story", path: "/projects/every-part/" },
-    // A live demo link cannot share a page with a stand-in link, so it has its own story (SC-006).
-    { name: "the every-setting fixture story", path: "/projects/every-setting/" },
-    { name: "the retired fixture story", path: "/projects/retired/" },
-    { name: "the retired fixture story with a named replacement", path: "/projects/retired-named/" },
-    { name: "the retired fixture story whose replacement is a draft", path: "/projects/retired-to-draft/" },
-    { name: "the minimal fixture story", path: "/projects/minimal/" },
-    { name: "the full fixture index", path: "/projects/" },
-    { name: "the filtered index", path: "/projects/?theme=tooling" },
-    { name: "the empty index (unknown theme)", path: "/projects/?theme=nonsense" },
-  ];
-  for (const state of states) {
-    for (const size of WIDTHS) {
-      for (const theme of THEMES) {
-        test(`has zero axe violations on ${state.name} at ${size.name} width in the ${theme} theme`, async ({
-          page,
-        }) => {
-          await page.setViewportSize({ width: size.width, height: size.height });
-          await setTheme(page, theme);
-          const response = await page.goto(`${FIXTURE}${state.path}`);
-          expect(response?.status(), state.path).toBe(200);
-          await expectThemeClass(page, theme);
-          if (state.path.startsWith("/projects/?")) {
-            await expect(page.locator("project-filter[data-ready]")).toHaveCount(1);
-          }
-          await expectNoAxeViolations(page);
-        });
-      }
-    }
-  }
-
   test("every-part story survives 400% zoom (320 px) with text spacing: no sideways scroll, headings and comparison visible", async ({
     page,
   }) => {

@@ -251,7 +251,7 @@ All 27 test titles move unchanged:
 Nothing is removed. Check: `playwright test --list tests/e2e/projects-seeded.spec.ts` shows 82 (55 + 27); run
 `projects-seeded.spec.ts` under the guard; `config-files.test.ts` (every spec in one project) green.
 
-### W3 — One axe scan per address, driven from the sitemap
+### W3 — One axe scan per address, driven from the sitemap [x]
 
 Files: `tests/e2e/a11y.spec.ts`.
 
