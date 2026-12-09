@@ -1,7 +1,9 @@
 // Accessibility gate (successor of placeholder.a11y.spec.ts). Runs axe with every WCAG 2.0/2.1/2.2 A and AA tag
+// plus axe's best-practice rules (the list is in axe.ts)
 // (FR-020, FR-020a, FR-020b, FR-021, FR-021a, FR-022a, FR-027, SC-002; contracts/verify-gate.md). What this file holds:
 //   - the sitemap-driven scan: every address in the sitemap at phone and desktop width in both themes, each also
-//     checked for CSP violations, status, one h1 and no CSS transition while loading; and the list of addresses outside
+//     checked for CSP violations, status, one h1 (none outside main, and the first heading an h1) and no CSS
+//     transition while loading; and the list of addresses outside
 //     the sitemap, scanned the same way;
 //   - four per-template tests, run once for every page template: structure (one main, one h1, no skipped heading
 //     levels, a non-empty title, lang="en"), readable with JavaScript off with an axe scan, no sideways scroll at 200%
@@ -11,12 +13,12 @@
 //   - the contact, portfolio and blog templates, and the blog states the default views do not show.
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { AXE_TAGS } from "./axe.ts";
 import { FIXTURE_SITE, SHELL_TEMPLATES, TEMPLATES } from "./templates.ts";
 import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 import { stubQuestionsApi, type StubResponse } from "./questions-stub.ts";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
 
 const WIDTHS = [
@@ -32,7 +34,7 @@ const MENU_BUTTON = 'button[aria-controls="primary-nav-list"]';
 const THEME_SWITCH = "footer button[data-theme-toggle]";
 
 async function expectNoAxeViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page }).withTags([...AXE_TAGS]).analyze();
   expect(results.violations).toEqual([]);
 }
 
@@ -69,6 +71,8 @@ type ScanExpectation = {
   ready?: string;
   /** The number of `[data-post-body]` elements, when the address is a post. */
   postBody?: number;
+  /** Axe findings this address is allowed. A node is dropped only when its rule id and target selector both match. */
+  axeExceptions?: { rule: string; selector: string; why: string }[];
 };
 
 // The two addresses that differ from the default, as fixed literals (never computed from the seed):
@@ -77,6 +81,18 @@ type ScanExpectation = {
 const EXPECTED: Record<string, ScanExpectation> = {
   "/fixture-h1-body/": { h1: 2 },
   "/writing/built-in-blocks/": { postBody: 1 },
+  // The one recorded axe exception. The About template draws the Career heading as an h3 whatever the body holds, so
+  // when the body has no h2 the h3 follows the page h1 directly and axe's heading-order fails on it. Tracked in
+  // issue #273 (https://github.com/drcdev/dcc-web/issues/273); the fix for #273 removes this exception.
+  "/fixture-about-short/": {
+    axeExceptions: [
+      {
+        rule: "heading-order",
+        selector: "#career-heading",
+        why: "the template draws Career as an h3 after the page h1 when the body has no h2 (#273)",
+      },
+    ],
+  },
 };
 
 async function scanAddress(page: Page, address: string, size: Size, theme: Theme, expected: ScanExpectation = {}) {
@@ -101,6 +117,14 @@ async function scanAddress(page: Page, address: string, size: Size, theme: Theme
   if (expected.status !== undefined) expect.soft(response?.status(), `${shown}: status`).toBe(expected.status);
   await expectThemeClass(page, theme);
   await expect.soft(page.locator("main h1"), `${shown}: main h1 count`).toHaveCount(expected.h1 ?? 1);
+  // Generic heading structure, at every address: no h1 outside main, and the first heading is an h1.
+  await expect.soft(page.locator("h1:not(main h1)"), `${shown}: no h1 outside main`).toHaveCount(0);
+  expect
+    .soft(
+      await page.locator("h1, h2, h3, h4, h5, h6").first().evaluate((el) => el.tagName).catch(() => "none"),
+      `${shown}: the first heading is an h1`,
+    )
+    .toBe("H1");
   if (expected.postBody !== undefined) {
     await expect.soft(page.locator("[data-post-body]"), `${shown}: post body count`).toHaveCount(expected.postBody);
   }
@@ -110,10 +134,19 @@ async function scanAddress(page: Page, address: string, size: Size, theme: Theme
   await page.waitForTimeout(500);
   const started = await page.evaluate(() => (window as unknown as { __transitions: string[] }).__transitions);
   expect.soft(started, `${shown}: CSS transitions while loading`).toEqual([]);
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page }).withTags([...AXE_TAGS]).analyze();
+  // Drop only the nodes an exception names; any other node of the same rule still fails.
+  const violations = results.violations
+    .map((v) => ({
+      ...v,
+      nodes: v.nodes.filter(
+        (n) => !(expected.axeExceptions ?? []).some((e) => e.rule === v.id && e.selector === n.target.join(" ")),
+      ),
+    }))
+    .filter((v) => v.nodes.length > 0);
   expect
     .soft(
-      results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+      violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
       `${shown}: axe violations`,
     )
     .toEqual([]);

@@ -116,6 +116,8 @@ Follow-ups for the PR body:
 - `html-validate` is pinned at `10.17.1`, not the newest `11.27.0`. Version 11 declares
   `engines.node: ^22.22.0 || >= 24.8.0`, and the local nvm Node is 24.4.1. CI resolves `.nvmrc` (`24`) to the
   latest 24.x and would be fine. Move to 11 once the local Node is 24.8 or later (`nvm install 24`).
+- Issue #273 (https://github.com/drcdev/dcc-web/issues/273): the About template draws Career as an h3 whatever the
+  body holds. Its fix removes the one `heading-order` exception for `/fixture-about-short/` (W1).
 - CSP recording on the interaction-state axe tests (see Out), if wanted.
 - The after-measurement (criterion 11).
 
@@ -186,7 +188,12 @@ Triage rule, for every item that runs a new check against the site:
 
 ### W1 — axe best-practice in every axe call, and two generic heading checks in the scan
 
-- [ ] Done.
+- [x] Done.
+
+Finding and decision (8 December 2026): `heading-order` fails on `/fixture-about-short/` at `#career-heading`, because
+`CareerTimeline.astro` draws Career as an h3 straight after the h1 when the About body has no h2. Don chose not to
+change the template: one `axeExceptions` entry (rule `heading-order`, selector `#career-heading`, that address only)
+overrides step 5's "no exception" expectation. Tracked in issue #273, whose fix removes the exception.
 
 Files: new `tests/e2e/axe.ts`; `tests/e2e/a11y.spec.ts`; `tests/e2e/self-assessment.a11y.spec.ts`;
 `tests/e2e/career-timeline.a11y.spec.ts`.

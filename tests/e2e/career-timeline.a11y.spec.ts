@@ -3,10 +3,10 @@
 // step opened by hand, light and dark, phone and desktop. Runs on the fixture site (port 4321) so the steps
 // are fixed; the categories offered are read from the page.
 import AxeBuilder from "@axe-core/playwright";
+import { AXE_TAGS } from "./axe.ts";
 import { expect, test, type Page } from "@playwright/test";
 import { setTheme } from "./color-theme.ts";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 const THEMES = ["dark", "light"] as const;
 const SIZES = [
   { name: "phone", width: 390, height: 844 },
@@ -16,7 +16,7 @@ const ABOUT = "http://localhost:4321/about/";
 const timeline = "[data-career]";
 
 async function expectNoAxeViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).include(timeline).withTags(TAGS).analyze();
+  const results = await new AxeBuilder({ page }).include(timeline).withTags([...AXE_TAGS]).analyze();
   expect(results.violations).toEqual([]);
 }
 
