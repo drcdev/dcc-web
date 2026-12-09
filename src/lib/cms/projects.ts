@@ -8,6 +8,7 @@ import type { ImageValue } from "emdash";
 import { projectStatuses } from "../content-model.ts";
 import { readingMinutes } from "../reading-time.ts";
 import { RESERVED_PROJECT_SLUGS } from "./reserved.ts";
+import { toSeoPanel, type SeoPanel } from "./seo-panel.ts";
 import type { CmsCacheHint } from "./posts.ts";
 import type { TermLike } from "./topics.ts";
 
@@ -29,6 +30,8 @@ export interface ProjectSummary {
   themes: ProjectTheme[];
   listImage?: { value: ImageValue; alt: string };
   minutesRead: number;
+  /** EmDash's id for the entry (`data.id`), the key the sitemap matches the SEO panel table on (spec 058). */
+  contentId?: string;
 }
 
 export interface ProjectView extends ProjectSummary {
@@ -46,6 +49,8 @@ export interface ProjectView extends ProjectSummary {
   /** Portable Text blocks. */
   content: unknown[];
   isPreview: boolean;
+  /** The entry's SEO panel, normalised (spec 058). */
+  seo: SeoPanel;
   previous?: { slug: string; title: string };
   next?: { slug: string; title: string };
 }
@@ -122,6 +127,7 @@ export function toProjectSummary(entry: RawEntry, reserved: ReadonlySet<string> 
     themes: themesOf(data.terms),
     ...(image ? { listImage: { value: image, alt } } : {}),
     minutesRead: readingMinutes(data.content as unknown[]),
+    ...(text(data.id) ? { contentId: text(data.id) } : {}),
   };
 }
 
@@ -172,6 +178,7 @@ export function toProjectView(
     ...(replacement ? { replacement } : {}),
     content: Array.isArray(data.content) ? (data.content as unknown[]) : [],
     isPreview,
+    seo: toSeoPanel(entry),
     ...(previous ? { previous: { slug: previous.slug, title: previous.title } } : {}),
     ...(next ? { next: { slug: next.slug, title: next.title } } : {}),
   };

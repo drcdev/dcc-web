@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getEmDashCollection = vi.fn();
 const getEmDashEntry = vi.fn();
-vi.mock("emdash", () => ({ getEmDashCollection, getEmDashEntry }));
+vi.mock("emdash", () => ({
+  getEmDashCollection,
+  getEmDashEntry,
+  getContentSeo: (item: { data?: { seo?: unknown } }) => item.data?.seo,
+}));
 
 const { getPublishedProjects, getProjectBySlug, toProjectSummary, toProjectView } = await import("../../../src/lib/cms/projects.ts");
 
@@ -289,5 +293,18 @@ describe("getProjectBySlug", () => {
   it("throws when the entry read errors", async () => {
     getEmDashEntry.mockResolvedValue({ entry: null, error: new Error("boom"), isPreview: false, cacheHint: {} });
     await expect(getProjectBySlug("a", { preview: false })).rejects.toThrow("boom");
+  });
+});
+
+describe("panel and content id (spec 058, FR-001, FR-007)", () => {
+  it("the summary carries the entry's content id, and leaves it out when there is none", () => {
+    expect(toProjectSummary(entry("p", { id: "db-p" }) as never)?.contentId).toBe("db-p");
+    expect(toProjectSummary(entry("p", { id: undefined }) as never)).not.toHaveProperty("contentId");
+  });
+
+  it("the view carries the normalised panel; an entry with no panel row has an empty panel", () => {
+    const withPanel = toProjectView(entry("p", { seo: { title: "Panel", canonical: " /x/ " } }) as never, [], { isPreview: false });
+    expect(withPanel?.seo).toEqual({ title: "Panel", canonical: "/x/", noIndex: false });
+    expect(toProjectView(entry("p") as never, [], { isPreview: false })?.seo).toEqual({ noIndex: false });
   });
 });

@@ -9,12 +9,15 @@ import { getEmDashCollection, getEmDashEntry } from "emdash";
 import type { ImageValue } from "emdash";
 import { PAGE_PATH } from "../content-model.ts";
 import type { CmsCacheHint } from "./posts.ts";
+import { toSeoPanel, type SeoPanel } from "./seo-panel.ts";
 
 export type PageTemplate = "default" | "home" | "about" | "contact";
 
 export interface PageView {
   /** EmDash's own id for the entry. */
   id: string;
+  /** EmDash's id for the entry, the key the SEO panel table is matched on (spec 058). */
+  contentId: string;
   path: string;
   template: PageTemplate;
   title: string;
@@ -28,6 +31,8 @@ export interface PageView {
   content: unknown[];
   contentAfter: unknown[];
   isPreview: boolean;
+  /** The entry's SEO panel, normalised (spec 058). */
+  seo: SeoPanel;
 }
 
 export interface PageRead {
@@ -91,6 +96,7 @@ export function toPageView(entry: unknown, options: { isPreview: boolean }): Pag
   const links = [toLink(data.intro_link_label, data.intro_link_url), toLink(data.intro_second_link_label, data.intro_second_link_url)].flatMap((link) => link ?? []);
   return {
     id: text(data.id) || slug,
+    contentId: text(data.id) || slug,
     path,
     template,
     title,
@@ -108,6 +114,7 @@ export function toPageView(entry: unknown, options: { isPreview: boolean }): Pag
     content: blocks(data.content),
     contentAfter: blocks(data.content_after),
     isPreview: options.isPreview,
+    seo: toSeoPanel(entry as Parameters<typeof toSeoPanel>[0]),
   };
 }
 
@@ -135,8 +142,14 @@ export async function getPageByPath(address: string): Promise<PageRead> {
   if (!isPossiblePagePath(path)) return { page: null, cacheHint: {} };
   const { entries, error, cacheHint } = await getEmDashCollection("pages", { status: "published", where: { path }, limit: 1 });
   if (error) throw error;
-  const entry = entries[0];
-  return { page: entry ? (toPageView(entry, { isPreview: false }) ?? null) : null, cacheHint };
+  const found = entries[0] ? toPageView(entries[0], { isPreview: false }) : undefined;
+  if (!found) return { page: null, cacheHint };
+  // The list read does not carry the SEO panel; the single-entry read does (spec 058, FR-007).
+  const second = await getEmDashEntry("pages", found.contentId);
+  if (second.error) throw second.error;
+  const tags = [...new Set([...(cacheHint.tags ?? []), ...(second.cacheHint?.tags ?? [])])];
+  const page = second.entry ? (toPageView(second.entry, { isPreview: false }) ?? null) : null;
+  return { page, cacheHint: { ...cacheHint, ...second.cacheHint, tags } };
 }
 
 /** The page entry a signed preview link names, or null unless the token is valid for it (G4). */

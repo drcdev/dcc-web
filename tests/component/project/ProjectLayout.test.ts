@@ -24,6 +24,7 @@ const view = (extra: Partial<ProjectView> = {}): ProjectView => ({
   content: [],
   minutesRead: 1,
   isPreview: false,
+  seo: { noIndex: false },
   ...extra,
 });
 

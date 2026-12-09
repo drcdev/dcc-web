@@ -87,6 +87,7 @@ export function cmsView(slug: string, extra: Partial<CmsPostView> = {}): CmsPost
     content: [paragraph("Body text."), heading("Section")],
     isPreview: false,
     relatedPosts: [],
+    seo: { noIndex: false },
     ...extra,
   };
 }

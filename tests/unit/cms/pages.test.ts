@@ -6,7 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getEmDashCollection = vi.fn();
 const getEmDashEntry = vi.fn();
-vi.mock("emdash", () => ({ getEmDashCollection, getEmDashEntry }));
+vi.mock("emdash", () => ({
+  getEmDashCollection,
+  getEmDashEntry,
+  getContentSeo: (item: { data?: { seo?: unknown } }) => item.data?.seo,
+}));
 
 const { toPageView, hasBodyText, getPageByPath, getPagePreview, getPublishedPages } = await import("../../../src/lib/cms/pages.ts");
 
@@ -136,16 +140,50 @@ describe("hasBodyText", () => {
 describe("getPageByPath", () => {
   it("normalises the address to a trailing slash and makes one query for the page", async () => {
     getEmDashCollection.mockResolvedValue({ entries: [entry("about")], cacheHint: { tags: ["pages", "id1"] } });
+    getEmDashEntry.mockResolvedValue({ entry: entry("about"), cacheHint: { tags: ["pages", "id2"] } });
     const read = await getPageByPath("/about");
     expect(getEmDashCollection).toHaveBeenCalledTimes(1);
     expect(getEmDashCollection).toHaveBeenCalledWith("pages", expect.objectContaining({ status: "published", where: { path: "/about/" } }));
     expect(read.page?.path).toBe("/about/");
     expect(read.page?.isPreview).toBe(false);
-    expect(read.cacheHint.tags).toEqual(["pages", "id1"]);
+    expect(read.cacheHint.tags).toEqual(["pages", "id1", "id2"]);
+  });
+
+  it("FR-007: after the list read it reads the entry by content id and carries the panel and content id", async () => {
+    getEmDashCollection.mockResolvedValue({ entries: [entry("about")], cacheHint: { tags: ["pages"] } });
+    getEmDashEntry.mockResolvedValue({
+      entry: entry("about", { seo: { title: "Panel title", noIndex: true } }),
+      cacheHint: { tags: ["db-about"] },
+    });
+    const read = await getPageByPath("/about/");
+    expect(getEmDashEntry).toHaveBeenCalledTimes(1);
+    expect(getEmDashEntry).toHaveBeenCalledWith("pages", "db-about");
+    expect(read.page?.contentId).toBe("db-about");
+    expect(read.page?.seo).toEqual({ title: "Panel title", noIndex: true });
+    expect(read.cacheHint.tags).toEqual(["pages", "db-about"]);
+  });
+
+  it("FR-007: a page whose entry has no panel row has an empty panel", async () => {
+    getEmDashCollection.mockResolvedValue({ entries: [entry("about")], cacheHint: {} });
+    getEmDashEntry.mockResolvedValue({ entry: entry("about"), cacheHint: {} });
+    expect((await getPageByPath("/about/")).page?.seo).toEqual({ noIndex: false });
+  });
+
+  it("FR-007: a null second read answers not-found", async () => {
+    getEmDashCollection.mockResolvedValue({ entries: [entry("about")], cacheHint: {} });
+    getEmDashEntry.mockResolvedValue({ entry: null, cacheHint: {} });
+    expect((await getPageByPath("/about/")).page).toBeNull();
+  });
+
+  it("FR-007: a failed second read throws, never a page without the panel", async () => {
+    getEmDashCollection.mockResolvedValue({ entries: [entry("about")], cacheHint: {} });
+    getEmDashEntry.mockResolvedValue({ entry: null, error: new Error("second read failed"), cacheHint: {} });
+    await expect(getPageByPath("/about/")).rejects.toThrow("second read failed");
   });
 
   it("looks the home page up as /", async () => {
     getEmDashCollection.mockResolvedValue({ entries: [entry("home", { path: "/" })], cacheHint: {} });
+    getEmDashEntry.mockResolvedValue({ entry: entry("home", { path: "/" }), cacheHint: {} });
     await getPageByPath("/");
     expect(getEmDashCollection).toHaveBeenCalledWith("pages", expect.objectContaining({ where: { path: "/" } }));
   });
