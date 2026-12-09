@@ -191,8 +191,8 @@ docs, and `pnpm run verify` for full. On the full tier the reason ends by saying
 recomputes the tier and remains the gate.
 
 The docs tier keeps `test:unit` because `tests/unit/site/docs-named-paths.test.ts` reads `docs/` to check that every
-path and script a doc names exists. Making the docs tier secretlint only, so it runs in under a minute, is the follow-up
-in B3 (`docs/complexity-review.md`).
+path and script a doc names exists, and other unit tests read the skill files. It stays that way: the unit step takes
+about 12 seconds in CI, and that test is the only check on the docs (B3 in `docs/complexity-review.md`).
 
 ### Shell-script tests
 
