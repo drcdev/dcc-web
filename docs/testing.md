@@ -252,10 +252,10 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
 - Previews are `noindex` and never serve an unpublished entry to a visitor, and a template leaves out what it cannot
   use instead of failing. The seeded specs prove both.
 - A second layer needs a reason, written in the test's comment.
-- **The axe scan reads the sitemap.** `a11y.spec.ts` scans every address the fixture sitemap lists (62 of them), each
+- **The axe scan reads the sitemap.** `a11y.spec.ts` scans every address the fixture sitemap lists (66 of them), each
   once per width and theme pair, so a new page is scanned without a list edit. An address the sitemap does not list
   (a not-found, an error page, a signed preview, a query-string state) goes in `OUTSIDE_SITEMAP` in
-  `tests/e2e/addresses.ts` (8 addresses now; 280 scans in all with the sitemap ones). A guard test compares them to
+  `tests/e2e/addresses.ts` (8 addresses now; 296 scans in all with the sitemap ones). A guard test compares them to
   the sitemap by full address, query string included, because `/projects/?theme=tooling` shares its path with a
   sitemap address. Every scan records content security policy violations and asserts there are none, asserts no `h1`
   outside `main` and that the first heading is an `h1`, and runs axe with the WCAG A and AA tags plus

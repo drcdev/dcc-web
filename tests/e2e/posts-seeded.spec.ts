@@ -308,7 +308,7 @@ test.describe("feed, sitemap, redirect", () => {
       "/writing/topics/fixture-cards/",
       // Slice 10 (PR4): the Projects page and the eleven published projects.
       "/projects/",
-      ...["minimal", "every-part", "every-setting", "fixture-project-01", "fixture-project-02", "fixture-project-03", "fixture-project-04", "retired", "retired-named", "retired-to-draft"].map((slug) => `/projects/${slug}/`),
+      ...["minimal", "every-part", "every-setting", "fixture-project-01", "fixture-project-02", "fixture-project-03", "fixture-project-04", "retired", "retired-named", "retired-to-draft", "fixture-empty"].map((slug) => `/projects/${slug}/`),
       ...paths(PUBLISHED),
     ].map((address) => `${ORIGIN}${address}`);
     // The one sitemap also lists the published pages, so each address the old row listed is present (the exact
