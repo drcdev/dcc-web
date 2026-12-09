@@ -21,14 +21,14 @@ const SAFE = [
   ".specify/bugs/x/assessment.md",
   ".specify/extensions/git/git-config.yml",
   ".specify/scripts/bash/common.sh",
-  ".specify/extensions/git/scripts/python/auto_commit.py",
+  ".specify/x.py",
   ".specify/feature.json",
   "specs/003-standalone-pages/spec.md",
   "specs/001-setup-walkthrough/contracts/check-report.schema.json",
 ];
 
 const UNSAFE = [
-  ".claude/skills/setup-walkthrough/SKILL.md",
+  ".claude/skills/change/SKILL.md",
   ".claude/skills/deliver/SKILL.md",
   ".claude/skills/_shared/open-pr.md",
   ".claude/skills/x/notes.txt",
@@ -97,7 +97,7 @@ const DOCS_TRUE = [
   ".claude/skills/_shared/open-pr.md",
   ".claude/skills/_shared/verify-gate.md",
   ".claude/skills/other/SKILL.md",
-  ".claude/skills/setup-walkthrough/SKILL.md",
+  ".claude/skills/change/SKILL.md",
   ".claude/skills/x/notes.txt",
 ];
 const DOCS_FALSE = [
@@ -220,8 +220,8 @@ describe("decide()", () => {
     });
     expect(d.tier).toBe("skip-safe");
   });
-  it("runs the docs tier when the setup-walkthrough skill changes", () => {
-    expect(decide({ event: "pull_request", files: [".claude/skills/setup-walkthrough/SKILL.md"] }).tier).toBe("docs");
+  it("runs the docs tier when a skill's Markdown changes", () => {
+    expect(decide({ event: "pull_request", files: [".claude/skills/change/SKILL.md"] }).tier).toBe("docs");
   });
   it.each([
     ".claude/hooks/check.ts",

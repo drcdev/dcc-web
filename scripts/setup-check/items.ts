@@ -1,5 +1,5 @@
 // The setup registry (data-model.md "SetupItem"). This is the single
-// source of truth the setup check, the `/setup-walkthrough` skill and
+// source of truth the setup check and
 // `docs/setup.md` (drift-tested) all derive from. Each item's `check` field is
 // wired to its real implementation under `scripts/setup-check/checks/`
 // (Phase 3, User Story 1).

@@ -14,9 +14,6 @@ branch_template: ""
 # Example: "features/{app}" expands to "features/{app}/{number}-{slug}"
 branch_prefix: ""
 
-# Commit message used by `git commit` during repository initialization
-init_commit_message: "[Spec Kit] Initial commit"
-
 # Commit message style used by auto-commit hooks (speckit.git.commit):
 # "fixed"        - default; use the configured/static messages below.
 # "conventional" - ask the agent to inspect the diff and generate a
@@ -29,27 +26,6 @@ commit_style: conventional
 # Each key can be true/false. Message is customizable per-command.
 auto_commit:
   default: false
-  before_clarify:
-    enabled: false
-    message: "[Spec Kit] Save progress before clarification"
-  before_plan:
-    enabled: false
-    message: "[Spec Kit] Save progress before planning"
-  before_tasks:
-    enabled: false
-    message: "[Spec Kit] Save progress before task generation"
-  before_implement:
-    enabled: false
-    message: "[Spec Kit] Save progress before implementation"
-  before_checklist:
-    enabled: false
-    message: "[Spec Kit] Save progress before checklist"
-  before_analyze:
-    enabled: false
-    message: "[Spec Kit] Save progress before analysis"
-  before_taskstoissues:
-    enabled: false
-    message: "[Spec Kit] Save progress before issue sync"
   after_constitution:
     enabled: true
     message: "[Spec Kit] Add project constitution"
@@ -74,9 +50,6 @@ auto_commit:
   after_analyze:
     enabled: true
     message: "[Spec Kit] Add analysis report"
-  after_taskstoissues:
-    enabled: true
-    message: "[Spec Kit] Sync tasks to issues"
   # Bug extension events (bug size of the /change pipeline). The bug extension
   # declares no hooks, and default is false, so these must be enabled here
   # for speckit-git-commit to commit after each bug phase.
