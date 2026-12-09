@@ -30,7 +30,7 @@ describe("the fixture site's empty-listing probe", () => {
   });
 
   // The signed-link page (FR-015) and the media-record page (issue #244) are fixture-only too.
-  it.each(["preview-link.ts", "media-record.ts"])("copies %s into src/pages", (page) => {
+  it.each(["preview-link.ts", "media-record.ts", "seo-panel.ts"])("copies %s into src/pages", (page) => {
     expect(existsSync(resolve(root, "src/pages", page))).toBe(true);
   });
 });
@@ -50,7 +50,7 @@ describe("the fixture site's source", () => {
       .map((entry) => relative(dir, resolve(entry.parentPath, entry.name)))
       .sort();
 
-  it("copies every file under src/ unchanged, and adds only the four fixture-only pages", () => {
+  it("copies every file under src/ unchanged, and adds only the five fixture-only pages", () => {
     const source = files(resolve(repoRoot, "src"));
     const copy = files(resolve(root, "src"));
     for (const file of source) {
@@ -61,6 +61,7 @@ describe("the fixture site's source", () => {
       "pages/header-probe.astro",
       "pages/media-record.ts",
       "pages/preview-link.ts",
+      "pages/seo-panel.ts",
     ]);
     expect(source.filter((file) => !copy.includes(file))).toEqual([]);
   });

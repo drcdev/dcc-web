@@ -26,6 +26,10 @@ async function expectDefaultSharingImage(response: { headers(): Record<string, s
   expect(png.readUInt32BE(20)).toBe(630);
 }
 
+// The SEO panel values the fixture-only /seo-panel/ route writes (tests/fixtures/server/seo-panel.ts; spec 058). The
+// noindex entries stay in the sitemap until the sitemap leaves them out (Phase 5); the loop below allows their robots tag.
+const PANEL_NOINDEX = new Set(["/writing/fixture-post-10/", "/fixture-h1-body/", "/projects/fixture-project-04/"]);
+
 const SHARED_TITLE = new Set(["/fixture-home-text/", "/fixture-empty-home/", "/writing/built-in-blocks/"]);
 
 const isPostPath = (path: string) =>
@@ -64,7 +68,7 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
     // Slice 9 (GI1, GI2, GI3): indexing is decided per request from the Worker's `SITE_ENVIRONMENT`, which is unset
     // on this server, so a published page is indexable. This replaces the build-time rule (FR-010d: a local build is
     // noindex) that this line held until slice 9.
-    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    if (!PANEL_NOINDEX.has(path)) await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /\S/);
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", description!);
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", isPostPath(path) ? "article" : "website");
@@ -82,7 +86,10 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
     // The default picture and every resized `/_image` address are built against `site` and so name the canonical host.
     const imageUrl = new URL(image!);
     if (imageUrl.pathname === "/og-default.png") expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
-    else expect(path, `${path} shares a picture of its own`).toBe("/fixture-rich-page/");
+    else expect(["/fixture-rich-page/", "/writing/fixture-post-12/"], `${path} shares a picture of its own`).toContain(path);
+    // The panel's picture is sized by the image endpoint, which refuses this server's host (see the note at the top), so its
+    // address is checked in the post's own row below and not fetched here.
+    if (path === "/writing/fixture-post-12/") continue;
     const imageResponse = await page.request.get(new URL(image!).pathname);
     expect(imageResponse.status(), `${path} sharing image`).toBe(200);
     expect(imageResponse.headers()["content-type"]).toContain("image/");
@@ -123,4 +130,67 @@ test("the not-found page has metadata and noindex but no canonical and no og:url
   await expect(page.locator('link[rel="sitemap"]')).toHaveAttribute("href", "/sitemap.xml");
   const image = await attr(page, 'meta[property="og:image"]');
   await expectDefaultSharingImage(await page.request.get(new URL(image!).pathname));
+});
+
+// Spec 058 (FR-001 to FR-006, FR-019): the panel values the fixture-only route wrote are what the served head carries.
+// An anonymous request is the one every visitor makes, so a read that worked only for a signed-in request would fail here.
+test.describe("the SEO panel on the served head", () => {
+  test("a post's head carries the panel title, description and image, and its h1 is the post's title", async ({ page }) => {
+    const response = await page.goto("/writing/fixture-post-12/");
+    expect(response?.status()).toBe(200);
+    expect(await page.title()).toContain("Panel title for post 12");
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Panel description for post 12.");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Panel title for post 12");
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", "Panel description for post 12.");
+    const image = await attr(page, 'meta[property="og:image"]');
+    const imageUrl = new URL(image!);
+    expect(imageUrl.pathname, "the panel image replaces the default").toBe("/_image");
+    expect(imageUrl.searchParams.get("href"), "it is the media record's file, sized to 1200 by 600").toContain("/_emdash/api/media/file/fixture-post-11.png");
+    expect(imageUrl.searchParams.get("w")).toBe("1200");
+    expect(imageUrl.searchParams.get("h")).toBe("600");
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", "Fixture post 12");
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.locator("main h1")).toHaveText("Fixture post 12");
+  });
+
+  test("a page's head carries the panel description and a canonical naming its own path", async ({ page }) => {
+    const response = await page.goto("/fixture-no-alt-page/");
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Panel description for the page with no alt text.");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${ORIGIN}/fixture-no-alt-page/`);
+    await expect(page.locator("main h1")).toHaveText("A page whose picture has no alt text");
+  });
+
+  test("a project's head carries the panel title and its h1 is the project's title", async ({ page }) => {
+    const response = await page.goto("/projects/fixture-project-03/");
+    expect(response?.status()).toBe(200);
+    expect(await page.title()).toContain("Panel title for project 03");
+    await expect(page.locator("main h1")).toHaveText("Fixture project 03");
+  });
+
+  for (const path of ["/writing/fixture-post-10/", "/fixture-h1-body/", "/projects/fixture-project-04/"]) {
+    test(`${path} is marked noindex in the panel and its head says so`, async ({ page }) => {
+      expect((await page.goto(path))?.status()).toBe(200);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    });
+  }
+
+  test("an entry with an empty panel keeps today's head", async ({ page }) => {
+    await page.goto("/writing/fixture-post-11/");
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    expect(await page.title()).not.toContain("Panel title");
+  });
+
+  // Plan, Risks: a `seo`-only update must leave a published entry published, with no draft revision. The route is
+  // idempotent, so calling it again is the same write the setup project made.
+  test("a seo-only update leaves every entry published with no draft revision", async ({ request }) => {
+    const response = await request.post("/seo-panel/");
+    expect(response.status()).toBe(200);
+    const { written } = (await response.json()) as { written: { collection: string; slug: string; status: string; draftRevision: string | null }[] };
+    expect(written).toHaveLength(6);
+    for (const entry of written) {
+      expect(entry.status, `${entry.collection}/${entry.slug}`).toBe("published");
+      expect(entry.draftRevision, `${entry.collection}/${entry.slug} has a draft revision`).toBeNull();
+    }
+  });
 });

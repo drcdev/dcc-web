@@ -104,6 +104,8 @@ export function prepareFixtureSite(siteRoot: string): void {
   cpSync(resolve(repoRoot, "tests/fixtures/server/preview-link.ts"), resolve(siteRoot, "src/pages/preview-link.ts"));
   // The page that inserts the one media record the seeded unsized picture names (fixture only, like the one above; issue #244).
   cpSync(resolve(repoRoot, "tests/fixtures/server/media-record.ts"), resolve(siteRoot, "src/pages/media-record.ts"));
+  // The page that writes the SEO panel values the seeded tests read (fixture only, like the ones above; spec 058).
+  cpSync(resolve(repoRoot, "tests/fixtures/server/seo-panel.ts"), resolve(siteRoot, "src/pages/seo-panel.ts"));
 }
 
 async function buildSite(): Promise<void> {
