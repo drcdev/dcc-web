@@ -2,17 +2,19 @@
 
 ## Goal
 
-Remove the agent tooling that nothing calls, and stop the secret scan reading the old per-change
-records on every run, as issue [#265](https://github.com/drcdev/dcc-web/issues/265) and item C2 of
-`docs/complexity-review.md` (phase C) describe. Four Spec Kit skills (tasks to issues, and the git
-initialize, remote and validate skills), the setup walkthrough skill, the Spec Kit workflow file, the
-hooks that do nothing, and the PowerShell and Python copies of the git scripts go. The records under
-`specs/`, `.specify/chores` and `.specify/bugs` stay in the tree and go into `.secretlintignore`. The
-`/change` pipeline keeps every skill and commit event it uses. No visible change.
+Remove the agent tooling that nothing calls, as issue [#265](https://github.com/drcdev/dcc-web/issues/265)
+and item C2 of `docs/complexity-review.md` (phase C) describe. Four Spec Kit skills (tasks to issues, and the
+git initialize, remote and validate skills), the setup walkthrough skill, the Spec Kit workflow file, the hooks
+that do nothing, and the PowerShell and Python copies of the git scripts go. This run delivers the removals of
+#265, and its PR says `Part of #265`. The other part of #265, adding the records under `specs/`,
+`.specify/chores` and `.specify/bugs` to `.secretlintignore`, moved to bug issue
+[#277](https://github.com/drcdev/dcc-web/issues/277) (decision 7). The `/change` pipeline keeps every skill and
+commit event it uses. No visible change.
 
 ## Acceptance
 
-Before-measurements were taken on 2026-12-08 at `origin/main` 6c1116df (this branch had no changes yet).
+Before-measurements were taken on 2026-12-08 at `origin/main` 6c1116df, before this branch had changes; the
+tracked-file total was re-taken after this plan's first commit.
 
 1. **The removed files are gone.** Before: 20 tracked files, 2,910 lines (`git ls-files <path> | xargs wc -l`):
    the five skill directories (`speckit-taskstoissues` 112, `speckit-git-initialize` 53, `speckit-git-remote` 49,
@@ -20,7 +22,7 @@ Before-measurements were taken on 2026-12-08 at `origin/main` 6c1116df (this bra
    `speckit.git.{initialize,remote,validate}.md` (3 files, 143), `scripts/powershell/` and `scripts/python/`
    under `.specify/extensions/git/` (8 files, 1,942), `scripts/bash/initialize-repo.sh` (54) and
    `tests/unit/setup/skill-behaviour.test.ts` (159). After: `git ls-files` on each path prints nothing.
-   Tracked files go from 1,451 to 1,433 (minus 20, plus the new secret-scan test and this plan).
+   Tracked files (`git ls-files | wc -l`) go from 1,452 (with this plan committed) to 1,432.
 2. **Nothing outside the records names a removed thing.** Source: `git grep -lE
    'setup-walkthrough|speckit-taskstoissues|speckit[-.]git[-.](initialize|remote|validate)|scripts/python|initialize[-_]repo|workflow-registry|before_constitution|taskstoissues|init_commit_message'
    -- . ':!specs/' ':!.specify/chores/' ':!.specify/bugs/'`. Before: 23 files, 75 lines. After: exactly 3
@@ -41,18 +43,9 @@ Before-measurements were taken on 2026-12-08 at `origin/main` 6c1116df (this bra
      exactly `speckit.git.feature` and `speckit.git.commit`; `.registry` `manifest_hash` for git equals
      `sha256:` + `shasum -a 256 .specify/extensions/git/extension.yml`.
    - `.specify/integrations/claude.manifest.json` has no `speckit-taskstoissues` entry and still parses.
-4. **The secret scan skips the records and still scans the live tree.** Before: `.secretlintignore` lists 5
-   patterns and secretlint scans every tracked file, including 717 record files with 110,077 lines
-   (`specs/` 572 files, 75,767 lines; `.specify/chores` 118, 31,639; `.specify/bugs` 27, 2,671; `git ls-files
-   -z <dir> | xargs -0 cat | wc -l`). `bash scripts/run-guarded.sh 300 pnpm run lint:secrets` took 2.6 s
-   wall time, `RUN_EXIT=0` (two runs, same time). After: the new test in W1 was seen to fail first and
-   passes: a planted secret is reported in each live sample path and in none of the three record roots;
-   `pnpm run lint:secrets` is `RUN_EXIT=0`, and its time is recorded in the PR body (expected lower; the
-   time is reported, not a pass condition).
-5. **The gate is green.** `node scripts/ci/changed-paths.ts --base origin/main` gives the full tier (test
-   and `.secretlintignore` changes); CI's `verify` passes. The targeted files
-   (`tests/unit/ci/changed-paths.test.ts`, the new secret-scan test, `tests/unit/setup/`) pass locally under
-   the guard, then `pnpm run verify:quick`.
+4. **The gate is green.** `node scripts/ci/changed-paths.ts --base origin/main` gives the full tier (a test
+   file changes); CI's `verify` passes. The targeted files (`tests/unit/ci/changed-paths.test.ts`,
+   `tests/unit/setup/`) pass locally under the guard, then `pnpm run verify:quick`.
 
 ## Scope
 
@@ -63,15 +56,16 @@ In:
 - Remove the dead hook entries from `extensions.yml`, the git `extension.yml` and `git-config.yml`, and
   the removed commands from `extension.yml`, `.registry` and `claude.manifest.json`; update the git
   `README.md` to match.
-- Add the three record roots to `.secretlintignore`, with a test that the scan still covers the live tree.
 - Replace the removed sample paths in `tests/unit/ci/changed-paths.test.ts` with live ones.
 - Reword the prose that names the walkthrough (`docs/setup.md` line 6, the comment at
-  `scripts/setup-check/items.ts` line 2) and the secretlint scope in `docs/testing.md`.
-- Record C2 as done in `docs/complexity-review.md`, and one sentence in `CLAUDE.md` on what a git extension
-  reinstall brings back.
+  `scripts/setup-check/items.ts` line 2).
+- Record the C2 removals as done in `docs/complexity-review.md`, and one sentence in `CLAUDE.md` on what a git
+  extension reinstall brings back.
 
 Out:
 
+- The `.secretlintignore` change for the records and its test, and the secretlint scope wording in
+  `docs/testing.md`: moved to #277 (decision 7).
 - The kept `speckit-*` skills and Spec Kit's command docs for `feature` and `commit` (their PowerShell
   lines stay; decision 3). `config-template.yml` (decision 4).
 - The hand-enabled `after_bug_*` and `after_chore_*` events, `after_constitution`, `after_checklist`,
@@ -83,26 +77,19 @@ Out:
 
 Follow-ups (PR body):
 
+- #277: make the secret scan detect secrets again, and move the records into `.secretlintignore` (the
+  remaining part of #265).
 - `speckit-checklist`, `speckit-analyze` and `speckit-converge` are also unused by `/change`; removing them
   (and the `after_checklist`/`after_analyze` hooks) would be a separate decision for Don.
-- New record files are no longer secret-scanned. If that matters, a later change could scan only the
-  record files a pull request adds or changes.
 
 ## Principles touched
 
-- **I. Tests and the Release Gate.** The `.secretlintignore` change alters what a check covers, so it starts
-  with a unit test seen to fail (W1). Deleting `skill-behaviour.test.ts` removes tests whose subject is
-  deleted; it is not a layer removal, and the coverage mapping is in W2. The `changed-paths` sample swaps keep
-  every assertion. The gate runs as it is after the change. "Checks are never weakened": the scan of code,
-  config, docs and skills is unchanged and W1's test pins that; dropping the records from the scan is Don's
-  decision 6 in `docs/complexity-review.md`, carried by this issue.
-- **III. First-Party Before Custom.** Uses secretlint's own ignore file; the test drives the secretlint CLI
-  rather than re-implementing its matching.
-- **VI. Privacy and Secrets.** Secrets stay out of the tree: the scan still runs on every file that can ship
-  or configure the site. The planted test secret is built at run time so no matchable literal is committed.
+- **I. Tests and the Release Gate.** Deleting `skill-behaviour.test.ts` removes tests whose subject is
+  deleted; it is not a layer removal, and the coverage mapping is in W1. The `changed-paths` sample swaps keep
+  every assertion. No check is skipped or narrowed; the gate runs as it is after the change.
 - **Workflow.** `/change` keeps every skill and commit event it uses (`speckit-specify`, `-clarify`, `-plan`,
   `-tasks`, `-implement`, `-bug-assess`, `-bug-fix`, `-bug-test`, `-git-commit`, `-git-feature`,
-  `-constitution`; events listed in acceptance 3).
+  `-constitution`; events listed in acceptance 3). Out-of-scope work goes to #277 and the follow-ups.
 
 ## Decisions made in planning
 
@@ -129,36 +116,19 @@ Follow-ups (PR body):
 5. **The three command docs `speckit.git.{initialize,remote,validate}.md` go.** Not named by the issue, but
    they are the sources of the removed skills and are dropped from `provides.commands` and
    `registered_commands`.
-6. **This change's own record directory falls under the new ignore.** It holds only this plan, which
-   contains no secrets; that is the accepted trade-off of decision 6 (follow-up above).
-7. **`docs/complexity-review.md` is updated**, because it tracks status (C1 carries "Done in #264").
+6. **`docs/complexity-review.md` is updated**, because it tracks status (C1 carries "Done in #264").
+7. **The secret-scan part moved to #277 (2026-12-08).** The implement subagent for the old secret-scan item
+   found, and the orchestrator confirmed, that the secret scan detects nothing: `.secretlintrc.json` names
+   `@secretlint/secretlint-rule-preset-recommend`, which is not in `package.json`, `pnpm-lock.yaml` or
+   `node_modules`, and secretlint 14.0.1 ships no rules, so `pnpm run lint:secrets` exits 0 whatever a file
+   contains. A test of the ignore file could not be seen to fail for the right reason. Don chose to fix the scan
+   in bug issue #277, which also takes the `.secretlintignore` change; this run does the removals and docs only.
 
 ## Work items
 
-Order: W1 first (adds a test; the tree stays green), then W2, W3, W4. W2 and W3 touch different files.
+Order: W1, W2, W3. W1 and W2 touch different files; each leaves the tree green.
 
-### W1: Secret scan skips the records and still scans the live tree
-
-- [ ] Files: new `tests/unit/ci/secretlint-ignore.test.ts`; `.secretlintignore`; `docs/testing.md` (line 14,
-  the secretlint "Whole repository" scope cell).
-- Test (new-first, primary layer unit, Vitest `unit` project): in a temp directory under `os.tmpdir()`, copy
-  the repository's `.secretlintrc.json` and `.secretlintignore`, symlink the repository's `node_modules`, and
-  write the same planted secret to live sample paths (`src/x.ts`, `docs/x.md`, `scripts/x.ts`,
-  `.specify/memory/x.md`, `.specify/extensions/git/x.yml`, `.claude/skills/x/SKILL.md`, `x.json`) and record
-  sample paths (one under each of `specs/`, `.specify/chores/`, `.specify/bugs/`). Run the repository's
-  `node_modules/.bin/secretlint "**/*"` with that cwd and assert: non-zero exit, every live path named in the
-  output, no record path named. Build the secret at run time from parts (for example a private key block for
-  the recommend preset's private-key rule) so the committed file holds no matchable literal; the "every live
-  path reported" assertion proves the sample is detected. If the CLI cannot resolve the preset from the temp
-  cwd, pass `--secretlintrc` and `--secretlintignore` with absolute paths instead; the assertions do not
-  change. Run it and see it fail on the record paths before editing `.secretlintignore`.
-- Change: add `specs/`, `.specify/chores/`, `.specify/bugs/` to `.secretlintignore` (keep the five existing
-  lines). Reword the `docs/testing.md` scope to "Whole repository except the per-change records (`specs/`,
-  `.specify/chores/`, `.specify/bugs/`)".
-- Verify: the new test and `pnpm run lint:secrets` under `scripts/run-guarded.sh`; record the lint time
-  (acceptance 4).
-
-### W2: Remove the setup walkthrough skill and its test
+### W1: Remove the setup walkthrough skill and its test
 
 - [ ] Files: delete `.claude/skills/setup-walkthrough/` and `tests/unit/setup/skill-behaviour.test.ts`; edit
   `tests/unit/ci/changed-paths.test.ts`, `docs/setup.md` (line 6), `scripts/setup-check/items.ts` (comment,
@@ -191,7 +161,7 @@ Order: W1 first (adds a test; the tree stays green), then W2, W3, W4. W2 and W3 
 - Verify: `tests/unit/ci/changed-paths.test.ts` and `tests/unit/setup/` under the guard, then
   `pnpm run verify:quick` under the guard.
 
-### W3: Remove the unused Spec Kit skills, workflow, commands, hooks and scripts
+### W2: Remove the unused Spec Kit skills, workflow, commands, hooks and scripts
 
 - [ ] Files, delete: `.claude/skills/speckit-taskstoissues/`, `.claude/skills/speckit-git-initialize/`,
   `.claude/skills/speckit-git-remote/`, `.claude/skills/speckit-git-validate/`,
@@ -212,10 +182,10 @@ Order: W1 first (adds a test; the tree stays green), then W2, W3, W4. W2 and W3 
   the other bash scripts.
 - Test: `no behaviour: n/a (agent tooling only; the removed hooks were no-ops, and no site, CI or test code
   reads these files)`. Mechanical check: acceptance 1 to 3 (`git ls-files`, the `git grep` counts minus the
-  README and docs that W4 edits, the `python3 -c 'import yaml'` key sets, JSON parse of `.registry` and
+  README and docs that W3 edits, the `python3 -c 'import yaml'` key sets, JSON parse of `.registry` and
   `claude.manifest.json`, the `manifest_hash` match). Then `pnpm run verify:quick` under the guard.
 
-### W4: Docs that describe the removed tooling
+### W3: Docs that describe the removed tooling
 
 - [ ] Files: `.specify/extensions/git/README.md`, `CLAUDE.md` ("Spec Kit extensions"),
   `docs/complexity-review.md` (row C2).
@@ -225,21 +195,19 @@ Order: W1 first (adds a test; the tree stays green), then W2, W3, W4. W2 and W3 
 - `CLAUDE.md`: one sentence after the reinstall note: a reinstall of the git extension also brings back the
   removed commands, hooks and the PowerShell and Python scripts, which are deleted again. Avoid the removed
   names as literals (acceptance 2).
-- `docs/complexity-review.md`: append "Done in #265: ..." to C2's second cell with the measured figures
-  (files and lines removed, record lines no longer scanned, the secretlint time before and after), in the
-  style of C1's row, without the literal removed names.
+- `docs/complexity-review.md`: append to C2's second cell that the removals are done in #265, with the
+  measured figures (files and lines removed, hooks from 18 to 9), and that the records' move into
+  `.secretlintignore` moved to #277 with the fix for the secret scan. Follow C1's style and avoid the literal
+  removed names.
 - Test: `no behaviour: n/a (docs)`. Mechanical check: acceptance 2 exact remaining-file lists. Run
   `bash scripts/run-guarded.sh 600 bash -c 'pnpm run lint:secrets && pnpm run test:unit'`.
 
 ## Risks
 
-- **New records are not secret-scanned.** A secret pasted into a plan or assessment would pass the local and
-  CI scan. Accepted by decision 6; follow-up named above. GitHub's own secret scanning, if on, is unaffected.
 - **A Spec Kit update or git extension reinstall** restores the removed skills, scripts, commands and hooks
   (and drops the hand-enabled bug and chore events, as `CLAUDE.md` already warns). The new `CLAUDE.md`
   sentence covers it.
-- **The W1 test depends on the secretlint CLI** resolving its preset from a temp directory; the fallback in
-  W1 covers it. A preset change that stops detecting the planted sample fails the "every live path reported"
-  assertion loudly rather than passing silently.
+- **The secret scan currently detects nothing** (decision 7). This run neither fixes nor depends on it; #277
+  does, and the PR body says so.
 - **Sibling worktrees** may edit `tests/unit/ci/changed-paths.test.ts` or `CLAUDE.md`; conflicts are textual
   and resolved at merge.
