@@ -16,7 +16,7 @@ import { parseArgs } from "node:util";
  *
  * It writes two outputs. `tier` is above. `script_tests` says whether the shell-script tests in
  * `tests/scripts/` run: they run copies of files under `scripts/` in a sandbox, so they run unless every
- * changed path is one they cannot read (see SCRIPT_TESTS_UNAFFECTED_PREFIXES). Every push to `main` runs
+ * changed path is one they cannot read (see SCRIPT_TESTS_UNAFFECTED_PREFIXES). Every full-tier push to `main` runs
  * them, and so does anything not positively recognised (fail closed).
  */
 

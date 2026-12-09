@@ -185,7 +185,7 @@ recognised runs the full gate, and an unset or unknown `tier` makes `verify` fai
 **Local tier.** Before opening a pull request, the pipelines run `node scripts/ci/changed-paths.ts --base
 origin/main` after `git fetch origin`. It prints `tier=<tier>: <reason>` and writes no file. The pipelines then run
 only that tier's checks: `pnpm run lint:secrets` for skip-safe, `pnpm run lint:secrets && pnpm run test:unit` for
-docs, and `pnpm run verify` for full. The same command prints the `script_tests` value too. The full local gate
+docs, and `pnpm run verify` for full. On the full tier the reason ends by saying whether the shell-script tests run. The full local gate
 (`verify`, through `vitest run`) and `verify:quick` always run the shell-script tests; only CI narrows them. CI
 recomputes the tier and remains the gate.
 
@@ -200,7 +200,7 @@ those tests can read: `src/`, `worker/`, `public/`, `seed/`, `migrations/`, `tes
 `package.json`, `pnpm-lock.yaml`, `.nvmrc`, `vitest.config.ts`, `.github/`, `setup/`, `scripts/`, `tests/scripts/`
 and any path not recognised.
 
-The rule fails closed. The tests also run on every push to `main`, whatever the paths, and whenever the event is
+The rule fails closed. The tests also run on every full-tier push to `main`, whatever the paths, and whenever the event is
 unknown, the diff could not be computed or is empty, or a path is malformed. The skip-safe and docs tiers never
 run them, because a change in those tiers cannot touch anything they read. The setup-check tests (`github-*`,
 `drift.test.ts` and the rest of `tests/unit/setup/`) stay in the always-run `unit` project: all of them together
