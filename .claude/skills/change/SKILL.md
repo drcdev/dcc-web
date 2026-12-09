@@ -38,13 +38,15 @@ it yourself; the assess skill carries the URL trust policy.
 With no size given, infer it from the labels and text. Between small and feature, choose feature. A fix that
 restores intended behaviour is a bug even when it is visible; new behaviour is a feature.
 
-| Size    | Phases                                | Branch                                      | Records (the only committed records)                               | Commit events                                                 |
-| ------- | ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------- |
-| small   | plan, implement, review               | `chore/<slug>`                              | `.specify/chores/<slug>/plan.md`                                   | `after_chore_plan`, `after_chore_implement`                   |
-| feature | specify, clarify, plan, implement, review | `NNN-<short>` from `speckit-git-feature` | `specs/<feature>/spec.md` and `plan.md`                            | `after_specify`, `after_clarify`, `after_plan`, `after_implement` |
-| bug     | assess, implement, review             | `bugfix/<slug>`                             | `.specify/bugs/<slug>/assessment.md`                               | `after_bug_assess`, `after_bug_fix`                           |
+| Size    | Phases                                           | Branch                                   | Records (the only committed records)            | Commit events                                                                    |
+| ------- | ------------------------------------------------ | ---------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| small   | plan, implement, review                          | `chore/<slug>`                           | `.specify/chores/<slug>/plan.md`                | `after_chore_plan`, `after_chore_implement`                                      |
+| feature | specify, clarify, plan, tasks, implement, review | `NNN-<short>` from `speckit-git-feature` | `specs/<feature>/spec.md`, `plan.md`, `tasks.md` | `after_specify`, `after_clarify`, `after_plan`, `after_tasks`, `after_implement` |
+| bug     | assess, fix, test, review                        | `bugfix/<slug>`                          | `.specify/bugs/<slug>/assessment.md`            | `after_bug_assess`, `after_bug_fix` (test commits nothing)                       |
 
-A small run takes about 3 subagents, a feature about 6 and a bug 3, plus 2 per fix round.
+A feature and a bug run Spec Kit's minimum steps; a small change uses no Spec Kit phase skill. A small run takes
+about 3 subagents, a feature about 7 (specify, clarify, plan, tasks, implement 1-2, review) and a bug 4, plus 2 per
+fix round (3 for a bug, which re-runs test).
 
 **Promotion is one-way.** If a small change turns out to change what a visitor sees, or a bug turns out to need
 new behaviour, stop and tell the user to re-run as a feature. Preflight stops a feature run started on a
@@ -60,8 +62,8 @@ to specify as input with `git show <old-branch>:<plan path>`. Never demote: a fe
 - A failed `drc-agents` switch (frame, "Open the PR").
 - An empty input or a thin issue.
 
-Otherwise never ask "shall I proceed?". Stop early only on a red gate, a promotion, an `invalid` verdict, an
-exhausted fix loop or a phase failure you cannot resolve, and report exactly where things stand.
+Otherwise never ask "shall I proceed?". Stop early only on a red gate, a promotion, an `invalid` verdict,
+exhausted fix rounds or a phase failure you cannot resolve, and report exactly where things stand.
 
 ## Preflight and branch
 
@@ -70,8 +72,10 @@ exhausted fix loop or a phase failure you cannot resolve, and report exactly whe
 3. `git fetch origin`. HEAD must equal `origin/main` (on `main`, run `git merge --ff-only origin/main` first).
    That accepts `main` and a fresh worktree branch such as Orca's `drcdev/<name>`. The other accepted case is
    the current branch being this run's own branch: commit messages do not carry the event name, so detect the
-   resume point from the record files present and the ticked `- [x]` work items. Anything
-   else: stop and report. Parallel work belongs in separate worktrees.
+   resume point from the record files present, the ticked `- [x]` work items in a small `plan.md`, the ticked
+   tasks in a feature's `tasks.md`, and for a bug whether `git diff --stat origin/main...HEAD` shows changes
+   outside `.specify/` (the fix is in; run test). Anything else: stop and report. Parallel work belongs in
+   separate worktrees.
 4. Derive the slug yourself: 2-4 kebab-case words from the summary, with the phase in the slug when the run
    delivers one phase of an issue (`verify-gate-phase-2`). It must be unique: if `.specify/chores/<slug>/` or
    `.specify/bugs/<slug>/` exists, add `-2`, `-3`. Pass `slug=<slug>` to every subagent.
@@ -80,6 +84,9 @@ exhausted fix loop or a phase failure you cannot resolve, and report exactly whe
    it. Pass `--number` one above the highest in `specs/` and `git branch -a`, so parallel worktrees do not clash;
    the specify subagent receives the value for the `speckit-git-feature` hook.
    Afterwards delete a worktree start branch with `git branch -d <start>`, never `main`.
+6. Bug only: append `.specify/bugs/*/fix.md` and `.specify/bugs/*/test.md` to
+   `$(git rev-parse --git-common-dir)/info/exclude` if they are missing. `speckit-git-commit` stages everything;
+   this keeps the two reports on disk for the test phase, out of every commit and out of `git status`.
 
 ## Decision gate
 
@@ -107,16 +114,23 @@ Fill the frame's Subagent prompt for each phase and name the frame sections it m
   `checklists/requirements.md`. State the accessibility expectation (WCAG 2.2 AA). Return the branch, the spec
   directory and the requirement count.
 - **clarify** (feature, opus, `speckit-clarify`). See "Clarify" below.
-- **plan** (small and feature, opus, no skill). Write `plan.md` per the frame's "Plan format". Explore the
-  codebase yourself; there is no separate explore phase. Pass the description, the gate decisions and the spec
-  path (feature). Return the work-item count, any `[NEEDS DECISION]` items verbatim, the goal and acceptance with
-  the before-measurement (small), and the decisions made.
+- **plan** (small, opus, no skill). Write `plan.md` per the frame's "Plan format", which is for the small size
+  only. Explore the codebase yourself; there is no separate explore phase. Pass the description and the gate
+  decisions. Return the work-item count, any `[NEEDS DECISION]` items verbatim, the goal and acceptance with the
+  before-measurement, and the decisions made.
+- **plan** (feature, opus, `speckit-plan`). Pass the description and the gate decisions as args. The subagent
+  follows the frame's "Feature plan": it folds what matters from the side files into `plan.md`, deletes them,
+  and commits with `after_plan`. Return the requirement coverage, any `[NEEDS DECISION]` items verbatim, the
+  decisions made, and the validation scenarios and contract notes for the PR body.
+- **tasks** (feature, sonnet, `speckit-tasks`). Follow the tasks template: tests are required and every test
+  task names its layer. A task a subagent cannot verify locally carries `[PREVIEW-CHECK]`. Commit with
+  `after_tasks`. Return the task count, the `## Phase` headings and the preview-check tasks.
 - **assess** (bug, opus, `speckit-bug-assess`, automated mode). Pass the report, the URL if any and `slug=`. Name
-  the layer the reproducing test belongs at. If the fix has more than one step, list the steps as `### W<n>`
-  headings in the remediation. Return the verdict, the severity, the root cause in one sentence and any
-  `[NEEDS CLARIFICATION]` items verbatim.
-- **implement** (all sizes, sonnet, no skill). See "Implement" below. Event `after_implement`,
-  `after_chore_implement` or `after_bug_fix`.
+  the layer the reproducing test belongs at. Return the verdict, the severity, the root cause in one sentence and
+  any `[NEEDS CLARIFICATION]` items verbatim.
+- **implement** (small and feature, sonnet). See "Implement" below. Event `after_chore_implement` or
+  `after_implement`.
+- **fix** and **test** (bug, sonnet). See "Fix and test (bug)" below.
 - **review** (all sizes, opus, no skill). See "Review" below. It commits nothing.
 
 ### Clarify (feature)
@@ -135,7 +149,7 @@ size takes the promotion path.
 ### Verdict gate (bug)
 
 - `invalid`: stop. Report the verdict and rationale. Delete nothing; the branch and assessment stay for the user.
-- `valid`: go on to implement.
+- `valid`: go on to fix.
 - "likely valid, needs reproduction" with unresolved `[NEEDS CLARIFICATION]` items: ask each as a question with
   `AskUserQuestion`, plus a final choice of proceed anyway or abort. Send the answers to the assess agent with
   `SendMessage`: "Update `assessment.md` with these answers; the orchestrator confirms the overwrite; then
@@ -143,37 +157,55 @@ size takes the promotion path.
 
 ### Implement
 
-Get the items with `grep -E '^### W[0-9]+' <plan>`. For a bug, the assessment's remediation is one item unless it
-lists steps. One sonnet subagent takes the items in order and commits after each. When a plan has more than 4
-items, split them across two subagents. Replace a subagent that stops with items left, or that reports a large
-context, with a fresh one for the rest.
+Small: get the items with `grep -E '^### W[0-9]+' <plan>`. Feature: get the task phases with
+`grep -E '^## Phase' specs/<feature>/tasks.md`. One sonnet subagent takes the items or phases in order and commits
+after each. When there are more than 4, split them across two subagents. Replace a subagent that stops with work
+left, or that reports a large context, with a fresh one for the rest.
 
 Prompt: the frame's Subagent prompt, plus: "Read frame sections 'Rules for every phase', 'Inner loop and gate' and
-'Preview checks'. Do only items N-M. Work test-first; for a bug, add the failing reproduction at the assessment's
-layer, see it fail, then fix minimally. Test moves and visible changes in a small run follow the frame's 'Rules
-for every phase'. Tick each item in the plan; a bug has no `plan.md`, so its items are the `### W<n>` steps in
-`assessment.md` if it has them, otherwise nothing is ticked. If the plan is wrong, stop and say so plainly rather
-than improvising."
+'Preview checks'. Small: do only items N-M and tick each in `plan.md`. Feature: invoke `speckit-implement` for
+task phases N-M only, in order; it ticks each task in `tasks.md`. Leave ignore files alone unless a task names
+them. Work test-first. Test moves and visible changes in a small run follow the frame's 'Rules for every phase'.
+If the plan or tasks are wrong, stop and say so plainly rather than improvising."
 
-It returns the files changed, the tests run with results and layers, the preview checks, and anything the plan got
-wrong. A red suite it cannot fix, or a wrong plan, stops the run and reports which items are done and what is red
-(a bug enters the fix loop). Do not re-plan silently; the user decides whether to resume. Subagents follow the frame's
-'Inner loop and gate'.
+It returns the files changed, the tests run with results and layers, the preview checks, and anything the plan or
+tasks got wrong. A red suite it cannot fix, or a wrong plan, stops the run and reports which items or tasks are
+done and what is red. Do not re-plan silently; the user decides whether to resume.
+
+### Fix and test (bug)
+
+- **fix** (sonnet, `speckit-bug-fix`, `slug=<slug>`). Prompt adds: "Read frame sections 'Rules for every phase',
+  'Inner loop and gate' and 'Preview checks'. The orchestrator confirms the overwrite of any old `fix.md` or
+  `test.md`; delete them first. Add the failing reproduction at the assessment's layer, see it fail, then apply
+  the remediation minimally. `fix.md` stays on disk, uncommitted, for the test phase. Commit with
+  `after_bug_fix`." It returns the status, files changed, tests with layers, any deviation from the assessment
+  and the follow-ups.
+- **test** (sonnet, `speckit-bug-test`, `slug=<slug>`). Prompt adds: "Read frame section 'Inner loop and gate'.
+  Run the reproduction, the new tests and the changed modules' tests under the guard. Change no source and
+  commit nothing. When done, delete `fix.md` and `test.md`." It returns the result (verified, partial or failed),
+  each check with its result, and the residual risks.
+
+`failed`, a red check behind `partial`, a fix that reports the assessment wrong, or a red suite the fix cannot
+clear enters the fix rounds. `partial` only because the reproduction needs the preview goes on to review, with
+the reproduction as a preview check.
 
 ### Review
 
-A fresh opus subagent, read-only: it edits nothing, commits nothing and writes no report file. It reads the frame's 'Rules for every phase' and
-'Plan format', the plan (and `spec.md` or `assessment.md`), then `git diff origin/main...HEAD`, and checks that:
+A fresh opus subagent, read-only: it edits nothing, commits nothing and writes no report file. It reads the
+frame's 'Rules for every phase' and 'Plan format' (small) or 'Feature plan' (feature), the records (`plan.md`;
+`spec.md`, `plan.md` and `tasks.md`; or `assessment.md`), the fix and test summaries for a bug, then
+`git diff origin/main...HEAD`, and checks that:
 
-- every work item is done as planned and nothing beyond it;
+- every work item or task is done as planned and nothing beyond it;
 - for a feature, every functional requirement is covered and tested, and nothing is left unbuilt;
-- tests are present, at the layer the plan names, and green per the implement summaries;
+- tests are present, at the layer the plan or tasks name, and green per the implement or test summaries;
 - every coverage mapping is true and no check is weakened;
 - the change complies with the constitution, including accessibility (WCAG 2.2 AA) for any visible change and
   Principle VI (privacy and secrets) when the contact form or an API changes;
-- only the allowed records are committed;
+- only the allowed records are committed: `spec.md`, `plan.md` and `tasks.md` for a feature, `plan.md` for a
+  small change, `assessment.md` for a bug; no side file, `fix.md` or `test.md`;
 - `docs/testing.md` is updated when test layers moved;
-- for a bug, the reproduction and the changed modules' tests pass under the guard;
+- for a bug, the test phase ran the reproduction and the changed modules' tests under the guard, and they pass;
 - for a measured small change, the before-measurement is re-run.
 
 It returns text of at most 40 lines: findings as CRITICAL, HIGH or LOW with file and line, the before and after
@@ -182,13 +214,14 @@ pair, follow-ups and preview checks.
 ### Fix rounds (max 2)
 
 - **CRITICAL** (a constitution violation, a false coverage mapping, a weakened check, scope beyond the plan) or
-  **HIGH** (an item not done as planned, a missing test): a fresh sonnet implement subagent gets the findings
-  verbatim, then a fresh review runs.
-- **Bug:** a still-failing reproduction, or a fix subagent that reports the assessment wrong, first gets a fresh
-  opus re-assess. It invokes `speckit-bug-assess` for the same `slug=<slug>`, and the prompt tells it the
-  orchestrator confirms it must update the existing `assessment.md` in place (the skill otherwise refuses to
-  overwrite and picks a new slug). It updates `assessment.md` in place with the evidence inline and the re-assessment date, and
-  commits with `after_bug_assess`.
+  **HIGH** (an item or task not done as planned, a missing test): a fresh sonnet implement subagent gets the
+  findings verbatim, then a fresh review runs. For a bug the round is a fresh fix (`speckit-bug-fix` with the
+  findings), a fresh test, then a fresh review.
+- **Bug:** a `failed` test, a still-failing reproduction, or a fix subagent that reports the assessment wrong,
+  first gets a fresh opus re-assess. It invokes `speckit-bug-assess` for the same `slug=<slug>`, and the prompt
+  tells it the orchestrator confirms it must update the existing `assessment.md` in place (the skill otherwise
+  refuses to overwrite and picks a new slug). It updates `assessment.md` with the evidence inline and the
+  re-assessment date, and commits with `after_bug_assess`. Then fix, test and review run fresh.
 - After 2 rounds with findings open, stop and report them (a bug: the verdict history, what each fix tried, what
   still reproduces). Never run a third round.
 - **LOW** only: continue. Put the LOW findings in the PR body.
@@ -197,9 +230,9 @@ pair, follow-ups and preview checks.
 
 Run the tier yourself per the frame's "Inner loop and gate". A full tier needs Don's go-ahead first, then
 `pnpm run verify` in the foreground under the guard with a 600 s limit. Red: dispatch a fix subagent that fixes
-the cause and never the check, then run the gate again. If it cannot resolve the failure, stop (a bug: enter the
-fix loop). Never proceed red. A run
-whose goal is the gate's own duration records this run's wall time next to the before-measurement.
+the cause and never the check, then run the gate again. If it cannot resolve the failure, stop (a bug: enter the fix
+rounds). Never proceed red. A run whose goal is the gate's own duration records this run's wall time next to
+the before-measurement.
 
 ## Finish
 

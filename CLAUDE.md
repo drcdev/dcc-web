@@ -58,9 +58,10 @@ route and binding by binding, is in `docs/architecture.md`.
 ## Orchestration skills
 
 `/change` in `.claude/skills/change/` is the one pipeline for every change. It is sized small (no
-visible change; plans into `.specify/chores/<slug>/` on `chore/<slug>`), feature (spec and plan in
-`specs/<NNN-slug>/` on a numbered branch) or bug (assessment in `.specify/bugs/<slug>/` on
-`bugfix/<slug>`), and each size runs only the phases it needs. It began as a merge of four ported and local
+visible change; plans into `.specify/chores/<slug>/` on `chore/<slug>`), feature (spec, plan and tasks
+in `specs/<NNN-slug>/` on a numbered branch, through Spec Kit's specify, clarify, plan, tasks and
+implement) or bug (assessment in `.specify/bugs/<slug>/` on `bugfix/<slug>`, through the bug extension's
+assess, fix and test), and each size runs only the phases it needs. It began as a merge of four ported and local
 pipelines; the ported ones came from Don's `cadence` project (read-only clone at `.reference/cadence`,
 gitignored like `.reference/flux` for the design theme). Wording shared by the skill and its subagents lives
 once in `.claude/skills/change/frame.md`. There is no content pipeline: content is written and published in
@@ -83,7 +84,7 @@ Previews are one Worker: every non-`main` branch is a Worker Preview of `dcc-web
 
 The Spec Kit `git` extension creates the numbered feature branch for a feature and auto-commits after each
 phase with conventional commit messages (`.specify/extensions/git/git-config.yml`). The pipeline commits through
-`speckit-git-commit` with `after_specify`, `after_clarify`, `after_plan` and `after_implement` (feature),
-`after_chore_plan` and `after_chore_implement` (small), and `after_bug_assess` and `after_bug_fix` (bug). The bug
-and chore events are enabled **by hand** in that config file, because no extension declares them. Do not remove
+`speckit-git-commit` with `after_specify`, `after_clarify`, `after_plan`, `after_tasks` and `after_implement`
+(feature), `after_chore_plan` and `after_chore_implement` (small), and `after_bug_assess` and `after_bug_fix`
+(bug; the bug test phase commits nothing). The bug and chore events are enabled **by hand** in that config file, because no extension declares them. Do not remove
 them as unused, and re-add them if the git extension is ever reinstalled from its template.

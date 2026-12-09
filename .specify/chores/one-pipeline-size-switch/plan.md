@@ -447,3 +447,20 @@ Acceptance criteria 4 and 6 (the docs tier, `bash scripts/run-guarded.sh 600 pnp
   holds (or `frame.md`, which carries the same wording).
 - **Stale fixture strings.** `changed-paths.test.ts` keeps the old skill paths until #266; they are hypothetical
   inputs, so the test's meaning does not change.
+
+## Amendment after review (Don, 8 December 2026)
+
+Don reviewed the skill and decided the following. These decisions supersede this plan's choice of a custom plan
+and a plain implement subagent for features and bugs.
+
+1. When the pipeline uses Spec Kit, it uses Spec Kit's minimum steps. A feature runs `speckit-specify`,
+   `speckit-clarify`, `speckit-plan`, `speckit-tasks` and `speckit-implement`, then the shared review and the
+   gate. Checklist, analyze and converge stay out.
+2. A feature commits three records: `spec.md`, `plan.md` and `tasks.md`. What matters from `research.md`,
+   `data-model.md`, `quickstart.md`, `contracts/` and `checklists/` is folded into `plan.md` or returned for the
+   PR body, and those files are deleted before the phase commit, because `speckit-git-commit` stages everything.
+3. A bug runs the bug extension's three steps: `speckit-bug-assess`, `speckit-bug-fix` and `speckit-bug-test`,
+   then the shared review and the gate. Only `assessment.md` is committed; what `fix.md` and `test.md` record
+   goes in the PR body, and those files are never committed.
+4. The small size does not use Spec Kit and stays as planned: a custom `plan.md` with `### W<n>` items, a plain
+   implement subagent and the review.
