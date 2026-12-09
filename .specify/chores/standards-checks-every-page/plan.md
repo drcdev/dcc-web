@@ -523,7 +523,7 @@ Steps:
 
 ### W7 — docs/testing.md and the B4 note
 
-- [ ] Done.
+- [x] Done.
 
 Files: `docs/testing.md`, `docs/complexity-review.md`.
 
