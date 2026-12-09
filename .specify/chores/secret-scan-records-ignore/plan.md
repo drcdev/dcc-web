@@ -82,7 +82,7 @@ Follow-ups (for the PR body):
 
 ### W1: Secret-scan test, then the record paths in `.secretlintignore`
 
-- [ ] Add the test, see it fail, add the ignore entries, see it pass.
+- [x] Add the test, see it fail, add the ignore entries, see it pass.
 
 Files: `tests/unit/ci/secretlint.test.ts` (new), `.secretlintignore`.
 
