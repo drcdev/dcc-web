@@ -188,7 +188,7 @@ Order keeps the suite green after each item. Every Playwright run in the impleme
 mass `ECONNREFUSED` means a sibling holds the port, see `CLAUDE.md` memory notes; go to CI if so). The full suite is
 the orchestrator's gate, not an item's.
 
-### W1 — Budget: 19 measurements, one Playwright invocation
+### W1 — Budget: 19 measurements, one Playwright invocation [x]
 
 Files: `tests/unit/site/config-files.test.ts`, `tests/unit/ci/workflows.test.ts`, `playwright.config.ts`,
 `package.json`, `.github/workflows/ci.yml`, `tests/e2e/budget.spec.ts`, `tests/e2e/no-js.spec.ts`.

@@ -77,7 +77,7 @@ for (const template of TEMPLATES) {
     });
   }
 
-  test(`${template.name}: the served HTML has only the inline theme-init script and same-origin bundled module scripts`, async ({
+  test(`${template.name}: the served HTML has only the inline theme-init script and same-origin bundled module scripts, and a robots meta tag only on the not-found page`, async ({
     request,
     baseURL,
   }) => {
@@ -98,6 +98,11 @@ for (const template of TEMPLATES) {
       expect(script.attrs).toMatch(/type="module"/);
       expect(new URL(src, baseURL).origin).toBe(new URL(baseURL!).origin);
     }
+    // Indexing is decided per request from SITE_ENVIRONMENT (slice 9, GI2, GI3), unset on this server, so only the
+    // not-found page asks not to be indexed.
+    const robots = html.match(/<meta\b[^>]*\bname="robots"[^>]*>/i)?.[0];
+    if (template.name === "not-found") expect(robots).toMatch(/content="[^"]*noindex/);
+    else expect(robots).toBeUndefined();
   });
 }
 

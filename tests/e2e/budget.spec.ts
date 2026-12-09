@@ -3,8 +3,8 @@
 // Lighthouse's "slow 4G" network (150 ms RTT, 1.6 Mbps down, 750 kbps up) and
 // 4x CPU slowdown at 390x844 (FR-027, SC-004; research R12).
 //
-// Carried forward from the placeholder: readable with JavaScript disabled, a
-// robots meta tag rule (changed in slice 9, GI2), and lang="en".
+// The placeholder's other checks (readable with JavaScript off, the robots meta tag rule, lang="en") are
+// held by a11y.spec.ts and no-js.spec.ts, not here.
 // Deliberately dropped (superseded by the spec's budget; listed for the PR
 // description, T097): "zero <script> elements", "CLS exactly 0" and
 // "total under 30 KB". The total-transfer limit is 150 KB since feature 018 (self-hosted type).
@@ -113,29 +113,6 @@ for (const template of TEMPLATES) {
       expect(m.longTaskMs, "long-task time (ms)").toBeLessThanOrEqual(BUDGET.longTaskMs);
       expect(m.jsBytes, "JavaScript transferred (bytes)").toBeLessThanOrEqual(BUDGET.jsBytes);
       expect(m.totalBytes, "total transferred (bytes)").toBeLessThanOrEqual(BUDGET.totalBytes);
-    });
-
-    test("is readable with JavaScript disabled", async ({ browser }) => {
-      const context = await browser.newContext({ javaScriptEnabled: false });
-      const page = await context.newPage();
-      await page.goto(template.path);
-      expect((await page.locator("main").innerText()).trim().length).toBeGreaterThan(0);
-      await context.close();
-    });
-
-    // Slice 9 (GI2, GI3): indexing is decided per request from the Worker's `SITE_ENVIRONMENT`, unset on this server,
-    // so only the not-found page asks not to be indexed. This replaces "every page is noindex because a local build is
-    // not a main build" (spec FR-010d until slice 9).
-    test("asks not to be indexed only when it is the not-found page", async ({ page }) => {
-      await page.goto(template.path);
-      const robots = page.locator('meta[name="robots"]');
-      if (template.name === "not-found") await expect(robots).toHaveAttribute("content", /noindex/);
-      else await expect(robots).toHaveCount(0);
-    });
-
-    test('has lang="en" on <html>', async ({ page }) => {
-      await page.goto(template.path);
-      await expect(page.locator("html")).toHaveAttribute("lang", "en");
     });
   });
 }

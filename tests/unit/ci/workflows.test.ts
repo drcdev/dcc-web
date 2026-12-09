@@ -44,7 +44,7 @@ describe(".github/workflows/ci.yml", () => {
     const owners: Record<string, string[]> = {
       static: ["pnpm run lint:secrets", "pnpm run lint", "pnpm run typecheck", "pnpm run test:unit", "pnpm run test:worker"],
       "build-tests": ["pnpm run build", "pnpm run test:build"],
-      e2e: ["pnpm run test:e2e:parallel", "pnpm run test:budget"],
+      e2e: ["pnpm run test:e2e"],
     };
     for (const [id, commands] of Object.entries(owners)) {
       const text = job(contents, id);
@@ -54,6 +54,9 @@ describe(".github/workflows/ci.yml", () => {
       }
     }
     expect(contents).not.toMatch(/pnpm run verify/);
+    for (const retired of ["pnpm run test:e2e:parallel", "pnpm run test:budget"]) {
+      expect(runCount(contents, retired), `${retired} is gone from ci.yml`).toBe(0);
+    }
   });
 
   it("installs with --frozen-lockfile", () => {
