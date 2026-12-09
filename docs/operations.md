@@ -39,6 +39,62 @@ lose content. The backups below are the recovery path.
 - **Worker Previews are in open beta.** A fault in the feature, or a mistake in the `previews` block of the Worker
   configuration, is closer to production than a separate preview Worker was.
 
+## Edge protections
+
+These are dashboard settings Don made by hand on 2026-10-09, for
+issue #91. They are recorded here for reference. They are not setup items, they are not in the
+24-item registry, and `pnpm setup:check` does not check them.
+
+### API rate-limiting rule
+
+**What it is for**
+Stops one address from hammering the public API. Without a per-sender limit in the Worker, this rule and
+the contact form's Turnstile check are the limits on contact abuse; this rule keeps abusive traffic from reaching the Worker at all.
+
+**Where it is**
+Cloudflare dashboard → the zone → Security → WAF → Rate limiting rules. There is one rule, which is
+all the Free plan allows. It matches "URI Path starts with `/api/`" (the Free plan matches on path
+only, not on host and path together), counts requests per IP over a 10-second period, and blocks the
+address for 10 seconds once it is past the limit. The request threshold is Don's choice, set in the
+dashboard, and is deliberately not published here.
+
+**How it was confirmed**
+On 2026-10-09 a burst of requests to an `/api/` path returned 429 once it went past the threshold.
+
+**Why it covers the whole API**
+It is a rule on the zone, so it only sees requests that arrive through the zone. Every public
+address of `dcc-web` is in the zone, because its `workers.dev` address is off and its preview and
+version addresses on `workers.dev` answer only to Don and the service token (Access, item 14). Turning `workers_dev` on, or removing Access, would put traffic outside
+the rule.
+
+**Constitution principle**
+IV (Architecture) and VII (Access and Security). A zone rule is not Worker
+configuration, which is why it is set in the dashboard rather than in `wrangler.jsonc`.
+
+### HTTP DDoS attack alert
+
+**What it is for**
+Emails Don when Cloudflare mitigates an HTTP DDoS attack on the zone.
+
+**Where it is**
+Cloudflare dashboard → the account's Notifications (`dash.cloudflare.com/<account-id>/notifications`).
+The HTTP DDoS Attack Alert was saved there on 2026-10-09.
+
+**Constitution principle**
+VII (Access and Security).
+
+### Plan tier
+
+**What it is**
+The account is on Workers Free. That was Don's decision on 2026-10-04.
+
+**Where it is**
+Only Don changes the tier, and billing would tell him if it changed, so there is no `setup:check`
+item for it.
+
+**Constitution principle**
+VIII (Cost Ceiling) — the free-plan limits apply, and Workers Free costs nothing.
+
 ## Going back
 
 There is no file content to return to. Recovery of content is a restore from backup (see "Restoring"), which rewinds

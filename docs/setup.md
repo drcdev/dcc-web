@@ -8,7 +8,7 @@ Run `pnpm setup:check` at any time to see which of the 24 items below are comple
 step number and anchor match the registry in `scripts/setup-check/items.ts`; items 16 and 17 are the
 "Contact form" part, item 18 is the "Main address" part and items 19 to 24 are the "Content
 management" part. The edge protections Don set up in the Cloudflare dashboard are recorded
-in the Edge protections part at the end; they are not setup items.
+in `docs/operations.md`, "Edge protections"; they are not setup items.
 
 A term used below: a **ruleset** is GitHub's mechanism for protecting a branch (blocking force-pushes, requiring
 checks, requiring review) — `setup/github-ruleset.json` is the one this repository imports.
@@ -980,12 +980,9 @@ Access admits becomes its one Admin. Setup is done on the preview database after
 before the merge), and on production straight after the merge, on the same day. Choose "include
 sample content" **off** on both.
 
-The admin has one account: Don's, the Admin. Agents have no CMS account, never sign in to the
-admin, never publish and never edit an entry; an agent drafts text for Don to put in (see `docs/writing.md`). A person
+The admin has one account: Don's, the Admin. For agents, see `CLAUDE.md`, "Content". A person
 Access admits who has no account gets the lowest role (Subscriber, `defaultRole` in
-`src/lib/emdash-options.ts`). The constitution permits one Contributor machine account for agents:
-it can draft new entries only, cannot publish or change a published entry. No such account or token
-exists until #254 is done, and `mcp` is off in `src/lib/emdash-options.ts`.
+`src/lib/emdash-options.ts`).
 
 **Where to do it**
 Open `/_emdash/admin` on the preview address, then (after the merge) on `www.doncoleman.ca`, and
@@ -1023,59 +1020,3 @@ II (Human Review of Every Change), VI (Privacy and Secrets) and VII (Access and 
 
 **Secrets**
 None. The check uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from `.env` (names only).
-
-# Edge protections
-
-These are dashboard settings Don made by hand on 2026-10-09, for
-issue #91. They are recorded here for reference. They are not setup items, they are not in the
-24-item registry, and `pnpm setup:check` does not check them.
-
-### API rate-limiting rule
-
-**What it is for**
-Stops one address from hammering the public API. Without a per-sender limit in the Worker, this rule and
-the contact form's Turnstile check are the limits on contact abuse; this rule keeps abusive traffic from reaching the Worker at all.
-
-**Where it is**
-Cloudflare dashboard → the zone → Security → WAF → Rate limiting rules. There is one rule, which is
-all the Free plan allows. It matches "URI Path starts with `/api/`" (the Free plan matches on path
-only, not on host and path together), counts requests per IP over a 10-second period, and blocks the
-address for 10 seconds once it is past the limit. The request threshold is Don's choice, set in the
-dashboard, and is deliberately not published here.
-
-**How it was confirmed**
-On 2026-10-09 a burst of requests to an `/api/` path returned 429 once it went past the threshold.
-
-**Why it covers the whole API**
-It is a rule on the zone, so it only sees requests that arrive through the zone. Every public
-address of `dcc-web` is in the zone, because its `workers.dev` address is off and its preview and
-version addresses on `workers.dev` answer only to Don and the service token (Access, item 14). Turning `workers_dev` on, or removing Access, would put traffic outside
-the rule.
-
-**Constitution principle**
-IV (Architecture) and VII (Access and Security). A zone rule is not Worker
-configuration, which is why it is set in the dashboard rather than in `wrangler.jsonc`.
-
-### HTTP DDoS attack alert
-
-**What it is for**
-Emails Don when Cloudflare mitigates an HTTP DDoS attack on the zone.
-
-**Where it is**
-Cloudflare dashboard → the account's Notifications (`dash.cloudflare.com/<account-id>/notifications`).
-The HTTP DDoS Attack Alert was saved there on 2026-10-09.
-
-**Constitution principle**
-VII (Access and Security).
-
-### Plan tier
-
-**What it is**
-The account is on Workers Free. That was Don's decision on 2026-10-04.
-
-**Where it is**
-Only Don changes the tier, and billing would tell him if it changed, so there is no `setup:check`
-item for it.
-
-**Constitution principle**
-VIII (Cost Ceiling) — the free-plan limits apply, and Workers Free costs nothing.

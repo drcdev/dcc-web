@@ -228,13 +228,13 @@ item leaves the tree green. Each implement subagent runs the targeted Vitest fil
 
 ### W5: Move the edge protections and say "no CMS account" once
 
-- [ ] Move `docs/setup.md` 1027-1081 ("# Edge protections" with "API rate-limiting rule", "HTTP DDoS
+- [x] Move `docs/setup.md` 1027-1081 ("# Edge protections" with "API rate-limiting rule", "HTTP DDoS
   attack alert", "Plan tier") into `docs/operations.md` as `## Edge protections` (subsections `###`), after
   "Known risks", unchanged in substance; its first paragraph drops "not setup items… `pnpm setup:check`
   does not check them" only if it no longer reads naturally, and otherwise keeps it.
-- [ ] `docs/setup.md`: delete 1027-1081; intro lines 9-11 point to `docs/operations.md`, "Edge protections";
+- [x] `docs/setup.md`: delete 1027-1081; intro lines 9-11 point to `docs/operations.md`, "Edge protections";
   983-986 per Decision 6.
-- [ ] `docs/writing.md` "What agents may do" (15-23) per Decision 6.
+- [x] `docs/writing.md` "What agents may do" (15-23) per Decision 6.
 - Files: `docs/setup.md`, `docs/operations.md`, `docs/writing.md`. Test: `no behaviour: n/a (docs wording)`;
   run `docs-named-paths.test.ts`, `tests/unit/setup/drift.test.ts` and `tests/unit/setup/items.test.ts`
   (the 24 anchors must still be there).
