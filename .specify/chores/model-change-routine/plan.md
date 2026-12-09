@@ -215,7 +215,7 @@ One fresh implement subagent per item, in order. Each runs its named tests under
 
 ### W5: Docs and row E0
 
-- [ ] no behaviour: n/a (docs).
+- [x] no behaviour: n/a (docs).
 - Files: `docs/operations.md` (lines 395-420), `docs/content-model.md` (lines 5-10), `docs/testing.md` (line 98,
   "Changing the seed"), `docs/complexity-review.md` (row E0 at line 142, the E0 bullet at lines 193-194).
 - `docs/operations.md`: rewrite "Changing the content model on production" around the script: backup; `remove-field`

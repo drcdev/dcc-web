@@ -3,8 +3,11 @@
 This page describes everything the CMS (EmDash) will hold: six collections, two lists of terms
 (EmDash's own Categories and Tags), two menus and two links between entries. It is written for the
 person who edits in the admin and for whoever builds the templates. The model itself is
-`seed/seed.json`. A test holds this page, the seed and the generated types file `emdash-env.d.ts`
-equal, so a field cannot be added to one without the others.
+`seed/seed.json`, which is EmDash's own export of the model, written by
+`scripts/operations/model-change.ts baseline` (see `docs/operations.md`, "Changing the content model on
+production"). The types file `emdash-env.d.ts` is EmDash's generator output for that seed. Tests hold the
+three equal: the seed round trip and the types comparison are generated, and only the field names on this page
+are kept by hand, checked against the seed. A field cannot be added to one without the others.
 
 The seed holds the model only. It has no posts, no pages, no categories or tags and no menu links.
 All content is in the database and none is in files. The site draws it from there on request.

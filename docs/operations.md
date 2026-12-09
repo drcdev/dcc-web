@@ -396,28 +396,51 @@ changes nothing. If a D1 write is ambiguous, do not replay the migration: run `-
 
 Docs: https://docs.emdashcms.com/deployment/schema-evolution/. The schema lives in the database,
 not in the code, and the seed file only applies to a fresh database, so editing the seed changes
-nothing on a live site.
+nothing on a live site. Don runs every step below that touches a deployed site, because no agent
+holds a token. `scripts/operations/model-change.ts` is the routine; run it from the repository
+root. Its header lists the commands and what it guarantees.
 
-1. Rehearse on the shared preview first. Apply the change there, where it shows on every open
-   preview. Don applies it, by hand or with the slice's script, because no agent holds a token.
-2. Take a backup (see Backups). Removing a field deletes its column and values, and a JSON export
+1. Take a backup (see Backups). Removing a field deletes its column and values, and a JSON export
    cannot bring them back.
-3. Additive changes first (a new collection or an optional field), before the code that uses them.
-   Make them in the admin under Content Types, or with `emdash schema` commands, for example
-   `emdash schema add-field <collection> <field> --type string --label "..." --url <site>`. Those
-   commands are not idempotent: check with `emdash schema list` or `get` first and stop at the
-   first error.
-4. Deploy the code that uses the change.
-5. Removals last, after the code no longer uses the field: `emdash schema remove-field`.
-6. Regenerate the types: `emdash types --url <site>`.
-7. Keep the committed seed in step: load the four-file dump into a local SQLite database, run
-   `emdash export-seed --database <file>` and commit the result with the code that depends on it.
-   The committed seed in this repository is `seed/seed.json`.
+2. Additive changes first (a new collection or an optional field), before the code that uses them.
+   Make them in the admin under Content Types, or with `emdash schema add-field <collection> <field>
+   --type string --label "..." --url <site>`. Those commands are not idempotent: check with
+   `emdash schema list` or `get` first and stop at the first error.
+3. Deploy the code that uses the change.
+4. Removals last, after the code no longer reads the field. Rehearse on the shared preview, then
+   do production, with a backup before each:
+   `node scripts/operations/model-change.ts remove-field --to preview --preview-url <alias> <collection> <field>...`
+   then
+   `node scripts/operations/model-change.ts remove-field --to production <collection> <field>...`.
+   The preview uses `EMDASH_PREVIEW_TOKEN` and production uses `EMDASH_TOKEN`, never swapped.
+   Production asks for the database name typed and refuses a version address. The script checks
+   that every named field exists before it removes any, and stops at the first error.
+5. Take a backup again, then rebuild the baseline from that dump:
+   `node scripts/operations/model-change.ts baseline <backup directory>`. It loads the dump into a
+   temporary SQLite database outside the repository, runs `emdash export-seed`, drops the content,
+   writes `seed/seed.json` and regenerates `emdash-env.d.ts`. It refuses a dump directory inside the
+   repository. Its log is `.cache/operations/model-change-<stamp>.log`.
+6. Commit `seed/seed.json`, `emdash-env.d.ts` and the change to the field tables in
+   `docs/content-model.md` in one pull request with the code that depends on them. If you edit
+   `seed/seed.json` by hand instead, run `node scripts/operations/model-change.ts types` to
+   regenerate the types file from it.
 
-Unknown: EmDash 1.7.0's `emdash types` also writes a `schema.json` next to the types. The
-schema-evolution page does not mention that file, and this repository has not committed one. There is no
-tested routine for keeping it in step, and the step above is the one the docs name. Also unknown: whether `export-seed` from a dump reproduces `seed/seed.json`
-exactly; the first model change should compare the two.
+What the routine settled, found in E0 of `docs/complexity-review.md`:
+
+- `emdash export-seed` does not reproduce the old hand-shaped `seed/seed.json` byte for byte. The
+  model was the same (6 collections, 68 fields, same field order); only EmDash's format
+  conventions differed. The export reproduces itself, so `seed/seed.json` now is the export of a
+  database seeded from it, and a test pins that byte for byte.
+- An export from a database with content also writes settings, bylines, taxonomy terms, menu items,
+  widgets and redirects. The baseline is the model only, so `baseline` drops them. They are
+  content, and content stays in the CMS.
+- `emdash types --url <site>` writes a different file (and a `schema.json` next to it) from the
+  committed `emdash-env.d.ts`, and needs a running site and a token. It is not used. The committed
+  types file is EmDash's `generateProjectEnvTypes` output for `seed/seed.json`, which `types`
+  writes and a test compares byte for byte.
+- The first `baseline` run on a real production dump is a preview check for Don. A diff in
+  `seed/seed.json` or `emdash-env.d.ts` from that run is model drift to bring back, not something
+  to commit in an unrelated pull request.
 
 ## After a publish
 
