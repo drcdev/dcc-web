@@ -168,7 +168,7 @@ otherwise commit with event `after_chore_implement`.
 
 ### W2: Write the frame file and delete `_shared/`
 
-- [ ] Done
+- [x] Done
 
 **Files:** new `.claude/skills/change/frame.md`; delete `.claude/skills/_shared/` (all three files).
 
