@@ -22,7 +22,7 @@ confirmation logic (FR-010): every "is this step done?" question is answered by 
      prerequisite step, and do not ask Don to act on it or run its confirmation.
    - Otherwise, show **What it is for**, **Where to do it**, **How it will be confirmed** — each
      starting on its own line, from the registry and the matching `docs/setup.md` section — then
-     pause with **AskUserQuestion**, with exactly three answers:
+     pause with **AskUserQuestion**, offering exactly three answers:
      - `Done — check it`
      - `Skip for now`
      - `Stop here`
