@@ -4,7 +4,7 @@
 # Don runs this himself, from the repository root:
 #   ! bash scripts/operations/backup-content.sh
 # Agents never run it against a deployed site. It is tested only against a stub `pnpm`
-# (tests/unit/scripts/backup-content.test.ts). Procedure: docs/operations.md.
+# (tests/scripts/backup-content.test.ts). Procedure: docs/operations.md.
 #
 # What it does:
 #   1. Records the D1 Time Travel bookmark for dcc-web-content (read-only).

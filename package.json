@@ -18,6 +18,7 @@
     "typecheck": "astro check && tsc -p worker && wrangler types worker/worker-configuration.d.ts --check",
     "test": "vitest run && pnpm run test:worker",
     "test:unit": "vitest run --project unit",
+    "test:scripts": "vitest run --project scripts",
     "test:build": "vitest run --project build",
     "test:worker": "pnpm --filter ./worker test",
     "test:e2e": "playwright test",
@@ -26,7 +27,7 @@
     "deploy:production": "node scripts/deploy/production.ts",
     "types:worker": "wrangler types worker/worker-configuration.d.ts",
     "verify": "pnpm run lint:secrets && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run test:e2e",
-    "verify:quick": "pnpm run lint:secrets && pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:worker && pnpm run build",
+    "verify:quick": "pnpm run lint:secrets && pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run test:scripts && pnpm run test:worker && pnpm run build",
     "setup:check": "node scripts/setup-check/cli.ts",
     "content:pull": "node scripts/content-pull.ts"
   },

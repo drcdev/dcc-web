@@ -27,7 +27,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const scriptSource = join(repoRoot, "scripts", "run-guarded.sh");
 
 // The guarded command: starts a grandchild, records "<own pid> <grandchild pid>" (atomically), then

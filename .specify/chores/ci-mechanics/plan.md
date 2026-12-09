@@ -248,6 +248,8 @@ Nothing reads `script_tests` yet, and the extra `GITHUB_OUTPUT` line is harmless
 
 ### W2 — Shell-script tests in their own Vitest project, run by static when needed
 
+- [x] Done.
+
 Files:
 
 - `git mv` these five files into `tests/scripts/`, keeping their names:

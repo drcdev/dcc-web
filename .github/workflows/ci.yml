@@ -20,6 +20,7 @@ jobs:
       contents: read
     outputs:
       tier: ${{ steps.changes.outputs.tier }}
+      script_tests: ${{ steps.changes.outputs.script_tests }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,6 +74,10 @@ jobs:
       - name: Run the unit and component tests
         if: needs.changes.outputs.tier != 'skip-safe'
         run: pnpm run test:unit
+
+      - name: Run the shell-script tests
+        if: needs.changes.outputs.script_tests != 'false'
+        run: pnpm run test:scripts
 
       - name: Run the worker tests
         if: needs.changes.outputs.tier != 'skip-safe' && needs.changes.outputs.tier != 'docs'

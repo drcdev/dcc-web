@@ -42,7 +42,7 @@ describe(".github/workflows/ci.yml", () => {
 
   it("runs every verify member exactly once, in the job that owns it", () => {
     const owners: Record<string, string[]> = {
-      static: ["pnpm run lint:secrets", "pnpm run lint", "pnpm run typecheck", "pnpm run test:unit", "pnpm run test:worker"],
+      static: ["pnpm run lint:secrets", "pnpm run lint", "pnpm run typecheck", "pnpm run test:unit", "pnpm run test:scripts", "pnpm run test:worker"],
       "build-tests": ["pnpm run build", "pnpm run test:build"],
       e2e: ["pnpm run test:e2e"],
     };
@@ -84,10 +84,10 @@ describe(".github/workflows/ci.yml", () => {
 
 describe(".github/workflows/ci.yml job rules", () => {
   const contents = read(".github/workflows/ci.yml");
-  it("exposes exactly one changes output, tier, and no leftover boolean outputs", () => {
+  it("exposes exactly the tier and script_tests outputs, and no leftover boolean outputs", () => {
     const changes = job(contents, "changes");
     const outputs = changes.slice(changes.indexOf("    outputs:"), changes.indexOf("    steps:"));
-    expect([...outputs.matchAll(/^\s{6}([a-z_]+):/gm)].map((m) => m[1])).toEqual(["tier"]);
+    expect([...outputs.matchAll(/^\s{6}([a-z_]+):/gm)].map((m) => m[1])).toEqual(["tier", "script_tests"]);
     expect(contents).not.toContain("outputs.full");
     expect(contents).not.toContain("outputs.content_only");
   });
@@ -109,6 +109,11 @@ describe(".github/workflows/ci.yml job rules", () => {
     expect(stepBlock(staticJob, "run: pnpm run typecheck")).toContain(`if: ${NARROW}`);
     expect(stepBlock(staticJob, "run: pnpm run test:worker")).toContain(`if: ${NARROW}`);
     expect(stepBlock(staticJob, "run: pnpm run test:unit")).toContain("if: needs.changes.outputs.tier != 'skip-safe'\n");
+    // `!= 'false'` is deliberate: an unset or unknown output runs the shell-script tests.
+    const scriptTests = stepBlock(staticJob, "run: pnpm run test:scripts");
+    expect(scriptTests).toContain("if: needs.changes.outputs.script_tests != 'false'\n");
+    expect(scriptTests).not.toContain("tier");
+    expect(staticJob.indexOf("run: pnpm run test:scripts")).toBeGreaterThan(staticJob.indexOf("pnpm install --frozen-lockfile"));
     for (const id of ["build-tests", "e2e"]) {
       expect(job(contents, id)).toMatch(new RegExp(`^ {4}if: ${NARROW.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "m"));
     }

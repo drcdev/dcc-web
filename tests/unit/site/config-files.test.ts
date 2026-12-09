@@ -325,6 +325,18 @@ describe("vitest.config.ts", () => {
     );
   }, HEAVY_IMPORT_TIMEOUT);
 
+  // The shell-script tests are a project of their own so CI can run them only when a path they read changed
+  // (scripts/ci/changed-paths.ts, script_tests). `vitest run` still runs them.
+  it("keeps the shell-script tests in their own scripts project, out of the unit project", async () => {
+    const configFn = (await import("../../../vitest.config.ts")).default;
+    const resolved = await configFn({ command: "serve", mode: "test" });
+    const projects = (resolved.test?.projects ?? []) as { test?: { name?: string; include?: string[] } }[];
+    const scripts = projects.find((project) => project.test?.name === "scripts")?.test;
+    const unit = projects.find((project) => project.test?.name === "unit")?.test;
+    expect(scripts?.include).toEqual(["tests/scripts/**/*.test.ts"]);
+    expect((unit?.include ?? []).filter((glob) => glob.startsWith("tests/scripts"))).toEqual([]);
+  }, HEAVY_IMPORT_TIMEOUT);
+
   // Each build project worker runs one Astro build at a time. With no cap, a local run started a
   // build on every core at once and ran the machine out of memory (specs/053-emdash-install
   // research.md R16). The cap times the measured peak of one fixture build must stay within 8 GB.
@@ -501,7 +513,8 @@ describe("package.json scripts", () => {
       expect(pkg.scripts[name], `${name} is a defined script`).toBeTypeOf("string");
       // verify runs a member directly, or through test (vitest run covers test:unit).
       const direct = verifyMembers.includes(name);
-      const viaTest = verifyMembers.includes("test") && (testMembers.includes(name) || name === "test:unit");
+      const viaTest =
+        verifyMembers.includes("test") && (testMembers.includes(name) || name === "test:unit" || name === "test:scripts");
       expect(direct || viaTest, `${name} is run by verify`).toBe(true);
     }
   });
@@ -518,12 +531,20 @@ describe("package.json scripts", () => {
   const projectFlags = (script: string): string[] =>
     [...script.matchAll(/--project[= ](\S+)/g)].map((m) => m[1] as string);
 
-  it("covers every Vitest project from test:unit and test:build", async () => {
+  it("covers every Vitest project from test:unit, test:scripts and test:build", async () => {
     const source = readFileSync(fileURLToPath(new URL("../../../vitest.config.ts", import.meta.url)), "utf-8");
     const declared = [...source.matchAll(/\bname:\s*"([^"]+)"/g)].map((m) => m[1]).sort();
-    const scripted = [...projectFlags(pkg.scripts["test:unit"]), ...projectFlags(pkg.scripts["test:build"])].sort();
+    const scripted = [
+      ...projectFlags(pkg.scripts["test:unit"]),
+      ...projectFlags(pkg.scripts["test:scripts"]),
+      ...projectFlags(pkg.scripts["test:build"]),
+    ].sort();
     expect(declared.length).toBeGreaterThan(0);
     expect(scripted).toEqual(declared);
+  });
+
+  it("runs the shell-script tests through test:scripts, in the scripts project only", () => {
+    expect(pkg.scripts["test:scripts"]).toBe("vitest run --project scripts");
   });
 
   it("declares exactly the four Playwright projects", async () => {
