@@ -169,8 +169,7 @@ describe("the production build (Workers Builds, main)", () => {
 
   it("emits every file a page drawn on request can load, except an inlined SVG and a content entry's picture", () => {
     // Every page the Worker draws loads its stylesheets, scripts, fonts and pictures by names only the server code
-    // holds, and no preview or test server runs the production-only prune step, so only this build shows what it
-    // removed. Two kinds may go, and only these: an SVG imported as a component (drawn inline as <svg>, its file
+    // holds. Two kinds may go, and only these: an SVG imported as a component (drawn inline as <svg>, its file
     // never requested) and a picture a content entry names. Names in string literals only (the bundler writes double
     // quotes; a doc comment's example in single quotes is no reference).
     const texts = filesUnder(server).filter((path) => /\.(mjs|js|json)$/.test(path)).map((path) => readFileSync(path, "utf-8"));

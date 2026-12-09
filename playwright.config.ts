@@ -2,8 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // E2E always runs against the production build served by Cloudflare's own
 // local runtime (`wrangler dev`), never `astro dev`/`astro preview`, so
-// `public/_headers` and the generated config's `not_found_handling` (dist/server/wrangler.json, from
-// wrangler.jsonc) are applied
+// `public/_headers` is applied
 // the same way they are in production (specs/002-site-foundation/tasks.md,
 // "Execution environment"; research R11).
 // CI runs Playwright on two runners (.github/workflows/ci.yml, job e2e, matrix project): one runs

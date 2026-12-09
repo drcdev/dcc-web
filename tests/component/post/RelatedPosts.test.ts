@@ -1,5 +1,5 @@
 // Updated for slice 8 (T046; FR-001, FR-009): posts arrive in the EmDash shape (feature picture as an image
-// value), so a card with a picture reads it through the media URL. Failing until Phase 7 (T043, T049).
+// value), so a card with a picture reads it through the media URL.
 // RelatedPosts (FR-029, FR-044): a titled list of up to 3 cards, absent for none.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";

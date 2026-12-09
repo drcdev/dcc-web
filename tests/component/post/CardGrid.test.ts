@@ -1,5 +1,5 @@
 // Updated for slice 8 (T046; FR-001, FR-009): posts arrive in the EmDash shape (feature picture as an image
-// value), so a card with a picture reads it through the media URL. Failing until Phase 7 (T043, T049).
+// value), so a card with a picture reads it through the media URL.
 // CardGrid: a <ul> of post cards (contracts/blog-pages.md "Post card"; FR-044).
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";

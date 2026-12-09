@@ -12,8 +12,6 @@
 //     (`fixture-loop-a`, a four-hop chain, because EmDash refuses to store a true loop): both are left out and the page still draws.
 //   - About's career step "Team Lead" names `fixture-old-address` and `fixture-draft` among its related posts:
 //     the rename is followed and the draft dropped (R9).
-// The fixture reading-path and career items arrive in Phase 8 (tasks T127), so until then the Start here and
-// About cases also fail for that reason, which is the data path not yet built.
 import { test, expect, type Page } from "@playwright/test";
 
 const RENAMED_TITLE = "A post with no feature image";

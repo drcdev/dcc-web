@@ -18,8 +18,6 @@ export function summary(slug: string, extra: Partial<PostSummary> = {}): PostSum
 
 // The same posts in the shape the EmDash reader returns (`src/lib/cms/posts.ts`, slice 8): the feature
 // picture is an EmDash image value, `{ id, src, alt, width, height }`, not an imported `ImageMetadata`.
-// Phase 7 (T043) makes this shape the one `PostSummary`; until then the cards still read `src`, so tests
-// that use these fixtures fail at run time, not at type-check time.
 import type { CmsPostSummary, CmsPostView } from "../../../src/lib/cms/posts.ts";
 
 export const MEDIA_ORIGIN = "https://example.test";

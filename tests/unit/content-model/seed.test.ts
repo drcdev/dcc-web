@@ -1,6 +1,6 @@
 // The seed (seed/seed.json) is the committed baseline of the content model (specs/053-emdash-install,
 // data-model.md, FR-017 to FR-021). It holds the model only: no entries, terms or menu items. Rules
-// are checked one field at a time against the constants the file schemas export, so a pattern or limit
+// are checked one field at a time against the constants `src/lib/content-model.ts` exports, so a pattern or limit
 // that drifts from today's rules fails here. Layer: unit.
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -184,7 +184,7 @@ describe("seed/seed.json", () => {
     });
   });
 
-  // FR-019: the field rules, each driven from the constant the file schema exports.
+  // FR-019: the field rules, each driven from the constant `src/lib/content-model.ts` exports.
   describe("field rules", () => {
     const pattern = (c: string, f: string) => field(c, f).validation!.pattern;
     const validation = (c: string, f: string) => field(c, f).validation!;

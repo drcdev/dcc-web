@@ -6,7 +6,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { FIXTURE_SITE, MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, SHELL_TEMPLATES, TEMPLATES } from "./templates.ts";
+import { FIXTURE_SITE, MENU_BUTTON, NAV_LIST, PRIMARY, SHELL_TEMPLATES, TEMPLATES } from "./templates.ts";
 
 const THEME_INIT = readFileSync(
   fileURLToPath(new URL("../../src/scripts/theme-init.js", import.meta.url)),
@@ -85,7 +85,6 @@ for (const template of TEMPLATES) {
     request,
     baseURL,
   }) => {
-    test.fixme(!template.built, NOT_FOUND_PENDING);
     const response = await request.get(template.path);
     const html = await response.text();
     const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map((m) => ({
@@ -110,7 +109,7 @@ for (const template of TEMPLATES) {
   });
 }
 
-// The post and writing-landing cases run on the seeded server (port 4321), because the real-content server holds no posts (slice 8,
+// The post and writing-landing cases run on the seeded server (port 4321) (slice 8,
 // specs/054 FR-028). The e2e project depends on the seed, so it is loaded whichever project is selected.
 const SEEDED_SITE = "http://localhost:4321";
 const SEEDED_POST = "/writing/text-only/";

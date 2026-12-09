@@ -1,6 +1,6 @@
 // Updated for slice 8 (T040; FR-009, P4, P5): the feature picture is the EmDash image value
 // (`{ value, alt, caption }`, src/lib/cms/posts.ts), so the cards read it through EmDash's media URL and the
-// image endpoint, not an imported `ImageMetadata`. Failing until Phase 7 (T043).
+// image endpoint, not an imported `ImageMetadata`.
 // PostCard against contracts/blog-pages.md "Post card" (FR-011, FR-044, FR-047):
 // <li><article data-post-card>, the title as the only link to the post, an
 // image or a text-only variant, marks, date, reading time and topic pills.

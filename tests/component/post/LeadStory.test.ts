@@ -1,6 +1,6 @@
 // Updated for slice 8 (T040; FR-009, P4, P5): the feature picture is the EmDash image value
 // (`{ value, alt, caption }`, src/lib/cms/posts.ts), so the cards read it through EmDash's media URL and the
-// image endpoint, not an imported `ImageMetadata`. Failing until Phase 7 (T043).
+// image endpoint, not an imported `ImageMetadata`.
 // LeadStory: the newest post, large, at the top of the landing page
 // (contracts/blog-pages.md "Landing" item 2; FR-006, FR-011, FR-052).
 import { experimental_AstroContainer as AstroContainer } from "astro/container";

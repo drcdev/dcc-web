@@ -238,7 +238,7 @@ If a sibling worktree holds the port, say so and leave the Playwright run to the
 
 ### W3: Fix the stale comments and remove the dead `built` flag
 
-- [ ] Fix each site below by deleting or rewording only the stale clause; keep every spec citation and every true
+- [x] Fix each site below by deleting or rewording only the stale clause; keep every spec citation and every true
   sentence around it. Change no other comment (memory: open-ended "find similar" briefs cause damage).
   1. `playwright.config.ts:3-8`: drop "and the generated config's `not_found_handling` (dist/server/wrangler.json,
      from wrangler.jsonc)". No config has one (`config-files.test.ts:138-140`). Leave the `public/_headers` clause
