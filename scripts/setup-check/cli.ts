@@ -3,7 +3,7 @@
 // contracts/setup-check-cli.md.
 import { setupItems, getSetupItem } from "./items.ts";
 import { buildReport, collectSecretValues, formatHumanReport, formatJsonReport } from "./report.ts";
-import { configSchema, dnsBaselineSchema, githubRulesetSchema } from "./schemas.ts";
+import { configSchema, githubRulesetSchema } from "./schemas.ts";
 import { createGitHubReader } from "./providers/github.ts";
 import { createCloudflareReader } from "./providers/cloudflare.ts";
 import { createHttpReader } from "./providers/http.ts";
@@ -115,7 +115,6 @@ export async function runChecks(options: RunChecksOptions): Promise<RunChecksRes
 function validateSetupJson(fs: ProviderContext["fs"]): string | null {
   const checks: Array<[string, { safeParse: (input: unknown) => { success: boolean; error?: { message: string } } }]> = [
     ["setup/config.json", configSchema],
-    ["setup/dns-baseline.json", dnsBaselineSchema],
     ["setup/github-ruleset.json", githubRulesetSchema],
   ];
   for (const [path, schema] of checks) {

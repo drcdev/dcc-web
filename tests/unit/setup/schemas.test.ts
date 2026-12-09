@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   checkReportSchema,
   configSchema,
-  dnsBaselineSchema,
   githubRulesetSchema,
 } from "../../../scripts/setup-check/schemas.ts";
 
@@ -60,41 +59,6 @@ describe("configSchema (setup/config.json)", () => {
   });
 });
 
-describe("dnsBaselineSchema (setup/dns-baseline.json)", () => {
-  const validRecord = {
-    type: "A",
-    name: "doncoleman.ca",
-    content: "192.0.2.1",
-    priority: null,
-    ttl: 3600,
-  };
-
-  it("accepts an empty baseline", () => {
-    expect(dnsBaselineSchema.safeParse({ records: [] }).success).toBe(true);
-  });
-
-  it("accepts a valid populated baseline", () => {
-    expect(dnsBaselineSchema.safeParse({ records: [validRecord] }).success).toBe(true);
-  });
-
-  it("rejects a record missing a required field", () => {
-    expect(dnsBaselineSchema.safeParse({ records: [omit(validRecord, "ttl")] }).success).toBe(false);
-  });
-
-  it("rejects an MX record without a priority", () => {
-    const result = dnsBaselineSchema.safeParse({
-      records: [{ ...validRecord, type: "MX", content: "mx1.example.net", priority: null }],
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("accepts an MX record with a priority", () => {
-    const result = dnsBaselineSchema.safeParse({
-      records: [{ ...validRecord, type: "MX", content: "mx1.example.net", priority: 10 }],
-    });
-    expect(result.success).toBe(true);
-  });
-});
 
 describe("githubRulesetSchema (setup/github-ruleset.json)", () => {
   const valid = {

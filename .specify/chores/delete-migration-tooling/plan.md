@@ -345,7 +345,7 @@ files named in it, run under the guard.
 
 ### W4: Cut the secrets manifest, schemas and setup data; keep the ruleset test
 
-- [ ] Trim the secrets manifest, delete the DNS baseline, and leave the ruleset test alone.
+- [x] Trim the secrets manifest, delete the DNS baseline, and leave the ruleset test alone.
 - Files:
   - `scripts/setup-check/secrets.ts`: cut it to the four entries of decision 6, with `usedBy` set to the kept ids.
     Cut the `SecretStore` values in `types.ts` to match.

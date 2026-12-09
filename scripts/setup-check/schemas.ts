@@ -16,38 +16,6 @@ export const configSchema = z.object({
   workersSubdomain: dnsLabelSchema.optional(),
 });
 
-const dnsRecordTypeSchema = z.enum(["A", "AAAA", "CNAME", "MX", "TXT", "SRV", "CAA", "NS"]);
-
-const dnsBaselineRecordSchema = z
-  .object({
-    type: dnsRecordTypeSchema,
-    name: z.string().min(1),
-    content: z.string().min(1),
-    priority: z.number().int().nullable(),
-    ttl: z.number().int().positive(),
-    // Optional: true when the record must be proxied (orange cloud). Absent means DNS only.
-    proxied: z.boolean().optional(),
-  })
-  .strict()
-  .check((ctx) => {
-    const record = ctx.value;
-    if ((record.type === "MX" || record.type === "SRV") && record.priority === null) {
-      ctx.issues.push({
-        code: "custom",
-        message: `${record.type} record "${record.name}" must have a priority`,
-        input: record,
-        path: ["priority"],
-      });
-    }
-  });
-
-// The must-exist list: every record here has to be in the Cloudflare zone.
-export const dnsBaselineSchema = z
-  .object({
-    records: z.array(dnsBaselineRecordSchema),
-  })
-  .strict();
-
 // setup/github-ruleset.json: the body imported as a GitHub repository ruleset
 // (research R9). Only the fields this slice's drift and setup checks rely on
 // are validated strictly; GitHub's own API validates the rest on import.
@@ -138,7 +106,6 @@ export const checkReportSchema = z.object({
 });
 
 export type ParsedConfig = z.infer<typeof configSchema>;
-export type ParsedDnsBaseline = z.infer<typeof dnsBaselineSchema>;
 export type ParsedGithubRuleset = z.infer<typeof githubRulesetSchema>;
 export type ParsedCheckReport = z.infer<typeof checkReportSchema>;
 

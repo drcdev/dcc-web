@@ -1,83 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
-import { secretManifest } from "../../../scripts/setup-check/secrets.ts";
 
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
 function read(path: string): string {
   return readFileSync(`${repoRoot}${path}`, "utf-8");
 }
-
-function workflowFiles(): string[] {
-  return readdirSync(`${repoRoot}.github/workflows`)
-    .filter((f) => f.endsWith(".yml"))
-    .map((f) => read(`.github/workflows/${f}`));
-}
-
-const docsContents = read("docs/setup.md");
-
-describe("secret/variable names <-> manifest drift", () => {
-  const manifestNames = new Set(secretManifest.map((s) => s.name));
-
-  it("every secret/variable referenced in .github/workflows/*.yml exists in the manifest (GITHUB_TOKEN exempt)", () => {
-    for (const contents of workflowFiles()) {
-      const refs = [...contents.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]!);
-      for (const name of refs) {
-        if (name === "GITHUB_TOKEN") continue;
-        expect(manifestNames.has(name), `workflow references unknown secret ${name}`).toBe(true);
-      }
-    }
-  });
-
-  it("every name in wrangler.jsonc's vars (if any) exists in the manifest", () => {
-    const config = JSON.parse(stripJsonc(read("wrangler.jsonc"))) as { vars?: Record<string, unknown> };
-    for (const name of Object.keys(config.vars ?? {})) {
-      expect(manifestNames.has(name), `wrangler.jsonc references unknown var ${name}`).toBe(true);
-    }
-  });
-
-  it("every name in .env.example exists in the manifest", () => {
-    const contents = read(".env.example");
-    const names = contents
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0 && !l.startsWith("#"))
-      .map((l) => l.replace(/=$/, ""));
-    for (const name of names) {
-      expect(manifestNames.has(name), `.env.example references unknown name ${name}`).toBe(true);
-    }
-  });
-
-  it("every local-env manifest entry appears in .env.example", () => {
-    const contents = read(".env.example");
-    for (const secret of secretManifest.filter((s) => s.store === "local-env")) {
-      expect(contents, `.env.example is missing ${secret.name}`).toContain(`${secret.name}=`);
-    }
-  });
-
-  it("every github-actions manifest entry is referenced by a workflow", () => {
-    const workflows = workflowFiles();
-    for (const secret of secretManifest.filter((s) => s.store === "github-actions")) {
-      expect(
-        workflows.some((w) => w.includes(secret.name)),
-        `no workflow references github-actions manifest entry ${secret.name}`,
-      ).toBe(true);
-    }
-  });
-
-  it("every gh-keyring manifest entry is named in docs/setup.md and lives in no committed file", () => {
-    for (const secret of secretManifest.filter((s) => s.store === "gh-keyring")) {
-      expect(docsContents, `docs/setup.md does not name gh-keyring secret ${secret.name}`).toContain(
-        secret.name,
-      );
-      // It must not be committed anywhere as a value-bearing file (.env.example lists names only).
-      const envExample = read(".env.example");
-      expect(envExample).not.toContain(secret.name);
-    }
-  });
-});
 
 describe("ruleset contexts <-> CI job names", () => {
   it("setup/github-ruleset.json required_status_checks contexts match the ci.yml verify job", () => {
@@ -125,21 +54,5 @@ describe("committed ruleset is a complete PUT body", () => {
 
   it("required_status_checks rule sets do_not_enforce_on_create explicitly", () => {
     expect(typeof params("required_status_checks").do_not_enforce_on_create).toBe("boolean");
-  });
-});
-
-describe("Worker secrets <-> manifest drift", () => {
-  const config = JSON.parse(stripJsonc(read("wrangler.jsonc"))) as {
-    secrets?: { required?: string[] };
-  };
-
-  it("every secrets.required name is a secret in the manifest", () => {
-    const production = config.secrets?.required ?? [];
-    expect(production.length).toBeGreaterThan(0);
-    for (const name of new Set(production)) {
-      const entry = secretManifest.find((s) => s.name === name);
-      expect(entry, `${name} is required by wrangler.jsonc but missing from the manifest`).toBeDefined();
-      expect(entry!.kind, `${name} must be a secret in the manifest`).toBe("secret");
-    }
   });
 });

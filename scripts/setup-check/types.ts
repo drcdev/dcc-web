@@ -81,7 +81,7 @@ export interface SetupItem {
 }
 
 export type SecretKind = "secret" | "variable";
-export type SecretStore = "local-env" | "github-actions" | "cloudflare-worker" | "gh-keyring";
+export type SecretStore = "local-env" | "cloudflare-worker";
 
 /** An entry in the secret/variable manifest (scripts/setup-check/secrets.ts). Values are never part of the model. */
 export interface SecretRef {
