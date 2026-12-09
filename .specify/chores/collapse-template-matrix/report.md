@@ -132,3 +132,22 @@ comments only; no test or behaviour changes.
   as they are; the live-sitemap scan (F2).
 - Watch the budget measurements on the warmed server in the first CI runs. If one gets worse,
   investigate it; never loosen it.
+
+## Round 2 (after fix commit dc82ae60)
+
+A second fresh review read the fix commit in full. H1 and L1 to L5 are closed: each of the four
+comments now points at code that does what it says, `docs/testing.md` gives 82 tests for
+`projects-seeded.spec.ts`, the `--project=budget` listing note and the menu and theme row are
+true, and the robots pattern in `no-js.spec.ts` matches the double-quoted form the site emits as
+well as single-quoted and unquoted forms. The fix commit changed comments, docs and that one
+pattern; no test was added, removed, renamed or moved. The whole-suite list is still 1175 tests
+in 37 files.
+
+Open after round 2: CRITICAL 0, HIGH 0, LOW 1 (L6, the JavaScript-off readability check at phone
+width only, as the plan names).
+
+## Local gate
+
+`pnpm run verify` under the guard, 8 December 2026: `RUN_EXIT=0`. Unit and component 2852 passed
+in 187 files, worker 247 passed in 17 files, Playwright 1175 passed in 3.1 min, peak memory
+5840 MB.
