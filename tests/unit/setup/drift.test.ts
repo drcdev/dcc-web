@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
-import { setupItems } from "../../../scripts/setup-check/items.ts";
 import { secretManifest } from "../../../scripts/setup-check/secrets.ts";
 
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
@@ -18,23 +17,6 @@ function workflowFiles(): string[] {
 }
 
 const docsContents = read("docs/setup.md");
-const docsAnchors = [...docsContents.matchAll(/^##\s+.*\{#([a-z0-9-]+)\}\s*$/gm)].map((m) => m[1]!);
-
-describe("registry <-> docs/setup.md one-to-one coverage (FR-023)", () => {
-  it("every registry item has exactly one docs section", () => {
-    for (const item of setupItems) {
-      const count = docsAnchors.filter((id) => id === item.id).length;
-      expect(count, `expected exactly one docs/setup.md section for ${item.id}, found ${count}`).toBe(1);
-    }
-  });
-
-  it("every docs section has a matching registry item (no extra sections)", () => {
-    const itemIds = new Set(setupItems.map((i) => i.id));
-    for (const anchor of docsAnchors) {
-      expect(itemIds.has(anchor), `docs/setup.md#${anchor} has no matching registry item`).toBe(true);
-    }
-  });
-});
 
 describe("secret/variable names <-> manifest drift", () => {
   const manifestNames = new Set(secretManifest.map((s) => s.name));

@@ -56,7 +56,7 @@ describe("checks/preview-access", () => {
     expect(result.status).toBe("complete");
     expect(result.summary).not.toMatch(/no open pull request/i);
     expect(result.summary).toMatch(/open pull request's preview/i);
-    expect(result.step).toBe(`Step 14 of ${setupItems.length}`);
+    expect(result.step).toBe(`Step 1 of ${setupItems.length}`);
     expect(result.docs).toBe("docs/setup.md#preview-access");
     expect(seen).toEqual([
       [VERSION_URL, "manual"],

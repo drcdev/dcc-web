@@ -14,7 +14,7 @@ export interface CheckResult {
   details: string[];
   /** Required when status !== 'complete' (FR-002, SC-003). */
   nextAction: string | null;
-  /** e.g. "Step 4 of 18". */
+  /** e.g. "Step 4 of 8". */
   step: string;
   /** e.g. "docs/setup.md#dns-records-parity". */
   docs: string;

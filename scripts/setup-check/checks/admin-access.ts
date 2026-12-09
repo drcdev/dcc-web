@@ -8,7 +8,7 @@ import { complete, fromProviderError, missing } from "./shared.ts";
 import { requireCloudflareAccess, isCheckResult } from "./contact-shared.ts";
 import { PERMISSION_ACCESS, SITE_HOST, redirectsToAccess } from "./cms-shared.ts";
 
-const ITEM = { id: "admin-access", order: 23 };
+const ITEM = { id: "admin-access", order: 8 };
 const SUMMARY = "Could not read the admin sign-in rules.";
 const ADMIN_URI = `${SITE_HOST}/_emdash`;
 const MEDIA_URI = `${SITE_HOST}/_emdash/api/media/file`;

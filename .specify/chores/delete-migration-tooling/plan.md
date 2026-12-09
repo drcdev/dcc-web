@@ -250,7 +250,7 @@ files named in it, run under the guard.
 
 ### W2: Cut the setup registry to the eight kept checks
 
-- [ ] Cut `scripts/setup-check/items.ts` to the eight items of decision 1, numbered 1 to 8 (decision 2). Delete the
+- [x] Cut `scripts/setup-check/items.ts` to the eight items of decision 1, numbered 1 to 8 (decision 2). Delete the
   other 16 checks and their tests. Remove `--no-network` (decision 4).
 - Files to delete, as `scripts/setup-check/checks/<id>.ts` and `tests/unit/setup-check/checks/<id>.test.ts`:
   - local: `local-tools`, `local-credentials`;

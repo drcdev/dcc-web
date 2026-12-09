@@ -4,7 +4,7 @@ import type { CheckResult, ProviderContext } from "../types.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
 import { NAMESPACE_TITLES, PERMISSION_KV, SCRIPT, isCheckResult, requireCms } from "./cms-shared.ts";
 
-const ITEM = { id: "session-store", order: 21 };
+const ITEM = { id: "session-store", order: 7 };
 const SUMMARY = "Could not read the session stores.";
 
 export async function check(ctx: ProviderContext): Promise<CheckResult> {

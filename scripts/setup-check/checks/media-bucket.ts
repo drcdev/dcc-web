@@ -3,7 +3,7 @@ import type { CheckResult, ProviderContext } from "../types.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
 import { BUCKET_NAMES, PERMISSION_R2, SCRIPT, isCheckResult, requireCms } from "./cms-shared.ts";
 
-const ITEM = { id: "media-bucket", order: 20 };
+const ITEM = { id: "media-bucket", order: 6 };
 const SUMMARY = "Could not read the media buckets.";
 
 export async function check(ctx: ProviderContext): Promise<CheckResult> {

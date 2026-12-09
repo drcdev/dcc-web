@@ -12,7 +12,7 @@ import { ProviderAccessError } from "../types.ts";
 import type { CheckResult, ProviderContext, SetupConfig } from "../types.ts";
 import { complete, fromProviderError, missing, pending } from "./shared.ts";
 
-const ITEM = { id: "live-hosts", order: 18 };
+const ITEM = { id: "live-hosts", order: 4 };
 const MAX_REDIRECTS = 3;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 

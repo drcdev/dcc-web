@@ -16,7 +16,7 @@ import {
 } from "./contact-shared.ts";
 import { complete, couldNotCheck, fromProviderError, missing } from "./shared.ts";
 
-const ITEM = { id: "contact-email", order: 17 };
+const ITEM = { id: "contact-email", order: 3 };
 const SUMMARY = "Could not read the contact email setup.";
 const DOCS = "docs/setup.md#contact-email";
 

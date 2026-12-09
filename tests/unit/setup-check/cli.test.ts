@@ -1,14 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  NO_NETWORK_REASON,
   UsageError,
   main,
-  noNetworkContext,
   parseArgs,
   runChecks,
 } from "../../../scripts/setup-check/cli.ts";
 import { checkReportSchema } from "../../../scripts/setup-check/schemas.ts";
-import { ProviderAccessError } from "../../../scripts/setup-check/types.ts";
 import type { CheckResult, ProviderContext, SetupItem } from "../../../scripts/setup-check/types.ts";
 
 function fakeCtx(overrides: Partial<ProviderContext> = {}): ProviderContext {
@@ -57,7 +54,7 @@ function completeResult(id: string, order: number): CheckResult {
     summary: `${id} is complete.`,
     details: [],
     nextAction: null,
-    step: `Step ${order} of 18`,
+    step: `Step ${order} of 8`,
     docs: `docs/setup.md#${id}`,
     reason: null,
   };
@@ -70,7 +67,7 @@ function missingResult(id: string, order: number): CheckResult {
     summary: `${id} is missing.`,
     details: [],
     nextAction: `Do something for ${id}.`,
-    step: `Step ${order} of 18`,
+    step: `Step ${order} of 8`,
     docs: `docs/setup.md#${id}`,
     reason: null,
   };
@@ -78,18 +75,17 @@ function missingResult(id: string, order: number): CheckResult {
 
 describe("setup-check/cli parseArgs", () => {
   it("defaults to no flags", () => {
-    expect(parseArgs([])).toEqual({ json: false, items: null, noNetwork: false });
+    expect(parseArgs([])).toEqual({ json: false, items: null });
   });
 
-  it("parses --json and --no-network", () => {
-    expect(parseArgs(["--json", "--no-network"])).toEqual({ json: true, items: null, noNetwork: true });
+  it("parses --json", () => {
+    expect(parseArgs(["--json"])).toEqual({ json: true, items: null });
   });
 
   it("collects repeated --item flags", () => {
     expect(parseArgs(["--item", "local-tools", "--item", "cloudflare-zone"])).toEqual({
       json: false,
       items: ["local-tools", "cloudflare-zone"],
-      noNetwork: false,
     });
   });
 
@@ -108,7 +104,7 @@ describe("setup-check/cli runChecks", () => {
       fakeItem("a", 1, async () => completeResult("a", 1)),
       fakeItem("b", 2, async () => completeResult("b", 2)),
     ];
-    const { results } = await runChecks({ items, parsed: { json: false, items: null, noNetwork: false }, ctx: fakeCtx() });
+    const { results } = await runChecks({ items, parsed: { json: false, items: null }, ctx: fakeCtx() });
 
     expect(results.map((r) => r.id)).toEqual(["a", "b"]);
   });
@@ -120,7 +116,7 @@ describe("setup-check/cli runChecks", () => {
     ];
     const { results } = await runChecks({
       items,
-      parsed: { json: false, items: ["b"], noNetwork: false },
+      parsed: { json: false, items: ["b"] },
       ctx: fakeCtx(),
     });
 
@@ -131,7 +127,7 @@ describe("setup-check/cli runChecks", () => {
     const items = [fakeItem("a", 1, async () => completeResult("a", 1))];
     const { results, usageError } = await runChecks({
       items,
-      parsed: { json: false, items: ["nope"], noNetwork: false },
+      parsed: { json: false, items: ["nope"] },
       ctx: fakeCtx(),
     });
 
@@ -153,7 +149,7 @@ describe("setup-check/cli runChecks", () => {
           summary: "prereq (step 1) is not complete yet.",
           details: [],
           nextAction: "Complete prereq first: finish step 1 (prereq), then try again.",
-          step: "Step 2 of 18",
+          step: "Step 2 of 8",
           docs: "docs/setup.md#dependent",
           reason: null,
         };
@@ -164,75 +160,12 @@ describe("setup-check/cli runChecks", () => {
 
     const { results } = await runChecks({
       items,
-      parsed: { json: false, items: ["dependent"], noNetwork: false },
+      parsed: { json: false, items: ["dependent"] },
       ctx: fakeCtx(),
     });
 
     expect(results[0]!.status).toBe("missing");
     expect(results[0]!.nextAction).toContain("prereq");
-  });
-
-  it("--no-network marks every non-local item could-not-check with 'skipped: --no-network' and never calls its check", async () => {
-    const check = vi.fn(async () => completeResult("cloudflare-zone", 3));
-    const items = [fakeItem("cloudflare-zone", 3, check)];
-
-    const { results } = await runChecks({
-      items,
-      parsed: { json: false, items: null, noNetwork: true },
-      ctx: fakeCtx(),
-    });
-
-    expect(results[0]!.status).toBe("could-not-check");
-    expect(results[0]!.reason).toBe(NO_NETWORK_REASON);
-    expect(check).not.toHaveBeenCalled();
-  });
-
-  it("--no-network still runs local-tools' own check, with network calls stubbed to reject instantly", async () => {
-    const check = vi.fn(async (ctx: ProviderContext) => {
-      try {
-        await ctx.github.authStatus();
-        return completeResult("local-tools", 1);
-      } catch (err) {
-        return {
-          id: "local-tools",
-          status: "could-not-check" as const,
-          summary: "Could not confirm the GitHub CLI sign-in.",
-          details: [],
-          nextAction: "Try again.",
-          step: "Step 1 of 18",
-          docs: "docs/setup.md#local-tools",
-          reason: err instanceof ProviderAccessError ? err.reason : String(err),
-        };
-      }
-    });
-    const items = [fakeItem("local-tools", 1, check)];
-
-    const { results } = await runChecks({
-      items,
-      parsed: { json: false, items: null, noNetwork: true },
-      ctx: fakeCtx(),
-    });
-
-    expect(check).toHaveBeenCalledTimes(1);
-    expect(results[0]!.status).toBe("could-not-check");
-    expect(results[0]!.reason).toBe(NO_NETWORK_REASON);
-  });
-});
-
-describe("setup-check/cli noNetworkContext", () => {
-  it("rejects every github and cloudflare call with the no-network reason", async () => {
-    const ctx = noNetworkContext(fakeCtx());
-
-    await expect(ctx.github.authStatus()).rejects.toThrow(NO_NETWORK_REASON);
-    await expect(ctx.cloudflare.verifyToken()).rejects.toThrow(NO_NETWORK_REASON);
-  });
-
-  it("rejects the content management reads (items 19 to 24) too", async () => {
-    const { cloudflare } = noNetworkContext(fakeCtx());
-    await expect(cloudflare.listR2Buckets("a")).rejects.toThrow(NO_NETWORK_REASON);
-    await expect(cloudflare.listKvNamespaces("a")).rejects.toThrow(NO_NETWORK_REASON);
-    await expect(cloudflare.listAccessApplications("a")).rejects.toThrow(NO_NETWORK_REASON);
-    await expect(cloudflare.readEmdashSetupState("a", "b")).rejects.toThrow(NO_NETWORK_REASON);
   });
 });
 
@@ -359,7 +292,7 @@ describe("setup-check/cli per-call timeout", () => {
   it("reports could-not-check when a check does not resolve within 10 seconds", async () => {
     const items = [fakeItem("slow", 1, () => new Promise<CheckResult>(() => {}))];
 
-    const runPromise = runChecks({ items, parsed: { json: false, items: null, noNetwork: false }, ctx: fakeCtx() });
+    const runPromise = runChecks({ items, parsed: { json: false, items: null }, ctx: fakeCtx() });
     await vi.advanceTimersByTimeAsync(10_000);
     const { results } = await runPromise;
 

@@ -8,7 +8,7 @@ import { previewOrigin } from "../../../src/lib/site-origin.ts";
 import type { CheckResult, ProviderContext, SetupConfig } from "../types.ts";
 import { complete, couldNotCheck, fromProviderError, missing } from "./shared.ts";
 
-const ITEM = { id: "preview-access", order: 14 };
+const ITEM = { id: "preview-access", order: 1 };
 const NEXT_ACTION =
   "Turn on Access for dcc-web: Workers & Pages > dcc-web > Access > Protect this Worker behind Access > Previews only";
 

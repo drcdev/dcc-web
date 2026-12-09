@@ -33,7 +33,7 @@ import {
 import { FALLBACK_ORIGIN } from "../../../src/lib/site-origin.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
 
-const ITEM = { id: "contact-bindings", order: 16 };
+const ITEM = { id: "contact-bindings", order: 2 };
 const SUMMARY = "Could not read the contact bindings.";
 const DOCS = "docs/setup.md#contact-bindings";
 const WIDGET_NAME = "dcc-web contact";
