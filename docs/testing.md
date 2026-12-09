@@ -352,7 +352,7 @@ tier 9 runs; the outliers are noted). The after figures are from the first two f
 | Measure | Before | After |
 |---|---|---|
 | Full tier, whole run | median 524 s (range 435 to 670 s); two outliers of 1096 s and 1134 s | 304 s on the push to `main` (run 48218807764); 281 s on the pull request (run 48217942882), crawl included |
-| Docs tier, whole run | median 138 s (range 107 to 168 s) | not yet measured |
+| Docs tier, whole run | median 138 s (range 107 to 168 s) | 97 s (run 48219566525); the unit step takes 29 s of it |
 | `e2e` job | about 460 to 500 s; Playwright step 344 s | `e2e` leg 215 s and 256 s, `budget` leg 287 s and 242 s (push, pull request); Playwright step 155 to 233 s |
 | Chromium install | 15 to 42 s normally; two runs of 625 s and 602 s, both in `apt` | none (Playwright's image); the image pull takes 20 to 28 s |
 | Unit step (`test:unit`) | 42 to 50 s on full runs, 42 to 62 s on docs runs | 37 s and 27 s (push, pull request), without the shell-script tests; their own step takes 45 s and 37 s when it runs |
