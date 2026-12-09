@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectFiles, decide, isDocs, isSkipSafe, toOutput } from "../../../scripts/ci/changed-paths.ts";
+import { collectFiles, decide, isDocs, isScriptTestsUnaffected, isSkipSafe, toOutput } from "../../../scripts/ci/changed-paths.ts";
 import type { ChangeInput } from "../../../scripts/ci/changed-paths.ts";
 import { filesUnder } from "../../helpers/files.ts";
 
@@ -254,7 +254,87 @@ describe("decide()", () => {
 
 describe("toOutput()", () => {
   it.each(["skip-safe", "docs", "full"] as const)("renders tier=%s for GITHUB_OUTPUT", (tier) => {
-    expect(toOutput({ tier, reason: "" })).toBe(`tier=${tier}\n`);
+    expect(toOutput({ tier, reason: "", scriptTests: false })).toBe(`tier=${tier}\nscript_tests=false\n`);
+  });
+  it("renders script_tests=true for GITHUB_OUTPUT", () => {
+    expect(toOutput({ tier: "full", reason: "", scriptTests: true })).toBe("tier=full\nscript_tests=true\n");
+  });
+});
+
+describe("decide() script_tests", () => {
+  const pr = (files: string[] | null) => decide({ event: "pull_request", files });
+  it.each(["workflow_dispatch", "pull_request_target"])("runs the script tests for event %s", (event) => {
+    expect(decide({ event, files: ["src/pages/index.astro"] }).scriptTests).toBe(true);
+  });
+  it.each([[null], [[]]] as const)("runs the script tests when the diff is %j", (files) => {
+    expect(pr(files as string[] | null).scriptTests).toBe(true);
+  });
+  it.each([
+    "scripts/operations/restore-drill.sh",
+    "scripts/run-guarded.sh",
+    "scripts/lib/jsonc.ts",
+    "tests/scripts/restore-drill.test.ts",
+    "package.json",
+    "pnpm-lock.yaml",
+    ".nvmrc",
+    "vitest.config.ts",
+    ".github/workflows/ci.yml",
+    "setup/github-ruleset.json",
+    "wrangler.jsonc",
+    "notes.txt",
+  ])("runs the script tests for a pull request that changes %s", (file) => {
+    const d = pr([file]);
+    expect(d.tier).toBe("full");
+    expect(d.scriptTests).toBe(true);
+    expect(d.reason).toContain("shell-script tests run");
+  });
+  it("runs the script tests for a mixed change", () => {
+    expect(pr(["src/pages/index.astro", "scripts/setup/cms-resources.sh"]).scriptTests).toBe(true);
+  });
+  it("runs the script tests for a malformed path", () => {
+    const d = pr(["src/../scripts/run-guarded.sh"]);
+    expect(d.tier).toBe("full");
+    expect(d.scriptTests).toBe(true);
+  });
+  it("runs the script tests on every push to main that reaches the full tier", () => {
+    expect(decide({ event: "push", files: ["src/pages/index.astro"] }).scriptTests).toBe(true);
+  });
+  it.each([
+    [["src/pages/index.astro"]],
+    [["src/lib/a.ts", "tests/e2e/a.spec.ts", "tests/unit/site/x.test.ts", "worker/src/index.ts"]],
+    [["public/robots.txt", "seed/fixtures.json", "tests/fixtures/x.json", "tests/helpers/content.ts"]],
+  ])("skips the script tests for a pull request that changes %j", (files) => {
+    const d = pr(files);
+    expect(d.tier).toBe("full");
+    expect(d.scriptTests).toBe(false);
+    expect(d.reason).toContain("shell-script tests skipped");
+  });
+  it.each([["docs/testing.md"], ["CLAUDE.md"]])("skips the script tests in the narrow tier for %s", (file) => {
+    expect(pr([file]).scriptTests).toBe(false);
+    expect(decide({ event: "push", files: [file] }).scriptTests).toBe(false);
+  });
+  it("skips the script tests for a local branch that changes only src/", () => {
+    expect(decide({ event: "local", files: ["src/pages/index.astro"] }).scriptTests).toBe(false);
+  });
+});
+
+describe("isScriptTestsUnaffected()", () => {
+  it.each([
+    ["src/pages/index.astro", true],
+    ["worker/src/index.ts", true],
+    ["tests/unit/site/x.test.ts", true],
+    ["tests/helpers/content.ts", true],
+    ["docs/testing.md", true],
+    ["CLAUDE.md", true],
+    ["scripts/run-guarded.sh", false],
+    ["tests/scripts/restore-drill.test.ts", false],
+    ["package.json", false],
+    [".github/workflows/ci.yml", false],
+    ["src/../scripts/run-guarded.sh", false],
+    ["/src/a.ts", false],
+    ["notes.txt", false],
+  ])("%s -> %s", (path, expected) => {
+    expect(isScriptTestsUnaffected(path)).toBe(expected);
   });
 });
 

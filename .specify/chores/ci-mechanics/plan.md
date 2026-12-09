@@ -188,6 +188,8 @@ test files under the guard, for example
 
 ### W1 — `script_tests` decision in changed-paths.ts
 
+- [x] Done.
+
 Files: `scripts/ci/changed-paths.ts`, `tests/unit/ci/changed-paths.test.ts`.
 
 Test: new tests first, in `tests/unit/ci/changed-paths.test.ts`. Primary layer is unit: a pure function over a
