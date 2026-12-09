@@ -174,7 +174,7 @@ One fresh implement subagent per item, in order. Each runs its named tests under
 
 ### W3: The routine, part 1: `types` and `baseline` (local only)
 
-- [ ] Files: `scripts/operations/model-change.ts` (new), `tests/scripts/model-change.test.ts`.
+- [x] Files: `scripts/operations/model-change.ts` (new), `tests/scripts/model-change.test.ts`.
 - Tests (new first, layer: `scripts` project), no network, no token:
   - `types` writes `emdash-env.d.ts` from the committed seed with EmDash's generator; on a clean tree it leaves the
     file unchanged.
