@@ -55,9 +55,11 @@ function text(value: unknown): string {
 function toFeatureImage(value: unknown): CmsPostSummary["featureImage"] {
   if (typeof value !== "object" || value === null) return undefined;
   const image = value as Record<string, unknown>;
-  if (typeof image.src !== "string" || image.src === "") {
-    if (typeof image.id !== "string" || image.id === "") return undefined;
-  }
+  // EmDash fills `meta.storageKey` from the media record when it saves a local picture (`normalizeFieldValues`), so a
+  // value with neither an address nor a storage key names a record that is gone and is left out, as for pages.
+  const storageKey = (image.meta as { storageKey?: unknown } | undefined)?.storageKey;
+  const usable = (typeof image.src === "string" && image.src !== "") || (typeof storageKey === "string" && storageKey !== "");
+  if (!usable) return undefined;
   const caption = text(image.caption);
   return { value: image as unknown as ImageValue, alt: text(image.alt), ...(caption ? { caption } : {}) };
 }

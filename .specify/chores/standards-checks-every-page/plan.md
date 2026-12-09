@@ -366,7 +366,7 @@ Steps:
 
 ### W5 — The post and project readers leave out a picture whose media record is gone
 
-- [ ] Done.
+- [x] Done.
 
 Files: `src/lib/cms/posts.ts` (`toFeatureImage`), `src/lib/cms/projects.ts` (`toImage`),
 `tests/unit/cms/posts.test.ts`, `tests/unit/cms/projects.test.ts`.

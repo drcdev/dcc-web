@@ -91,6 +91,13 @@ describe("toProjectSummary", () => {
     expect(toProjectSummary(entry("p", { list_image: null }) as never)?.listImage).toBeUndefined();
   });
 
+  it("leaves out a list picture whose media record is gone, and keeps one that carries its storage key", () => {
+    const gone = { provider: "local", id: "gone" };
+    expect(toProjectSummary(entry("p", { list_image: gone }) as never)?.listImage).toBeUndefined();
+    const kept = { provider: "local", id: "m", meta: { storageKey: "m.jpg" } };
+    expect(toProjectSummary(entry("p", { list_image: kept }) as never)?.listImage?.value).toMatchObject(kept);
+  });
+
   it("leaves out an unknown status pill, and an entry with no title or no slug", () => {
     expect(toProjectSummary(entry("p", { project_status: "weird" }) as never)?.status).toBeUndefined();
     expect(toProjectSummary(entry("p", { title: "" }) as never)).toBeUndefined();
@@ -123,6 +130,12 @@ describe("toProjectView", () => {
     expect(result).toMatchObject({ id: "db-p", description: "Description p", invitation: "Tell me.", isPreview: false });
     expect(result?.content).toEqual(body);
     expect(result?.shareImage).toBeDefined();
+  });
+
+  it("leaves out a share picture whose media record is gone, and keeps one that carries its storage key", () => {
+    expect(view({ share_image: { provider: "local", id: "gone" } })?.shareImage).toBeUndefined();
+    const kept = { provider: "local", id: "s", meta: { storageKey: "s.jpg" } };
+    expect(view({ share_image: kept })?.shareImage).toMatchObject(kept);
   });
 
   it("gives the demo, the stand-in and the source as build links (https only)", () => {
