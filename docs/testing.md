@@ -190,8 +190,9 @@ docs, and `pnpm run verify` for full. On the full tier the reason ends by saying
 (`verify`, through `vitest run`) and `verify:quick` always run the shell-script tests; only CI narrows them. CI
 recomputes the tier and remains the gate.
 
-The docs tier stays at secretlint and `test:unit` until the doc-wording unit tests are deleted (#266, C3); only then
-can it become secretlint only and run in under a minute.
+The docs tier keeps `test:unit` because `tests/unit/site/docs-named-paths.test.ts` reads `docs/` to check that every
+path and script a doc names exists. Making the docs tier secretlint only, so it runs in under a minute, is the follow-up
+in B3 (`docs/complexity-review.md`).
 
 ### Shell-script tests
 

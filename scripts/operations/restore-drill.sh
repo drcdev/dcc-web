@@ -5,7 +5,7 @@
 # Don runs this himself, from the repository root:
 #   ! bash scripts/operations/restore-drill.sh
 # Agents never run it against a deployed site. It is tested only against a stub `pnpm`
-# (tests/scripts/restore-drill.test.ts). Procedure and the drill record: docs/operations.md.
+# (tests/scripts/restore-drill.test.ts). Procedure: docs/operations.md, "Restoring".
 #
 # Modes:
 #   (none)              take a fresh backup (scripts/operations/backup-content.sh --yes), then drill.

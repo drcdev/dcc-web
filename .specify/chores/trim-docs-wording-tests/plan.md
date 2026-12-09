@@ -241,16 +241,16 @@ item leaves the tree green. Each implement subagent runs the targeted Vitest fil
 
 ### W6: Docs tier sentence, review status and the final link check
 
-- [ ] `docs/testing.md`: replace the sentence at 193-194 ("The docs tier stays at secretlint and `test:unit`
+- [x] `docs/testing.md`: replace the sentence at 193-194 ("The docs tier stays at secretlint and `test:unit`
   until the doc-wording unit tests are deleted (#266, C3)…") per Decision 4, naming
   `tests/unit/site/docs-named-paths.test.ts`.
-- [ ] `docs/complexity-review.md`: append "Done in #266: …" to the C3 row (what was removed, the surviving
+- [x] `docs/complexity-review.md`: append "Done in #266: …" to the C3 row (what was removed, the surviving
   check, and that D1 retires `docs/setup.md`), and in B3 replace "The docs-tier cut waits
   for C3 (#266)." with where it now stands.
-- [ ] `docs/design-source.md:68`: the guides for pages, posts and projects are in `docs/writing.md`; fix the
+- [x] `docs/design-source.md:68`: the guides for pages, posts and projects are in `docs/writing.md`; fix the
   citation.
-- [ ] `CLAUDE.md`: confirm per Decision 7; change only a broken reference, if any.
-- [ ] Run the acceptance greps and `wc -l` and record the after-figures in the summary.
+- [x] `CLAUDE.md`: confirm per Decision 7; change only a broken reference, if any.
+- [x] Run the acceptance greps and `wc -l` and record the after-figures in the summary.
 - Files: `docs/testing.md`, `docs/complexity-review.md`, `docs/design-source.md`, possibly `CLAUDE.md`.
   Test: `no behaviour: n/a (docs wording)`; run `docs-named-paths.test.ts`.
 

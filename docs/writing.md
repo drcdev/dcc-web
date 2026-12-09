@@ -126,7 +126,7 @@ step".
 
 Project stories are entries in the EmDash admin, like posts: no pull request, no build and no agent in the
 path. Don writes, previews and publishes a story himself, and it is live within a minute of publishing
-(see "After a publish" in `docs/operations.md`). `docs/content-model.md`, "Projects", says what each field is for.
+(see "After a publish" in `docs/operations.md`). `docs/content-model.md`, "Project stories", says what each field is for.
 
 **Write.** In the admin, add an entry to Projects and fill in the form: the title, the Problem line (its
 label states the rule: one sentence, at most 140 characters, ending in a full stop, question mark or
