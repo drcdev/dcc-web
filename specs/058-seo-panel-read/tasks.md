@@ -29,11 +29,11 @@ Stories: US1 = panel values reach the head (spec story 1); US2 = noindex or othe
 
 **Purpose**: posts, pages and projects expose the panel and their content id; unused by layouts yet.
 
-- [ ] T006 [P] [US1] Write failing tests [layer: unit] in `tests/unit/cms/pages.test.ts` for `getPageByPath`: after the list read on `path` it calls `getEmDashEntry("pages", <content id>)`, maps the panel and content id onto `PageView`, merges both reads' cache tags, answers not-found on a null second read, throws on an error.
-- [ ] T007 [P] [US1] Write failing tests [layer: unit] in `tests/unit/cms/posts.test.ts` and `tests/unit/cms/projects.test.ts` that the post and project views carry the normalised panel and the entry's content id (`data.id`) and that the summaries used by the sitemap carry the content id; an entry with no panel row yields an empty panel.
-- [ ] T008 [US1] Implement the second single-entry read and panel and content id on `PageView` in `src/lib/cms/pages.ts`; make T006 pass.
-- [ ] T009 [P] [US1] Add panel and content id to the post view and summaries in `src/lib/cms/posts.ts` and to the project view and summaries in `src/lib/cms/projects.ts`; make T007 pass.
-- [ ] T010 Run the three reader test files, then `pnpm run verify:quick`, under the guard; fix until green.
+- [X] T006 [P] [US1] Write failing tests [layer: unit] in `tests/unit/cms/pages.test.ts` for `getPageByPath`: after the list read on `path` it calls `getEmDashEntry("pages", <content id>)`, maps the panel and content id onto `PageView`, merges both reads' cache tags, answers not-found on a null second read, throws on an error.
+- [X] T007 [P] [US1] Write failing tests [layer: unit] in `tests/unit/cms/posts.test.ts` and `tests/unit/cms/projects.test.ts` that the post and project views carry the normalised panel and the entry's content id (`data.id`) and that the summaries used by the sitemap carry the content id; an entry with no panel row yields an empty panel.
+- [X] T008 [US1] Implement the second single-entry read and panel and content id on `PageView` in `src/lib/cms/pages.ts`; make T006 pass.
+- [X] T009 [P] [US1] Add panel and content id to the post view and summaries in `src/lib/cms/posts.ts` and to the project view and summaries in `src/lib/cms/projects.ts`; make T007 pass.
+- [X] T010 Run the three reader test files, then `pnpm run verify:quick`, under the guard; fix until green.
 
 ## Phase 3: Layouts draw the panel (US1, FR-001 to FR-006, FR-008, FR-022)
 

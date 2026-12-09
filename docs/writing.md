@@ -80,7 +80,7 @@ description search engines show, the picture shown when the page is shared, a ca
 - **Description.** Leave it empty and the site uses a post's `summary`, a page's `description` field, or a
   project's `description` field and then its `problem`, then the site default. The old `description` field on
   pages and projects still works until the values are moved into the panel; after that it will be removed.
-- **Image.** Sized to a 1200 px JPEG. If it cannot be used, the site uses the old `share_image` field and then
+- **Image.** Sized to a 1200 px JPEG. If it cannot be used, the site uses the old `share_image` field (pages and projects) or the feature picture (posts), and then
   the site default.
 - **Canonical.** Type a path such as `/about/`, not the bare site address. If it names a different address,
   the entry leaves the sitemap.

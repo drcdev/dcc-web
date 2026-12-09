@@ -86,7 +86,10 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
     else expect(["/fixture-rich-page/", "/writing/fixture-post-12/"], `${path} shares a picture of its own`).toContain(path);
     // The panel's picture is sized by the image endpoint, which refuses this server's host (see the note at the top), so its
     // address is checked in the post's own row below and not fetched here.
-    if (path === "/writing/fixture-post-12/") continue;
+    if (path === "/writing/fixture-post-12/") {
+      expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
+      continue;
+    }
     const imageResponse = await page.request.get(new URL(image!).pathname);
     expect(imageResponse.status(), `${path} sharing image`).toBe(200);
     expect(imageResponse.headers()["content-type"]).toContain("image/");
@@ -94,6 +97,34 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
   }
   expect(shared).toBe(SHARED_TITLE.size);
   expect(titles.size).toBe(entries.length - shared);
+});
+
+// Spec 058 (FR-009, FR-010): the six entries the sitemap now leaves out are not in the loop above, so they keep here the
+// metadata checks that do not depend on robots or canonical (those two are proved in the SEO panel rows below).
+test("an entry the sitemap leaves out keeps complete metadata", async ({ page }) => {
+  for (const path of PANEL_LEFT_OUT) {
+    expect((await page.goto(path))?.status(), path).toBe(200);
+    expect((await page.title()).trim(), path).toBeTruthy();
+    const description = await attr(page, 'meta[name="description"]');
+    expect(description?.trim(), path).toBeTruthy();
+    await expect(page.locator('meta[property="og:title"]'), path).toHaveAttribute("content", /\S/);
+    await expect(page.locator('meta[property="og:description"]'), path).toHaveAttribute("content", description!);
+    await expect(page.locator('meta[property="og:type"]'), path).toHaveAttribute("content", isPostPath(path) ? "article" : "website");
+    await expect(page.locator('meta[property="og:site_name"]'), path).toHaveAttribute("content", "Don Coleman");
+    await expect(page.locator('meta[name="twitter:card"]'), path).toHaveAttribute("content", "summary_large_image");
+    await expect(page.locator('meta[property="og:image:alt"]'), path).toHaveAttribute("content", /\S/);
+    await expect(page.locator('meta[property="og:locale"]'), path).toHaveAttribute("content", "en_CA");
+    await expect(page.locator('link[rel="sitemap"]'), path).toHaveAttribute("href", "/sitemap.xml");
+    const image = await attr(page, 'meta[property="og:image"]');
+    expect(image, path).toBeTruthy();
+    const imageUrl = new URL(image!);
+    if (imageUrl.pathname === "/og-default.png") {
+      expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
+      const imageResponse = await page.request.get(imageUrl.pathname);
+      expect(imageResponse.status(), `${path} sharing image`).toBe(200);
+      await expectDefaultSharingImage(imageResponse);
+    }
+  }
 });
 
 test("the feed's title is Drift & Convergence and its description names both series (FR-013)", async ({ request }) => {

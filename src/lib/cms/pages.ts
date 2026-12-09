@@ -148,7 +148,9 @@ export async function getPageByPath(address: string): Promise<PageRead> {
   const second = await getEmDashEntry("pages", found.contentId);
   if (second.error) throw second.error;
   const tags = [...new Set([...(cacheHint.tags ?? []), ...(second.cacheHint?.tags ?? [])])];
-  const page = second.entry ? (toPageView(second.entry, { isPreview: false }) ?? null) : null;
+  // A valid preview token or edit mode makes the second read return the draft revision; this reader serves the published
+  // page only (as getPostBySlug does without a preview), so a draft answers not-found.
+  const page = second.entry && !second.isPreview ? (toPageView(second.entry, { isPreview: false }) ?? null) : null;
   return { page, cacheHint: { ...cacheHint, ...second.cacheHint, tags } };
 }
 

@@ -175,6 +175,12 @@ describe("getPageByPath", () => {
     expect((await getPageByPath("/about/")).page).toBeNull();
   });
 
+  it("FR-007: a second read that returns a draft preview revision answers not-found, as a public read never shows a draft", async () => {
+    getEmDashCollection.mockResolvedValue({ entries: [entry("about")], cacheHint: {} });
+    getEmDashEntry.mockResolvedValue({ entry: entry("about"), isPreview: true, cacheHint: {} });
+    expect((await getPageByPath("/about/")).page).toBeNull();
+  });
+
   it("FR-007: a failed second read throws, never a page without the panel", async () => {
     getEmDashCollection.mockResolvedValue({ entries: [entry("about")], cacheHint: {} });
     getEmDashEntry.mockResolvedValue({ entry: null, error: new Error("second read failed"), cacheHint: {} });

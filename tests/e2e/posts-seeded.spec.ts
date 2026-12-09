@@ -14,7 +14,7 @@
 // Not listed anywhere: fixture-draft (a draft) and `all` (a published post whose slug is a reserved
 // code-route name, so the listing route wins).
 import { test, expect, type Page } from "@playwright/test";
-import { PANEL_LEFT_OUT } from "./addresses.ts";
+import { PANEL_LEFT_OUT, PANEL_OTHER_CANONICAL } from "./addresses.ts";
 import { rssProblems } from "../helpers/rss-feed.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
@@ -83,7 +83,7 @@ test.describe("post pages (R1)", () => {
     page,
   }) => {
     // The one post whose panel canonical names another address is proved in seo-seeded.spec.ts (spec 058).
-    const addresses = [...paths(PUBLISHED).filter((address) => !PANEL_LEFT_OUT.includes(address)), "/writing/", "/writing/all/", "/writing/all/2/", "/writing/drift/", "/writing/convergence/", "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/"];
+    const addresses = [...paths(PUBLISHED).filter((address) => !PANEL_OTHER_CANONICAL.includes(address)), "/writing/", "/writing/all/", "/writing/all/2/", "/writing/drift/", "/writing/convergence/", "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/"];
     for (const address of addresses) {
       expect((await page.goto(address))?.status(), address).toBe(200);
       expect(await canonicalOf(page), address).toBe(`${ORIGIN}${address}`);
