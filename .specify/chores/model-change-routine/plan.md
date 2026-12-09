@@ -125,7 +125,7 @@ One fresh implement subagent per item, in order. Each runs its named tests under
 
 ### W1: Make `seed/seed.json` EmDash's own export, pinned by a round-trip test
 
-- [ ] Files: `tests/scripts/model-change.test.ts` (new), `seed/seed.json`, `seed/fixtures.json` (model parts only),
+- [x] Files: `tests/scripts/model-change.test.ts` (new), `seed/seed.json`, `seed/fixtures.json` (model parts only),
   `emdash-env.d.ts`, `tests/unit/content-model/seed.test.ts`, `tests/unit/content-model/fixture-seed.test.ts`
   (only if its comparator needs it), `tests/unit/content-model/description.test.ts` (only if a section lookup needs
   it).

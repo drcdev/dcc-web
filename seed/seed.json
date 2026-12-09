@@ -1,972 +1,979 @@
 {
-  "$schema": "https://emdashcms.com/seed.schema.json",
-  "version": "1",
-  "meta": {
-    "name": "dcc-web content model",
-    "description": "Collections, fields, relations, taxonomies and menus only. No content."
-  },
-  "collections": [
-    {
-      "slug": "posts",
-      "label": "Posts",
-      "labelSingular": "Post",
-      "description": "Writing on the site.",
-      "commentsEnabled": false,
-      "supports": [
-        "drafts",
-        "revisions",
-        "preview",
-        "seo",
-        "no-scheduling"
-      ],
-      "urlPattern": "/writing/{slug}/",
-      "titleField": "title",
-      "dateField": "date",
-      "fields": [
-        {
-          "slug": "title",
-          "label": "Title",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "minLength": 1
-          }
-        },
-        {
-          "slug": "summary",
-          "label": "Summary",
-          "type": "text",
-          "required": true,
-          "validation": {
-            "minLength": 1
-          }
-        },
-        {
-          "slug": "date",
-          "label": "Date",
-          "type": "datetime",
-          "required": true
-        },
-        {
-          "slug": "updated",
-          "label": "Updated",
-          "type": "datetime"
-        },
-        {
-          "slug": "feature_image",
-          "label": "Feature image",
-          "type": "image"
-        },
-        {
-          "slug": "featured",
-          "label": "Featured",
-          "type": "boolean",
-          "defaultValue": false
-        },
-        {
-          "slug": "content",
-          "label": "Body",
-          "type": "portableText"
-        }
-      ]
-    },
-    {
-      "slug": "pages",
-      "label": "Pages",
-      "labelSingular": "Page",
-      "description": "Pages with their own address.",
-      "commentsEnabled": false,
-      "supports": [
-        "drafts",
-        "revisions",
-        "preview",
-        "seo",
-        "no-scheduling"
-      ],
-      "titleField": "title",
-      "fields": [
-        {
-          "slug": "title",
-          "label": "Title",
-          "type": "string",
-          "required": true
-        },
-        {
-          "slug": "description",
-          "label": "Description",
-          "type": "text",
-          "required": true
-        },
-        {
-          "slug": "path",
-          "label": "Path",
-          "type": "string",
-          "required": true,
-          "unique": true,
-          "validation": {
-            "pattern": "^\\/(?!(?:writing|projects|interactive|api|files|404|500|pages)(?:\\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\\/)*$"
-          }
-        },
-        {
-          "slug": "template",
-          "label": "Template",
-          "type": "select",
-          "required": true,
-          "defaultValue": "default",
-          "validation": {
-            "options": [
-              "default",
-              "home",
-              "about",
-              "contact"
-            ]
-          }
-        },
-        {
-          "slug": "share_image",
-          "label": "Share image",
-          "type": "image"
-        },
-        {
-          "slug": "feature_image",
-          "label": "Feature image",
-          "type": "image"
-        },
-        {
-          "slug": "intro_photo",
-          "label": "Introduction photo",
-          "type": "image"
-        },
-        {
-          "slug": "intro_name",
-          "label": "Introduction name",
-          "type": "string"
-        },
-        {
-          "slug": "intro_tagline",
-          "label": "Introduction tagline",
-          "type": "string"
-        },
-        {
-          "slug": "intro_bio",
-          "label": "Introduction text",
-          "type": "text"
-        },
-        {
-          "slug": "intro_link_label",
-          "label": "Introduction link label",
-          "type": "string"
-        },
-        {
-          "slug": "intro_link_url",
-          "label": "Introduction link address",
-          "type": "string",
-          "validation": {
-            "pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
-          }
-        },
-        {
-          "slug": "intro_second_link_label",
-          "label": "Introduction second link label",
-          "type": "string"
-        },
-        {
-          "slug": "intro_second_link_url",
-          "label": "Introduction second link address",
-          "type": "string",
-          "validation": {
-            "pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
-          }
-        },
-        {
-          "slug": "contact_note",
-          "label": "Contact note",
-          "type": "text"
-        },
-        {
-          "slug": "content",
-          "label": "Body",
-          "type": "portableText"
-        },
-        {
-          "slug": "content_after",
-          "label": "Body after the career timeline",
-          "type": "portableText"
-        }
-      ]
-    },
-    {
-      "slug": "projects",
-      "label": "Projects",
-      "labelSingular": "Project",
-      "description": "Project stories.",
-      "commentsEnabled": false,
-      "supports": [
-        "drafts",
-        "revisions",
-        "preview",
-        "seo",
-        "no-scheduling"
-      ],
-      "urlPattern": "/projects/{slug}/",
-      "titleField": "title",
-      "dateField": "date",
-      "fields": [
-        {
-          "slug": "title",
-          "label": "Title",
-          "type": "string",
-          "required": true
-        },
-        {
-          "slug": "problem",
-          "label": "Problem: one sentence, at most 140 characters, ending in . ? or !",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "maxLength": 140,
-            "pattern": "^(?![\\s\\S]*[.?!]\\s+\\S)[\\s\\S]*\\S[.?!]$"
-          }
-        },
-        {
-          "slug": "description",
-          "label": "Description",
-          "type": "text",
-          "required": true
-        },
-        {
-          "slug": "project_status",
-          "label": "Status",
-          "type": "select",
-          "required": true,
-          "validation": {
-            "options": [
-              "shipped",
-              "experiment",
-              "in-progress",
-              "retired"
-            ]
-          }
-        },
-        {
-          "slug": "date",
-          "label": "Date",
-          "type": "datetime",
-          "required": true
-        },
-        {
-          "slug": "list_image",
-          "label": "List image",
-          "type": "image",
-          "required": true
-        },
-        {
-          "slug": "list_image_description",
-          "label": "List image description",
-          "type": "text"
-        },
-        {
-          "slug": "share_image",
-          "label": "Share image",
-          "type": "image"
-        },
-        {
-          "slug": "demo_url",
-          "label": "Demo address",
-          "type": "url",
-          "validation": {
-            "pattern": "^https:\\/\\/([a-z0-9-]+\\.)*drc\\.dev(\\/[^\\s]*)?$"
-          }
-        },
-        {
-          "slug": "demo_title",
-          "label": "Demo title",
-          "type": "string"
-        },
-        {
-          "slug": "stand_in_url",
-          "label": "Stand-in address",
-          "type": "url",
-          "validation": {
-            "pattern": "^https:\\/\\/"
-          }
-        },
-        {
-          "slug": "stand_in_label",
-          "label": "Stand-in label",
-          "type": "string"
-        },
-        {
-          "slug": "source_url",
-          "label": "Source address",
-          "type": "url",
-          "validation": {
-            "pattern": "^https:\\/\\/"
-          }
-        },
-        {
-          "slug": "invitation",
-          "label": "Invitation",
-          "type": "text"
-        },
-        {
-          "slug": "replaced_by",
-          "label": "Replaced by",
-          "type": "reference",
-          "validation": {
-            "relation": "project_replacement",
-            "relationSide": "child"
-          }
-        },
-        {
-          "slug": "replaced_by_name",
-          "label": "Replaced by (name)",
-          "type": "string"
-        },
-        {
-          "slug": "replaced_by_url",
-          "label": "Replaced by (address)",
-          "type": "url",
-          "validation": {
-            "pattern": "^https:\\/\\/"
-          }
-        },
-        {
-          "slug": "diagram",
-          "label": "Diagram",
-          "type": "image",
-          "validation": {
-            "allowedMimeTypes": [
-              "image/svg+xml",
-              "image/png"
-            ]
-          }
-        },
-        {
-          "slug": "content",
-          "label": "Body",
-          "type": "portableText"
-        }
-      ]
-    },
-    {
-      "slug": "career_steps",
-      "label": "Career steps",
-      "labelSingular": "Career step",
-      "description": "Roles on the career timeline.",
-      "commentsEnabled": false,
-      "supports": [
-        "drafts",
-        "revisions",
-        "no-scheduling"
-      ],
-      "routable": false,
-      "titleField": "role",
-      "fields": [
-        {
-          "slug": "role",
-          "label": "Role",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "maxLength": 120
-          }
-        },
-        {
-          "slug": "organization",
-          "label": "Organization",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "maxLength": 120
-          }
-        },
-        {
-          "slug": "start",
-          "label": "Start month",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
-          }
-        },
-        {
-          "slug": "end",
-          "label": "End month",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "pattern": "^(present|\\d{4}-(0[1-9]|1[0-2]))$"
-          }
-        },
-        {
-          "slug": "scope",
-          "label": "Scope",
-          "type": "text",
-          "required": true,
-          "validation": {
-            "maxLength": 300
-          }
-        },
-        {
-          "slug": "decision",
-          "label": "Decision",
-          "type": "text",
-          "validation": {
-            "maxLength": 300
-          }
-        },
-        {
-          "slug": "changed",
-          "label": "What changed",
-          "type": "text",
-          "validation": {
-            "maxLength": 300
-          }
-        },
-        {
-          "slug": "wish",
-          "label": "What I wish I had known",
-          "type": "text",
-          "validation": {
-            "maxLength": 300
-          }
-        },
-        {
-          "slug": "next_move",
-          "label": "Next move",
-          "type": "text",
-          "validation": {
-            "maxLength": 300
-          }
-        },
-        {
-          "slug": "achievements",
-          "label": "Achievements",
-          "type": "repeater",
-          "validation": {
-            "subFields": [
-              {
-                "slug": "item",
-                "label": "Item",
-                "type": "string",
-                "required": true
-              }
-            ]
-          }
-        },
-        {
-          "slug": "leadership",
-          "label": "Leadership",
-          "type": "repeater",
-          "validation": {
-            "subFields": [
-              {
-                "slug": "item",
-                "label": "Item",
-                "type": "string",
-                "required": true
-              }
-            ]
-          }
-        },
-        {
-          "slug": "awards",
-          "label": "Awards",
-          "type": "repeater",
-          "validation": {
-            "subFields": [
-              {
-                "slug": "name",
-                "label": "Name",
-                "type": "string",
-                "required": true
-              },
-              {
-                "slug": "year",
-                "label": "Year",
-                "type": "integer",
-                "required": true
-              },
-              {
-                "slug": "link",
-                "label": "Link",
-                "type": "url"
-              }
-            ]
-          }
-        },
-        {
-          "slug": "related_posts",
-          "label": "Related posts",
-          "type": "reference",
-          "validation": {
-            "relation": "career_posts",
-            "relationSide": "parent"
-          }
-        },
-        {
-          "slug": "volunteer",
-          "label": "Volunteer",
-          "type": "boolean",
-          "defaultValue": false
-        }
-      ]
-    },
-    {
-      "slug": "reading_paths",
-      "label": "Reading paths",
-      "labelSingular": "Reading path",
-      "description": "Start-here reading paths on the home page.",
-      "commentsEnabled": false,
-      "supports": [
-        "drafts",
-        "revisions",
-        "no-scheduling"
-      ],
-      "routable": false,
-      "titleField": "title",
-      "fields": [
-        {
-          "slug": "title",
-          "label": "Title",
-          "type": "string",
-          "required": true
-        },
-        {
-          "slug": "description",
-          "label": "Description",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "maxLength": 160,
-            "pattern": "^(?![\\s\\S]*[.!?]\\s+\\S)[\\s\\S]*\\.$"
-          }
-        },
-        {
-          "slug": "position",
-          "label": "Position",
-          "type": "integer",
-          "required": true,
-          "validation": {
-            "min": 1,
-            "max": 4
-          }
-        },
-        {
-          "slug": "items",
-          "label": "Items",
-          "type": "repeater",
-          "validation": {
-            "minItems": 1,
-            "maxItems": 5,
-            "subFields": [
-              {
-                "slug": "kind",
-                "label": "Kind",
-                "type": "select",
-                "required": true,
-                "options": [
-                  "post",
-                  "project"
-                ]
-              },
-              {
-                "slug": "entry",
-                "label": "Entry slug",
-                "type": "string",
-                "required": true
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "slug": "now",
-      "label": "Now",
-      "labelSingular": "Now",
-      "description": "What I am doing now.",
-      "commentsEnabled": false,
-      "supports": [
-        "drafts",
-        "revisions",
-        "no-scheduling"
-      ],
-      "routable": false,
-      "titleField": "working_on",
-      "fields": [
-        {
-          "slug": "updated",
-          "label": "Updated",
-          "type": "datetime",
-          "required": true
-        },
-        {
-          "slug": "working_on",
-          "label": "Working on",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "maxLength": 200,
-            "pattern": "^[^\\r\\n]+$"
-          }
-        },
-        {
-          "slug": "reading",
-          "label": "Reading",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "maxLength": 200,
-            "pattern": "^[^\\r\\n]+$"
-          }
-        },
-        {
-          "slug": "mba_research",
-          "label": "MBA research",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "maxLength": 200,
-            "pattern": "^[^\\r\\n]+$"
-          }
-        },
-        {
-          "slug": "ai_experiments",
-          "label": "AI experiments",
-          "type": "string",
-          "required": true,
-          "validation": {
-            "maxLength": 200,
-            "pattern": "^[^\\r\\n]+$"
-          }
-        },
-        {
-          "slug": "open_to",
-          "label": "Open to",
-          "type": "text",
-          "required": true
-        },
-        {
-          "slug": "open_to_link_label",
-          "label": "Open to link label",
-          "type": "string",
-          "required": true
-        }
-      ]
-    }
-  ],
-  "relations": [
-    {
-      "slug": "project_replacement",
-      "parentCollection": "projects",
-      "childCollection": "projects",
-      "parentLabel": "Replacement",
-      "parentLabelSingular": "Replacement",
-      "childLabel": "Replaces",
-      "childLabelSingular": "Replaces",
-      "maxParentsPerChild": 1
-    },
-    {
-      "slug": "career_posts",
-      "parentCollection": "career_steps",
-      "childCollection": "posts",
-      "parentLabel": "Career steps",
-      "parentLabelSingular": "Career step",
-      "childLabel": "Related posts",
-      "childLabelSingular": "Related post"
-    }
-  ],
-  "taxonomies": [
-    {
-      "name": "category",
-      "label": "Categories",
-      "labelSingular": "Category",
-      "hierarchical": true,
-      "collections": [
-        "posts",
-        "projects"
-      ]
-    },
-    {
-      "name": "tag",
-      "label": "Tags",
-      "labelSingular": "Tag",
-      "hierarchical": false,
-      "collections": [
-        "posts",
-        "projects"
-      ]
-    }
-  ],
-  "menus": [
-    {
-      "name": "header",
-      "label": "Header",
-      "items": []
-    },
-    {
-      "name": "footer",
-      "label": "Footer",
-      "items": []
-    }
-  ],
-  "sections": [
-    {
-      "slug": "project-story",
-      "title": "Project story",
-      "description": "The four parts of a project story and an empty comparison table.",
-      "keywords": [
-        "project",
-        "story",
-        "options"
-      ],
-      "content": [
-        {
-          "_type": "block",
-          "_key": "ps1",
-          "style": "h2",
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "ps1s",
-              "text": "Problem",
-              "marks": []
-            }
-          ]
-        },
-        {
-          "_type": "block",
-          "_key": "ps2",
-          "style": "normal",
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "ps2s",
-              "text": "",
-              "marks": []
-            }
-          ]
-        },
-        {
-          "_type": "block",
-          "_key": "ps3",
-          "style": "h2",
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "ps3s",
-              "text": "Options",
-              "marks": []
-            }
-          ]
-        },
-        {
-          "_type": "block",
-          "_key": "ps4",
-          "style": "normal",
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "ps4s",
-              "text": "",
-              "marks": []
-            }
-          ]
-        },
-        {
-          "_type": "table",
-          "_key": "ps5",
-          "hasHeaderRow": true,
-          "rows": [
-            {
-              "_type": "tableRow",
-              "_key": "ps5r0",
-              "cells": [
-                {
-                  "_type": "tableCell",
-                  "_key": "ps5r0c0",
-                  "content": [
-                    {
-                      "_type": "span",
-                      "_key": "ps5r0c0s",
-                      "text": "Option",
-                      "marks": []
-                    }
-                  ],
-                  "markDefs": [],
-                  "isHeader": true
-                },
-                {
-                  "_type": "tableCell",
-                  "_key": "ps5r0c1",
-                  "content": [
-                    {
-                      "_type": "span",
-                      "_key": "ps5r0c1s",
-                      "text": "Criterion 1",
-                      "marks": []
-                    }
-                  ],
-                  "markDefs": [],
-                  "isHeader": true
-                },
-                {
-                  "_type": "tableCell",
-                  "_key": "ps5r0c2",
-                  "content": [
-                    {
-                      "_type": "span",
-                      "_key": "ps5r0c2s",
-                      "text": "Criterion 2",
-                      "marks": []
-                    }
-                  ],
-                  "markDefs": [],
-                  "isHeader": true
-                },
-                {
-                  "_type": "tableCell",
-                  "_key": "ps5r0c3",
-                  "content": [
-                    {
-                      "_type": "span",
-                      "_key": "ps5r0c3s",
-                      "text": "Criterion 3",
-                      "marks": []
-                    }
-                  ],
-                  "markDefs": [],
-                  "isHeader": true
-                }
-              ]
-            },
-            {
-              "_type": "tableRow",
-              "_key": "ps5r1",
-              "cells": [
-                {
-                  "_type": "tableCell",
-                  "_key": "ps5r1c0",
-                  "content": [
-                    {
-                      "_type": "span",
-                      "_key": "ps5r1c0s",
-                      "text": "",
-                      "marks": []
-                    }
-                  ],
-                  "markDefs": [],
-                  "isHeader": false
-                },
-                {
-                  "_type": "tableCell",
-                  "_key": "ps5r1c1",
-                  "content": [
-                    {
-                      "_type": "span",
-                      "_key": "ps5r1c1s",
-                      "text": "",
-                      "marks": []
-                    }
-                  ],
-                  "markDefs": [],
-                  "isHeader": false
-                },
-                {
-                  "_type": "tableCell",
-                  "_key": "ps5r1c2",
-                  "content": [
-                    {
-                      "_type": "span",
-                      "_key": "ps5r1c2s",
-                      "text": "",
-                      "marks": []
-                    }
-                  ],
-                  "markDefs": [],
-                  "isHeader": false
-                },
-                {
-                  "_type": "tableCell",
-                  "_key": "ps5r1c3",
-                  "content": [
-                    {
-                      "_type": "span",
-                      "_key": "ps5r1c3s",
-                      "text": "",
-                      "marks": []
-                    }
-                  ],
-                  "markDefs": [],
-                  "isHeader": false
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "_type": "block",
-          "_key": "ps6",
-          "style": "h2",
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "ps6s",
-              "text": "Build",
-              "marks": []
-            }
-          ]
-        },
-        {
-          "_type": "block",
-          "_key": "ps7",
-          "style": "normal",
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "ps7s",
-              "text": "",
-              "marks": []
-            }
-          ]
-        },
-        {
-          "_type": "block",
-          "_key": "ps8",
-          "style": "h2",
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "ps8s",
-              "text": "Lessons",
-              "marks": []
-            }
-          ]
-        },
-        {
-          "_type": "block",
-          "_key": "ps9",
-          "style": "normal",
-          "markDefs": [],
-          "children": [
-            {
-              "_type": "span",
-              "_key": "ps9s",
-              "text": "",
-              "marks": []
-            }
-          ]
-        }
-      ]
-    }
-  ]
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "Exported Seed",
+		"description": "Exported from existing EmDash database"
+	},
+	"blockTypes": [],
+	"collections": [
+		{
+			"slug": "career_steps",
+			"label": "Career steps",
+			"labelSingular": "Career step",
+			"description": "Roles on the career timeline.",
+			"supports": [
+				"drafts",
+				"revisions",
+				"no-scheduling"
+			],
+			"routable": false,
+			"titleField": "role",
+			"fields": [
+				{
+					"slug": "role",
+					"label": "Role",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"maxLength": 120
+					}
+				},
+				{
+					"slug": "organization",
+					"label": "Organization",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"maxLength": 120
+					}
+				},
+				{
+					"slug": "start",
+					"label": "Start month",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+					}
+				},
+				{
+					"slug": "end",
+					"label": "End month",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"pattern": "^(present|\\d{4}-(0[1-9]|1[0-2]))$"
+					}
+				},
+				{
+					"slug": "scope",
+					"label": "Scope",
+					"type": "text",
+					"required": true,
+					"validation": {
+						"maxLength": 300
+					}
+				},
+				{
+					"slug": "decision",
+					"label": "Decision",
+					"type": "text",
+					"validation": {
+						"maxLength": 300
+					}
+				},
+				{
+					"slug": "changed",
+					"label": "What changed",
+					"type": "text",
+					"validation": {
+						"maxLength": 300
+					}
+				},
+				{
+					"slug": "wish",
+					"label": "What I wish I had known",
+					"type": "text",
+					"validation": {
+						"maxLength": 300
+					}
+				},
+				{
+					"slug": "next_move",
+					"label": "Next move",
+					"type": "text",
+					"validation": {
+						"maxLength": 300
+					}
+				},
+				{
+					"slug": "achievements",
+					"label": "Achievements",
+					"type": "repeater",
+					"validation": {
+						"subFields": [
+							{
+								"slug": "item",
+								"label": "Item",
+								"type": "string",
+								"required": true
+							}
+						]
+					}
+				},
+				{
+					"slug": "leadership",
+					"label": "Leadership",
+					"type": "repeater",
+					"validation": {
+						"subFields": [
+							{
+								"slug": "item",
+								"label": "Item",
+								"type": "string",
+								"required": true
+							}
+						]
+					}
+				},
+				{
+					"slug": "awards",
+					"label": "Awards",
+					"type": "repeater",
+					"validation": {
+						"subFields": [
+							{
+								"slug": "name",
+								"label": "Name",
+								"type": "string",
+								"required": true
+							},
+							{
+								"slug": "year",
+								"label": "Year",
+								"type": "integer",
+								"required": true
+							},
+							{
+								"slug": "link",
+								"label": "Link",
+								"type": "url"
+							}
+						]
+					}
+				},
+				{
+					"slug": "related_posts",
+					"label": "Related posts",
+					"type": "reference",
+					"validation": {
+						"relation": "career_posts",
+						"relationSide": "parent",
+						"targetCollection": "posts"
+					}
+				},
+				{
+					"slug": "volunteer",
+					"label": "Volunteer",
+					"type": "boolean",
+					"defaultValue": false
+				}
+			]
+		},
+		{
+			"slug": "now",
+			"label": "Now",
+			"labelSingular": "Now",
+			"description": "What I am doing now.",
+			"supports": [
+				"drafts",
+				"revisions",
+				"no-scheduling"
+			],
+			"routable": false,
+			"titleField": "working_on",
+			"fields": [
+				{
+					"slug": "updated",
+					"label": "Updated",
+					"type": "datetime",
+					"required": true
+				},
+				{
+					"slug": "working_on",
+					"label": "Working on",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"maxLength": 200,
+						"pattern": "^[^\\r\\n]+$"
+					}
+				},
+				{
+					"slug": "reading",
+					"label": "Reading",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"maxLength": 200,
+						"pattern": "^[^\\r\\n]+$"
+					}
+				},
+				{
+					"slug": "mba_research",
+					"label": "MBA research",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"maxLength": 200,
+						"pattern": "^[^\\r\\n]+$"
+					}
+				},
+				{
+					"slug": "ai_experiments",
+					"label": "AI experiments",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"maxLength": 200,
+						"pattern": "^[^\\r\\n]+$"
+					}
+				},
+				{
+					"slug": "open_to",
+					"label": "Open to",
+					"type": "text",
+					"required": true
+				},
+				{
+					"slug": "open_to_link_label",
+					"label": "Open to link label",
+					"type": "string",
+					"required": true
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "Pages",
+			"labelSingular": "Page",
+			"description": "Pages with their own address.",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo",
+				"no-scheduling"
+			],
+			"titleField": "title",
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "description",
+					"label": "Description",
+					"type": "text",
+					"required": true
+				},
+				{
+					"slug": "path",
+					"label": "Path",
+					"type": "string",
+					"required": true,
+					"unique": true,
+					"validation": {
+						"pattern": "^\\/(?!(?:writing|projects|interactive|api|files|404|500|pages)(?:\\/|$))(?:[a-z0-9]+(?:-[a-z0-9]+)*\\/)*$"
+					}
+				},
+				{
+					"slug": "template",
+					"label": "Template",
+					"type": "select",
+					"required": true,
+					"defaultValue": "default",
+					"validation": {
+						"options": [
+							"default",
+							"home",
+							"about",
+							"contact"
+						]
+					}
+				},
+				{
+					"slug": "share_image",
+					"label": "Share image",
+					"type": "image"
+				},
+				{
+					"slug": "feature_image",
+					"label": "Feature image",
+					"type": "image"
+				},
+				{
+					"slug": "intro_photo",
+					"label": "Introduction photo",
+					"type": "image"
+				},
+				{
+					"slug": "intro_name",
+					"label": "Introduction name",
+					"type": "string"
+				},
+				{
+					"slug": "intro_tagline",
+					"label": "Introduction tagline",
+					"type": "string"
+				},
+				{
+					"slug": "intro_bio",
+					"label": "Introduction text",
+					"type": "text"
+				},
+				{
+					"slug": "intro_link_label",
+					"label": "Introduction link label",
+					"type": "string"
+				},
+				{
+					"slug": "intro_link_url",
+					"label": "Introduction link address",
+					"type": "string",
+					"validation": {
+						"pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
+					}
+				},
+				{
+					"slug": "intro_second_link_label",
+					"label": "Introduction second link label",
+					"type": "string"
+				},
+				{
+					"slug": "intro_second_link_url",
+					"label": "Introduction second link address",
+					"type": "string",
+					"validation": {
+						"pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
+					}
+				},
+				{
+					"slug": "contact_note",
+					"label": "Contact note",
+					"type": "text"
+				},
+				{
+					"slug": "content",
+					"label": "Body",
+					"type": "portableText"
+				},
+				{
+					"slug": "content_after",
+					"label": "Body after the career timeline",
+					"type": "portableText"
+				}
+			]
+		},
+		{
+			"slug": "posts",
+			"label": "Posts",
+			"labelSingular": "Post",
+			"description": "Writing on the site.",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo",
+				"no-scheduling"
+			],
+			"urlPattern": "/writing/{slug}/",
+			"titleField": "title",
+			"dateField": "date",
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"minLength": 1
+					}
+				},
+				{
+					"slug": "summary",
+					"label": "Summary",
+					"type": "text",
+					"required": true,
+					"validation": {
+						"minLength": 1
+					}
+				},
+				{
+					"slug": "date",
+					"label": "Date",
+					"type": "datetime",
+					"required": true
+				},
+				{
+					"slug": "updated",
+					"label": "Updated",
+					"type": "datetime"
+				},
+				{
+					"slug": "feature_image",
+					"label": "Feature image",
+					"type": "image"
+				},
+				{
+					"slug": "featured",
+					"label": "Featured",
+					"type": "boolean",
+					"defaultValue": false
+				},
+				{
+					"slug": "content",
+					"label": "Body",
+					"type": "portableText"
+				}
+			]
+		},
+		{
+			"slug": "projects",
+			"label": "Projects",
+			"labelSingular": "Project",
+			"description": "Project stories.",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo",
+				"no-scheduling"
+			],
+			"urlPattern": "/projects/{slug}/",
+			"titleField": "title",
+			"dateField": "date",
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "problem",
+					"label": "Problem: one sentence, at most 140 characters, ending in . ? or !",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"maxLength": 140,
+						"pattern": "^(?![\\s\\S]*[.?!]\\s+\\S)[\\s\\S]*\\S[.?!]$"
+					}
+				},
+				{
+					"slug": "description",
+					"label": "Description",
+					"type": "text",
+					"required": true
+				},
+				{
+					"slug": "project_status",
+					"label": "Status",
+					"type": "select",
+					"required": true,
+					"validation": {
+						"options": [
+							"shipped",
+							"experiment",
+							"in-progress",
+							"retired"
+						]
+					}
+				},
+				{
+					"slug": "date",
+					"label": "Date",
+					"type": "datetime",
+					"required": true
+				},
+				{
+					"slug": "list_image",
+					"label": "List image",
+					"type": "image",
+					"required": true
+				},
+				{
+					"slug": "list_image_description",
+					"label": "List image description",
+					"type": "text"
+				},
+				{
+					"slug": "share_image",
+					"label": "Share image",
+					"type": "image"
+				},
+				{
+					"slug": "demo_url",
+					"label": "Demo address",
+					"type": "url",
+					"validation": {
+						"pattern": "^https:\\/\\/([a-z0-9-]+\\.)*drc\\.dev(\\/[^\\s]*)?$"
+					}
+				},
+				{
+					"slug": "demo_title",
+					"label": "Demo title",
+					"type": "string"
+				},
+				{
+					"slug": "stand_in_url",
+					"label": "Stand-in address",
+					"type": "url",
+					"validation": {
+						"pattern": "^https:\\/\\/"
+					}
+				},
+				{
+					"slug": "stand_in_label",
+					"label": "Stand-in label",
+					"type": "string"
+				},
+				{
+					"slug": "source_url",
+					"label": "Source address",
+					"type": "url",
+					"validation": {
+						"pattern": "^https:\\/\\/"
+					}
+				},
+				{
+					"slug": "invitation",
+					"label": "Invitation",
+					"type": "text"
+				},
+				{
+					"slug": "replaced_by",
+					"label": "Replaced by",
+					"type": "reference",
+					"validation": {
+						"relation": "project_replacement",
+						"relationSide": "child",
+						"targetCollection": "projects"
+					}
+				},
+				{
+					"slug": "replaced_by_name",
+					"label": "Replaced by (name)",
+					"type": "string"
+				},
+				{
+					"slug": "replaced_by_url",
+					"label": "Replaced by (address)",
+					"type": "url",
+					"validation": {
+						"pattern": "^https:\\/\\/"
+					}
+				},
+				{
+					"slug": "diagram",
+					"label": "Diagram",
+					"type": "image",
+					"validation": {
+						"allowedMimeTypes": [
+							"image/svg+xml",
+							"image/png"
+						]
+					}
+				},
+				{
+					"slug": "content",
+					"label": "Body",
+					"type": "portableText"
+				}
+			]
+		},
+		{
+			"slug": "reading_paths",
+			"label": "Reading paths",
+			"labelSingular": "Reading path",
+			"description": "Start-here reading paths on the home page.",
+			"supports": [
+				"drafts",
+				"revisions",
+				"no-scheduling"
+			],
+			"routable": false,
+			"titleField": "title",
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "description",
+					"label": "Description",
+					"type": "string",
+					"required": true,
+					"validation": {
+						"maxLength": 160,
+						"pattern": "^(?![\\s\\S]*[.!?]\\s+\\S)[\\s\\S]*\\.$"
+					}
+				},
+				{
+					"slug": "position",
+					"label": "Position",
+					"type": "integer",
+					"required": true,
+					"validation": {
+						"min": 1,
+						"max": 4
+					}
+				},
+				{
+					"slug": "items",
+					"label": "Items",
+					"type": "repeater",
+					"validation": {
+						"minItems": 1,
+						"maxItems": 5,
+						"subFields": [
+							{
+								"slug": "kind",
+								"label": "Kind",
+								"type": "select",
+								"required": true,
+								"options": [
+									"post",
+									"project"
+								]
+							},
+							{
+								"slug": "entry",
+								"label": "Entry slug",
+								"type": "string",
+								"required": true
+							}
+						]
+					}
+				}
+			]
+		}
+	],
+	"relations": [
+		{
+			"slug": "career_posts",
+			"parentCollection": "career_steps",
+			"childCollection": "posts",
+			"parentLabel": "Career steps",
+			"parentLabelSingular": "Career step",
+			"childLabel": "Related posts",
+			"childLabelSingular": "Related post",
+			"maxChildrenPerParent": null,
+			"maxParentsPerChild": null
+		},
+		{
+			"slug": "project_replacement",
+			"parentCollection": "projects",
+			"childCollection": "projects",
+			"parentLabel": "Replacement",
+			"parentLabelSingular": "Replacement",
+			"childLabel": "Replaces",
+			"childLabelSingular": "Replaces",
+			"maxChildrenPerParent": null,
+			"maxParentsPerChild": 1
+		}
+	],
+	"defaultLocale": "en",
+	"taxonomies": [
+		{
+			"id": "tax:category",
+			"name": "category",
+			"label": "Categories",
+			"labelSingular": "Category",
+			"hierarchical": true,
+			"collections": [
+				"posts",
+				"projects"
+			]
+		},
+		{
+			"id": "tax:tag",
+			"name": "tag",
+			"label": "Tags",
+			"labelSingular": "Tag",
+			"hierarchical": false,
+			"collections": [
+				"posts",
+				"projects"
+			]
+		}
+	],
+	"menus": [
+		{
+			"id": "menu:footer",
+			"name": "footer",
+			"label": "Footer",
+			"items": []
+		},
+		{
+			"id": "menu:header",
+			"name": "header",
+			"label": "Header",
+			"items": []
+		}
+	],
+	"widgetAreas": [],
+	"sections": [
+		{
+			"slug": "project-story",
+			"title": "Project story",
+			"content": [
+				{
+					"_type": "block",
+					"_key": "ps1",
+					"style": "h2",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "ps1s",
+							"text": "Problem",
+							"marks": []
+						}
+					]
+				},
+				{
+					"_type": "block",
+					"_key": "ps2",
+					"style": "normal",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "ps2s",
+							"text": "",
+							"marks": []
+						}
+					]
+				},
+				{
+					"_type": "block",
+					"_key": "ps3",
+					"style": "h2",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "ps3s",
+							"text": "Options",
+							"marks": []
+						}
+					]
+				},
+				{
+					"_type": "block",
+					"_key": "ps4",
+					"style": "normal",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "ps4s",
+							"text": "",
+							"marks": []
+						}
+					]
+				},
+				{
+					"_type": "table",
+					"_key": "ps5",
+					"hasHeaderRow": true,
+					"rows": [
+						{
+							"_type": "tableRow",
+							"_key": "ps5r0",
+							"cells": [
+								{
+									"_type": "tableCell",
+									"_key": "ps5r0c0",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "ps5r0c0s",
+											"text": "Option",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": true
+								},
+								{
+									"_type": "tableCell",
+									"_key": "ps5r0c1",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "ps5r0c1s",
+											"text": "Criterion 1",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": true
+								},
+								{
+									"_type": "tableCell",
+									"_key": "ps5r0c2",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "ps5r0c2s",
+											"text": "Criterion 2",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": true
+								},
+								{
+									"_type": "tableCell",
+									"_key": "ps5r0c3",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "ps5r0c3s",
+											"text": "Criterion 3",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": true
+								}
+							]
+						},
+						{
+							"_type": "tableRow",
+							"_key": "ps5r1",
+							"cells": [
+								{
+									"_type": "tableCell",
+									"_key": "ps5r1c0",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "ps5r1c0s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								},
+								{
+									"_type": "tableCell",
+									"_key": "ps5r1c1",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "ps5r1c1s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								},
+								{
+									"_type": "tableCell",
+									"_key": "ps5r1c2",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "ps5r1c2s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								},
+								{
+									"_type": "tableCell",
+									"_key": "ps5r1c3",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "ps5r1c3s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								}
+							]
+						}
+					]
+				},
+				{
+					"_type": "block",
+					"_key": "ps6",
+					"style": "h2",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "ps6s",
+							"text": "Build",
+							"marks": []
+						}
+					]
+				},
+				{
+					"_type": "block",
+					"_key": "ps7",
+					"style": "normal",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "ps7s",
+							"text": "",
+							"marks": []
+						}
+					]
+				},
+				{
+					"_type": "block",
+					"_key": "ps8",
+					"style": "h2",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "ps8s",
+							"text": "Lessons",
+							"marks": []
+						}
+					]
+				},
+				{
+					"_type": "block",
+					"_key": "ps9",
+					"style": "normal",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "ps9s",
+							"text": "",
+							"marks": []
+						}
+					]
+				}
+			],
+			"description": "The four parts of a project story and an empty comparison table.",
+			"keywords": [
+				"project",
+				"story",
+				"options"
+			],
+			"source": "theme"
+		}
+	]
 }

@@ -52,6 +52,7 @@ interface Seed {
   relations: { slug: string; parentCollection: string; childCollection: string; maxParentsPerChild?: number | null }[];
   taxonomies: { name: string; label: string; labelSingular?: string; collections: string[]; hierarchical: boolean; terms?: unknown[] }[];
   menus: { name: string; items: unknown[] }[];
+  widgetAreas?: unknown[];
   [key: string]: unknown;
 }
 
@@ -67,8 +68,9 @@ describe("seed/seed.json", () => {
     expect(result.valid).toBe(true);
   });
 
-  it("holds the model only: no content, bylines, taxonomy terms or menu items, and one section, project-story", () => {
-    for (const key of ["content", "bylines"]) expect(seed, key).not.toHaveProperty(key);
+  it("holds the model only: no content, bylines, settings, redirects, taxonomy terms, menu items or widgets, and one section, project-story", () => {
+    for (const key of ["content", "bylines", "settings", "redirects"]) expect(seed, key).not.toHaveProperty(key);
+    for (const area of (seed.widgetAreas ?? []) as { widgets?: unknown[] }[]) expect(area.widgets ?? []).toEqual([]);
     expectProjectStorySection(seed);
     expect((seed.sections as unknown[]).length).toBe(1);
     for (const taxonomy of seed.taxonomies) expect(taxonomy.terms ?? [], taxonomy.name).toEqual([]);
@@ -76,14 +78,15 @@ describe("seed/seed.json", () => {
   });
 
   it("has the six collections, two relations, two taxonomies and two menus of data-model.md", () => {
-    expect(seed.collections.map((c) => c.slug)).toEqual(["posts", "pages", "projects", "career_steps", "reading_paths", "now"]);
-    expect(seed.relations.map((r) => [r.slug, r.parentCollection, r.childCollection])).toEqual([
-      ["project_replacement", "projects", "projects"],
+    // The seed is EmDash's own export, which lists collections, relations, taxonomies and menus in slug or name order, so compare sorted.
+    expect(seed.collections.map((c) => c.slug).sort()).toEqual(["posts", "pages", "projects", "career_steps", "reading_paths", "now"].sort());
+    expect(seed.relations.map((r) => [r.slug, r.parentCollection, r.childCollection]).sort()).toEqual([
       ["career_posts", "career_steps", "posts"],
+      ["project_replacement", "projects", "projects"],
     ]);
-    expect(seed.relations[0]!.maxParentsPerChild).toBe(1);
-    expect(seed.taxonomies.map((t) => t.name)).toEqual(["category", "tag"]);
-    expect(seed.menus.map((m) => m.name)).toEqual(["header", "footer"]);
+    expect(seed.relations.find((r) => r.slug === "project_replacement")!.maxParentsPerChild).toBe(1);
+    expect(seed.taxonomies.map((t) => t.name).sort()).toEqual(["category", "tag"]);
+    expect(seed.menus.map((m) => m.name).sort()).toEqual(["footer", "header"]);
   });
 
   // Don's decision of 2026-12-02: EmDash's own Categories and Tags replace the custom topics and
@@ -101,7 +104,8 @@ describe("seed/seed.json", () => {
   for (const slug of ["posts", "pages", "projects", "career_steps", "reading_paths", "now"]) {
     it(`${slug}: comments off, no scheduling, no search, edit locking on`, () => {
       const c = collection(slug);
-      expect(c.commentsEnabled).toBe(false);
+      // EmDash's export writes commentsEnabled only when it is true; the column default is 0, so absent means off.
+      expect(c.commentsEnabled ?? false).toBe(false);
       expect(c.supports).toContain("no-scheduling");
       expect(c.supports).not.toContain("scheduling");
       expect(c.supports).not.toContain("search");
