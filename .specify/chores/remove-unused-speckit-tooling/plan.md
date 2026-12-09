@@ -187,7 +187,7 @@ Order: W1, W2, W3. W1 and W2 touch different files; each leaves the tree green.
 
 ### W3: Docs that describe the removed tooling
 
-- [ ] Files: `.specify/extensions/git/README.md`, `CLAUDE.md` ("Spec Kit extensions"),
+- [x] Files: `.specify/extensions/git/README.md`, `CLAUDE.md` ("Spec Kit extensions"),
   `docs/complexity-review.md` (row C2).
 - `README.md`: remove the rows for the three removed commands and the 9 removed hooks, the PowerShell script
   lines (around lines 118-119), the `init_commit_message` example line, and the "initialization" and "remote

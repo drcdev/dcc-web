@@ -87,7 +87,8 @@ phase with conventional commit messages (`.specify/extensions/git/git-config.yml
 `speckit-git-commit` with `after_specify`, `after_clarify`, `after_plan`, `after_tasks` and `after_implement`
 (feature), `after_chore_plan` and `after_chore_implement` (small), and `after_bug_assess` and `after_bug_fix`
 (bug; the bug test phase commits nothing). The bug and chore events are enabled **by hand** in that config file, because no extension declares them. Do not remove
-them as unused, and re-add them if the git extension is ever reinstalled from its template.
+them as unused, and re-add them if the git extension is ever reinstalled from its template. A reinstall also brings back the unused commands, hooks and
+PowerShell and Python scripts that were deleted; delete them again.
 
 The `speckit-*` skills are never edited in place, because a Spec Kit update overwrites them; the pipeline
 adjusts their behaviour through the prompt it gives the phase subagent. The project's tasks template lives in
