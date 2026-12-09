@@ -4,8 +4,8 @@ Working notes for agents in this repository. The constitution at
 `.specify/memory/constitution.md` governs what gets built and how it is reviewed; this file
 records the local conventions that are not written down anywhere else. When the two conflict,
 the constitution wins.
-Constitution 6.0.0 governs a site whose content lives in EmDash. The move of content into the CMS is done,
-and the writing guide and the pipeline skills describe it as it is now. How the site runs, route by
+Constitution 6.0.1 governs a site whose content lives in EmDash. The move of content into the CMS is done,
+and the writing guide and the pipeline skill describe it as it is now. How the site runs, route by
 route and binding by binding, is in `docs/architecture.md`.
 
 ## Local toolchain

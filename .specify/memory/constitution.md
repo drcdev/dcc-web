@@ -5,8 +5,10 @@ Bump rationale: PATCH (#264). Names only, no rule changes: the four pipeline ski
 one pipeline skill that takes a size.
 Modified: Workflow bullet 1 (no longer names /deliver, /tweak, /squash and /chore).
 Added: none. Removed: none.
-Follow-ups: none from 6.0.1. The 6.0.0 report's "tasks-template layer field in phase C1" is done
-in #264.
+Follow-ups: none new from 6.0.1. The 6.0.0 report's "tasks-template layer field in phase C1" is
+done in #264. Still open from 6.0.0: doc-wording tests go in phase C3; Don confirms
+CONTACT_READ_TOKEN and IP_HASH_SALT are deleted from the Worker's secret store (from 4.0.0); #254
+confirms a Contributor cannot change a published entry first.
 -->
 
 # doncoleman.ca Constitution
@@ -193,9 +195,9 @@ skill or instruction conflicts with this document, this document wins.
 ## Workflow
 
 - Work runs through the one pipeline skill in `.claude/skills/`, sized as a feature, a small change
-  with no visible effect, or a bug. Each plans the change,
-  implements it, test-first where Principle I applies, passes the gate, and opens a pull request
-  from the machine account with auto-merge armed. A feature or visible change also gets a spec.
+  with no visible effect, or a bug. Each size plans the change, implements it, test-first where
+  Principle I applies, passes the gate, and opens a pull request from the machine account with
+  auto-merge armed. A feature or visible change also gets a spec.
 - A plan names any principle the change touches and says how it complies.
 - Branches and records follow the pipeline: a numbered feature branch with its `specs/` directory, a
   `chore/<slug>` branch with `.specify/chores/<slug>/`, a `bugfix/<slug>` branch with

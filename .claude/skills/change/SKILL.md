@@ -35,9 +35,10 @@ it yourself; the assess skill carries the URL trust policy.
 - **Small**: everything else (tests, CI, tooling, dependencies, docs, skills, refactors), with acceptance criteria
   that can be stated up front.
 
-With no size given, infer it from the labels and text. Between small and feature, choose feature.
+With no size given, infer it from the labels and text. Between small and feature, choose feature. A fix that
+restores intended behaviour is a bug even when it is visible; new behaviour is a feature.
 
-| Size    | Phases                                | Branch                                      | Record, the only committed files                                   | Commit events                                                 |
+| Size    | Phases                                | Branch                                      | Records (the only committed records)                               | Commit events                                                 |
 | ------- | ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------- |
 | small   | plan, implement, review               | `chore/<slug>`                              | `.specify/chores/<slug>/plan.md`                                   | `after_chore_plan`, `after_chore_implement`                   |
 | feature | specify, clarify, plan, implement, review | `NNN-<short>` from `speckit-git-feature` | `specs/<feature>/spec.md` and `plan.md`                            | `after_specify`, `after_clarify`, `after_plan`, `after_implement` |
@@ -46,8 +47,9 @@ With no size given, infer it from the labels and text. Between small and feature
 A small run takes about 3 subagents, a feature about 6 and a bug 3, plus 2 per fix round.
 
 **Promotion is one-way.** If a small change turns out to change what a visitor sees, or a bug turns out to need
-new behaviour, stop and tell the user to re-run as a feature. The branch and plan stay on disk as input. Never
-demote: a feature is never shortened partway.
+new behaviour, stop and tell the user to re-run as a feature. Preflight stops a feature run started on a
+`chore/<slug>` or `bugfix/<slug>` branch, so start the feature run fresh from `origin/main` and pass the old plan
+to specify as input with `git show <old-branch>:<plan path>`. Never demote: a feature is never shortened partway.
 
 ## When the pipeline pauses
 
@@ -67,14 +69,16 @@ exhausted fix loop or a phase failure you cannot resolve, and report exactly whe
 2. `git remote get-url origin` must be a GitHub remote, because Finish pushes and opens a PR.
 3. `git fetch origin`. HEAD must equal `origin/main` (on `main`, run `git merge --ff-only origin/main` first).
    That accepts `main` and a fresh worktree branch such as Orca's `drcdev/<name>`. The other accepted case is
-   the current branch being this run's own branch: resume from the first phase whose commit is missing. Anything
+   the current branch being this run's own branch: commit messages do not carry the event name, so detect the
+   resume point from the record files present and the ticked `- [x]` work items. Anything
    else: stop and report. Parallel work belongs in separate worktrees.
 4. Derive the slug yourself: 2-4 kebab-case words from the summary, with the phase in the slug when the run
    delivers one phase of an issue (`verify-gate-phase-2`). It must be unique: if `.specify/chores/<slug>/` or
    `.specify/bugs/<slug>/` exists, add `-2`, `-3`. Pass `slug=<slug>` to every subagent.
 5. Create the branch. Small and bug: on `main`, `git checkout -b <branch>`; on a worktree start branch,
    `git branch -m <branch>`. Feature: the specify phase's `before_specify` hook (`speckit-git-feature`) creates
-   it. Pass `--number` one above the highest in `specs/` and `git branch -a`, so parallel worktrees do not clash.
+   it. Pass `--number` one above the highest in `specs/` and `git branch -a`, so parallel worktrees do not clash;
+   the specify subagent receives the value for the `speckit-git-feature` hook.
    Afterwards delete a worktree start branch with `git branch -d <start>`, never `main`.
 
 ## Decision gate
@@ -99,7 +103,7 @@ No unticked decisions and no markers means no pause. Do not manufacture a questi
 Fill the frame's Subagent prompt for each phase and name the frame sections it must read. Models are in brackets.
 
 - **specify** (feature, opus, `speckit-specify`). Pass the description and the gate decisions as args. The
-  `before_specify` hook creates the branch. Run the skill's quality check, but commit only `spec.md`, not
+  `before_specify` hook creates the branch; pass it the `--number` value. Run the skill's quality check, but commit only `spec.md`, not
   `checklists/requirements.md`. State the accessibility expectation (WCAG 2.2 AA). Return the branch, the spec
   directory and the requirement count.
 - **clarify** (feature, opus, `speckit-clarify`). See "Clarify" below.
@@ -146,25 +150,27 @@ context, with a fresh one for the rest.
 
 Prompt: the frame's Subagent prompt, plus: "Read frame sections 'Rules for every phase', 'Inner loop and gate' and
 'Preview checks'. Do only items N-M. Work test-first; for a bug, add the failing reproduction at the assessment's
-layer, see it fail, then fix minimally. For a test move, add the destination assertion before removing the source
-and run both files. Tick each item in the plan. If the plan is wrong, stop and say so plainly rather than
-improvising. If the work would change what a visitor sees in a small change, stop and say so."
+layer, see it fail, then fix minimally. Test moves and visible changes in a small run follow the frame's 'Rules
+for every phase'. Tick each item in the plan; a bug has no `plan.md`, so its items are the `### W<n>` steps in
+`assessment.md` if it has them, otherwise nothing is ticked. If the plan is wrong, stop and say so plainly rather
+than improvising."
 
 It returns the files changed, the tests run with results and layers, the preview checks, and anything the plan got
 wrong. A red suite it cannot fix, or a wrong plan, stops the run and reports which items are done and what is red
-(a bug enters the fix loop). Do not re-plan silently; the user decides whether to resume. Subagents run targeted
-tests and `verify:quick` under the guard only. Whole-suite runs stay with you, so implement fits the memory guard.
+(a bug enters the fix loop). Do not re-plan silently; the user decides whether to resume. Subagents follow the frame's
+'Inner loop and gate'.
 
 ### Review
 
-A fresh opus subagent, read-only: it edits nothing, commits nothing and writes no report file. It reads the plan
-(and `spec.md` or `assessment.md`), then `git diff origin/main...HEAD`, and checks that:
+A fresh opus subagent, read-only: it edits nothing, commits nothing and writes no report file. It reads the frame's 'Rules for every phase' and
+'Plan format', the plan (and `spec.md` or `assessment.md`), then `git diff origin/main...HEAD`, and checks that:
 
 - every work item is done as planned and nothing beyond it;
 - for a feature, every functional requirement is covered and tested, and nothing is left unbuilt;
 - tests are present, at the layer the plan names, and green per the implement summaries;
 - every coverage mapping is true and no check is weakened;
-- the change complies with the constitution;
+- the change complies with the constitution, including accessibility (WCAG 2.2 AA) for any visible change and
+  Principle VI (privacy and secrets) when the contact form or an API changes;
 - only the allowed records are committed;
 - `docs/testing.md` is updated when test layers moved;
 - for a bug, the reproduction and the changed modules' tests pass under the guard;
@@ -179,7 +185,9 @@ pair, follow-ups and preview checks.
   **HIGH** (an item not done as planned, a missing test): a fresh sonnet implement subagent gets the findings
   verbatim, then a fresh review runs.
 - **Bug:** a still-failing reproduction, or a fix subagent that reports the assessment wrong, first gets a fresh
-  opus re-assess. It updates `assessment.md` in place with the evidence inline and the re-assessment date, and
+  opus re-assess. It invokes `speckit-bug-assess` for the same `slug=<slug>`, and the prompt tells it the
+  orchestrator confirms it must update the existing `assessment.md` in place (the skill otherwise refuses to
+  overwrite and picks a new slug). It updates `assessment.md` in place with the evidence inline and the re-assessment date, and
   commits with `after_bug_assess`.
 - After 2 rounds with findings open, stop and report them (a bug: the verdict history, what each fix tried, what
   still reproduces). Never run a third round.
@@ -190,7 +198,7 @@ pair, follow-ups and preview checks.
 Run the tier yourself per the frame's "Inner loop and gate". A full tier needs Don's go-ahead first, then
 `pnpm run verify` in the foreground under the guard with a 600 s limit. Red: dispatch a fix subagent that fixes
 the cause and never the check, then run the gate again. If it cannot resolve the failure, stop (a bug: enter the
-fix loop). Never proceed red. A change to the gate proves itself with the gate as it is after the change. A run
+fix loop). Never proceed red. A run
 whose goal is the gate's own duration records this run's wall time next to the before-measurement.
 
 ## Finish

@@ -287,7 +287,7 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
   something different beside the header (the most focus stops, the sticky questions sidebar, the reading-progress
   bar and view transitions). A shell check goes on that list, not on every template.
 
-The constitution's Principle I makes this rule binding: every test task in the pipelines names its layer
+The constitution's Principle I makes this rule binding: every new or moved test in a plan's work items names its layer
 and gives the reason for any second layer.
 
 ### Invariants, not mirrors

@@ -31,6 +31,8 @@ A change to shared wording edits this file, not a copy in `SKILL.md`.
 - **Scope.** Do the change and nothing else. Follow-ups go to the PR body.
 - **No visible change in a small change.** If the work would change what a visitor sees, stop and say so. That
   is promotion to a feature.
+- **Checks stay.** Never skip, disable or weaken a check to get a change through. A change that makes a check
+  cheaper must show it still guards the same thing.
 - **Secrets.** Never print or commit `.env*` or secrets.
 - **Commits.** Each phase commits its own files through `speckit-git-commit` with its event, using a
   Conventional Commit message written from the diff. The committed records are `spec.md` and `plan.md` for a
@@ -77,7 +79,7 @@ changes only). Run `git fetch origin`, then `node scripts/ci/changed-paths.ts --
 tier, and run only that tier:
 
 - skip-safe: `pnpm run lint:secrets`
-- docs: `pnpm run lint:secrets && pnpm run test:unit`
+- docs: `bash scripts/run-guarded.sh 600 bash -c 'pnpm run lint:secrets && pnpm run test:unit'`
 - full: `pnpm run verify`
 
 Only the full tier needs Don's go-ahead; the others take seconds. CI recomputes the tier, narrows the gate by the
@@ -110,8 +112,9 @@ with the orchestrator. A change to the gate proves itself with the gate as it is
       be closed and reopened from `drc-agents`.
 2. **Auto-merge.** As `drcdev`, run `gh pr merge --auto --merge` right after the final push, and only then. It
    waits for Don's approval and a green `verify`. If the command is blocked, hand Don the command.
-3. **Watching.** Find the run with `gh run list --branch <branch> --limit 1 --json databaseId` and watch it with
-   `gh run watch <id>` under `perl -e 'alarm 1200; exec @ARGV'`. `gh pr checks --watch` can exit before `verify`
+3. **Watching.** Find the run with `gh run list --commit $(git rev-parse HEAD) --json databaseId` (a
+   `--branch` listing can return the previous run right after a push) and watch it with
+   `gh run watch <id> --exit-status` (without it a failed run exits 0) under `perl -e 'alarm 1200; exec @ARGV'`. `gh pr checks --watch` can exit before `verify`
    registers. On red, a fix subagent fixes the cause (never the check), commits and pushes, and you watch again.
    Record the preview URL.
 
