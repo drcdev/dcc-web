@@ -23,7 +23,8 @@ Fixture content for the Playwright server lives in `seed/fixtures.json`, never i
 - **Rule** is what the admin checks when you save. A field with no rule accepts any value.
 - **Body** is rich text made of EmDash's built-in blocks only: headings, paragraphs, lists, quotes,
   tables, code, pictures and links. There is no plugin and no custom block.
-- **Pictures** carry their alt text and caption on the picture itself, in the media library.
+- **Pictures** carry their alt text and caption on the picture itself, in the media library. A template drops a
+  picture whose file is missing.
 - **SEO** (the title and description search engines show) is an EmDash feature that is on for posts,
   pages and projects. It is not repeated as fields below.
 - **Search, comments and scheduling** are off on every collection. The site has no search, takes no
@@ -340,7 +341,7 @@ What a writer has, and does not have:
 | Inline HTML and footnotes | Not available in the editor. |
 | A project story | One plain body after a short form for the settings. The four parts are ordinary headings, the comparison is an ordinary table and the pictures sit in the text. |
 | A project diagram | Uploaded through the project's `diagram` field, which also puts it in the media library. The six existing diagrams carry their own Inter glyphs. |
-| The self-assessment | Its own page, a code route. The Wayfinder post links to it in plain prose. |
+| The self-assessment | Its own page, a code route. The Wayfinder post links to it in plain prose. The post's From and To lines and Practical Application paragraphs are written twice, once in the post and once in the assessment data, and nothing checks that they agree. |
 
 The four answers that settled this:
 
@@ -356,3 +357,6 @@ The four answers that settled this:
 - Blog settings (`src/config/`).
 - The title of the writing and projects landing pages. The code routes own their headings. The menu
   label comes from the menu link.
+
+When a template change needs new content, publish the content first and the code second. Code and content change
+separately, and restoring the database to a point in time rewinds all content, not one entry.

@@ -52,7 +52,7 @@ item does not change other entries. EmDash's media page does not say whether alt
 good alt text. On this site, give every picture alt text; a picture saved without it is drawn as decorative, which
 is a safety net and not a reason to leave it out. A photo goes with no caption unless it needs one. SVG is not
 accepted by default, so a diagram is uploaded through the entry's `diagram` field (see "Writing and publishing a
-project story").
+project story"). Unused media stays in the bucket until Don removes it by hand.
 
 ## Code blocks
 
@@ -67,6 +67,9 @@ visitors keep the live version until Don chooses Publish changes. A slug change 
 published address that changes forwards to the new one, but a draft's does not. Unpublish removes the live
 version and keeps the draft. EmDash lists the 20 newest revisions of an entry, and Restore copies one into a new
 draft without publishing it.
+
+Saving a draft of a published entry puts its SEO fields and taxonomy terms live at once, and revisions do not
+record them (EmDash issue emdash#4028, open). Treat a change to either on a published entry as a publish.
 
 ## After you publish
 

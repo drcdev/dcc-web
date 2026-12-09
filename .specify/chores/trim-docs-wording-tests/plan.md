@@ -143,6 +143,10 @@ Follow-ups (PR body):
     coverage" and `items.test.ts` "every item has a matching docs/setup.md anchor" stay: they keep the links
     the setup check prints resolving, a kind (b) check on a path a tool names. `drift.test.ts` "every
     gh-keyring manifest entry is named in docs/setup.md and lives in no committed file" stays whole.
+15. **No check on `wrangler versions secret put|deploy` (orchestrator's call).** The removed `docs-structure` test
+    also checked that no doc tells Don to run those commands on `dcc-web` (they once wiped every secret) or to use
+    `--env preview`. Not restored: it checks what a doc says, and #266 keeps one kind of doc test (named paths and
+    scripts exist). `docs/setup.md` still carries the warning. Flagged in the PR body; Don can ask for it back.
 
 ## Coverage mapping
 
@@ -150,7 +154,8 @@ Kinds: (a) wording only, (b) a path or script a doc names exists, (c) guards liv
 
 | Source file and blocks | Kind | Destination |
 |---|---|---|
-| `tests/unit/setup/docs-structure.test.ts`, all 4 describes ("docs/setup.md structure", "edge-case content", "contact-form part", "content management part", "main address part and live hosts runbook"; 26 blocks) | (a) | wording only: removed by #266/C3. The anchors-in-order check is held by `drift.test.ts` one-to-one and `items.test.ts` anchor block |
+| `tests/unit/setup/docs-structure.test.ts`, all 4 describes ("docs/setup.md structure", "edge-case content", "contact-form part", "content management part", "main address part and live hosts runbook"; 26 blocks, 24 of them) | (a) | wording only: removed by #266/C3. The anchors-in-order check is held by `drift.test.ts` one-to-one and `items.test.ts` anchor block |
+| same file: "no new section shows a secret-shaped value" and "shows no secret-shaped values in examples" (2 of the 26 blocks) | (c) | `docs-named-paths.test.ts`, "docs show no secret-shaped value": the same regexes, run on every doc under `docs/` |
 | `tests/unit/setup/docs-dns.test.ts`, "docs/setup.md DNS content" (2) | (a) | removed by #266/C3 |
 | `tests/unit/site/docs-content-structure.test.ts`: "docs/design-source.md content structure" (names %s, maps %s, accessibility subsection) | (a), the named paths also (b) | removed; the existence of every backticked path in `docs/design-source.md` is held by `docs-named-paths.test.ts` |
 | same file: "removed sections are not named in guides" | (a) | removed by #266/C3 |

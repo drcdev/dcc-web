@@ -64,7 +64,7 @@ On 2026-10-09 a burst of requests to an `/api/` path returned 429 once it went p
 **Why it covers the whole API**
 It is a rule on the zone, so it only sees requests that arrive through the zone. Every public
 address of `dcc-web` is in the zone, because its `workers.dev` address is off and its preview and
-version addresses on `workers.dev` answer only to Don and the service token (Access, item 14). Turning `workers_dev` on, or removing Access, would put traffic outside
+version addresses on `workers.dev` answer only to Don and the service token (Access, item 14 in `docs/setup.md`). Turning `workers_dev` on, or removing Access, would put traffic outside
 the rule.
 
 **Constitution principle**
@@ -176,6 +176,9 @@ the restored database works under a running site (a binding pointed at it and a 
 restoring production in place behaves as the scratch restore did.
 
 Pair each recovery point with the application version, the media copy and the key it belongs to.
+
+Restoring content never rewinds the questions usage bucket, because the questions database is separate from
+`dcc-web-content`.
 
 Unknown: this page has not been written from a real production restore, so the order of steps
 under a live outage (who stops writes, how long the site would read an empty database) is not
