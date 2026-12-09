@@ -156,7 +156,7 @@ One fresh implement subagent per item, in order. Each runs its named tests under
 
 ### W2: Pin `emdash-env.d.ts` by generation, not by parsing
 
-- [ ] Files: `tests/unit/content-model/description.test.ts` (or a new `tests/unit/content-model/types.test.ts`; pick
+- [x] Files: `tests/unit/content-model/description.test.ts` (or a new `tests/unit/content-model/types.test.ts`; pick
   one and say why).
 - Test (new first, layer: unit; `node` environment, in-memory SQLite, no child process): `emdash-env.d.ts` equals
   `await generateProjectEnvTypes(<repo root>)` byte for byte, imported from
