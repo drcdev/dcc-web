@@ -41,16 +41,16 @@ Mechanical criteria (each held by a unit test unless marked):
 3. The `e2e` job is a two-leg matrix (`project: [e2e, budget]`) with no `--shard`. The `e2e` leg runs fixture-seed
    and e2e. The `budget` leg runs fixture-seed, then a11y, then budget alone at one worker. Together the two legs
    cover all four Playwright projects. The preview crawl and its two Access secrets appear once, on the `e2e` leg.
-4. No step in `ci.yml` installs Playwright browsers or OS packages at run time (option A). Option B is the
-   cached-browser form described in W4.
+4. No step in `ci.yml` installs Playwright browsers or OS packages at run time. The `e2e` job runs in
+   Playwright's image, and its tag matches `@playwright/test` (W4).
 5. `verify-needs.ts`, its job list and `setup/github-ruleset.json` are unchanged. `verify` stays the one required
    check.
 6. CI-only effects: `[PREVIEW-CHECK]`
    - The PR's first full-tier run is green. It touches `ci.yml`, so `script_tests=true` and the script tests run.
      Both `e2e (e2e)` and `e2e (budget)` legs pass. The `e2e` leg log shows 832 tests and the `budget` leg log 344
      (1 + 324 + 19), with the `[budget]` lines last. `[PREVIEW-CHECK]`
-   - Option A: the `Initialize containers` step pulls the Playwright image, and Chromium launches with no install
-     step. Record the pull time. Option B: a second run shows `cache-hit` `true`. `[PREVIEW-CHECK]`
+   - The `Initialize containers` step pulls the Playwright image, and Chromium launches with no install step.
+     Record the pull time. `[PREVIEW-CHECK]`
    - The preview crawl runs once, on the `e2e` leg, in the PR run. `[PREVIEW-CHECK]`
    - After the merge, measure one full-tier push run on `main` and one docs-tier run, using the method in
      `docs/testing.md` ("Measured gate time"). Targets: a full run of 4 to 5 minutes, expected about 5 minutes;
@@ -62,7 +62,7 @@ Expected time per `e2e` leg. Each leg rebuilds and reseeds the fixture site:
 | Part | `e2e` leg | `budget` leg |
 |---|---|---|
 | checkout, pnpm/Node setup, install | 25–50 s | 25–50 s |
-| image pull (A) / browser restore + `install-deps` (B) | 30–60 s (estimate, not yet measured) | same |
+| Playwright image pull | 30–60 s (estimate, not yet measured) | same |
 | fixture build, server, seed | about 20 s | about 20 s |
 | tests | `e2e` about 140 s | `a11y` about 150 s, then `budget` 33 s |
 | crawl (pull requests only) | about 11 s | none |
@@ -79,12 +79,14 @@ In:
 - `script_tests` decision in `scripts/ci/changed-paths.ts` (W1).
 - `tests/scripts/` and a Vitest `scripts` project, the `test:scripts` script, and the `static` step (W2).
 - The two-runner Playwright split, with the env-switched `budget` dependency (W3).
-- Providing the browser and its OS dependencies without a run-time apt install (W4; `[NEEDS DECISION]` below).
+- Running the `e2e` job in Playwright's own container image, so there is no run-time browser or apt install (W4;
+  Decisions, 1).
 - Docs: `docs/testing.md` and `docs/complexity-review.md` (W5).
 
 Out, deliberately:
 
-- **Setup-check tests stay in the always-run unit project.** The issue names them, but all of them together cost
+- **Setup-check tests stay in the always-run unit project** (Don's decision, 2026-12-08; Decisions, 2). The issue
+  names them, but all of them together cost
   0.4 s of test time (measured above). They include the `github-*` checks and `drift.test.ts`, which hold the
   ruleset and CODEOWNERS in step with CI and read `.github/` and `setup/`. Making them path-conditional would save
   nothing and widen what could slip through. `tests/unit/setup/dns-baseline-schema.test.ts`, `schemas.test.ts`,
@@ -105,8 +107,8 @@ Follow-ups for the PR body:
   #266 saying so.
 - The after-measurement of a full run and a docs run (the last `[PREVIEW-CHECK]`).
 - PR body: **`Part of #262`**, because the docs-under-a-minute target and the secretlint-only docs tier cannot land
-  before #266. If Don chooses option B in the decision below, also say that a browser cache does not prevent the
-  apt stall that caused the two ten-minute runs.
+  before #266. Also say that the browser comes from Playwright's image, not a cache, because the two ten-minute
+  runs stalled in apt (Decisions, 1). And say that the setup-check tests stay always-run (Decisions, 2).
 
 ### Local gate
 
@@ -142,13 +144,13 @@ Follow-ups for the PR body:
   - Playwright's `--project` with project dependencies, which run in full for the selected project
     (playwright.dev/docs/test-projects: "If those tests belong to a project with dependencies, all tests from
     those dependencies will also run").
-  - Option A uses Playwright's own Docker image, the form Playwright's CI docs give for GitHub Actions
+  - The e2e job uses Playwright's own Docker image, the form Playwright's CI docs give for GitHub Actions
     (`container: image: mcr.microsoft.com/playwright:v<version>-noble`, `options: --user 1001`).
   - Options considered and rejected:
     - **`--shard`.** Any shard that selects a `budget` test runs all of `e2e` and `a11y` too. That was checked:
       `pnpm run test:e2e --project=budget --list` lists all 1175 tests. Splitting at random would also put
       `budget` beside other work.
-    - **A browser cache on its own (option B).** Playwright's CI docs say "Caching browser binaries is not
+    - **A browser cache with `actions/cache`.** Playwright's CI docs say "Caching browser binaries is not
       recommended, since the amount of time it takes to restore the cache is comparable to the time it takes to
       download the binaries". They also say OS dependencies "are not cacheable". The measured outliers were apt.
     - **A hand-made `.deb` cache.** Custom scripting, where the image does the same job.
@@ -158,30 +160,24 @@ Follow-ups for the PR body:
 - **VII. Access and Security.**
   - The Access service token stays in exactly one step, on one leg, guarded by
     `matrix.project == 'e2e'`.
-  - New third-party references are pinned. Option A pins the image by tag and `sha256` digest. Option B pins
-    `actions/cache` by commit SHA (`55cc8345863c7cc4c66a329aec7e433d2d1c52a9`, v6.1.0, resolved with `gh api`).
+  - The new third-party reference is pinned: the container image by tag and `sha256` digest.
   - No write permissions are added.
 - **VIII. Cost Ceiling.** GitHub Actions minutes on a public repository's standard runners cost nothing. The second
   leg adds runner minutes but no money. There is no recurring cost.
 - IV, V, VI and IX: not touched.
 
-## [NEEDS DECISION] How the e2e job gets Chromium and its OS packages
+## Decisions (Don, 2026-12-08)
 
-Evidence: both ten-minute runs stalled in apt (35 MB at 60 kB/s from the Ubuntu mirror). The browser download took
-about 18 s. A browser cache, which is what the issue asks for, saves those 15–40 s on a normal run but leaves the
-apt step and its stall in place.
-
-- **A (recommended): run the `e2e` job in Playwright's own image,
-  `mcr.microsoft.com/playwright:v1.65.1-noble`, pinned by digest.** The image already contains Chromium and its OS
-  packages, so there is no apt or browser download at run time. This is the container form in Playwright's GitHub
-  Actions docs. The cost is an image pull per leg (estimated at 30–60 s, measured in the PR run). A unit test ties
-  the image tag to `@playwright/test` in `package.json`, so a Playwright bump fails until the image moves with it.
-- **B: cache `~/.cache/ms-playwright` with `actions/cache`, keyed on the Playwright version, and run
-  `playwright install-deps chromium` on a cache hit.** This is the issue's literal wording. It saves the download
-  on a hit, but every run still goes through apt, so the ten-minute stall can recur. Playwright's docs recommend
-  against it.
-
-W4 is written for A, with the exact B variant at its end. The implementer follows A unless Don picks B.
+1. **Chromium comes from Playwright's own container image.** The `e2e` job runs in
+   `mcr.microsoft.com/playwright:v1.65.1-noble`, pinned by digest, and a unit test keeps the tag in step with
+   `@playwright/test`. Why: both ten-minute runs stalled in apt (35 MB at 60 kB/s from the Ubuntu mirror), and the
+   browser download took about 18 s. A browser cache, which is the issue's wording, would have left the apt step and
+   its stall in place. This differs from the issue's "cached browser" bullet by Don's decision. The review phase
+   should not flag it.
+2. **Setup-check tests stay in the always-run unit project.** Only the five slow shell-script tests become
+   path-conditional. This differs from the issue's wording, which names the setup-check tests too, by Don's
+   decision on 2026-12-08. The review phase should not flag it. Why: they cost 0.4 s together, and the `github-*`
+   checks and `drift.test.ts` hold the ruleset in step with CI (see Scope).
 
 ## Work items
 
@@ -400,13 +396,13 @@ Steps:
 
 Do not touch `verify-needs.ts`: a matrix job reports one combined `result` under `needs.e2e`.
 
-### W4 — Chromium and its OS packages without a run-time install (option A unless Don picks B)
+### W4 — Run the e2e job in Playwright's own container image
 
 Files: `.github/workflows/ci.yml`, `tests/unit/ci/workflows.test.ts`.
 
 Test: pinning tests first, see them fail (unit layer over `ci.yml` and `package.json`).
 
-Option A steps:
+Steps:
 
 1. Confirm the digest for the version in `package.json` (`@playwright/test` is `1.65.1` today):
    ```sh
@@ -434,23 +430,6 @@ Option A steps:
    - The captured version equals `v`.
    - It contains `      options: --user 1001`.
    - `contents` does not match `/playwright install/`.
-
-Option B (only if Don picks it), in place of steps 2–4:
-
-- After "Install dependencies", add three steps.
-  - A step `id: playwright` that runs
-    `echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"`.
-  - `uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0`, with `id: browser-cache`,
-    `path: ~/.cache/ms-playwright` and
-    `key: playwright-${{ runner.os }}-chromium-${{ steps.playwright.outputs.version }}`. No `restore-keys`: a
-    partial match would restore the wrong browser build.
-  - The existing install step gets `if: steps.browser-cache.outputs.cache-hit != 'true'`.
-- Add a step "Install Chromium's OS packages" with `if: steps.browser-cache.outputs.cache-hit == 'true'` and
-  `run: pnpm exec playwright install-deps chromium`. The OS packages are not in the cache (Playwright's CI docs:
-  "not cacheable"), so they install on every run.
-- Test: the e2e job uses `actions/cache@<40-hex>` (already covered by the SHA test). The cache key contains
-  `steps.playwright.outputs.version`. The install step's `if` is `cache-hit != 'true'` and the `install-deps`
-  step's is `cache-hit == 'true'`.
 
 ### W5 — Docs
 
@@ -486,7 +465,7 @@ Changes:
   `[PREVIEW-CHECK]`). Keep the existing Method list.
 - `docs/complexity-review.md`:
   - Row B3: append a sentence. The ten-minute installs were the apt step, not the browser download, so
-    <chosen option>. The docs-tier cut waits for C3 (#266).
+    the e2e job runs in Playwright's own container image and does not cache the browser. The docs-tier cut waits for C3 (#266).
   - "Not yet verified", the CI-savings bullet: say B3's split is measured in its PR. Point to `docs/testing.md`.
 - `.claude/skills/_shared/verify-gate.md`: no change. Its tier commands are unchanged (see "Local gate"). Do not
   restate CI detail there; shared pipeline wording lives once in `.claude/skills/_shared/`.
@@ -500,7 +479,8 @@ Changes:
   says to remove a prefix when a script starts reading it.
 - **The container leg behaves differently.** `wrangler dev`/workerd, pnpm's store cache or `--user 1001` file
   ownership might not work in the container, and the pull time is not yet measured. Caught by the PR's first CI
-  run (`[PREVIEW-CHECK]`). Fallback is option B. The `budget` figures may shift slightly on a container's CPU
+  run (`[PREVIEW-CHECK]`). If the container cannot be made to work, stop and report to the orchestrator. Do
+  not switch to another design without Don. The `budget` figures may shift slightly on a container's CPU
   share. Its thresholds are not loosened in this chore. A budget failure that only appears in the container is
   reported, not "fixed" by a threshold change.
 - **Image upkeep.** Dependabot here updates Actions only and will not bump the image. The W4 test fails the first
