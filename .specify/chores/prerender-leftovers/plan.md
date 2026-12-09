@@ -262,7 +262,7 @@ Each item leaves the tree green. Implementers run the targeted files named under
 
 ### W4: Remove the direct `sharp` dependency
 
-- [ ] No behaviour: n/a (dependency removal; proven by the production build, the build tests and the `dist/client`
+- [x] No behaviour: n/a (dependency removal; proven by the production build, the build tests and the `dist/client`
   comparison).
 - Files: `package.json`, `pnpm-lock.yaml`.
 - Steps: remove `"sharp": "0.35.5"` from `dependencies`; run `pnpm install` (through the guard's node, per
