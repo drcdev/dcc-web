@@ -280,7 +280,7 @@ If a sibling worktree holds the port, say so and leave the Playwright run to the
 
 ### W4: Seed four more published fixture projects
 
-- [ ] Test-first. Change the unit counts, see them fail, then add the four entries of decisions 4 to 7 to
+- [x] Test-first. Change the unit counts, see them fail, then add the four entries of decisions 4 to 7 to
   `content.projects` in `seed/fixtures.json`, after `every-setting`. Then update the e2e expectations and the docs
   figure.
 - Order:

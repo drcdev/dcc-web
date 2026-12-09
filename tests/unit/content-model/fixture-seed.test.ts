@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { validateSeed } from "emdash/seed";
+import { PROJECT_FILTER_THRESHOLD } from "../../../src/config/projects.ts";
 import { expectProjectStorySection } from "./project-story-section.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
@@ -94,7 +95,7 @@ describe("seed/fixtures.json", () => {
     expect(slugs("posts")).toEqual(expect.arrayContaining(["fixture-draft", "fixture-both-series", "fixture-no-alt", "all"]));
     expect(content.posts).toHaveLength(22);
     expect(slugs("posts").filter((slug) => slug?.startsWith("fixture-post-"))).toHaveLength(13);
-    expect(content.projects).toHaveLength(8);
+    expect(content.projects).toHaveLength(12);
     expect(slugs("pages").sort()).toEqual(PAGE_SLUGS);
     expect(content.career_steps).toHaveLength(6);
     expect(content.reading_paths).toHaveLength(7);
@@ -327,12 +328,17 @@ describe("seed/fixtures.json", () => {
       return found;
     };
 
-    it("has seven published projects and one draft", () => {
+    it("has eleven published projects and one draft", () => {
       const projects = content.projects ?? [];
       expect(projects.filter((entry) => entry.status !== "draft").map((entry) => entry.slug).sort()).toEqual(
-        ["every-part", "every-setting", "fixture-empty", "minimal", "retired", "retired-named", "retired-to-draft"],
+        ["every-part", "every-setting", "fixture-empty", "fixture-project-01", "fixture-project-02", "fixture-project-03", "fixture-project-04", "minimal", "retired", "retired-named", "retired-to-draft"],
       );
       expect(projects.filter((entry) => entry.status === "draft").map((entry) => entry.slug)).toEqual(["draft"]);
+    });
+
+    it("publishes more projects than PROJECT_FILTER_THRESHOLD, so the fixture index shows the filter with the shipped threshold", () => {
+      const published = (content.projects ?? []).filter((entry) => entry.status !== "draft");
+      expect(published.length).toBeGreaterThan(PROJECT_FILTER_THRESHOLD);
     });
 
     it("states the problem rule in the label and keeps the stored rule", () => {

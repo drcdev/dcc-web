@@ -307,7 +307,7 @@ data in a unit or component test (use neutral example data). The assessment defi
 - A fixed literal is allowed for content the test owns: the fixture seed and inline strings. Expected values for
   the seed are written in the spec, never computed from the seed, and the specs expect fixed counts and an exact
   order.
-- The seed holds 22 posts (21 published and the draft `fixture-draft`), 8 projects (7 published and the draft
+- The seed holds 22 posts (21 published and the draft `fixture-draft`), 12 projects (11 published and the draft
   `draft`), the fixture pages (four of them empty) and menus, 6 career steps (5 published and a draft), 7 reading
   paths (6 published and a draft; one holds only missing items) and 3 Now entries (the current one, an older one
   and a draft). No real entry is in it.
