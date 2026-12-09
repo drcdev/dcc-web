@@ -441,6 +441,8 @@ Steps:
 
 ### W5 — Docs
 
+- [x] Done.
+
 Files: `docs/testing.md`, `docs/complexity-review.md`.
 
 Test: `no behaviour: n/a (docs wording only)`. Run the existing doc tests (`tests/unit/setup/docs-structure.test.ts`

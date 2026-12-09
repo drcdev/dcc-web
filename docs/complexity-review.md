@@ -106,7 +106,7 @@ Four pull requests. The job and project layout is pinned by `workflows.test.ts` 
 |---|---|---|
 | B1 | **Remove pixel and display pinning.** The visual project and its machinery; the `theme-tokens` and `content-card` specs; the gap, ratio and placement blocks in the blog, home, timeline, questions and contact specs; component tests that assert class lists or SVG markup; CSS source regex tests. Keep reflow, target size, contrast, forced colours and reduced motion. | 82 shots, 164 PNGs, about 180 other tests, the Linux baseline routine, and baseline refreshes on roughly three pull requests in ten. |
 | B2 | **Collapse the template matrix.** One axe scan per address, width and theme, driven from the sitemap. Shell behaviour (skip link, menu, theme, no JavaScript) on three representative templates, plus one no-JavaScript read per template. Fold the two blog accessibility files and the four small project files into their parents. Trim the budget file to its 19 measurements and reuse the built fixture. | About 500 tests and 250 worker-seconds; about 1.5 min of wall time. |
-| B3 | **CI mechanics.** Cache the Playwright browser (2 of 30 runs lost ten minutes installing it). Split the end-to-end job across two runners. Run the shell-script tests and setup-check tests only when their paths change. Once the doc-wording tests are gone, make the docs tier secretlint only. | About 3 min of wall time; unit step from 50 s to about 12 s; docs runs under 1 min. |
+| B3 | **CI mechanics.** Cache the Playwright browser (2 of 30 runs lost ten minutes installing it). Split the end-to-end job across two runners. Run the shell-script tests and setup-check tests only when their paths change. Once the doc-wording tests are gone, make the docs tier secretlint only. | About 3 min of wall time; unit step from 50 s to about 12 s; docs runs under 1 min. The ten-minute installs were the `apt` step, not the browser download, so the `e2e` job runs in Playwright's own container image and does not cache the browser. The docs-tier cut waits for C3 (#266). |
 | B4 | **Add the standards cover that is missing.** HTML validation and the policy-violation listener on every sitemap address. Validation of the served feed. One "everything optional is empty, every reference dangles" entry per collection in the fixtures, to hold templates to the tolerance rule. Turn on axe's best-practice rules and delete the hand-written heading and landmark tests they replace. | Adds about 20 s. Covers what a CMS can actually break. |
 
 ### C. Pipelines, docs and repository weight
@@ -195,7 +195,7 @@ it.
 - Whether `sharp` and the prerender settings can go without changing the production build (D3).
   Production builds have differed from previews before.
 - The CI savings. They are estimates from job logs, and the two-runner split in B3 is the largest
-  single one.
+  single one. B3's split is measured in its own PR; the figures are in `docs/testing.md`, "Measured gate time".
 - Whether anything has been typed into the SEO panel. The production export shows no SEO values
   on any entry, which means either none were entered or the export leaves them out.
 

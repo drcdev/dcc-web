@@ -12,8 +12,9 @@ spacing, colour or class names.
 | Layer | Command | What only it can show | Files |
 |---|---|---|---|
 | secretlint, lint, typecheck | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck` | A committed secret, a lint error, type drift | Whole repository |
-| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 125 files |
+| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 120 files |
 | Component | `pnpm run test:unit`, same project | One Astro component or template rendered through the container API | `tests/component/**`, 61 files |
+| Shell-script | `pnpm run test:scripts`, Vitest `scripts` project | What Don's shell scripts and the `content:pull` runner do when run, in a sandbox: the restore drill, the backup and CMS-resource scripts, `scripts/run-guarded.sh` and the content-pull runner. CI runs them only when a path they can read changed (see "Shell-script tests") | `tests/scripts/**`, 5 files, about a minute |
 | Build | `pnpm run test:build`, Vitest `build` project | What only the output of a real `astro build` shows (below) | `tests/build/production-build.test.ts`, one file, one build |
 | Worker | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with a local D1 where one is used | `worker/test/`, 16 test files |
 | E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px | 831 tests |
@@ -127,18 +128,40 @@ is the one check that branch protection requires.
 
 | Job | Steps | When it runs |
 |---|---|---|
-| `changes` | `node scripts/ci/changed-paths.ts` | Always. Writes one output, `tier`. |
-| `static` | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:worker` | Always, but on a skip-safe change only secretlint runs, and on a docs change secretlint and `test:unit`. |
+| `changes` | `node scripts/ci/changed-paths.ts` | Always. Writes two outputs, `tier` and `script_tests`. |
+| `static` | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:scripts`, `pnpm run test:worker` | Always, but on a skip-safe change only secretlint runs, and on a docs change secretlint and `test:unit`. `test:scripts` runs when `script_tests` is not `false` (see "Shell-script tests"). |
 | `build-tests` | `pnpm run build`, then `pnpm run test:build` | Full tier only. |
-| `e2e` | `pnpm run test:e2e`, and on pull requests `node scripts/site-check/preview.ts` | Full tier only. |
+| `e2e` | Two runners (matrix `project: [e2e, budget]`), each `pnpm run test:e2e --project=<leg>`; on pull requests the `e2e` leg also runs `node scripts/site-check/preview.ts` | Full tier only. |
 | `verify` | `node scripts/ci/verify-needs.ts` | Always, after the others finish. |
 
 - The gate's `pnpm run build` runs in `build-tests`, off the `e2e` job's path. `e2e` does not build; its web server
   builds the fixture site itself.
 - A new script, or a new Playwright or Vitest project, must be added to one of these jobs. The config tests (the
   per-layer script and project-coverage guards and the workflow tests) fail when a project runs in no job.
-- Playwright runs at 4 workers in CI, in one run on one server. The budget project runs last, after `e2e` and
-  `a11y` (project dependencies), at one worker (`workers: 1` in its project), because it measures timing.
+- Playwright runs on two runners at 4 workers each, and each runner builds, seeds and serves its own fixture site.
+  The `e2e` leg runs `--project=e2e`, which pulls in `fixture-seed` and runs the 831 `e2e` tests. The `budget` leg
+  runs `--project=budget`, which pulls in `fixture-seed` and `a11y` and then runs the 19 budget tests alone at one
+  worker (`workers: 1` in its project), because they measure timing. The job sets `E2E_SPLIT=1`, which makes
+  `playwright.config.ts` list `fixture-seed` and `a11y` as the only dependencies of `budget`; without it
+  (every local run) `budget` also waits for `e2e`, so `pnpm run test:e2e` still runs all four projects with
+  `budget` last. The split is by project, not `--shard`: a shard that picks a budget test still runs every
+  project that test depends on. Each leg uploads its own failure artifact (`playwright-output-<leg>`).
+- Chromium comes from Playwright's container image, not a cache or a run-time install. The `e2e` job runs in
+  `mcr.microsoft.com/playwright:v<version>-noble`, pinned by tag and `sha256` digest, so no step installs a browser
+  or OS packages (two earlier runs lost ten minutes to a slow `apt` mirror, not to the browser download). The tag
+  must equal the `@playwright/test` version in `package.json`, and `tests/unit/ci/workflows.test.ts` fails when
+  they differ or the digest is missing. When `@playwright/test` is bumped, change the tag and the digest together.
+  The digest is the index digest from the registry:
+
+  ```sh
+  curl -sI -H "Accept: application/vnd.oci.image.index.v1+json" \
+    -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
+    https://mcr.microsoft.com/v2/playwright/manifests/v<version>-noble | grep -i docker-content-digest
+  ```
+
+  The job's container `options` is `--user 1001`, which runs the job as the runner's own user instead of root (the pinning test expects it). If
+  Chromium ever crashes on shared memory in the container, add `--ipc=host` to those `options` and update the
+  pinning test in `workflows.test.ts` to expect it.
 - `verify` passes when every job succeeded, or when `build-tests` and `e2e` were skipped on a skip-safe or docs
   change. A failed, cancelled or unexpectedly skipped job fails it, and so does an unknown tier.
 
@@ -152,7 +175,7 @@ an empty diff is full. Otherwise the first matching row wins.
 | Tier | What counts | What runs | What is skipped |
 |---|---|---|---|
 | Skip-safe | Every changed file is `CLAUDE.md`, `VOICE.md`, any file under `.claude/` or `.specify/` that is not a code file (`.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.astro`) and not under `.claude/skills/`, or a `.md`, `.yml`, `.yaml`, `.json`, `.sh`, `.py` or `.ps1` file under `specs/`. | secretlint (`static`) and `verify` | `build-tests`, `e2e`, and the lint, type-check, unit and worker steps of `static` |
-| Docs | Every changed file is skip-safe, a `.md` file under `docs/` (lower-case `.md` only), or a non-code file under `.claude/skills/`, with at least one such file. | secretlint and the unit and component tests (`static`) and `verify` | lint, type check, worker tests, `build-tests` and `e2e` |
+| Docs | Every changed file is skip-safe, a `.md` file under `docs/` (lower-case `.md` only), or a non-code file under `.claude/skills/`, with at least one such file. | secretlint and the unit and component tests, not the shell-script tests (`static`) and `verify` | lint, type check, worker tests, `build-tests` and `e2e` |
 | Full | Everything else, an empty diff, any failure to compute the diff, and any path under the old `src/content/` folder. | Every job | Nothing |
 
 Runs on `main` are never cancelled: each push gets its own concurrency group (by commit SHA), while a newer pull
@@ -162,7 +185,30 @@ recognised runs the full gate, and an unset or unknown `tier` makes `verify` fai
 **Local tier.** Before opening a pull request, the pipelines run `node scripts/ci/changed-paths.ts --base
 origin/main` after `git fetch origin`. It prints `tier=<tier>: <reason>` and writes no file. The pipelines then run
 only that tier's checks: `pnpm run lint:secrets` for skip-safe, `pnpm run lint:secrets && pnpm run test:unit` for
-docs, and `pnpm run verify` for full. CI recomputes the tier and remains the gate.
+docs, and `pnpm run verify` for full. The same command prints the `script_tests` value too. The full local gate
+(`verify`, through `vitest run`) and `verify:quick` always run the shell-script tests; only CI narrows them. CI
+recomputes the tier and remains the gate.
+
+### Shell-script tests
+
+The five files in `tests/scripts/` (Vitest project `scripts`, `pnpm run test:scripts`) run copies of the scripts under
+`scripts/` in a sandbox and take about a minute, the longest being the restore drill. `changed-paths.ts` writes a
+second output, `script_tests`, which is `true` or `false`, and the `static` job runs `test:scripts` unless it is
+`false`. A pull request gets `false` only when every changed file is skip-safe, docs, or under a prefix none of
+those tests can read: `src/`, `worker/`, `public/`, `seed/`, `migrations/`, `tests/unit/`, `tests/component/`,
+`tests/build/`, `tests/e2e/`, `tests/fixtures/` or `tests/helpers/`. Every other path runs them: root config files,
+`package.json`, `pnpm-lock.yaml`, `.nvmrc`, `vitest.config.ts`, `.github/`, `setup/`, `scripts/`, `tests/scripts/`
+and any path not recognised.
+
+The rule fails closed. The tests also run on every push to `main`, whatever the paths, and whenever the event is
+unknown, the diff could not be computed or is empty, or a path is malformed. The skip-safe and docs tiers never
+run them, because a change in those tiers cannot touch anything they read. The setup-check tests (`github-*`,
+`drift.test.ts` and the rest of `tests/unit/setup/`) stay in the always-run `unit` project: all of them together
+take 0.4 s, and they hold `.github/`, `setup/` and CODEOWNERS in step, so making them path-conditional would save
+nothing and widen what could slip through.
+
+`pnpm run test:scripts -- --reporter=json` drops the extra flag. For a JSON report run
+`pnpm exec vitest run --project scripts --reporter=json`.
 
 Accepted risk: nothing notices if a future check outside the unit tests starts reading files under `docs/` or
 `.claude/skills/`. Whoever adds such a check must move that directory out of the docs tier.
@@ -170,7 +216,7 @@ Accepted risk: nothing notices if a future check outside the unit tests starts r
 ## Inner loop: `verify:quick`
 
 `pnpm run verify:quick` is the check to run after a change while working. It runs `lint:secrets`, `lint`,
-`typecheck`, `test:unit`, `test:worker` and `build`. It leaves out the `build` Vitest project and every Playwright
+`typecheck`, `test:unit`, `test:scripts`, `test:worker` and `build`. It leaves out the `build` Vitest project and every Playwright
 project. The implement and fix subagents of the pipelines run it after a change. It never replaces the gate: only
 the full `pnpm run verify` counts before a PR for a code change.
 
@@ -180,6 +226,8 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
 
 - Unit is for a function or a file-system fact: what a script, helper or reader returns, and what a source file
   contains. Component tests are for one rendered component or template.
+- A test that runs one of Don's shell scripts, or the `content:pull` runner, in a sandbox goes in `tests/scripts/`
+  (the `scripts` project), not `tests/unit/`. A test of a script's plain functions stays a unit test.
 - E2E is for journeys and for anything only a browser can show.
 - Build tests are for what only the real build shows (see "What the build project shows"). A new build test row
   goes in `production-build.test.ts`, on its one build.
@@ -295,6 +343,22 @@ Each figure is one run. Before is run 48191135407, the last full-tier run before
 Playwright time in CI fell by 47 s, about half of the 90 s the change aimed for; the browser install took 41 s in the
 after run and 24 s in the before run. Locally, the whole of `a11y.spec.ts` takes about 81 s on the `a11y` project.
 `e2e` is the long pole of CI, so a change that does not shorten it shortens `static` and `build-tests` only, which are off the critical path.
+
+### CI mechanics (B3, #262)
+
+The before figures are the medians and ranges over the last green runs before the change (full tier 21 runs, docs
+tier 9 runs; the outliers are noted). The after figures are recorded once the first runs of the change are in.
+
+| Measure | Before | After |
+|---|---|---|
+| Full tier, whole run | median 524 s (range 435 to 670 s); two outliers of 1096 s and 1134 s | not yet measured |
+| Docs tier, whole run | median 138 s (range 107 to 168 s) | not yet measured |
+| `e2e` job | about 460 to 500 s; Playwright step 344 s | not yet measured (two legs) |
+| Chromium install | 15 to 42 s normally; two runs of 625 s and 602 s, both in `apt` | none (Playwright's image); image pull time not yet measured |
+| Unit step (`test:unit`) | 42 to 50 s on full runs, 42 to 62 s on docs runs | not yet measured (without the shell-script tests) |
+
+The docs tier stays at secretlint and `test:unit` until the doc-wording unit tests are deleted (#266, C3); only then
+can it become secretlint only and run in under a minute.
 
 Method:
 
