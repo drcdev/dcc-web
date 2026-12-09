@@ -11,37 +11,8 @@ The docs describe the site as it is now, and no test checks their wording
 the section that repeats the constitution, the edge protections move from `docs/setup.md` into
 `docs/operations.md`, prose references to headings that move are fixed, and "Agents have no CMS account" is
 said once, in `CLAUDE.md` "Content". The doc-wording unit tests are deleted. One kind of doc test stays and is
-widened to every doc under `docs/`: every repository path and pnpm script a doc names exists. Whether the
-rest of `docs/setup.md` is retired in this run is the one open decision below.
-
-## [NEEDS DECISION] What happens to the rest of `docs/setup.md`
-
-C3 says "retire the other 1,000 lines", but neither C3, D1 nor decision 5 says what the setup check points at
-once the file is gone, and D1 (slim the setup check) has not landed. Today every setup-check result carries
-`docs: "docs/setup.md#<id>"` (`scripts/setup-check/schemas.ts:103` requires it, `checks/shared.ts:17`
-builds it, `report.ts:127` prints "See <docs>"); all 24 items' anchors are referenced, from 22 files under
-`scripts/` (50 lines, including `scripts/site-check/preview.ts:62,117` and `items.ts` where-texts) and about
-30 test files (55 lines). Options:
-
-1. **Keep `docs/setup.md` in this run, minus the edge protections and its "no CMS account" paragraph; retire it
-   with D1 (recommended).** D1 deletes most of the checks whose links point into the file, so re-pointing
-   them now is work D1 throws away, and the file is still what `pnpm setup:check` tells Don to read. The
-   setup-check tests that keep its anchors in step with the registry stay until D1. This plan's work items
-   assume this option. The PR body and the C3 note in `docs/complexity-review.md` say D1 retires
-   `docs/setup.md` (no D1 issue exists yet).
-2. **Retire `docs/setup.md` now and drop the `docs` field from the setup check.** Adds three items after W5:
-   (W7) test-first, remove `docs` from `CheckResult` in `schemas.ts`, `types.ts`, `checks/shared.ts`
-   (`docsLink`) and the "See" line in `report.ts`, with `tests/unit/setup/schemas.test.ts` and
-   `tests/unit/setup-check/report.test.ts`; (W8) strip the `docs/setup.md#…` pointers from the 15 check
-   files, `items.ts`, `scripts/site-check/preview.ts` and the comments in `scripts/deploy/*.ts`,
-   `src/lib/site-origin.ts`, `providers/fs.ts`, `checks/emdash-secrets.ts`, and the matching assertions in
-   about 25 files under `tests/unit/setup-check/**` and `tests/unit/site-check/preview.test.ts:115`; (W9)
-   delete the drift one-to-one describe and the docs half of the gh-keyring block in
-   `tests/unit/setup/drift.test.ts`, the anchor block in `tests/unit/setup/items.test.ts`, and
-   `docs/setup.md`. It still fits small, but W8 is the largest item in the run and changes the output of a
-   tool D1 is about to cut down.
-3. **Keep a short `docs/setup.md` holding only the 24 anchored headings with one line each.** Keeps the links
-   resolving with almost no content behind them; a stub that points nowhere useful. Not recommended.
+widened to every doc under `docs/`: every repository path and pnpm script a doc names exists. The rest of
+`docs/setup.md` stays until D1 retires it (Decision 1).
 
 ## Acceptance
 
@@ -51,12 +22,12 @@ Before-measurements taken on 2026-12-08/09 at `origin/main` 7f57205b.
 |---|---|---|
 | `docs/content-model.md` lines | 497 (`wc -l`) | 370 or fewer; no `## From files`, `## Lost rules`, `## Lost guarantees` heading; no "slice <n>" left (`grep -c -i 'slice [0-9]'` = 0) |
 | `docs/operations.md` lines | 371 (`wc -l`) | No `## Restore drill record` and no `## Why the site is set up this way` heading; a `## Edge protections` section with the three subsections; net line count lower than 371 |
-| `docs/setup.md` lines | 1,081 (`wc -l`) | Option 1: about 1,020 (lines 1027-1081 gone, intro and 983-986 shortened). Option 2: file gone |
-| Unit test files that read a doc under `docs/` | 10: `setup/{docs-structure,docs-dns,drift,items}`, `site/{docs-content-structure,docs-writing-structure,docs-operations-structure,design-source,deploy-preview}`, `content-model/description` (`grep -l` for `docs/` plus `readFileSync`) | 4: the new `site/docs-named-paths.test.ts`, `content-model/description` (seed, doc and types pin), `setup/drift` and `setup/items` (option 1; 2 under option 2) |
+| `docs/setup.md` lines | 1,081 (`wc -l`) | About 1,020 (lines 1027-1081 gone, intro and 983-986 shortened) |
+| Unit test files that read a doc under `docs/` | 10: `setup/{docs-structure,docs-dns,drift,items}`, `site/{docs-content-structure,docs-writing-structure,docs-operations-structure,design-source,deploy-preview}`, `content-model/description` (`grep -l` for `docs/` plus `readFileSync`) | 4: the new `site/docs-named-paths.test.ts`, `content-model/description` (seed, doc and types pin), `setup/drift` and `setup/items` |
 | Lines in the five doc-wording files deleted outright | 663 (`docs-structure` 325, `docs-dns` 36, `docs-content-structure` 80, `docs-writing-structure` 131, `docs-operations-structure` 91) | 0 |
 | Unit suite | 183 files, 2,692 tests, `RUN_EXIT=0` (`bash scripts/run-guarded.sh 600 pnpm run test:unit`) | Green, `RUN_EXIT=0`; the implement summary reports the new totals and the removed test titles |
 | "no CMS account" outside `specs/`, `.specify/chores`, `.specify/bugs` | 5 lines: `CLAUDE.md:73`, `docs/operations.md:26`, `docs/setup.md:983`, `docs/writing.md:17`, `tests/unit/site/docs-writing-structure.test.ts:34` (plus the C3 row in `docs/complexity-review.md`, which quotes the goal) (`git grep -n -i "no CMS account"`) | 1: `CLAUDE.md` (the C3 row aside) |
-| `docs/setup.md` references outside the records | 54 files, 106 lines (`git grep -c`) | Option 1: drops only by the deleted test files. Option 2: 0 |
+| `docs/setup.md` references outside the records | 54 files, 106 lines (`git grep -c`) | Drops only by the deleted test files; D1 takes it to 0 |
 | Prose references to removed or moved headings | `docs/operations.md:9` ("Why the site is set up this way"), `docs/content-model.md:34-35, 406, 449` ("Lost rules", "Lost guarantees"), `docs/setup.md:10-11` ("Edge protections part"), and two already wrong: `docs/content-model.md:83` and `docs/design-source.md:68` cite "Writing and publishing a …" in `docs/operations.md`, which lives in `docs/writing.md` | `git grep -nE '"(Lost rules\|Lost guarantees\|From files\|Restore drill record\|Why the site is set up this way)"\|Edge protections part'` over `docs/` and `CLAUDE.md` finds nothing; the two wrong citations name `docs/writing.md`. No `](x.md#anchor)` link existed before or after |
 | Path and script check over every doc | Today's docs, probed by hand: all paths exist except `.emdash/seed.json` (written by the fixture build, `docs/testing.md:87`) and `src/content/` (named as the removed folder in the tier table, `docs/testing.md:180`); all pnpm script names exist except the prose words `pnpm being` and `pnpm version` in `docs/setup.md:19,28` | The new test passes over every `docs/**/*.md`, with those four named exemptions only |
 
@@ -81,11 +52,12 @@ Out:
   tests go in phase C3" is for the next `speckit-constitution` amendment).
 - `scripts/ci/changed-paths.ts` and its test: no gate change in this run (see Decisions).
 - Old records under `specs/`, `.specify/chores/`, `.specify/bugs/`.
-- The setup check code, under option 1.
+- The setup check code, and retiring the rest of `docs/setup.md` (Decision 1).
 
 Follow-ups (PR body):
 
-- D1 retires `docs/setup.md` along with the checks that link into it (option 1).
+- D1 retires `docs/setup.md`, along with the setup-check links into it and the `drift.test.ts` and
+  `items.test.ts` anchor checks (no D1 issue exists yet).
 - B3's docs-tier cut: the docs tier still runs `test:unit` because the new path test reads `docs/`. No unit
   test reads `.claude/skills/` after W1, so skill files could become skip-safe; the comments in
   `scripts/ci/changed-paths.ts` (lines 7-13 and the `SKILLS_PREFIX` and `isDocs` doc comments) that say
@@ -110,13 +82,17 @@ Follow-ups (PR body):
 
 ## Decisions (judgment calls)
 
-1. **setup.md**: open, see `[NEEDS DECISION]`; items assume option 1.
+1. **`docs/setup.md` stays until D1 (Don, 2026-12-09).** C3 says to retire the other 1,000 lines, but every
+   setup-check result carries a `docs/setup.md#<id>` link (`scripts/setup-check/schemas.ts:103`,
+   `checks/shared.ts:17`, `report.ts:127`; 50 lines in 22 files under `scripts/`, 55 in about 30 test
+   files), and D1 deletes most of those checks. So this run keeps `docs/setup.md`, minus the edge protections
+   (moved to `docs/operations.md`) and its "no CMS account" paragraph, and D1 retires it.
 2. **The surviving check** is one new file, `tests/unit/site/docs-named-paths.test.ts`, layer unit (the
    cheapest that can read a file and stat a path). It reuses today's two regexes from
    `docs-writing-structure.test.ts:41-47,117-124` and runs them over every `docs/**/*.md`. The exemptions are
    named in the file with their reason: paths `.emdash/seed.json` (the fixture build writes it) and
    `src/content/` (the tier table names the removed folder); script words `exec`, `install`, `emdash` (today's
-   skip set), `being` and `version` (prose and a pnpm built-in in `docs/setup.md`; drop them under option 2).
+   skip set), `being` and `version` (prose and a pnpm built-in in `docs/setup.md`; they go when D1 retires it).
 3. **`CLAUDE.md` is not read by the new test.** It is skip-safe in `scripts/ci/changed-paths.ts`, and a path
    is skip-safe only when no check reads it; reading it would need a tier change. Its four named paths exist
    today (probed) and W6 rechecks them by hand.
@@ -133,7 +109,7 @@ Follow-ups (PR body):
    admin has one account: Don's, the Admin.") and the Subscriber default-role fact, and points to `CLAUDE.md`
    for agents.
 7. **`CLAUDE.md`** has no baseline or pixel section at HEAD (removed with the pixel tests in B1), so that
-   bullet of the issue is already met. Under option 1 nothing else in it goes stale ("the setup check reads as
+   bullet of the issue is already met. With `docs/setup.md` kept, nothing else in it goes stale ("the setup check reads as
    Don" stays true); W6 confirms and changes nothing unless a reference broke.
 8. **Lost-rule numbers in `docs/content-model.md`.** Each "Rule lost: <rule> (<n>)." and "Rules lost: …"
    in the collection tables and notes becomes "Not checked on save: <rule>." with the number dropped, and the
@@ -163,7 +139,7 @@ Follow-ups (PR body):
 13. **`tests/unit/site/design-source.test.ts`** keeps only its last describe (the `.reference` leakage guard)
     and is renamed `tests/unit/site/reference-leakage.test.ts` with `git mv`, since it no longer reads the
     doc.
-14. **`docs/setup.md` tests under option 1.** `drift.test.ts` "registry <-> docs/setup.md one-to-one
+14. **`docs/setup.md` tests until D1.** `drift.test.ts` "registry <-> docs/setup.md one-to-one
     coverage" and `items.test.ts` "every item has a matching docs/setup.md anchor" stay: they keep the links
     the setup check prints resolving, a kind (b) check on a path a tool names. `drift.test.ts` "every
     gh-keyring manifest entry is named in docs/setup.md and lives in no committed file" stays whole.
@@ -174,7 +150,7 @@ Kinds: (a) wording only, (b) a path or script a doc names exists, (c) guards liv
 
 | Source file and blocks | Kind | Destination |
 |---|---|---|
-| `tests/unit/setup/docs-structure.test.ts`, all 4 describes ("docs/setup.md structure", "edge-case content", "contact-form part", "content management part", "main address part and live hosts runbook"; 26 blocks) | (a) | wording only: removed by #266/C3. The anchors-in-order check is held by `drift.test.ts` one-to-one and `items.test.ts` anchor block (option 1) |
+| `tests/unit/setup/docs-structure.test.ts`, all 4 describes ("docs/setup.md structure", "edge-case content", "contact-form part", "content management part", "main address part and live hosts runbook"; 26 blocks) | (a) | wording only: removed by #266/C3. The anchors-in-order check is held by `drift.test.ts` one-to-one and `items.test.ts` anchor block |
 | `tests/unit/setup/docs-dns.test.ts`, "docs/setup.md DNS content" (2) | (a) | removed by #266/C3 |
 | `tests/unit/site/docs-content-structure.test.ts`: "docs/design-source.md content structure" (names %s, maps %s, accessibility subsection) | (a), the named paths also (b) | removed; the existence of every backticked path in `docs/design-source.md` is held by `docs-named-paths.test.ts` |
 | same file: "removed sections are not named in guides" | (a) | removed by #266/C3 |
@@ -190,8 +166,8 @@ Kinds: (a) wording only, (b) a path or script a doc names exists, (c) guards liv
 | `tests/unit/content-model/description.test.ts`: "accounts for every top-level key…From files table", "says for each key what it becomes…", "lists no project key in the From files table…", "says projects are filled…", "settles each lost rule that named slice 10…", "carries the numbered list of lost rules…" (6), and the `fileSchemas` constant | (a) | removed by #266/C3 |
 | same file: "<slug>: lists each field of the seed and no other", "<slug>: appears in emdash-env.d.ts…", "%s: the problem label states the rule", "emdash-env.d.ts holds the collections…", "notices a field or a collection in the types…", "names every collection heading once…", "lists the taxonomies and the menus…", "names the collections each taxonomy is used by…" | (c) | stay (the seed, doc and types pin) |
 | `tests/unit/site/deploy-preview.test.ts`, describe "docs/setup.md {#workers-builds}" (exists, names pnpm run deploy:preview, says the build command stays…; 3) | (a) | removed; the deploy commands themselves are held by the kept describes "previewDeploySteps" and "scripts/deploy/preview.ts run as a child process" |
-| `tests/unit/setup/drift.test.ts`, `tests/unit/setup/items.test.ts` | (b)/(c) | unchanged under option 1 |
-| `tests/unit/site-check/preview.test.ts:115` (message names `docs/setup.md#pipeline-secrets`) | (c), script output | unchanged under option 1 |
+| `tests/unit/setup/drift.test.ts`, `tests/unit/setup/items.test.ts` | (b)/(c) | unchanged until D1 |
+| `tests/unit/site-check/preview.test.ts:115` (message names `docs/setup.md#pipeline-secrets`) | (c), script output | unchanged until D1 |
 
 ## Work items
 
@@ -269,7 +245,7 @@ item leaves the tree green. Each implement subagent runs the targeted Vitest fil
   until the doc-wording unit tests are deleted (#266, C3)…") per Decision 4, naming
   `tests/unit/site/docs-named-paths.test.ts`.
 - [ ] `docs/complexity-review.md`: append "Done in #266: …" to the C3 row (what was removed, the surviving
-  check, and that `docs/setup.md` waits for D1 under option 1), and in B3 replace "The docs-tier cut waits
+  check, and that D1 retires `docs/setup.md`), and in B3 replace "The docs-tier cut waits
   for C3 (#266)." with where it now stands.
 - [ ] `docs/design-source.md:68`: the guides for pages, posts and projects are in `docs/writing.md`; fix the
   citation.
@@ -288,8 +264,6 @@ item leaves the tree green. Each implement subagent runs the targeted Vitest fil
 - **Deleting a wording test that also guarded behaviour.** The mapping names each block; the implement
   subagent reports removed titles, and review checks them against the mapping (a past run lost kept tests from
   an open-ended brief).
-- **Option 2 chosen late.** W7-W9 come after W5 and need W1-W6 unchanged except the exemption words and the
-  W5 setup.md edits, which become a delete.
 - **Gate tier.** The PR touches `tests/` and is the full tier; CI is the gate. The docs tier keeps running
   the unit tests, so no doc-reading check is skipped.
 
