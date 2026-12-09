@@ -360,7 +360,7 @@ If a sibling worktree holds the port, say so and leave the Playwright run to the
 
 ### W6: Measure and update row D2
 
-- [ ] Run every acceptance command and record the after figures. Replace the "Removes or saves" cell of row D2 in
+- [x] Run every acceptance command and record the after figures. Replace the "Removes or saves" cell of row D2 in
   `docs/complexity-review.md`: keep the text there, then add "Done: …", as D1 and C3 do. Cover:
   - What went:
     - `build-mode.ts` and its test;
