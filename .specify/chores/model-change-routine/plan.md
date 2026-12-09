@@ -198,7 +198,7 @@ One fresh implement subagent per item, in order. Each runs its named tests under
 
 ### W4: The routine, part 2: `remove-field` (tested against a stub)
 
-- [ ] Files: `scripts/operations/model-change.ts`, `tests/scripts/model-change.test.ts`.
+- [x] Files: `scripts/operations/model-change.ts`, `tests/scripts/model-change.test.ts`.
 - Tests (new first, layer: `scripts` project), with the EmDash CLI replaced by a stub on `PATH` or an injected
   runner, as `tests/scripts/content-pull-runner.test.ts` does. Agents never run this command against a deployed site.
   - `--to preview` takes the address from the arguments and refuses a version address (reuse the rule and

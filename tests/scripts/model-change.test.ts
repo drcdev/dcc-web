@@ -9,6 +9,8 @@ import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveTargets } from "../../scripts/lib/content-pull.ts";
+import { stripJsonc } from "../../scripts/lib/jsonc.ts";
 import { baseline, exportModel, loadDump, main, stripToModel, typesCommand, type Seed } from "../../scripts/operations/model-change.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -252,5 +254,165 @@ describe("model-change routine", () => {
       expect(r.status).toBe(2);
       expect(r.stdout + r.stderr).toMatch(/Usage: node scripts\/operations\/model-change\.ts/);
     });
+  });
+});
+
+// ---- `remove-field` (plan W4) ------------------------------------------------------------------------------
+// Layer: scripts. The EmDash CLI is replaced by an injected runner that records every call; nothing here
+// reaches a deployed site, and no real token exists in this file. Agents never run the command for real.
+describe("remove-field", () => {
+  const PREVIEW_URL = "https://alpha-dcc-web.example-sub.workers.dev";
+  const PREVIEW_TOKEN = "PREVIEW-TOKEN-SENTINEL-0123";
+  const PROD_TOKEN = "PROD-TOKEN-SENTINEL-4567";
+  const HEADER_SECRET = "ACCESS-SECRET-SENTINEL-89ab";
+  const HEADERS = `CF-Access-Client-Id: id.access\nCF-Access-Client-Secret: ${HEADER_SECRET}`;
+  const wrangler = resolveTargets(JSON.parse(stripJsonc(readFileSync(join(repoRoot, "wrangler.jsonc"), "utf-8"))));
+
+  interface Call {
+    args: string[];
+    env: NodeJS.ProcessEnv;
+  }
+  /** A stub of the EmDash CLI. `fields` lists the fields each `schema get` reports; `failOn` fails a remove call. */
+  const stub = (opts: { fields?: Record<string, string[]>; failOn?: string } = {}) => {
+    const calls: Call[] = [];
+    const emdash = (args: string[], env: NodeJS.ProcessEnv) => {
+      calls.push({ args, env });
+      if (args[0] === "schema" && args[1] === "get") {
+        const slug = args[2];
+        const fields = opts.fields?.[slug];
+        if (!fields) return { status: 1, stdout: "", stderr: `no collection ${slug} ${env.EMDASH_TOKEN}` };
+        return { status: 0, stdout: JSON.stringify({ slug, fields: fields.map((f) => ({ slug: f })) }), stderr: "" };
+      }
+      if (args[0] === "schema" && args[1] === "remove-field") {
+        if (opts.failOn === args[3]) return { status: 1, stdout: "", stderr: `boom ${env.EMDASH_TOKEN}` };
+        return { status: 0, stdout: "removed", stderr: "" };
+      }
+      return { status: 9, stdout: "", stderr: "unexpected" };
+    };
+    return { calls, emdash };
+  };
+  const removes = (calls: Call[]) => calls.filter((c) => c.args[1] === "remove-field").map((c) => c.args.slice(2, 4).join(" "));
+
+  const go = async (
+    argv: string[],
+    o: { env?: NodeJS.ProcessEnv; emdash: ReturnType<typeof stub>["emdash"]; typed?: string },
+  ) => {
+    const lines: string[] = [];
+    const asked: string[] = [];
+    const code = await main(["remove-field", ...argv], {
+      cwd: repoRoot,
+      print: (l) => lines.push(l),
+      env: o.env ?? { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN, EMDASH_TOKEN: PROD_TOKEN, EMDASH_HEADERS: HEADERS },
+      emdash: o.emdash,
+      ask: async (prompt) => {
+        asked.push(prompt);
+        return o.typed ?? "";
+      },
+    });
+    return { code, lines, asked, out: lines.join("\n") };
+  };
+
+  it("removes each field on the preview, checking first, with the preview token and address", async () => {
+    const s = stub({ fields: { posts: ["subtitle", "extra"] } });
+    const r = await go(["--to", "preview", "--preview-url", PREVIEW_URL, "posts", "subtitle", "extra"], { emdash: s.emdash });
+    expect(r.code).toBe(0);
+    expect(s.calls.map((c) => c.args.slice(0, 2).join(" "))).toEqual(["schema get", "schema remove-field", "schema remove-field"]);
+    expect(removes(s.calls)).toEqual(["posts subtitle", "posts extra"]);
+    for (const c of s.calls) {
+      expect(c.args).toContain(PREVIEW_URL);
+      expect(c.env.EMDASH_TOKEN).toBe(PREVIEW_TOKEN);
+      expect(c.env.EMDASH_PREVIEW_TOKEN).toBeUndefined();
+      expect(c.env.EMDASH_HEADERS).toBe(HEADERS);
+    }
+    expect(r.asked).toEqual([]);
+    expect(r.out).toContain("baseline");
+  });
+
+  it("refuses a production version address and a non-preview address, before any call", async () => {
+    for (const url of ["https://0123abcd-dcc-web.example-sub.workers.dev", "https://www.example.test"]) {
+      const s = stub({ fields: { posts: ["subtitle"] } });
+      const r = await go(["--to", "preview", "--preview-url", url, "posts", "subtitle"], { emdash: s.emdash });
+      expect(r.code).not.toBe(0);
+      expect(s.calls).toEqual([]);
+    }
+    const s = stub();
+    expect((await go(["--to", "preview", "posts", "subtitle"], { emdash: s.emdash })).code).not.toBe(0);
+    expect(s.calls).toEqual([]);
+  });
+
+  it("rejects --preview-url with --to production, a missing target, and a missing field", async () => {
+    const s = stub({ fields: { posts: ["subtitle"] } });
+    expect((await go(["--to", "production", "--preview-url", PREVIEW_URL, "posts", "subtitle"], { emdash: s.emdash })).code).not.toBe(0);
+    expect((await go(["posts", "subtitle"], { emdash: s.emdash })).code).not.toBe(0);
+    expect((await go(["--to", "preview", "--preview-url", PREVIEW_URL, "posts"], { emdash: s.emdash })).code).not.toBe(0);
+    expect(s.calls).toEqual([]);
+  });
+
+  it("needs the database name typed on production, then uses wrangler's address and EMDASH_TOKEN", async () => {
+    const s = stub({ fields: { posts: ["subtitle"] } });
+    const r = await go(["--to", "production", "posts", "subtitle"], { emdash: s.emdash, typed: wrangler.production.name });
+    expect(r.code).toBe(0);
+    expect(r.asked).toHaveLength(1);
+    expect(r.asked[0]).toContain(wrangler.production.name);
+    expect(removes(s.calls)).toEqual(["posts subtitle"]);
+    for (const c of s.calls) {
+      expect(c.args).toContain(wrangler.productionUrl);
+      expect(c.env.EMDASH_TOKEN).toBe(PROD_TOKEN);
+    }
+  });
+
+  it("stops on production when the typed name is wrong, before any call", async () => {
+    const s = stub({ fields: { posts: ["subtitle"] } });
+    const r = await go(["--to", "production", "posts", "subtitle"], { emdash: s.emdash, typed: "yes" });
+    expect(r.code).not.toBe(0);
+    expect(s.calls).toEqual([]);
+  });
+
+  it("never swaps tokens: a missing token for the target stops the run before any call", async () => {
+    const s = stub({ fields: { posts: ["subtitle"] } });
+    const onlyProd = { EMDASH_TOKEN: PROD_TOKEN, EMDASH_HEADERS: HEADERS };
+    const onlyPreview = { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN, EMDASH_HEADERS: HEADERS };
+    const a = await go(["--to", "preview", "--preview-url", PREVIEW_URL, "posts", "subtitle"], { emdash: s.emdash, env: onlyProd });
+    const b = await go(["--to", "production", "posts", "subtitle"], { emdash: s.emdash, env: onlyPreview, typed: wrangler.production.name });
+    const c = await go(["--to", "preview", "--preview-url", PREVIEW_URL, "posts", "subtitle"], {
+      emdash: s.emdash,
+      env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN },
+    });
+    for (const r of [a, b, c]) expect(r.code).not.toBe(0);
+    expect(a.out).toContain("EMDASH_PREVIEW_TOKEN");
+    expect(b.out).toContain("EMDASH_TOKEN");
+    expect(c.out).toContain("EMDASH_HEADERS");
+    expect(s.calls).toEqual([]);
+  });
+
+  it("stops without removing anything when a field is already absent", async () => {
+    const s = stub({ fields: { posts: ["subtitle"] } });
+    const r = await go(["--to", "preview", "--preview-url", PREVIEW_URL, "posts", "subtitle", "gone"], { emdash: s.emdash });
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain("gone");
+    // Every field is checked against one `schema get` before any is removed, so a typo removes nothing.
+    expect(removes(s.calls)).toEqual([]);
+    expect(s.calls.map((c) => c.args.slice(0, 2).join(" "))).toEqual(["schema get"]);
+  });
+
+  it("stops at the first error from the CLI", async () => {
+    const s = stub({ fields: { posts: ["a", "b", "c"] }, failOn: "b" });
+    const r = await go(["--to", "preview", "--preview-url", PREVIEW_URL, "posts", "a", "b", "c"], { emdash: s.emdash });
+    expect(r.code).not.toBe(0);
+    expect(removes(s.calls)).toEqual(["posts a", "posts b"]);
+  });
+
+  it("never prints or logs a token or an Access secret, even when the CLI echoes one", async () => {
+    const before = new Set(existsSync(join(repoRoot, ".cache", "operations")) ? readdirSync(join(repoRoot, ".cache", "operations")) : []);
+    const s = stub({ fields: { posts: ["a", "b"] }, failOn: "b" });
+    const r = await go(["--to", "preview", "--preview-url", PREVIEW_URL, "posts", "a", "b"], { emdash: s.emdash });
+    const logDir = join(repoRoot, ".cache", "operations");
+    const fresh = readdirSync(logDir).filter((f) => !before.has(f));
+    expect(fresh.length).toBeGreaterThan(0);
+    const logged = fresh.map((f) => readFileSync(join(logDir, f), "utf-8")).join("\n");
+    for (const text of [r.out, logged]) {
+      for (const secret of [PREVIEW_TOKEN, PROD_TOKEN, HEADER_SECRET]) expect(text).not.toContain(secret);
+    }
+    for (const f of fresh) rmSync(join(logDir, f));
   });
 });
