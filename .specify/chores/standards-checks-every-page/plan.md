@@ -234,7 +234,7 @@ Steps:
 
 ### W2 — Remove the hand-written heading and landmark assertions axe now covers
 
-- [ ] Done.
+- [x] Done.
 
 Files: `tests/e2e/a11y.spec.ts`, `tests/e2e/pages-seeded.spec.ts`. No other file.
 
