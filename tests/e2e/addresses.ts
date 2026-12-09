@@ -67,6 +67,13 @@ export const previewOf = (collection: string, slug: string) => async (request: A
   expect(response.status(), "the fixture-only preview-link page answers").toBe(200);
   return `${FIXTURE_SITE}${((await response.json()) as { path: string }).path}`;
 };
+// The entries the fixture-only /seo-panel/ route (tests/fixtures/server/seo-panel.ts, spec 058) keeps out of the sitemap:
+// three marked noindex, three whose canonical names another address (a path on this site, another page, another host).
+// Each still answers 200, so the scans below keep them.
+export const PANEL_NOINDEX = ["/writing/fixture-post-10/", "/fixture-h1-body/", "/projects/fixture-project-04/"];
+export const PANEL_OTHER_CANONICAL = ["/writing/fixture-post-08/", "/fixture-contact-plain/", "/projects/fixture-project-02/"];
+export const PANEL_LEFT_OUT = [...PANEL_NOINDEX, ...PANEL_OTHER_CANONICAL];
+
 export const OUTSIDE_SITEMAP: { name: string; address: string | ((request: APIRequestContext) => Promise<string>); expected: ScanExpectation }[] = [
   { name: "not-found", address: "/nope/", expected: { status: 404 } },
   { name: "project not-found", address: "/projects/no-such-project/", expected: { status: 404 } },
@@ -86,6 +93,12 @@ export const OUTSIDE_SITEMAP: { name: string; address: string | ((request: APIRe
     address: previewOf("projects", "draft"),
     expected: { status: 200, notice: "This project is not published yet and will change." },
   },
+  ...PANEL_LEFT_OUT.map((address) => ({
+    name: `panel left out: ${address}`,
+    address,
+    // The h1 count is the default for all but the page whose body starts with a heading.
+    expected: { status: 200, ...(EXPECTED[address] ?? {}) },
+  })),
   { name: "the filtered index", address: "/projects/?theme=tooling", expected: { status: 200, ready: "project-filter[data-ready]" } },
   {
     name: "the empty index (unknown theme)",

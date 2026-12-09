@@ -6,7 +6,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REDIRECT_LINES } from "../../fixtures/redirect-lines.ts";
 
-const { getPublishedPosts, getPublishedProjects, getPublishedPages, getTaxonomyTerms } = vi.hoisted(() => ({
+const { getPublishedPosts, getPublishedProjects, getPublishedPages, getTaxonomyTerms, readSitemapExclusions } = vi.hoisted(() => ({
+  readSitemapExclusions: vi.fn(),
   getPublishedPosts: vi.fn(),
   getPublishedProjects: vi.fn(),
   getPublishedPages: vi.fn(),
@@ -15,6 +16,7 @@ const { getPublishedPosts, getPublishedProjects, getPublishedPages, getTaxonomyT
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
 vi.mock("../../../src/lib/cms/pages.ts", () => ({ getPublishedPages }));
+vi.mock("../../../src/lib/cms/seo-panel.ts", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../src/lib/cms/seo-panel.ts")>()), readSitemapExclusions }));
 vi.mock("emdash", () => ({ getTaxonomyTerms, getEmDashCollection: vi.fn(), getEmDashEntry: vi.fn() }));
 
 const { getSitemap } = await import("../../../src/lib/cms/sitemap.ts");
@@ -33,15 +35,16 @@ const post = (slug: string, topics: string[], date: string) => ({
   featured: false,
   draft: false,
   minutesRead: 1,
+  contentId: `id-${slug}`,
 });
 const POSTS = [
   ...Array.from({ length: 13 }, (_, i) => post(`p${i + 1}`, ["agentic-ai"], `2026-03-${String(i + 1).padStart(2, "0")}`)),
   post("in-drift", ["drift"], "2026-02-01"),
   post("in-cloud-cost", ["cloud-cost"], "2026-02-02"),
 ];
-const project = (slug: string) => ({ slug, href: `/projects/${slug}/`, title: slug, problem: "A problem.", themes: [], minutesRead: 1 });
+const project = (slug: string) => ({ contentId: `id-${slug}`, slug, href: `/projects/${slug}/`, title: slug, problem: "A problem.", themes: [], minutesRead: 1 });
 const PROJECTS = ["every-part", "minimal"].map(project);
-const page = (path: string) => ({ id: `db${path}`, path, template: "default", title: path, description: "d", intro: { links: [] }, contactNote: [], content: [], contentAfter: [], isPreview: false });
+const page = (path: string) => ({ id: `db${path}`, contentId: `id-${path}`, path, template: "default", title: path, description: "d", intro: { links: [] }, contactNote: [], content: [], contentAfter: [], isPreview: false });
 const PAGES = ["/", "/about/", "/contact/", "/work-with-me/", "/privacy/fixture-app/"].map(page);
 
 async function locations(origin = PRODUCTION): Promise<string[]> {
@@ -51,6 +54,7 @@ async function locations(origin = PRODUCTION): Promise<string[]> {
 const paths = async (origin = PRODUCTION) => (await locations(origin)).map((loc) => loc.replace(origin, ""));
 
 beforeEach(() => {
+  readSitemapExclusions.mockReset().mockResolvedValue([]);
   getPublishedPosts.mockReset().mockResolvedValue({ posts: POSTS, cacheHint: { tags: ["posts"] } });
   getPublishedProjects.mockReset().mockResolvedValue({ projects: PROJECTS, cacheHint: { tags: ["projects"] } });
   getPublishedPages.mockReset().mockResolvedValue({ pages: PAGES, cacheHint: { tags: ["pages"] } });
@@ -148,5 +152,64 @@ describe("getSitemap addresses (G9)", () => {
   ])("throws when the %s read fails: never a short list", async (name, reader) => {
     reader().mockRejectedValue(new Error(`${name}: D1 is unavailable`));
     await expect(getSitemap(PRODUCTION)).rejects.toThrow(`${name}: D1 is unavailable`);
+  });
+});
+
+// Spec 058, FR-009 to FR-012, FR-022: the SEO panel's noindex and canonical decide whether an entry is listed.
+describe("getSitemap panel exclusions", () => {
+  const row = (collection: string, contentId: string, extra: { canonical?: string; noIndex?: boolean } = {}) => ({ collection, contentId, noIndex: false, ...extra });
+
+  it("leaves out a noindex entry of each collection and keeps its listings and the rest", async () => {
+    readSitemapExclusions.mockResolvedValue([row("posts", "id-p3", { noIndex: true }), row("pages", "id-/about/", { noIndex: true }), row("projects", "id-minimal", { noIndex: true })]);
+    const found = await paths();
+    for (const address of ["/writing/p3/", "/about/", "/projects/minimal/"]) expect(found, address).not.toContain(address);
+    for (const address of ["/writing/p4/", "/contact/", "/projects/every-part/", "/writing/all/2/", "/writing/topics/agentic-ai/2/"]) expect(found, address).toContain(address);
+  });
+
+  it("leaves out an entry whose canonical names another address on the site or another host", async () => {
+    readSitemapExclusions.mockResolvedValue([
+      row("posts", "id-p1", { canonical: "/writing/p2/" }),
+      row("posts", "id-p2", { canonical: "https://example.com/p2/" }),
+      row("projects", "id-minimal", { canonical: `${PRODUCTION}/projects/every-part/` }),
+    ]);
+    const found = await paths();
+    for (const address of ["/writing/p1/", "/writing/p2/", "/projects/minimal/"]) expect(found, address).not.toContain(address);
+  });
+
+  it("keeps an entry whose canonical names its own address, in any written form", async () => {
+    readSitemapExclusions.mockResolvedValue([
+      row("pages", "id-/about/", { canonical: "/about/" }),
+      row("posts", "id-p1", { canonical: "/writing/p1" }),
+      row("projects", "id-minimal", { canonical: `${PRODUCTION}/projects/minimal/` }),
+    ]);
+    const found = await paths();
+    for (const address of ["/about/", "/writing/p1/", "/projects/minimal/"]) expect(found, address).toContain(address);
+  });
+
+  it("keeps an entry whose canonical is empty and one with no row", async () => {
+    readSitemapExclusions.mockResolvedValue([row("posts", "id-p1", { canonical: "  " })]);
+    const found = await paths();
+    expect(found).toContain("/writing/p1/");
+    expect(found).toContain("/writing/p2/");
+  });
+
+  it("matches rows by collection as well as content id", async () => {
+    readSitemapExclusions.mockResolvedValue([row("pages", "id-p3", { noIndex: true })]);
+    expect(await paths()).toContain("/writing/p3/");
+  });
+
+  it("reads the panel table once per render", async () => {
+    await getSitemap(PRODUCTION);
+    expect(readSitemapExclusions).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws when the panel read fails: never a list that includes what should be left out", async () => {
+    readSitemapExclusions.mockRejectedValue(new Error("seo: D1 is unavailable"));
+    await expect(getSitemap(PRODUCTION)).rejects.toThrow("seo: D1 is unavailable");
+  });
+
+  it("still names pages, posts and projects in its cache hint", async () => {
+    const { cacheHint } = await getSitemap(PRODUCTION);
+    expect([...(cacheHint.tags ?? [])].sort()).toEqual(expect.arrayContaining(["pages", "posts", "projects"]));
   });
 });

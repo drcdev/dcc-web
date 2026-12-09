@@ -33,6 +33,10 @@ const ENTRIES: { collection: "posts" | "pages" | "projects"; slug: string; seo: 
   { collection: "posts", slug: "fixture-post-10", seo: { noIndex: true } },
   { collection: "pages", slug: "fixture-h1-body", seo: { noIndex: true } },
   { collection: "projects", slug: "fixture-project-04", seo: { noIndex: true } },
+  // A canonical naming another address leaves the entry out of the sitemap: another path on this site, and another host.
+  { collection: "posts", slug: "fixture-post-08", seo: { canonical: "/writing/fixture-post-01/" } },
+  { collection: "pages", slug: "fixture-contact-plain", seo: { canonical: "/contact/" } },
+  { collection: "projects", slug: "fixture-project-02", seo: { canonical: "https://example.com/projects/fixture-project-02/" } },
 ];
 
 type Query = {

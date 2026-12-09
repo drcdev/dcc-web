@@ -19,6 +19,7 @@ import { test, expect, type APIResponse, type Page } from "@playwright/test";
 import { REDIRECT_LINES } from "../fixtures/redirect-lines.ts";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
 import { PRIMARY } from "./templates.ts";
+import { PANEL_LEFT_OUT } from "./addresses.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
 const LOCAL = "http://localhost:4321";
@@ -148,8 +149,12 @@ test.describe("the sitemap (G9, G10, GC3)", () => {
       "/projects/", ...["minimal", "every-part", "every-setting", "fixture-project-01", "fixture-project-02", "fixture-project-03", "fixture-project-04", "retired", "retired-named", "retired-to-draft", "fixture-empty"].map((slug) => `/projects/${slug}/`),
       "/interactive/wayfinder/",
       ...posts.map((slug) => `/writing/${slug}/`),
-    ].sort();
+    ]
+      .filter((address) => !PANEL_LEFT_OUT.includes(address))
+      .sort();
     expect(addresses).toEqual(expected);
+    // Spec 058 (FR-009 to FR-011): the entries the fixture-only /seo-panel/ route marks noindex or gives a canonical naming another address are listed nowhere in the sitemap.
+    for (const address of PANEL_LEFT_OUT) expect(addresses, address).not.toContain(address);
     for (const absent of [DRAFT_PATH, "/404", "/500", "/pages/", "/writing/fixture-old-address/", "/projects/draft/", "/writing/fixture-draft/"]) {
       expect(addresses, absent).not.toContain(absent);
     }

@@ -14,6 +14,7 @@
 // Not listed anywhere: fixture-draft (a draft) and `all` (a published post whose slug is a reserved
 // code-route name, so the listing route wins).
 import { test, expect, type Page } from "@playwright/test";
+import { PANEL_LEFT_OUT } from "./addresses.ts";
 import { rssProblems } from "../helpers/rss-feed.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
@@ -81,7 +82,8 @@ test.describe("post pages (R1)", () => {
   test("R1 FR-008a gives every post page and listing page a canonical link to its own address, with no query string", async ({
     page,
   }) => {
-    const addresses = [...paths(PUBLISHED), "/writing/", "/writing/all/", "/writing/all/2/", "/writing/drift/", "/writing/convergence/", "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/"];
+    // The one post whose panel canonical names another address is proved in seo-seeded.spec.ts (spec 058).
+    const addresses = [...paths(PUBLISHED).filter((address) => !PANEL_LEFT_OUT.includes(address)), "/writing/", "/writing/all/", "/writing/all/2/", "/writing/drift/", "/writing/convergence/", "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/"];
     for (const address of addresses) {
       expect((await page.goto(address))?.status(), address).toBe(200);
       expect(await canonicalOf(page), address).toBe(`${ORIGIN}${address}`);
@@ -310,7 +312,9 @@ test.describe("feed, sitemap, redirect", () => {
       "/projects/",
       ...["minimal", "every-part", "every-setting", "fixture-project-01", "fixture-project-02", "fixture-project-03", "fixture-project-04", "retired", "retired-named", "retired-to-draft", "fixture-empty"].map((slug) => `/projects/${slug}/`),
       ...paths(PUBLISHED),
-    ].map((address) => `${ORIGIN}${address}`);
+    ]
+      .filter((address) => !PANEL_LEFT_OUT.includes(address))
+      .map((address) => `${ORIGIN}${address}`);
     // The one sitemap also lists the published pages, so each address the old row listed is present (the exact
     // list is chrome-seeded.spec.ts G9).
     const origin = new URL(locs[0]!).origin;

@@ -13,6 +13,7 @@ import { getPublishedPosts } from "./posts.ts";
 import type { CmsCacheHint } from "./posts.ts";
 import { getPublishedProjects } from "./projects.ts";
 import { RESERVED_SLUGS } from "./reserved.ts";
+import { type SitemapExclusionRow, isOwnAddress, readSitemapExclusions, resolveCanonical } from "./seo-panel.ts";
 import { isInTopic, topicPageIds } from "./topics.ts";
 
 const escapeXml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -31,20 +32,34 @@ function isReachablePage(path: string): boolean {
   return !redirectSources.has(path.replace(/\/$/, ""));
 }
 
+/**
+ * Whether the panel keeps an entry out of the sitemap: marked noindex, or a canonical naming another address
+ * (another path on this site, or another host). An entry with no row, or an own-address canonical, is listed.
+ */
+function leftOut(row: SitemapExclusionRow | undefined, ownPath: string, origin: string): boolean {
+  if (!row) return false;
+  if (row.noIndex) return true;
+  const canonical = resolveCanonical(row.canonical, origin);
+  return canonical !== undefined && !isOwnAddress(canonical, ownPath, origin);
+}
+
 /** The sitemap's `urlset` for `origin`, with the cache hint naming the collections it reads. */
 export async function getSitemap(origin: string): Promise<{ xml: string; cacheHint: CmsCacheHint }> {
-  const [pageRead, postRead, projectRead] = await Promise.all([getPublishedPages(), getPublishedPosts(), getPublishedProjects()]);
+  const [pageRead, postRead, projectRead, panelRows] = await Promise.all([getPublishedPages(), getPublishedPosts(), getPublishedProjects(), readSitemapExclusions()]);
+  const panelOf = new Map(panelRows.map((row) => [`${row.collection}/${row.contentId}`, row]));
+  const listed = (collection: string, contentId: string | undefined, ownPath: string) =>
+    !leftOut(contentId === undefined ? undefined : panelOf.get(`${collection}/${contentId}`), ownPath, origin);
   const posts = postRead.posts.filter((post) => !RESERVED_SLUGS.has(post.slug));
   const inTopic = (id: string) => posts.filter((post) => isInTopic(post, id)).length;
   const addresses = [
-    ...pageRead.pages.map((page) => page.path).filter(isReachablePage),
+    ...pageRead.pages.filter((page) => listed("pages", page.contentId, page.path)).map((page) => page.path).filter(isReachablePage),
     "/writing/",
     ...pagesOf("/writing/all/", posts.length),
     ...(seriesIds as readonly string[]).flatMap((id) => pagesOf(`/writing/${id}/`, inTopic(id))),
     ...topicPageIds(posts, topics).flatMap((id) => pagesOf(`/writing/topics/${id}/`, inTopic(id))),
-    ...posts.map((post) => post.href),
+    ...posts.filter((post) => listed("posts", post.contentId, post.href)).map((post) => post.href),
     "/projects/",
-    ...projectRead.projects.map((project) => project.href),
+    ...projectRead.projects.filter((project) => listed("projects", project.contentId, project.href)).map((project) => project.href),
     "/interactive/wayfinder/",
   ];
   const body = [...new Set(addresses)].map((address) => `<url><loc>${escapeXml(new URL(address, origin).href)}</loc></url>`).join("");

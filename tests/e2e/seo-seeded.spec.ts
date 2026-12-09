@@ -11,6 +11,7 @@
 // size and the endpoint refuses the fixture's host, so a post shares the site's default picture on 4321; the
 // resized address is a component test (tests/component/post/PostLayout.test.ts) and a production check.
 import { test, expect, type Page } from "@playwright/test";
+import { PANEL_LEFT_OUT, PANEL_NOINDEX, PANEL_OTHER_CANONICAL } from "./addresses.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
 
@@ -25,10 +26,6 @@ async function expectDefaultSharingImage(response: { headers(): Record<string, s
   expect(png.readUInt32BE(16)).toBe(1200);
   expect(png.readUInt32BE(20)).toBe(630);
 }
-
-// The SEO panel values the fixture-only /seo-panel/ route writes (tests/fixtures/server/seo-panel.ts; spec 058). The
-// noindex entries stay in the sitemap until the sitemap leaves them out (Phase 5); the loop below allows their robots tag.
-const PANEL_NOINDEX = new Set(["/writing/fixture-post-10/", "/fixture-h1-body/", "/projects/fixture-project-04/"]);
 
 const SHARED_TITLE = new Set(["/fixture-home-text/", "/fixture-empty-home/", "/writing/built-in-blocks/"]);
 
@@ -68,7 +65,7 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
     // Slice 9 (GI1, GI2, GI3): indexing is decided per request from the Worker's `SITE_ENVIRONMENT`, which is unset
     // on this server, so a published page is indexable. This replaces the build-time rule (FR-010d: a local build is
     // noindex) that this line held until slice 9.
-    if (!PANEL_NOINDEX.has(path)) await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /\S/);
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", description!);
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", isPostPath(path) ? "article" : "website");
@@ -168,12 +165,23 @@ test.describe("the SEO panel on the served head", () => {
     await expect(page.locator("main h1")).toHaveText("Fixture project 03");
   });
 
-  for (const path of ["/writing/fixture-post-10/", "/fixture-h1-body/", "/projects/fixture-project-04/"]) {
+  for (const path of PANEL_NOINDEX) {
     test(`${path} is marked noindex in the panel and its head says so`, async ({ page }) => {
       expect((await page.goto(path))?.status()).toBe(200);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     });
   }
+
+  test("an entry whose canonical names another address still serves its page, and the head says so", async ({ page }) => {
+    for (const [path, canonical] of [
+      ["/writing/fixture-post-08/", `${ORIGIN}/writing/fixture-post-01/`],
+      ["/fixture-contact-plain/", `${ORIGIN}/contact/`],
+      ["/projects/fixture-project-02/", "https://example.com/projects/fixture-project-02/"],
+    ] as const) {
+      expect((await page.goto(path))?.status(), path).toBe(200);
+      await expect(page.locator('link[rel="canonical"]'), path).toHaveAttribute("href", canonical);
+    }
+  });
 
   test("an entry with an empty panel keeps today's head", async ({ page }) => {
     await page.goto("/writing/fixture-post-11/");
@@ -187,10 +195,38 @@ test.describe("the SEO panel on the served head", () => {
     const response = await request.post("/seo-panel/");
     expect(response.status()).toBe(200);
     const { written } = (await response.json()) as { written: { collection: string; slug: string; status: string; draftRevision: string | null }[] };
-    expect(written).toHaveLength(6);
+    expect(written).toHaveLength(9);
     for (const entry of written) {
       expect(entry.status, `${entry.collection}/${entry.slug}`).toBe("published");
       expect(entry.draftRevision, `${entry.collection}/${entry.slug} has a draft revision`).toBeNull();
     }
+  });
+});
+
+// Spec 058 (FR-009 to FR-012, FR-022): the sitemap leaves out an entry marked noindex or with a canonical naming another
+// address, keeps one whose canonical names its own path, and every listing keeps the entry it listed before.
+test.describe("the sitemap and the SEO panel", () => {
+  test("/sitemap.xml lacks the noindex and other-canonical entries and keeps the own-canonical page", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
+    expect(PANEL_NOINDEX).toHaveLength(3);
+    expect(PANEL_OTHER_CANONICAL).toHaveLength(3);
+    for (const address of PANEL_LEFT_OUT) expect(paths, address).not.toContain(address);
+    expect(paths, "a page whose canonical names its own path stays listed").toContain("/fixture-no-alt-page/");
+    expect(paths, "an entry with a panel title and no noindex stays listed").toContain("/writing/fixture-post-12/");
+    expect(paths, "an entry with an empty panel stays listed").toContain("/writing/fixture-post-11/");
+  });
+
+  test("a noindex post is still in the all-posts list, its topic page and the feed", async ({ page, request }) => {
+    const post = "/writing/fixture-post-10/";
+    expect(await (await request.get("/writing/rss.xml")).text()).toContain(`${ORIGIN}${post}`);
+    let listed = 0;
+    for (const address of ["/writing/all/", "/writing/all/2/"]) {
+      await page.goto(address);
+      listed += await page.locator(`a[href="${post}"]`).count();
+    }
+    expect(listed, "the all-posts list").toBeGreaterThan(0);
+    await page.goto("/writing/topics/compliant-data/");
+    await expect(page.locator(`a[href="${post}"]`).first(), "its topic page").toBeVisible();
   });
 });

@@ -3,6 +3,7 @@
 // values the layouts can use. Everything here is pure: the site origin is passed in. It lives in src/lib/cms/
 // because that is the one place that may import EmDash.
 import { getContentSeo } from "emdash";
+import { getDb } from "emdash/runtime";
 
 /** The panel as the site uses it: a field is present only when it holds text; `noIndex` only when it was `true`. */
 export interface SeoPanel {
@@ -98,4 +99,32 @@ export function resolveHeadMetadata(input: HeadInput): HeadMetadata {
     canonicalPath: resolveCanonical(panel.canonical, origin) ?? requestedPath,
     ...(panel.noIndex ? { noindex: true as const } : {}),
   };
+}
+
+/** One row of EmDash's SEO table, as the sitemap needs it. */
+export interface SitemapExclusionRow {
+  collection: string;
+  contentId: string;
+  canonical: string | undefined;
+  noIndex: boolean;
+}
+
+/**
+ * The panel's canonical and noindex for every page, post and project, in one query on `_emdash_seo`. The public
+ * readers expose no list read of the table (spec 058, F5: the fourth private-table read, beside redirects, career
+ * links and media sizes), and one query keeps a sitemap render at a single extra round trip. A failed read throws.
+ */
+export async function readSitemapExclusions(): Promise<SitemapExclusionRow[]> {
+  const db = await getDb();
+  const rows = await db
+    .selectFrom("_emdash_seo")
+    .select(["collection", "content_id", "seo_canonical", "seo_no_index"])
+    .where("collection", "in", ["pages", "posts", "projects"])
+    .execute();
+  return rows.map((row) => ({
+    collection: row.collection,
+    contentId: row.content_id,
+    canonical: text(row.seo_canonical),
+    noIndex: row.seo_no_index === 1,
+  }));
 }
