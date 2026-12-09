@@ -10,7 +10,6 @@ const dnsLabelSchema = z.string().regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/);
 export const configSchema = z.object({
   owner: z.string().min(1),
   repo: z.string().min(1),
-  machineAccount: z.string().min(1),
   workerName: z.string().min(1),
   zone: z.string().min(1),
   workersSubdomain: dnsLabelSchema.optional(),

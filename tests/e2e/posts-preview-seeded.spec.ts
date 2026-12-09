@@ -14,8 +14,7 @@
 // with JSON `{ "path": "/writing/<slug>/?_preview=<token>" }`, signed with the fixture's fixed
 // EMDASH_PREVIEW_SECRET (scripts/build-fixture-site.ts) through EmDash's generatePreviewToken, because a
 // seeded draft's id is made at seed time and only the server can name it. A negative `expiresIn` mints an
-// already-expired token. Until the page exists these cases fail at the link, which is the data path not yet
-// built.
+// already-expired token.
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { headerRules } from "../helpers/headers";
 

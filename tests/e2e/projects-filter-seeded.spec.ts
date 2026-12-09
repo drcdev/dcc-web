@@ -2,13 +2,13 @@
 // `e2e`; slice 10, task T077; contracts/filter-island.md, FR-008, PI2 "works as today's island"). These cases
 // lost their only test when the file-based projects-fixtures spec was deleted; the island code did not change and
 // still ships, so each assertion is the one the old spec made. Visitor requests send no cookies (research R2).
-// The seeded site holds seven published projects; exactly one (`minimal`) carries the `tooling` theme and `macos`
+// The seeded site holds eleven published projects; exactly one (`minimal`) carries the `tooling` theme and `macos`
 // is in use by one other, so the counts below are fixed. Fixture slugs and titles are literals on purpose
 // (test-owned seed content, docs/testing.md "Real content in tests").
 import { expect, test, type Page } from "@playwright/test";
 
 const INDEX = "/projects/";
-const ALL = 7;
+const ALL = 11;
 const TOOLING = 1;
 const rows = (page: Page) => page.locator("[data-project]:not([hidden])");
 const status = (page: Page) => page.locator("[data-filter-status]");

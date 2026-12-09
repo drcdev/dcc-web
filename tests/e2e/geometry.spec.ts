@@ -23,7 +23,7 @@
 // 1 px of tolerance for sub-pixel rounding. There is no per-template exemption.
 import { test, expect } from "@playwright/test";
 import { setTheme } from "./color-theme.ts";
-import { NOT_FOUND_PENDING, TEMPLATES } from "./templates.ts";
+import { TEMPLATES } from "./templates.ts";
 
 const WIDTHS = [
   { name: "narrow", width: 320, height: 640 },
@@ -34,7 +34,6 @@ const WIDTHS = [
 for (const template of TEMPLATES) {
   for (const size of WIDTHS) {
     test(`${template.name} at ${size.name} width keeps its layout inside the viewport`, async ({ page }) => {
-      test.fixme(!template.built, NOT_FOUND_PENDING);
       await page.setViewportSize({ width: size.width, height: size.height });
       // Reduced motion puts story chapters in their final state, so no transform sits off-screen
       // mid-animation. Motion itself is covered by the projects motion tests in projects-seeded.spec.ts.

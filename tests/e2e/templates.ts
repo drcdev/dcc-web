@@ -5,10 +5,6 @@ import { fileURLToPath } from "node:url";
 //
 // Slice 9 (T029, T032): every page row is a seeded fixture page on 4321, drawn on request from the `pages`
 // collection (seed/fixtures.json), not a page file on the 4321 server.
-//
-// The not-found page was built in Phase 7 (T071, src/pages/404.astro; T072
-// flipped `built` to `true` here), so the header/no-JS assertions that were
-// marked `fixme` while it didn't exist now run and must pass.
 
 /**
  * The fixture site (scripts/build-fixture-site.ts), served on port 4321 by playwright.config.ts.
@@ -36,30 +32,28 @@ export const FIXTURE_HOME_SECOND_BUTTON: string = homeButtons.second;
 // and About pages that draw from posts) is on the seeded fixture site, whose database holds the posts
 // (slice 8, FR-028). The empty server that used to share that port held none, and is retired. Its addresses are absolute.
 export const TEMPLATES = [
-  { name: "home", path: `${FIXTURE_SITE}/`, built: true },
-  { name: "not-found", path: `${FIXTURE_SITE}/nope/`, built: true },
-  { name: "work-with-me", path: `${FIXTURE_SITE}/work-with-me/`, built: true },
-  { name: "about", path: `${FIXTURE_SITE}/about/`, built: true },
-  { name: "privacy-policy", path: `${FIXTURE_SITE}/privacy-policy/`, built: true },
-  { name: "terms-of-use", path: `${FIXTURE_SITE}/terms-of-use/`, built: true },
-  { name: "technology", path: `${FIXTURE_SITE}/technology/`, built: true },
-  { name: "contact", path: `${FIXTURE_SITE}/contact/`, built: true },
-  { name: "writing-landing", path: `${FIXTURE_SITE}/writing/`, built: true },
-  { name: "writing-all", path: `${FIXTURE_SITE}/writing/all/`, built: true },
-  { name: "writing-topic", path: `${FIXTURE_SITE}/writing/topics/technology-teams/`, built: true },
-  { name: "writing-series-drift", path: `${FIXTURE_SITE}/writing/drift/`, built: true },
-  { name: "writing-series-convergence", path: `${FIXTURE_SITE}/writing/convergence/`, built: true },
+  { name: "home", path: `${FIXTURE_SITE}/` },
+  { name: "not-found", path: `${FIXTURE_SITE}/nope/` },
+  { name: "work-with-me", path: `${FIXTURE_SITE}/work-with-me/` },
+  { name: "about", path: `${FIXTURE_SITE}/about/` },
+  { name: "privacy-policy", path: `${FIXTURE_SITE}/privacy-policy/` },
+  { name: "terms-of-use", path: `${FIXTURE_SITE}/terms-of-use/` },
+  { name: "technology", path: `${FIXTURE_SITE}/technology/` },
+  { name: "contact", path: `${FIXTURE_SITE}/contact/` },
+  { name: "writing-landing", path: `${FIXTURE_SITE}/writing/` },
+  { name: "writing-all", path: `${FIXTURE_SITE}/writing/all/` },
+  { name: "writing-topic", path: `${FIXTURE_SITE}/writing/topics/technology-teams/` },
+  { name: "writing-series-drift", path: `${FIXTURE_SITE}/writing/drift/` },
+  { name: "writing-series-convergence", path: `${FIXTURE_SITE}/writing/convergence/` },
   // Blog post pages: the seeded post that shows every part of the template, and the seeded post with no
   // feature image. The draft post page is the signed preview (a11y.spec.ts).
-  { name: "writing-post", path: `${FIXTURE_SITE}/writing/every-part/`, built: true },
-  { name: "writing-post-text-only", path: `${FIXTURE_SITE}/writing/text-only/`, built: true },
+  { name: "writing-post", path: `${FIXTURE_SITE}/writing/every-part/` },
+  { name: "writing-post-text-only", path: `${FIXTURE_SITE}/writing/text-only/` },
   // Slice 10 (T021, T022): the project pages are drawn on request from the seeded fixture site. The story is the
   // seeded `every-part`, which shows every part of the template (two tables, a photo, a captioned diagram).
-  { name: "projects", path: `${FIXTURE_SITE}/projects/`, built: true },
-  { name: "project-story", path: `${FIXTURE_SITE}/projects/every-part/`, built: true },
+  { name: "projects", path: `${FIXTURE_SITE}/projects/` },
+  { name: "project-story", path: `${FIXTURE_SITE}/projects/every-part/` },
 ] as const;
-
-export const NOT_FOUND_PENDING = "not-found page is built in Phase 7 (T071); T072 enables this";
 
 export const PRIMARY = [
   ["Home", "/"],

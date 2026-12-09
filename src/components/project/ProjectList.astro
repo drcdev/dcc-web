@@ -10,14 +10,13 @@ import ProjectFilter from "./ProjectFilter.astro";
 export interface Props {
   themes: readonly Theme[];
   total: number;
-  threshold?: number;
 }
 
-const { themes, total, threshold = PROJECT_FILTER_THRESHOLD } = Astro.props;
+const { themes, total } = Astro.props;
 ---
 
 {
-  showsThemeFilter(total, threshold) ? (
+  showsThemeFilter(total, PROJECT_FILTER_THRESHOLD) ? (
     <ProjectFilter themes={themes} total={total}>
       <slot />
     </ProjectFilter>

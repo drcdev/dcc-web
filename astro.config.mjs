@@ -187,14 +187,8 @@ export default defineConfig({
   // other build defaults to Cloudflare's always-pass test key
   // (docs.astro.build/en/guides/environment-variables/#type-safe-environment-variables;
   // specs/007-contact-form/research.md R6).
-  //
-  // The two Workers Builds variables that tell production from a preview build,
-  // read by src/lib/build-mode.ts to tell a production build from a preview build
-  // (specs/008-blog/research.md R3).
   env: {
     schema: {
-      WORKERS_CI: envField.string({ context: "server", access: "public", optional: true }),
-      WORKERS_CI_BRANCH: envField.string({ context: "server", access: "public", optional: true }),
       PUBLIC_TURNSTILE_SITE_KEY: envField.string({
         context: "client",
         access: "public",

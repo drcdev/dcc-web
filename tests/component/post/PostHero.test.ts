@@ -1,6 +1,6 @@
 // PostHero (FR-019, FR-052; slice 8 T040, FR-009, P4, P5): the feature image, full width, from the EmDash image
 // value, loaded eagerly at high priority because it is the largest paint on the page. It is drawn at the post
-// column's widths, so `sizes` names the column; width and height are the stored ones. Failing until Phase 7 (T043).
+// column's widths, so `sizes` names the column; width and height are the stored ones.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import PostHero from "../../../src/components/post/PostHero.astro";

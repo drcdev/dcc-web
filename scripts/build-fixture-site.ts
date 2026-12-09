@@ -4,23 +4,11 @@
 // which the setup call loads into the local EmDash database (slice 9, FR-024: no page file, real or
 // fixture, is copied). Written to .cache/fixture-site/dist/client and dist/server; served by `wrangler dev`
 // from dist/server/wrangler.json, the adapter's default config (playwright.config.ts).
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "astro";
 import { CONTACT_DESTINATION, CONTACT_SENDER } from "../worker/src/contact/email.ts";
-
-/** The projects filter threshold in the fixture site: any non-empty index shows the filter. */
-export const FIXTURE_FILTER_THRESHOLD = 0;
-
-/** Replaces the repository's filter threshold in the config text; throws unless it is found exactly once. */
-export function lowerFilterThreshold(text: string): string {
-  const pattern = /PROJECT_FILTER_THRESHOLD = 10;/g;
-  if ((text.match(pattern) ?? []).length !== 1) {
-    throw new Error("PROJECT_FILTER_THRESHOLD = 10; must appear exactly once in src/config/projects.ts");
-  }
-  return text.replace(pattern, `PROJECT_FILTER_THRESHOLD = ${FIXTURE_FILTER_THRESHOLD};`);
-}
 
 /**
  * Where a fixture site's Astro and Vite caches go: a folder beside the site root, one per site so
@@ -82,9 +70,6 @@ export function prepareFixtureSite(siteRoot: string): void {
     cpSync(resolve(repoRoot, entry), resolve(siteRoot, entry), copyOptions);
   }
   // Pages come from the seed (slice 9), and the repository holds no page file, so the site holds none.
-  // The fixture index keeps the filter, whatever the repository's threshold is.
-  const thresholdFile = resolve(siteRoot, "src/config/projects.ts");
-  writeFileSync(thresholdFile, lowerFilterThreshold(readFileSync(thresholdFile, "utf8")));
   // Project stories, reading paths, career steps and the Now entry all come from the seed (slices 10 and 11), so
   // no copy step puts a content file into the site.
   // No node_modules link: packages resolve by walking up to the repository's own, and a link in

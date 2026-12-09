@@ -12,7 +12,7 @@ spacing, colour or class names.
 | Layer | Command | What only it can show | Files |
 |---|---|---|---|
 | secretlint, lint, typecheck | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck` | A committed secret, a lint error, type drift | Whole repository. Secretlint skips the old records under `specs/`, `.specify/chores/` and `.specify/bugs/` (decision 6 in `docs/complexity-review.md`), and `tests/unit/ci/secretlint.test.ts` proves it reports a planted secret on live paths and skips those three |
-| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the HTML-validity and RSS 2.0 helpers, the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 101 files |
+| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the HTML-validity and RSS 2.0 helpers, the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 100 files |
 | Component | `pnpm run test:unit`, same project | One Astro component or template rendered through the container API | `tests/component/**`, 61 files |
 | Shell-script | `pnpm run test:scripts`, Vitest `scripts` project | What Don's shell scripts and the `content:pull` runner do when run, in a sandbox: the restore drill, the backup script, `scripts/run-guarded.sh` and the content-pull runner. CI runs them only when a path they can read changed (see "Shell-script tests") | `tests/scripts/**`, 4 files, about a minute |
 | Build | `pnpm run test:build`, Vitest `build` project | What only the output of a real `astro build` shows (below) | `tests/build/production-build.test.ts`, one file, one build |
@@ -252,10 +252,10 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
 - Previews are `noindex` and never serve an unpublished entry to a visitor, and a template leaves out what it cannot
   use instead of failing. The seeded specs prove both.
 - A second layer needs a reason, written in the test's comment.
-- **The axe scan reads the sitemap.** `a11y.spec.ts` scans every address the fixture sitemap lists (62 of them), each
+- **The axe scan reads the sitemap.** `a11y.spec.ts` scans every address the fixture sitemap lists (66 of them), each
   once per width and theme pair, so a new page is scanned without a list edit. An address the sitemap does not list
   (a not-found, an error page, a signed preview, a query-string state) goes in `OUTSIDE_SITEMAP` in
-  `tests/e2e/addresses.ts` (8 addresses now; 280 scans in all with the sitemap ones). A guard test compares them to
+  `tests/e2e/addresses.ts` (8 addresses now; 296 scans in all with the sitemap ones). A guard test compares them to
   the sitemap by full address, query string included, because `/projects/?theme=tooling` shares its path with a
   sitemap address. Every scan records content security policy violations and asserts there are none, asserts no `h1`
   outside `main` and that the first heading is an `h1`, and runs axe with the WCAG A and AA tags plus
@@ -307,7 +307,7 @@ data in a unit or component test (use neutral example data). The assessment defi
 - A fixed literal is allowed for content the test owns: the fixture seed and inline strings. Expected values for
   the seed are written in the spec, never computed from the seed, and the specs expect fixed counts and an exact
   order.
-- The seed holds 22 posts (21 published and the draft `fixture-draft`), 8 projects (7 published and the draft
+- The seed holds 22 posts (21 published and the draft `fixture-draft`), 12 projects (11 published and the draft
   `draft`), the fixture pages (four of them empty) and menus, 6 career steps (5 published and a draft), 7 reading
   paths (6 published and a draft; one holds only missing items) and 3 Now entries (the current one, an older one
   and a draft). No real entry is in it.

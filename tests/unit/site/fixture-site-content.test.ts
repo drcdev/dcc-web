@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   fixtureCaches,
-  lowerFilterThreshold,
   prepareFixtureSite,
 } from "../../../scripts/build-fixture-site.ts";
 import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
@@ -36,25 +35,34 @@ describe("the fixture site's empty-listing probe", () => {
   });
 });
 
-describe("the fixture site's filter threshold", () => {
-  const configPath = "src/config/projects.ts";
-  const root = resolve(tempRoot, "fixture-site-threshold");
+// The fixture site runs the code that ships: the copy of src/ is the repository's, file for file, plus the fixture-only pages.
+describe("the fixture site's source", () => {
+  const root = resolve(tempRoot, "fixture-site-source");
   beforeAll(() => {
     mkdirSync(tempRoot, { recursive: true });
     prepareFixtureSite(root);
   });
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-  it("is 0 in the copy and stays 10 in the repository", () => {
-    expect(readFileSync(resolve(root, configPath), "utf8")).toMatch(/PROJECT_FILTER_THRESHOLD = 0;/);
-    expect(readFileSync(resolve(repoRoot, configPath), "utf8")).toMatch(/PROJECT_FILTER_THRESHOLD = 10;/);
-  });
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name !== ".DS_Store")
+      .map((entry) => relative(dir, resolve(entry.parentPath, entry.name)))
+      .sort();
 
-  it("fails loudly when the constant is not found exactly once", () => {
-    expect(() => lowerFilterThreshold("export const OTHER = 1;")).toThrow();
-    const twice = "PROJECT_FILTER_THRESHOLD = 10;\nPROJECT_FILTER_THRESHOLD = 10;";
-    expect(() => lowerFilterThreshold(twice)).toThrow();
-    expect(lowerFilterThreshold("export const PROJECT_FILTER_THRESHOLD = 10;")).toContain("PROJECT_FILTER_THRESHOLD = 0;");
+  it("copies every file under src/ unchanged, and adds only the four fixture-only pages", () => {
+    const source = files(resolve(repoRoot, "src"));
+    const copy = files(resolve(root, "src"));
+    for (const file of source) {
+      expect(readFileSync(resolve(root, "src", file)).equals(readFileSync(resolve(repoRoot, "src", file))), file).toBe(true);
+    }
+    expect(copy.filter((file) => !source.includes(file))).toEqual([
+      "pages/empty-listing-probe.astro",
+      "pages/header-probe.astro",
+      "pages/media-record.ts",
+      "pages/preview-link.ts",
+    ]);
+    expect(source.filter((file) => !copy.includes(file))).toEqual([]);
   });
 });
 

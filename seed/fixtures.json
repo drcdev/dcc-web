@@ -4033,6 +4033,254 @@
         }
       },
       {
+        "id": "projects:fixture-project-01",
+        "slug": "fixture-project-01",
+        "status": "published",
+        "data": {
+          "title": "Fixture project 01",
+          "problem": "A fixture problem number 01 that fills the index.",
+          "description": "Fixture project 01, one of the stories that bring the index past the filter threshold.",
+          "date": "2025-05-01T00:00:00.000Z",
+          "project_status": "shipped",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "fp01k1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp01k2",
+                  "text": "Fixture project 01 fills the index.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "fp01k3",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp01k4",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "fp01k5",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp01k6",
+                  "text": "A plain paragraph for the story.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-minimal-sample-png",
+            "src": "/fixture-media/projects/minimal/sample.png",
+            "alt": "A sample picture for fixture project 01"
+          }
+        }
+      },
+      {
+        "id": "projects:fixture-project-02",
+        "slug": "fixture-project-02",
+        "status": "published",
+        "data": {
+          "title": "Fixture project 02",
+          "problem": "A fixture problem number 02 that fills the index.",
+          "description": "Fixture project 02, one of the stories that bring the index past the filter threshold.",
+          "date": "2025-04-01T00:00:00.000Z",
+          "project_status": "shipped",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "fp02k1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp02k2",
+                  "text": "Fixture project 02 fills the index.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "fp02k3",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp02k4",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "fp02k5",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp02k6",
+                  "text": "A plain paragraph for the story.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-minimal-sample-png",
+            "src": "/fixture-media/projects/minimal/sample.png",
+            "alt": "A sample picture for fixture project 02"
+          }
+        }
+      },
+      {
+        "id": "projects:fixture-project-03",
+        "slug": "fixture-project-03",
+        "status": "published",
+        "data": {
+          "title": "Fixture project 03",
+          "problem": "A fixture problem number 03 that fills the index.",
+          "description": "Fixture project 03, one of the stories that bring the index past the filter threshold.",
+          "date": "2025-03-01T00:00:00.000Z",
+          "project_status": "shipped",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "fp03k1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp03k2",
+                  "text": "Fixture project 03 fills the index.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "fp03k3",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp03k4",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "fp03k5",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp03k6",
+                  "text": "A plain paragraph for the story.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-minimal-sample-png",
+            "src": "/fixture-media/projects/minimal/sample.png",
+            "alt": "A sample picture for fixture project 03"
+          }
+        }
+      },
+      {
+        "id": "projects:fixture-project-04",
+        "slug": "fixture-project-04",
+        "status": "published",
+        "data": {
+          "title": "Fixture project 04",
+          "problem": "A fixture problem number 04 that fills the index.",
+          "description": "Fixture project 04, one of the stories that bring the index past the filter threshold.",
+          "date": "2025-02-01T00:00:00.000Z",
+          "project_status": "shipped",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "fp04k1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp04k2",
+                  "text": "Fixture project 04 fills the index.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "fp04k3",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp04k4",
+                  "text": "Problem",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "fp04k5",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "fp04k6",
+                  "text": "A plain paragraph for the story.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "list_image": {
+            "provider": "external",
+            "id": "fixture-media-projects-minimal-sample-png",
+            "src": "/fixture-media/projects/minimal/sample.png",
+            "alt": "A sample picture for fixture project 04"
+          }
+        }
+      },
+      {
         "id": "projects:minimal",
         "slug": "minimal",
         "status": "published",

@@ -2,7 +2,7 @@
 // T082; FR-009, FR-008; projects-seeded contract PS9). The seeded server refuses `/_image` for the fixtures'
 // host, so the address the layout builds is checked here.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { parseTransformParams } from "emdash/media/image-endpoint";
 import ProjectLayout from "../../../src/layouts/ProjectLayout.astro";
 import type { ProjectView } from "../../../src/lib/cms/projects.ts";
@@ -73,27 +73,10 @@ describe("ProjectLayout head", () => {
 
 });
 
-// In the indexable (main) build a published story has no robots meta and a preview has noindex.
-describe("ProjectLayout robots meta in a main build", () => {
-  afterEach(() => {
-    vi.doUnmock("astro:env/server");
-    vi.resetModules();
-  });
-
-  async function renderMain(project: ProjectView) {
-    vi.resetModules();
-    vi.doMock("astro:env/server", () => ({ WORKERS_CI: "1", WORKERS_CI_BRANCH: "main" }));
-    const { default: Layout } = await import("../../../src/layouts/ProjectLayout.astro");
-    const main = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
-    return main.renderToString(Layout, {
-      partial: false,
-      props: { project, navigation: { header: [], footer: [] } },
-      request: new Request(`${ORIGIN}${project.href}`),
-    });
-  }
-
+// A published story has no robots meta and a preview has noindex.
+describe("ProjectLayout robots meta", () => {
   it("is noindex on a preview only", async () => {
-    expect(content(await renderMain(view({ isPreview: true })), "name", "robots")).toBe("noindex");
-    expect(meta(await renderMain(view()), "name", "robots")).toHaveLength(0);
+    expect(content(await render(view({ isPreview: true })), "name", "robots")).toBe("noindex");
+    expect(meta(await render(view()), "name", "robots")).toHaveLength(0);
   });
 });

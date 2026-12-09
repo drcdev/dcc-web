@@ -145,7 +145,7 @@ test.describe("the sitemap (G9, G10, GC3)", () => {
       "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/", "/writing/topics/compliant-data/",
       "/writing/topics/healthcare-leadership/", "/writing/topics/technology-teams/", "/writing/topics/cloud-cost/",
       "/writing/topics/fixture-cards/",
-      "/projects/", ...["minimal", "every-part", "every-setting", "retired", "retired-named", "retired-to-draft", "fixture-empty"].map((slug) => `/projects/${slug}/`),
+      "/projects/", ...["minimal", "every-part", "every-setting", "fixture-project-01", "fixture-project-02", "fixture-project-03", "fixture-project-04", "retired", "retired-named", "retired-to-draft", "fixture-empty"].map((slug) => `/projects/${slug}/`),
       "/interactive/wayfinder/",
       ...posts.map((slug) => `/writing/${slug}/`),
     ].sort();

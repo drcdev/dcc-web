@@ -4,7 +4,8 @@
 // literals on purpose (test-owned seed content, docs/testing.md "Real content in tests").
 //
 // Seed data these cases name (seed/fixtures.json, data-model.md section 7). Published, newest first:
-//   minimal (2026-01-01), every-part, every-setting, retired (replaced by minimal), retired-named,
+//   minimal (2026-01-01), every-part, every-setting, fixture-project-01 to 04 (2025-05 to 2025-02, no theme, so
+//   the index passes the filter threshold of 10), retired (replaced by minimal), retired-named,
 //   retired-to-draft (its picked replacement is the draft), fixture-empty (2020, every optional field empty). The draft is `draft` (2026-01-02).
 //
 // Not covered here, with the layer that covers it: PS9 (the sharing picture is a resized `/_image` address,
@@ -25,8 +26,8 @@ const ORIGIN = "https://www.doncoleman.ca";
 const INDEX = "/projects/";
 const story = (slug: string) => `/projects/${slug}/`;
 
-// The seven published projects, newest first, and the draft.
-const PUBLISHED = ["minimal", "every-part", "every-setting", "retired", "retired-named", "retired-to-draft", "fixture-empty"];
+// The eleven published projects, newest first, and the draft.
+const PUBLISHED = ["minimal", "every-part", "every-setting", "fixture-project-01", "fixture-project-02", "fixture-project-03", "fixture-project-04", "retired", "retired-named", "retired-to-draft", "fixture-empty"];
 const DRAFT = "draft";
 const DRAFT_TITLE = "Draft project";
 // The themes in use by a published project (the draft's own `tooling` tag is shared with `minimal`).
@@ -54,7 +55,7 @@ async function draftId(page: Page): Promise<string> {
 }
 
 test.describe("the Projects page (PR2, PI1, PI2)", () => {
-  test("PR2 PI1 lists the seven published projects newest first, no draft, with the list picture eager on the first row and lazy on the rest", async ({
+  test("PR2 PI1 lists the eleven published projects newest first, no draft, with the list picture eager on the first row and lazy on the rest", async ({
     page,
   }) => {
     const response = await page.goto(INDEX);
@@ -63,7 +64,7 @@ test.describe("the Projects page (PR2, PI1, PI2)", () => {
     expect(slugs).toEqual(PUBLISHED);
     await expect(page.locator("main")).not.toContainText(DRAFT_TITLE);
     const loading = await page.locator("[data-project-visual] img").evaluateAll((els) => els.map((el) => el.getAttribute("loading")));
-    expect(loading).toEqual(["eager", "lazy", "lazy", "lazy", "lazy", "lazy"]);
+    expect(loading).toEqual(["eager", ...Array<string>(9).fill("lazy")]);
     // Each row has its title, problem line and status.
     const row = page.locator('[data-project="every-part"]');
     await expect(row.locator("[data-project-title] a")).toHaveText("Every part");
@@ -71,7 +72,7 @@ test.describe("the Projects page (PR2, PI1, PI2)", () => {
     await expect(row.locator("[data-status]")).toHaveAttribute("data-status", "in-progress");
   });
 
-  test("PI2 the filter shows at the fixture threshold, with each theme in use once and none from the draft", async ({ page }) => {
+  test("PI2 the filter shows above the threshold of 10, with each theme in use once and none from the draft", async ({ page }) => {
     await page.goto(INDEX);
     await expect(page.locator("project-filter[data-ready]")).toHaveCount(1);
     const keys = await page.locator("button[data-theme]").evaluateAll((els) => els.map((el) => el.getAttribute("data-theme")));
@@ -460,7 +461,7 @@ test.describe("redirects and the sitemaps (PR4 to PR7)", () => {
 
   // FR-016 (slice 9) changes PR4 and PR5: one `/sitemap.xml` replaces the index, the built sitemap and
   // sitemap-writing.xml.
-  test("PR4 (FR-016) /sitemap.xml lists /projects/ and the seven published projects, and not the draft", async ({ request }) => {
+  test("PR4 (FR-016) /sitemap.xml lists /projects/ and the eleven published projects, and not the draft", async ({ request }) => {
     const response = await request.get("/sitemap.xml");
     expect(response.status()).toBe(200);
     const xml = await response.text();
@@ -594,7 +595,7 @@ test.describe("caching and headers for a visitor (PC2 to PC5, PH1 to PH3)", () =
 });
 
 // Behaviour the old production-build spec (`projects.spec.ts`, removed in slice 10, T035) covered and the switch keeps:
-// it now runs on the seeded server, against the seven published projects.
+// it now runs on the seeded server, against the eleven published projects.
 test.describe("kept from the old project spec (T035)", () => {
   test("the Projects page opens a story from its row, and the header Projects link is current on both", async ({ page }) => {
     for (const [path, value] of [

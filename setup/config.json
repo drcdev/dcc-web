@@ -1,7 +1,6 @@
 {
   "owner": "drcdev",
   "repo": "dcc-web",
-  "machineAccount": "drc-agents",
   "workerName": "dcc-web",
   "zone": "doncoleman.ca",
   "workersSubdomain": "drc-dev",

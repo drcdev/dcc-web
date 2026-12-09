@@ -1,6 +1,6 @@
 // Updated for slice 8 (T039; contracts/post-rendering.md P1 to P6, P10; FR-010a, FR-013, FR-015): the post is
 // the EmDash view (`CmsPostView`, src/lib/cms/posts.ts) and the body is its Portable Text `content`, drawn by
-// EmDash's <PortableText> with the site's BlockTable, not a slot. Failing until Phase 7 (T043).
+// EmDash's <PortableText> with the site's BlockTable, not a slot.
 // PostLayout (contracts/blog-pages.md "Post"; FR-019 to FR-030, FR-047): hero,
 // then the title card, then the article body, the views note and the head
 // metadata. DOM order is hero first even though the card overlaps it visually.

@@ -6,15 +6,16 @@
 // .env files are loaded) and from scripts/deploy/preview.ts, so the site's
 // `site` value and the preview upload's alias always agree.
 
-import type { BuildEnv } from "./build-mode.ts";
-
 /**
  * Used whenever the served address cannot be determined (spec Assumptions), and the production
  * address. It is the www host since spec 034, which supersedes 011 FR-010a (the bare domain).
  */
 export const FALLBACK_ORIGIN = "https://www.doncoleman.ca";
 
-export type SiteOriginEnv = BuildEnv;
+export interface SiteOriginEnv {
+  WORKERS_CI?: string | undefined;
+  WORKERS_CI_BRANCH?: string | undefined;
+}
 
 export interface SiteOriginConfig {
   workerName: string;

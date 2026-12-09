@@ -97,7 +97,6 @@ export interface SecretRef {
 export interface SetupConfig {
   owner: string;
   repo: string;
-  machineAccount: string;
   workerName: string;
   zone: string;
   /** The account's public workers.dev subdomain, used to compute preview

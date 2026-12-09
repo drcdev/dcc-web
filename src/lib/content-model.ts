@@ -1,8 +1,6 @@
 // The patterns and names the content model (seed/seed.json) and the rules that mirror it share. The
 // seed is plain JSON, so it cannot import these; tests/unit/content-model/seed.test.ts compares each
-// seed value with the constant here, so a pattern that drifts fails the test. The file schemas of
-// content still in files keep their own copies of the two they share (the content config may not reach
-// this file); the same test holds them equal until slice 11 removes those schemas. No EmDash runtime
+// seed value with the constant here, so a pattern that drifts fails the test. No EmDash runtime
 // import: this module is safe in any bundle (specs/053-emdash-install, data-model.md "Shared constants").
 
 /**
