@@ -133,7 +133,7 @@ Order:
 
 ### W2: Correct the docs about the scan's scope and the wrong claim
 
-- [ ] Update the two doc rows.
+- [x] Update the two doc rows.
 
 Files: `docs/testing.md`, `docs/complexity-review.md`.
 
