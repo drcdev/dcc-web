@@ -25,7 +25,8 @@ spacing, colour or class names.
 In all, `playwright test --list` reports 1175 tests in 37 files: `a11y` 324 (283 in `a11y.spec.ts`, 25 in
 `self-assessment.a11y.spec.ts` and 16 in `career-timeline.a11y.spec.ts`; the `a11y` project takes every spec whose
 name ends in `a11y.spec.ts`), `e2e` 831, `budget` 19 and `fixture-seed` 1. A listing of one project with
-`--project` counts the `fixture-seed` test as well, so it reads one high. `e2e` takes every spec the other two do
+`--project` counts the `fixture-seed` test as well, so it reads one high, except `--project=budget`, which lists
+every project it depends on (`fixture-seed`, `a11y` and `e2e` as well as its own tests). `e2e` takes every spec the other two do
 not match, so a new spec runs without a config change. Every other project depends on `fixture-seed`, so any
 project selected alone still has a seeded server. `pnpm run test:e2e` runs all four in one invocation. `budget`
 also depends on `e2e` and `a11y`, so it starts only after every other test has finished, at one worker, on the same
@@ -259,12 +260,12 @@ Where a template or component is covered, by subject:
 
 | Subject | Where its coverage lives |
 |---|---|
-| Header, footer and menu | `shell.spec.ts`, `menu.spec.ts`, `theme.spec.ts` and `no-js.spec.ts` on the three shell templates (home, writing-post, project-story); `chrome-seeded.spec.ts` checks the menus on eight kinds of page; the geometry test (`geometry.spec.ts`); `a11y` contrast in both themes |
+| Header, footer and menu | `shell.spec.ts` and `no-js.spec.ts` on the three shell templates (home, writing-post, project-story); `menu.spec.ts` and `theme.spec.ts` on one page (the home page); `chrome-seeded.spec.ts` checks the menus on eight kinds of page; the geometry test (`geometry.spec.ts`); `a11y` contrast in both themes |
 | Home, About, Contact and other pages | `pages-seeded.spec.ts`, `home-about-seeded.spec.ts`, `contact.spec.ts` (submits the form to the real contact API on 4321) |
 | Writing listings | `posts-seeded.spec.ts`, `blog-seeded.spec.ts`, `blog-cards-seeded.spec.ts`, `blog-pagination.spec.ts` |
 | A post | `blog-seeded.spec.ts`, `posts-seeded.spec.ts`, `blog-forced-colors.spec.ts`; axe in the sitemap scan |
 | A series | `posts-seeded.spec.ts` |
-| Projects and stories | `projects-seeded.spec.ts` (83 tests), `projects-preview-seeded.spec.ts`, `projects-filter-seeded.spec.ts`; axe in the sitemap scan |
+| Projects and stories | `projects-seeded.spec.ts` (82 tests), `projects-preview-seeded.spec.ts`, `projects-filter-seeded.spec.ts`; axe in the sitemap scan |
 
 Specs that need a colour theme before first paint share `tests/e2e/color-theme.ts`.
 

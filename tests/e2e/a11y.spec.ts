@@ -1,15 +1,14 @@
-// Accessibility gate (successor of placeholder.a11y.spec.ts). Runs axe with
-// every WCAG 2.0/2.1/2.2 A and AA tag against each page template at phone and
-// desktop widths in both themes, with the mobile menu open, and with
-// JavaScript disabled, plus forced-colours, reduced-motion, reflow and
-// text-spacing checks (FR-020, FR-020a, FR-020b, FR-021, FR-021a, FR-022a,
-// FR-027, SC-002; contracts/verify-gate.md).
-//
-// Carried forward from the placeholder: one main, one h1 and no skipped
-// heading levels, a non-empty title and lang="en" (one test per template), no horizontal scroll at
-// 200% zoom (the 320 px check lives in geometry.spec.ts), readable without JavaScript (one test per template,
-// with the axe scan), and a first Tab stop with an accessible name and a visible focus style (now the skip link).
-// The header-and-footer checks (menu open, skip link, forced colours, reduced motion) run on SHELL_TEMPLATES only.
+// Accessibility gate (successor of placeholder.a11y.spec.ts). Runs axe with every WCAG 2.0/2.1/2.2 A and AA tag
+// (FR-020, FR-020a, FR-020b, FR-021, FR-021a, FR-022a, FR-027, SC-002; contracts/verify-gate.md). What this file holds:
+//   - the sitemap-driven scan: every address in the sitemap at phone and desktop width in both themes, each also
+//     checked for CSP violations, status, one h1 and no CSS transition while loading; and the list of addresses outside
+//     the sitemap, scanned the same way;
+//   - four per-template tests, run once for every page template: structure (one main, one h1, no skipped heading
+//     levels, a non-empty title, lang="en"), readable with JavaScript off with an axe scan, no sideways scroll at 200%
+//     zoom, and no clipped navigation or sideways scroll with WCAG 1.4.12 text spacing;
+//   - the shell checks (menu open, skip link, forced colours, reduced motion), run on the three shell templates only
+//     (SHELL_TEMPLATES);
+//   - the contact, portfolio and blog templates, and the blog states the default views do not show.
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { FIXTURE_SITE, SHELL_TEMPLATES, TEMPLATES } from "./templates.ts";
@@ -941,7 +940,7 @@ test.describe("blog templates (FR-019, FR-047 to FR-054)", () => {
   }
 
   // Series markers and reflow (spec 013 US3; FR-010, FR-016d). axe over these pages runs in
-  // a11y.spec.ts; these checks cover the markers' text and size (contrast per theme is axe's), and reflow.
+  // the sitemap scan above; these checks cover the markers' text and size (contrast per theme is axe's), and reflow.
   // On the seeded server (slice 8, FR-028): `every-part` is a post in the Drift series.
   const SERIES_POST = `${FIXTURE_SITE}/writing/every-part/`;
   const MARKER_PAGES = [`${FIXTURE_SITE}/writing/`, `${FIXTURE_SITE}/writing/all/`, SERIES_POST] as const;

@@ -104,7 +104,7 @@ for (const template of TEMPLATES) {
     }
     // Indexing is decided per request from SITE_ENVIRONMENT (slice 9, GI2, GI3), unset on this server, so only the
     // not-found page asks not to be indexed.
-    const robots = html.match(/<meta\b[^>]*\bname="robots"[^>]*>/i)?.[0];
+    const robots = html.match(/<meta\b[^>]*\bname\s*=\s*(?:"robots"|'robots'|robots(?=[\s/>]))[^>]*>/i)?.[0];
     if (template.name === "not-found") expect(robots).toMatch(/content="[^"]*noindex/);
     else expect(robots).toBeUndefined();
   });
