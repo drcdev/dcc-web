@@ -163,7 +163,7 @@ Order: W1, W2, W3. W1 and W2 touch different files; each leaves the tree green.
 
 ### W2: Remove the unused Spec Kit skills, workflow, commands, hooks and scripts
 
-- [ ] Files, delete: `.claude/skills/speckit-taskstoissues/`, `.claude/skills/speckit-git-initialize/`,
+- [x] Files, delete: `.claude/skills/speckit-taskstoissues/`, `.claude/skills/speckit-git-initialize/`,
   `.claude/skills/speckit-git-remote/`, `.claude/skills/speckit-git-validate/`,
   `.specify/workflows/speckit/workflow.yml`, `.specify/workflows/workflow-registry.json`,
   `.specify/extensions/git/commands/speckit.git.{initialize,remote,validate}.md`,
