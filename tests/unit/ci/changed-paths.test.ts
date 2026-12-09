@@ -302,12 +302,17 @@ describe("decide() script_tests", () => {
   it.each([
     [["src/pages/index.astro"]],
     [["src/lib/a.ts", "tests/e2e/a.spec.ts", "tests/unit/site/x.test.ts", "worker/src/index.ts"]],
-    [["public/robots.txt", "seed/fixtures.json", "tests/fixtures/x.json", "tests/helpers/content.ts"]],
+    [["public/robots.txt", "tests/fixtures/x.json", "tests/helpers/content.ts"]],
   ])("skips the script tests for a pull request that changes %j", (files) => {
     const d = pr(files);
     expect(d.tier).toBe("full");
     expect(d.scriptTests).toBe(false);
     expect(d.reason).toContain("shell-script tests skipped");
+  });
+  it.each([["seed/seed.json"], ["seed/fixtures.json"]])("runs the script tests for a pull request that changes only %s", (file) => {
+    const d = pr([file]);
+    expect(d.tier).toBe("full");
+    expect(d.scriptTests).toBe(true);
   });
   it.each([["docs/testing.md"], ["CLAUDE.md"]])("skips the script tests in the narrow tier for %s", (file) => {
     expect(pr([file]).scriptTests).toBe(false);

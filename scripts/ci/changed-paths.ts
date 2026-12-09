@@ -80,7 +80,7 @@ export function isDocs(path: string): boolean {
 
 /**
  * The shell-script tests in `tests/scripts/` run copies of files under `scripts/` in a sandbox. None of them
- * reads these directories, so a change confined to them cannot change their result. Anything not listed (root
+ * reads these directories (`seed/` is not one: the model-change tests read `seed/seed.json` and `seed/fixtures.json`), so a change confined to them cannot change their result. Anything not listed (root
  * config files, `package.json`, `pnpm-lock.yaml`, `.nvmrc`, `vitest.config.ts`, `.github/`, `setup/`,
  * `scripts/`, `tests/scripts/`, unknown paths) runs them (fail closed).
  */
@@ -88,7 +88,6 @@ export const SCRIPT_TESTS_UNAFFECTED_PREFIXES: readonly string[] = [
   "src/",
   "worker/",
   "public/",
-  "seed/",
   "migrations/",
   "tests/unit/",
   "tests/component/",

@@ -12,9 +12,9 @@ spacing, colour or class names.
 | Layer | Command | What only it can show | Files |
 |---|---|---|---|
 | secretlint, lint, typecheck | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck` | A committed secret, a lint error, type drift | Whole repository. Secretlint skips the old records under `specs/`, `.specify/chores/` and `.specify/bugs/` (decision 6 in `docs/complexity-review.md`), and `tests/unit/ci/secretlint.test.ts` proves it reports a planted secret on live paths and skips those three |
-| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the HTML-validity and RSS 2.0 helpers, the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 100 files |
+| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the generated types (`tests/unit/content-model/types.test.ts` compares `emdash-env.d.ts` byte for byte with EmDash's generator output for `seed/seed.json`), the HTML-validity and RSS 2.0 helpers, the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 98 files |
 | Component | `pnpm run test:unit`, same project | One Astro component or template rendered through the container API | `tests/component/**`, 61 files |
-| Shell-script | `pnpm run test:scripts`, Vitest `scripts` project | What Don's shell scripts and the `content:pull` runner do when run, in a sandbox: the restore drill, the backup script, `scripts/run-guarded.sh` and the content-pull runner. CI runs them only when a path they can read changed (see "Shell-script tests") | `tests/scripts/**`, 4 files, about a minute |
+| Shell-script | `pnpm run test:scripts`, Vitest `scripts` project | What Don's shell scripts and the `content:pull` runner do when run, in a sandbox: the restore drill, the backup script, `scripts/run-guarded.sh`, the content-pull runner and the model-change routine (`tests/scripts/model-change.test.ts`: the seed round trip, which pins `seed/seed.json` as EmDash's export byte for byte, plus the `types`, `baseline` and `remove-field` commands, the last against a stub of the EmDash CLI). CI runs them only when a path they can read changed (see "Shell-script tests") | `tests/scripts/**`, 5 files, about a minute |
 | Build | `pnpm run test:build`, Vitest `build` project | What only the output of a real `astro build` shows (below) | `tests/build/production-build.test.ts`, one file, one build |
 | Worker | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with a local D1 where one is used | `worker/test/`, 16 test files |
 | E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px, valid HTML of every scanned address and the RSS 2.0 rules of the served feed | 846 tests |
@@ -97,7 +97,8 @@ Worker answers every address that has no static file (`wrangler.jsonc` has no `n
   About, Contact and a link to a draft page; the footer holds Privacy policy, Terms of use and Technology.
 - **Changing the seed.** `seed/fixtures.json` is maintained by hand. Edit the JSON, then run
   `tests/unit/content-model/fixture-seed.test.ts`, which runs `validateSeed`, checks the content against the
-  fields and checks that everything except content and terms equals `seed/seed.json`. Then run the seeded specs
+  fields and checks that everything except content and terms equals `seed/seed.json`. The model parts of `seed/fixtures.json`
+  follow the canonical seed, which is EmDash's export (its format, with tabs); keep them in that shape. Then run the seeded specs
   that name what you changed: `tests/e2e/*-seeded.spec.ts` and the component tests count its posts and pictures. The empty entries (see "Where a test goes") must stay empty:
   `fixture-seed.test.ts` pins them, so a field filled in or a reference repaired fails it.
 - **Empty listings.** Nothing on 4321 is empty, so the empty states are scanned on a fixture-only page,
@@ -201,10 +202,10 @@ The five files in `tests/scripts/` (Vitest project `scripts`, `pnpm run test:scr
 `scripts/` in a sandbox and take about a minute, the longest being the restore drill. `changed-paths.ts` writes a
 second output, `script_tests`, which is `true` or `false`, and the `static` job runs `test:scripts` unless it is
 `false`. A pull request gets `false` only when every changed file is skip-safe, docs, or under a prefix none of
-those tests can read: `src/`, `worker/`, `public/`, `seed/`, `migrations/`, `tests/unit/`, `tests/component/`,
+those tests can read: `src/`, `worker/`, `public/`, `migrations/`, `tests/unit/`, `tests/component/`,
 `tests/build/`, `tests/e2e/`, `tests/fixtures/` or `tests/helpers/`. Every other path runs them: root config files,
-`package.json`, `pnpm-lock.yaml`, `.nvmrc`, `vitest.config.ts`, `.github/`, `setup/`, `scripts/`, `tests/scripts/`
-and any path not recognised.
+`package.json`, `pnpm-lock.yaml`, `.nvmrc`, `vitest.config.ts`, `.github/`, `setup/`, `scripts/`, `tests/scripts/`,
+`seed/` (the model-change tests read the seed files) and any path not recognised.
 
 The rule fails closed. The tests also run on every full-tier push to `main`, whatever the paths, and whenever the event is
 unknown, the diff could not be computed or is empty, or a path is malformed. The skip-safe and docs tiers never
