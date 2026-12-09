@@ -148,7 +148,7 @@ with the `speckit-git-commit` skill, event `after_chore_implement`, and tick the
 
 ### W1: Amend the constitution Workflow section (PATCH 6.0.1)
 
-- [ ] Done
+- [x] Done
 
 **Files:** `.specify/memory/constitution.md` only.
 
