@@ -31,9 +31,9 @@ nothing changes for visitors. The fixture site gains four project stories that o
 | `build-mode` code and test | 57 lines (`build-mode.ts` 20, its test 37) | `wc -l src/lib/build-mode.ts tests/unit/content/build-mode.test.ts` |
 | Lines naming `build-mode` or `isProductionBuild` | 12, in 4 files (`astro.config.mjs`, `src/lib/build-mode.ts`, `src/lib/site-origin.ts`, the test) | `git grep -n "build-mode\|isProductionBuild" -- ':!specs' ':!.specify' ':!docs/complexity-review.md' \| wc -l` |
 | Lines naming the threshold rewrite | 8 | `git grep -n "lowerFilterThreshold\|FIXTURE_FILTER_THRESHOLD" -- ':!specs' ':!.specify' ':!docs/complexity-review.md' \| wc -l` |
-| Lines naming `astro:env/server` | 4 (two dead `vi.doMock` pairs in two component tests) | `git grep -n "astro:env/server" -- ':!specs' ':!.specify' \| wc -l` |
+| Lines naming `astro:env/server` | 4 (two dead `vi.doMock` pairs in two component tests) | `git grep -n "astro:env/server" -- ':!specs' ':!.specify' ':!docs/complexity-review.md' \| wc -l` |
 | Server entries in `env.schema` | 2 | `grep -c 'envField.string({ context: "server"' astro.config.mjs` |
-| Lines naming `machineAccount` | 4 | `git grep -n "machineAccount" -- ':!specs' ':!.specify' \| wc -l` |
+| Lines naming `machineAccount` | 4 | `git grep -n "machineAccount" -- ':!specs' ':!.specify' ':!docs/complexity-review.md' \| wc -l` |
 | Fixture projects | 8 entries, 7 published | `node -e 'const p=require("./seed/fixtures.json").content.projects;console.log(p.length,p.filter(x=>x.status==="published").length)'` |
 | Dead `built` flag lines | 22 | `git grep -n "built: true\|NOT_FOUND_PENDING\|template.built" -- tests \| wc -l` |
 | Stale comment sites | 22, in 21 files (listed under "Claims in row D2 checked against the tree") | read by hand; the list is fixed |

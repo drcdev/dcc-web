@@ -109,7 +109,7 @@ for (const template of TEMPLATES) {
   });
 }
 
-// The post and writing-landing cases run on the seeded server (port 4321) (slice 8,
+// The post and writing-landing cases run on the seeded server (port 4321, slice 8,
 // specs/054 FR-028). The e2e project depends on the seed, so it is loaded whichever project is selected.
 const SEEDED_SITE = "http://localhost:4321";
 const SEEDED_POST = "/writing/text-only/";

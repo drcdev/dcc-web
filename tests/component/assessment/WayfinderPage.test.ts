@@ -89,7 +89,7 @@ describe("the assessment page", () => {
   });
 });
 
-describe("the assessment page", () => {
+describe("the assessment page robots meta", () => {
   it("is open to search engines: no robots meta", async () => {
     const { default: Page } = await import("../../../src/pages/interactive/wayfinder.astro");
     const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
