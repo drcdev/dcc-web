@@ -227,7 +227,7 @@ Check: `bash scripts/run-guarded.sh 300 pnpm exec vitest run tests/unit/site/con
 tests/unit/ci/workflows.test.ts` green after the change; `playwright test --list` shows budget 19 and the `budget`
 project listed after its dependencies; run `no-js.spec.ts` under the guard.
 
-### W2 — Fold the four small project files into projects-seeded.spec.ts
+### W2 — Fold the four small project files into projects-seeded.spec.ts [x]
 
 Files: `tests/e2e/projects-seeded.spec.ts`; delete `tests/e2e/projects-no-js.spec.ts`,
 `tests/e2e/projects-reflow.spec.ts`, `tests/e2e/projects-forced-colors.spec.ts`, `tests/e2e/projects-motion.spec.ts`.

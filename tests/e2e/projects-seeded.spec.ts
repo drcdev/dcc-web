@@ -705,3 +705,404 @@ test.describe("kept from the old project spec (T035)", () => {
     expect([...origins]).toEqual(["http://localhost:4321"]);
   });
 });
+
+// The projects pages without script, on the seeded fixture server (port 4321, project `e2e`; slice 10,
+// task T020; US5; contracts/project-rendering.md PS8, PB). The story needs no script of its own, and the index
+// lists every project with the filter controls, status and empty message all hidden, never dead. Only a browser shows these, which is why they are not seeded request tests.
+test.describe("projects without JavaScript (PS8, PB)", () => {
+  const STORY = "/projects/every-part/";
+  const TITLE = "Every part";
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("the story reads fully: four parts, alt text, both comparisons, all links and the invitation", async ({ page }) => {
+      await page.goto(STORY);
+      await expect(page.locator("main h2")).toHaveText(["Problem", "Options", "Build", "Lessons"]);
+      for (const heading of await page.locator("main h2").all()) await expect(heading).toBeVisible();
+      const images = page.locator("main article img");
+      const count = await images.count();
+      expect(count).toBe(2);
+      for (let i = 0; i < count; i += 1) await expect(images.nth(i)).toHaveAttribute("alt", /.+/);
+      await expect(page.getByRole("region", { name: "Table 1", exact: true }).getByRole("table")).toBeVisible();
+      await expect(page.getByRole("region", { name: "Table 2", exact: true }).getByRole("table")).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "In this story" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Every part stand-in" })).toBeVisible();
+      await expect(page.getByRole("link", { name: `Source code for ${TITLE}` })).toBeVisible();
+      await expect(page.locator("[data-invitation-text]")).toBeVisible();
+      await expect(page.getByRole("link", { name: `Tell me about a problem like ${TITLE}` })).toBeVisible();
+    });
+
+    test("the story has no script beyond the shell's", async ({ page }) => {
+      const scripts = async (path: string) => {
+        const html = await (await page.request.get(path)).text();
+        return Array.from(html.matchAll(/<script\b[^>]*>/g), (m) => m[0]).sort();
+      };
+      expect(await scripts(STORY)).toEqual(await scripts("/terms-of-use/"));
+    });
+
+    test("the index lists every project and shows no controls, status or empty message", async ({ page }) => {
+      await page.goto(INDEX);
+      const rows = page.locator("[data-project]");
+      await expect(rows).toHaveCount(PUBLISHED.length);
+      for (const row of await rows.all()) {
+        await expect(row).toBeVisible();
+        await expect(row.getByRole("link")).toHaveCount(1);
+      }
+      await expect(page.locator("[data-filter-controls]")).toBeHidden();
+      await expect(page.locator("[data-filter-status]")).toBeHidden();
+      await expect(page.locator("[data-filter-empty]")).toBeHidden();
+      await expect(page.locator("[data-filter-controls] button:visible")).toHaveCount(0);
+      await expect(page.locator("project-filter[data-ready]")).toHaveCount(0);
+    });
+
+    test("a project row opens its story", async ({ page }) => {
+      await page.goto(INDEX);
+      await page.getByRole("link", { name: TITLE, exact: true }).first().click();
+      await expect(page).toHaveURL(new RegExp(`${STORY}$`));
+      await expect(page.locator("h1")).toHaveText(TITLE);
+    });
+  });
+
+  test.describe("with the island script blocked", () => {
+    test("the controls stay hidden and every project stays listed", async ({ page }) => {
+      // The island script is part of the page, so blocking it means removing every script tag.
+      await page.route("**/projects/", async (route) => {
+        const response = await route.fetch();
+        const html = (await response.text()).replace(/<script\b[\s\S]*?<\/script>/g, "");
+        await route.fulfill({ response, body: html });
+      });
+      await page.goto(INDEX);
+      await expect(page.locator("[data-project]")).toHaveCount(PUBLISHED.length);
+      await expect(page.locator("project-filter[data-ready]")).toHaveCount(0);
+      await expect(page.locator("[data-filter-controls] button:visible")).toHaveCount(0);
+      await expect(page.locator("[data-filter-status]")).toBeHidden();
+      await expect(page.locator("[data-filter-empty]")).toBeHidden();
+    });
+  });
+});
+
+// Reflow of the project stories at 320 CSS px, on the seeded fixture server (port 4321, project `e2e`;
+// slice 10, task T020; FR-012; WCAG 1.4.10). No sideways scroll on `every-part` (two tables, a photo and a
+// diagram) and on `retired-named`, whose retired note carries a name over 60 characters; a table's own region
+// may scroll, and with the keyboard. Only a browser shows this.
+test.describe("projects reflow at 320 px (FR-012, WCAG 1.4.10)", () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+
+  const noSidewaysScroll = async (page: Page) => {
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  };
+
+  test("every-part does not scroll sideways, and each table scrolls inside its own region with the keyboard", async ({ page }) => {
+    const response = await page.goto("/projects/every-part/");
+    expect(response?.status()).toBe(200);
+    await noSidewaysScroll(page);
+    const region = page.getByRole("region", { name: "Table 1", exact: true });
+    await region.scrollIntoViewIfNeeded();
+    await region.focus();
+    await expect(region).toBeFocused();
+    expect(await region.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    await noSidewaysScroll(page);
+  });
+
+  test("every-part's pictures and diagram fit the column", async ({ page }) => {
+    await page.goto("/projects/every-part/");
+    for (const img of await page.locator("main article img").all()) {
+      await img.scrollIntoViewIfNeeded();
+      const box = (await img.boundingBox())!;
+      expect(box.x + box.width, (await img.getAttribute("alt")) ?? "").toBeLessThanOrEqual(320);
+    }
+  });
+
+  test("retired-named's long retired note wraps inside the viewport", async ({ page }) => {
+    const response = await page.goto("/projects/retired-named/");
+    expect(response?.status()).toBe(200);
+    const note = page.locator("[data-retired-note]");
+    await expect(note).toContainText("A much longer name for the project that took over");
+    await noSidewaysScroll(page);
+    const box = (await note.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    const link = (await note.locator("a").boundingBox())!;
+    expect(link.x + link.width).toBeLessThanOrEqual(320);
+  });
+
+  test("the Projects page does not scroll sideways", async ({ page }) => {
+    await page.goto("/projects/");
+    await noSidewaysScroll(page);
+  });
+});
+
+// The projects pages in forced-colours mode, on the seeded fixture server (port 4321, project `e2e`;
+// slice 10, task T020; US5; FR-024; contracts/project-rendering.md PB3). Author colours are replaced by the
+// system palette, so what must survive is structure: borders, the chosen option (bold, which forced colours
+// leave alone, and no longer a word or a row edge: PB3 and FR-011), the status, the progress bar and focus.
+// Only a browser shows this.
+test.describe("projects in forced colours (FR-024, PB3)", () => {
+  const STORY = "/projects/every-part/";
+
+  test.use({ forcedColors: "active", reducedMotion: "no-preference", viewport: { width: 1280, height: 800 } });
+
+  /** What a system colour keyword resolves to, as the browser reports it. */
+  const systemColor = (page: Page, keyword: string) =>
+    page.evaluate((value) => {
+      const probe = document.createElement("span");
+      probe.style.color = value;
+      document.body.append(probe);
+      const resolved = getComputedStyle(probe).color;
+      probe.remove();
+      return resolved;
+    }, keyword);
+
+  test("the comparison table keeps visible borders", async ({ page }) => {
+    await page.goto(STORY);
+    const canvasText = await systemColor(page, "CanvasText");
+    const region = page.getByRole("region", { name: "Table 1", exact: true });
+    const cell = region.locator("td").first();
+    await expect(cell).toHaveCSS("border-top-color", canvasText);
+    expect(parseFloat(await cell.evaluate((el) => getComputedStyle(el).borderTopWidth))).toBeGreaterThan(0);
+    await expect(region.locator("th").first()).toHaveCSS("border-top-color", canvasText);
+  });
+
+  test("every answer is in words, so no answer depends on its tint", async ({ page }) => {
+    await page.goto(STORY);
+    const answers = page.getByRole("region", { name: "Table 1", exact: true }).locator("tbody tr td:not(:first-child)");
+    expect(await answers.count()).toBeGreaterThan(0);
+    for (const cell of await answers.all()) await expect(cell).toHaveText(/yes|partly|no/i);
+  });
+
+  test("PB3 the chosen option stays bold, heavier than its neighbours, without any colour", async ({ page }) => {
+    await page.goto(STORY);
+    const region = page.getByRole("region", { name: "Table 1", exact: true });
+    const weight = (name: string) =>
+      region.getByRole("cell", { name }).evaluate((el) => Number(getComputedStyle(el.querySelector("strong") ?? el).fontWeight));
+    expect(await weight("A service")).toBeGreaterThanOrEqual(600);
+    expect(await weight("A script")).toBeLessThan(600);
+  });
+
+  test("the status pill keeps a border", async ({ page }) => {
+    await page.goto(STORY);
+    const status = page.locator("[data-status]").first();
+    await expect(status).toBeVisible();
+    expect(parseFloat(await status.evaluate((el) => getComputedStyle(el).borderTopWidth))).toBeGreaterThan(0);
+    await expect(status).toHaveCSS("border-top-color", await systemColor(page, "CanvasText"));
+  });
+
+  test("the progress bar is drawn in a system colour as the page scrolls", async ({ page }) => {
+    await page.goto(STORY);
+    const bar = page.locator("[data-progress]");
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
+    await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(100);
+    await expect(bar).toHaveCSS("background-color", await systemColor(page, "Highlight"));
+  });
+
+  test("keyboard focus is outlined", async ({ page }) => {
+    await page.goto(STORY);
+    const link = page.locator("[data-invitation]");
+    await link.focus();
+    await expect(link).toBeFocused();
+    const outline = await link.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+    });
+    expect(outline.style).not.toBe("none");
+    expect(outline.width).toBeGreaterThan(0);
+  });
+
+  test("the index keeps row borders", async ({ page }) => {
+    await page.goto("/projects/");
+    await expect(page.locator("[data-project]").first()).toHaveCSS("border-top-color", await systemColor(page, "CanvasText"));
+  });
+});
+
+// Motion on the projects pages, on the seeded fixture server (port 4321, project `e2e`; slice 10, task
+// T020; US5; FR-010; contracts/project-rendering.md PS8). All of it is CSS: a reading-progress bar and a
+// cross-document view transition. Both are off under reduced motion, and none of it hides content.
+test.describe("projects motion (FR-010, PS8)", () => {
+  const STORY = "/projects/every-part/";
+  const SLUG = "every-part";
+
+  /** The @view-transition rules that apply to this page right now, nested rules included. */
+  const activeViewTransitionRules = (page: Page) =>
+    page.evaluate(() => {
+      const found: string[] = [];
+      const walk = (rules: CSSRuleList) => {
+        for (const rule of Array.from(rules)) {
+          const text = rule.cssText;
+          if (text.startsWith("@view-transition")) found.push(text);
+          else if (rule instanceof CSSMediaRule) {
+            if (window.matchMedia(rule.conditionText).matches) walk(rule.cssRules);
+          } else if (rule instanceof CSSSupportsRule) {
+            if (CSS.supports(rule.conditionText)) walk(rule.cssRules);
+          } else if ("cssRules" in rule) walk((rule as CSSGroupingRule).cssRules);
+        }
+      };
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          walk(sheet.cssRules);
+        } catch {
+          // A cross-origin sheet cannot be read; the site serves its own.
+        }
+      }
+      return found;
+    });
+
+  test.describe("with motion allowed", () => {
+    test.use({ reducedMotion: "no-preference", viewport: { width: 1440, height: 900 } });
+
+    test("the title-pairing style and the progress bar raise no Content Security Policy violation", async ({ page }) => {
+      await recordCspViolations(page);
+      for (const path of [STORY, "/projects/"]) {
+        await page.goto(path);
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        expect(await cspViolations(page), path).toEqual([]);
+      }
+    });
+
+    test("shows a progress bar that fills as the page scrolls", async ({ page }) => {
+      await page.goto(STORY);
+      const bar = page.locator("[data-progress]");
+      await expect(bar).toHaveCSS("display", "block");
+      await expect(bar).toHaveAttribute("aria-hidden", "true");
+      const width = () => bar.evaluate((el) => el.getBoundingClientRect().width);
+      expect(await width()).toBeLessThan(2);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
+      await expect.poll(width).toBeGreaterThan(300);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect.poll(width).toBeGreaterThan(1400);
+    });
+
+    test("opts in to cross-document view transitions and names the title", async ({ page }) => {
+      await page.goto(STORY);
+      const rules = await activeViewTransitionRules(page);
+      expect(rules).toHaveLength(1);
+      expect(rules[0]).toMatch(/navigation:\s*auto/);
+      await expect(page.locator("h1")).toHaveCSS("view-transition-name", `project-${SLUG}`);
+      await page.goto("/projects/");
+      expect(await activeViewTransitionRules(page)).toHaveLength(1);
+      await expect(page.locator(`[data-project="${SLUG}"] [data-project-title]`)).toHaveCSS(
+        "view-transition-name",
+        `project-${SLUG}`,
+      );
+    });
+
+  });
+
+  /** Resolve any CSS colour to sRGB channels by painting it on a canvas. */
+  const contrastRatio = (page: Page) =>
+    page.evaluate(() => {
+      const toRgb = (color: string): [number, number, number] => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+        ctx.fillStyle = "#000";
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        return [r!, g!, b!];
+      };
+      const luminance = ([r, g, b]: [number, number, number]) => {
+        const lin = (v: number) => {
+          const c = v / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      };
+      const bar = getComputedStyle(document.querySelector("[data-progress]")!).backgroundColor;
+      let background = "rgb(255, 255, 255)";
+      for (const el of [document.body, document.documentElement]) {
+        const bg = getComputedStyle(el).backgroundColor;
+        if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
+          background = bg;
+          break;
+        }
+      }
+      const a = luminance(toRgb(bar));
+      const b = luminance(toRgb(background));
+      return { bar, background, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+    });
+
+  test.describe("progress bar contrast (FR-083, WCAG 1.4.11)", () => {
+    test.use({ reducedMotion: "no-preference", viewport: { width: 1440, height: 900 } });
+    for (const theme of ["light", "dark"] as const) {
+      test(`is at least 3:1 against the page background in the ${theme} theme`, async ({ page }) => {
+        await setTheme(page, theme);
+        await page.goto(STORY);
+        await expectThemeClass(page, theme);
+        await expect(page.locator("[data-progress]")).toHaveCSS("display", "block");
+        const { bar, background, ratio } = await contrastRatio(page);
+        expect(ratio, `${bar} on ${background}`).toBeGreaterThanOrEqual(3);
+      });
+    }
+  });
+
+  test.describe("with reduced motion", () => {
+    test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+
+    test("has no progress bar and no animation on a part heading", async ({ page }) => {
+      await page.goto(STORY);
+      await expect(page.locator("[data-progress]")).toHaveCSS("display", "none");
+      const animated = await page.evaluate(() =>
+        Array.from(document.querySelectorAll("main h2")).filter((el) => el.getAnimations().length > 0).length,
+      );
+      expect(animated).toBe(0);
+    });
+
+    test("has no transition on the project row visuals", async ({ page }) => {
+      await page.goto("/projects/");
+      await expect(page.locator("[data-project-visual] img").first()).toHaveCSS("transition-duration", "0s");
+    });
+
+    test("has no view transition on either page", async ({ page }) => {
+      await page.goto(STORY);
+      expect(await activeViewTransitionRules(page)).toEqual([]);
+      await expect(page.locator("h1")).toHaveCSS("view-transition-name", "none");
+      await page.goto("/projects/");
+      expect(await activeViewTransitionRules(page)).toEqual([]);
+    });
+
+    test("still shows every part heading and the whole comparison", async ({ page }) => {
+      await page.goto(STORY);
+      await expect(page.locator("main h2")).toHaveCount(4);
+      for (const heading of await page.locator("main h2").all()) await expect(heading).toBeVisible();
+      await expect(page.getByRole("table")).toHaveCount(2);
+      for (const table of await page.getByRole("table").all()) await expect(table).toBeVisible();
+    });
+  });
+
+  // FR-060, FR-024 and the "Printing a story" edge case.
+  test.describe("switching modes on an open story", () => {
+    test.use({ reducedMotion: "no-preference", viewport: { width: 1440, height: 900 } });
+
+    test("switching to reduced motion without a reload removes the bar and leaves every heading visible", async ({
+      page,
+    }) => {
+      await page.goto(STORY);
+      await expect(page.locator("[data-progress]")).toHaveCSS("display", "block");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(page.locator("[data-progress]")).toHaveCSS("display", "none");
+      for (const heading of await page.locator("main h2").all()) await expect(heading).toBeVisible();
+    });
+
+    test("printing shows every part and the full comparison, and no progress bar", async ({ page }) => {
+      await page.goto(STORY);
+      await page.emulateMedia({ media: "print" });
+      await expect(page.locator("[data-progress]")).toHaveCSS("display", "none");
+      await expect(page.locator("main h2")).toHaveCount(4);
+      for (const heading of await page.locator("main h2").all()) await expect(heading).toBeVisible();
+      const comparison = page.getByRole("table").first();
+      await expect(comparison).toBeVisible();
+      const cut = await comparison.evaluate((el) => {
+        const region = el.closest("[role=region]") ?? el;
+        return { client: region.clientWidth, scroll: region.scrollWidth, overflow: getComputedStyle(region).overflowX };
+      });
+      expect(cut.scroll <= cut.client || cut.overflow === "visible", "the comparison is not cut off").toBe(true);
+    });
+  });
+});

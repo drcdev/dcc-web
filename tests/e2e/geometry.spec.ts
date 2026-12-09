@@ -36,7 +36,7 @@ for (const template of TEMPLATES) {
       test.fixme(!template.built, NOT_FOUND_PENDING);
       await page.setViewportSize({ width: size.width, height: size.height });
       // Reduced motion puts story chapters in their final state, so no transform sits off-screen
-      // mid-animation. Motion itself is covered by projects-motion.spec.ts.
+      // mid-animation. Motion itself is covered by the projects motion tests in projects-seeded.spec.ts.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(template.path);
       await page.evaluate(() => document.fonts.ready);
