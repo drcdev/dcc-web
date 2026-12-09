@@ -6,8 +6,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { APIContext } from "astro";
-import { headersPath } from "../../helpers/headers";
-import { headersFor, parseHeaderRules } from "../../../src/lib/header-contract";
+import { headerRules } from "../../helpers/headers";
+import { headersFor } from "../../../src/lib/header-contract";
 import { onRequest } from "../../../src/lib/header-middleware";
 
 // The Worker's environment, driven per test (slice 9, FR-019, GI1, GI3: noindex is decided per request from
@@ -18,11 +18,11 @@ beforeEach(() => {
   for (const key of Object.keys(mockEnv)) delete mockEnv[key];
 });
 
-const rules = parseHeaderRules(readFileSync(headersPath, "utf-8"));
+const rules = headerRules();
 const URLS = ["https://www.doncoleman.ca/x/", "https://br-x-dcc-web.drc-dev.workers.dev/x/"];
 
-const run = (url: string, response: Response, isPrerendered = false) =>
-  onRequest({ isPrerendered, url: new URL(url) } as unknown as APIContext, async () => response) as Promise<Response>;
+const run = (url: string, response: Response) =>
+  onRequest({ url: new URL(url) } as unknown as APIContext, async () => response) as Promise<Response>;
 
 describe("header middleware on a server-rendered public response (M2)", () => {
   it.each(URLS)("sends exactly the contract headers for %s, and no Server-Timing", async (url) => {
@@ -112,22 +112,13 @@ describe("header middleware on a request carrying _preview (C5)", () => {
     }
   });
 
-  it("leaves a prerendered response and the admin alone", async () => {
-    const out = await run(preview, new Response("", { headers: { "cache-control": "public, max-age=60" } }), true);
-    expect(out.headers.get("cache-control")).toBe("public, max-age=60");
+  it("leaves the admin alone", async () => {
     const admin = await run("https://www.doncoleman.ca/_emdash/admin?_preview=x", new Response("", { headers: { "cache-control": "public" } }));
     expect(admin.headers.get("cache-control")).toBe("public");
   });
 });
 
 describe("header middleware leaves other responses alone (M1)", () => {
-  it("returns a prerendered response untouched", async () => {
-    const response = new Response("x");
-    const out = await run(URLS[0], response, true);
-    expect(out).toBe(response);
-    expect([...out.headers.keys()]).toEqual(["content-type"]);
-  });
-
   it.each(["/_emdash/admin", "/_emdash/api/manifest", "/_emdash/api/media/file/abc.png"])(
     "returns %s untouched, so EmDash's own headers stand",
     async (path) => {
@@ -223,7 +214,7 @@ describe("header middleware and the routes no spec makes public (053 FR-015, 055
     const rewrite = vi.fn(
       async () => new Response(NOT_FOUND_PAGE, { headers: { "content-type": "text/html", "cache-tag": "pages", "server-timing": "db;dur=1" } }),
     );
-    const context = { isPrerendered: false, url: new URL(`https://www.doncoleman.ca${path}`), routePattern, rewrite };
+    const context = { url: new URL(`https://www.doncoleman.ca${path}`), routePattern, rewrite };
     const out = (await onRequest(context as unknown as APIContext, next)) as Response;
     return { out, next, rewrite };
   };
@@ -259,7 +250,7 @@ describe("header middleware and the routes no spec makes public (053 FR-015, 055
   it("GW4, GM5: keeps a 5xx, never cached, when the not-found page cannot be drawn (FR-007a)", async () => {
     const next = vi.fn(async () => new Response("never"));
     const rewrite = vi.fn(async () => new Response("<h1>Error</h1>", { status: 500, headers: { "cache-tag": "pages" } }));
-    const context = { isPrerendered: false, url: new URL("https://www.doncoleman.ca/_server-islands/x"), routePattern: "/_server-islands/[name]", rewrite };
+    const context = { url: new URL("https://www.doncoleman.ca/_server-islands/x"), routePattern: "/_server-islands/[name]", rewrite };
     const out = (await onRequest(context as unknown as APIContext, next)) as Response;
     expect(out.status).toBe(500);
     expect(out.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
@@ -290,7 +281,7 @@ describe("header middleware and addresses under /_emdash/ that no EmDash route s
   const call = async (path: string, routePattern: string) => {
     const next = vi.fn(async () => new Response("emdash", { status: 401, headers: { "content-security-policy": "default-src 'self' 'unsafe-inline'" } }));
     const rewrite = vi.fn(async () => new Response(NOT_FOUND_PAGE, { headers: { "content-type": "text/html", "cache-tag": "pages" } }));
-    const context = { isPrerendered: false, url: new URL(`https://www.doncoleman.ca${path}`), routePattern, rewrite };
+    const context = { url: new URL(`https://www.doncoleman.ca${path}`), routePattern, rewrite };
     const out = (await onRequest(context as unknown as APIContext, next)) as Response;
     return { out, next, rewrite };
   };

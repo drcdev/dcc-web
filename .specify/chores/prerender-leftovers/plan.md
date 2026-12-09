@@ -182,7 +182,7 @@ Each item leaves the tree green. Implementers run the targeted files named under
 
 ### W1: Header contract as a plain object, with one parity test
 
-- [ ] Test-first: add the parity test, see it fail, then replace the parser.
+- [x] Test-first: add the parity test, see it fail, then replace the parser.
 - Files: `src/lib/header-contract.ts`, `src/lib/header-middleware.ts`, `tests/helpers/headers.ts`,
   `tests/unit/site/header-contract.test.ts`, `tests/unit/site/middleware.test.ts`; comments only in
   `tests/e2e/header-contract.spec.ts` and `tests/e2e/headers.spec.ts`.

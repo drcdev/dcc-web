@@ -1,29 +1,26 @@
-// src/lib/header-contract.ts: the one parser for public/_headers, shared by the site (the
-// middleware, later) and the tests. Expected values come from the parsed rules, never literals.
+// src/lib/header-contract.ts: the header contract as one plain object, shared by the middleware and the
+// tests, and held equal to public/_headers (which Cloudflare's asset layer reads for static files) by the
+// parity test below. Expected values come from the rules, never literals.
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { headerRules, headersPath } from "../../helpers/headers";
-import { headersFor, parseHeaderRules } from "../../../src/lib/header-contract";
+import { HEADER_RULES, headersFor } from "../../../src/lib/header-contract";
 
-const text = readFileSync(headersPath, "utf-8");
-const rules = parseHeaderRules(text);
+const rules = headerRules();
 const star = () => rules.get("/*") ?? new Map<string, string>();
 const get = (pattern: string, name: string) => rules.get(pattern)?.get(name) ?? "";
 
 const ORIGIN = "https://www.doncoleman.ca";
 const PREVIEW = "https://br-x-dcc-web.drc-dev.workers.dev";
 
-describe("parseHeaderRules", () => {
-  it("reads the file the way the test helper does", () => {
-    expect([...rules].map(([k, v]) => [k, [...v]])).toEqual(
-      [...headerRules()].map(([k, v]) => [k, [...v]]),
-    );
-  });
-
-  it("skips comments and blank lines, lowercases names and keeps order", () => {
-    const parsed = parseHeaderRules("# c\n\n/a\n  X-One: 1\n  # inner\n/b\n  X-Two: a: b\n");
-    expect([...parsed.keys()]).toEqual(["/a", "/b"]);
-    expect(parsed.get("/b")?.get("x-two")).toBe("a: b");
+describe("HEADER_RULES", () => {
+  // The object is what the Worker applies to a rendered response; the file is what Cloudflare applies to a
+  // static one. Written out in _headers format, the object is the file, byte for byte (Principle VII).
+  it("is public/_headers, byte for byte", () => {
+    const written = Object.entries(HEADER_RULES)
+      .map(([pattern, headers]) => [pattern, ...Object.entries(headers).map(([n, v]) => `  ${n}: ${v}`)].join("\n"))
+      .join("\n\n");
+    expect(`${written}\n`).toBe(readFileSync(headersPath, "utf-8"));
   });
 });
 
