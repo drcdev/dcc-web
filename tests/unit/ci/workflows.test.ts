@@ -42,9 +42,9 @@ describe(".github/workflows/ci.yml", () => {
 
   it("runs every verify member exactly once, in the job that owns it", () => {
     const owners: Record<string, string[]> = {
-      static: ["pnpm run lint:secrets", "pnpm run lint", "pnpm run typecheck", "pnpm run test:unit", "pnpm run test:worker"],
+      static: ["pnpm run lint:secrets", "pnpm run lint", "pnpm run typecheck", "pnpm run test:unit", "pnpm run test:scripts", "pnpm run test:worker"],
       "build-tests": ["pnpm run build", "pnpm run test:build"],
-      e2e: ["pnpm run test:e2e"],
+      e2e: ["pnpm run test:e2e --project=${{ matrix.project }}"],
     };
     for (const [id, commands] of Object.entries(owners)) {
       const text = job(contents, id);
@@ -54,9 +54,37 @@ describe(".github/workflows/ci.yml", () => {
       }
     }
     expect(contents).not.toMatch(/pnpm run verify/);
+    expect(runCount(contents, "pnpm run test:e2e")).toBe(0);
+    expect(contents).not.toMatch(/--shard/);
     for (const retired of ["pnpm run test:e2e:parallel", "pnpm run test:budget"]) {
       expect(runCount(contents, retired), `${retired} is gone from ci.yml`).toBe(0);
     }
+  });
+
+  it("splits e2e across two runners by project, never by shard", () => {
+    const text = job(contents, "e2e");
+    expect(text).toContain("        project: [e2e, budget]");
+    expect(text).toContain("      fail-fast: false");
+    expect(text).toContain('E2E_SPLIT: "1"');
+    expect(contents.split("E2E_SPLIT").length - 1).toBe(1);
+    expect(text).not.toContain("--project=budget");
+    expect(text).not.toContain("--project=e2e");
+    expect(text).toContain("name: e2e (${{ matrix.project }})");
+    expect(text).toContain("name: playwright-output-${{ matrix.project }}");
+  });
+
+  it("runs e2e in Playwright's image, pinned to the installed Playwright version", () => {
+    const pkg = JSON.parse(read("package.json")) as { devDependencies: Record<string, string> };
+    const installed = pkg.devDependencies["@playwright/test"];
+    expect(installed, "@playwright/test must be an exact version").toMatch(/^\d+\.\d+\.\d+$/);
+    const text = job(contents, "e2e");
+    const image = text.match(
+      /^ {6}image: mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-noble@sha256:[0-9a-f]{64}$/m,
+    );
+    expect(image, "e2e must use the Playwright image, pinned by digest").not.toBeNull();
+    expect(image![1]).toBe(installed);
+    expect(text).toContain("      options: --user 1001");
+    expect(contents).not.toMatch(/playwright install/);
   });
 
   it("installs with --frozen-lockfile", () => {
@@ -84,10 +112,10 @@ describe(".github/workflows/ci.yml", () => {
 
 describe(".github/workflows/ci.yml job rules", () => {
   const contents = read(".github/workflows/ci.yml");
-  it("exposes exactly one changes output, tier, and no leftover boolean outputs", () => {
+  it("exposes exactly the tier and script_tests outputs, and no leftover boolean outputs", () => {
     const changes = job(contents, "changes");
     const outputs = changes.slice(changes.indexOf("    outputs:"), changes.indexOf("    steps:"));
-    expect([...outputs.matchAll(/^\s{6}([a-z_]+):/gm)].map((m) => m[1])).toEqual(["tier"]);
+    expect([...outputs.matchAll(/^\s{6}([a-z_]+):/gm)].map((m) => m[1])).toEqual(["tier", "script_tests"]);
     expect(contents).not.toContain("outputs.full");
     expect(contents).not.toContain("outputs.content_only");
   });
@@ -109,6 +137,11 @@ describe(".github/workflows/ci.yml job rules", () => {
     expect(stepBlock(staticJob, "run: pnpm run typecheck")).toContain(`if: ${NARROW}`);
     expect(stepBlock(staticJob, "run: pnpm run test:worker")).toContain(`if: ${NARROW}`);
     expect(stepBlock(staticJob, "run: pnpm run test:unit")).toContain("if: needs.changes.outputs.tier != 'skip-safe'\n");
+    // `!= 'false'` is deliberate: an unset or unknown output runs the shell-script tests.
+    const scriptTests = stepBlock(staticJob, "run: pnpm run test:scripts");
+    expect(scriptTests).toContain("if: needs.changes.outputs.script_tests != 'false'\n");
+    expect(scriptTests).not.toContain("tier");
+    expect(staticJob.indexOf("run: pnpm run test:scripts")).toBeGreaterThan(staticJob.indexOf("pnpm install --frozen-lockfile"));
     for (const id of ["build-tests", "e2e"]) {
       expect(job(contents, id)).toMatch(new RegExp(`^ {4}if: ${NARROW.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "m"));
     }
@@ -156,6 +189,7 @@ describe(".github/workflows/ci.yml preview crawl", () => {
 
   it("references each Access secret exactly once in ci.yml, inside the crawl step", () => {
     expect(step).toContain("Check the preview's sitemap and links");
+    expect(step).toContain("if: github.event_name == 'pull_request' && matrix.project == 'e2e'");
     for (const name of ["secrets.CF_ACCESS_CLIENT_ID", "secrets.CF_ACCESS_CLIENT_SECRET"]) {
       expect(contents.split(name).length - 1).toBe(1);
       expect(step.split(name).length - 1).toBe(1);

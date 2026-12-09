@@ -14,6 +14,14 @@ const siteConfig = getViteConfig({
         },
       },
       {
+        // The tests that run Don's shell scripts and the content:pull runner in a sandbox (scripts/operations,
+        // scripts/setup, scripts/run-guarded.sh, scripts/content-pull.ts). They take about a minute, so CI runs them
+        // only when a path they can read changed, and on every full-tier push to main (scripts/ci/changed-paths.ts,
+        // script_tests). `vitest run` (pnpm test, verify) always runs them.
+        extends: true,
+        test: { name: "scripts", include: ["tests/scripts/**/*.test.ts"] },
+      },
+      {
         // The build tests read one production build of the site (tests/build/production-build.test.ts), so
         // they get a longer timeout than the rest.
         extends: true,

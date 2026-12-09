@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { stripJsonc } from "../../../scripts/lib/jsonc.ts";
@@ -325,6 +325,18 @@ describe("vitest.config.ts", () => {
     );
   }, HEAVY_IMPORT_TIMEOUT);
 
+  // The shell-script tests are a project of their own so CI can run them only when a path they read changed
+  // (scripts/ci/changed-paths.ts, script_tests). `vitest run` still runs them.
+  it("keeps the shell-script tests in their own scripts project, out of the unit project", async () => {
+    const configFn = (await import("../../../vitest.config.ts")).default;
+    const resolved = await configFn({ command: "serve", mode: "test" });
+    const projects = (resolved.test?.projects ?? []) as { test?: { name?: string; include?: string[] } }[];
+    const scripts = projects.find((project) => project.test?.name === "scripts")?.test;
+    const unit = projects.find((project) => project.test?.name === "unit")?.test;
+    expect(scripts?.include).toEqual(["tests/scripts/**/*.test.ts"]);
+    expect((unit?.include ?? []).filter((glob) => glob.startsWith("tests/scripts"))).toEqual([]);
+  }, HEAVY_IMPORT_TIMEOUT);
+
   // Each build project worker runs one Astro build at a time. With no cap, a local run started a
   // build on every core at once and ran the machine out of memory (specs/053-emdash-install
   // research.md R16). The cap times the measured peak of one fixture build must stay within 8 GB.
@@ -501,7 +513,8 @@ describe("package.json scripts", () => {
       expect(pkg.scripts[name], `${name} is a defined script`).toBeTypeOf("string");
       // verify runs a member directly, or through test (vitest run covers test:unit).
       const direct = verifyMembers.includes(name);
-      const viaTest = verifyMembers.includes("test") && (testMembers.includes(name) || name === "test:unit");
+      const viaTest =
+        verifyMembers.includes("test") && (testMembers.includes(name) || name === "test:unit" || name === "test:scripts");
       expect(direct || viaTest, `${name} is run by verify`).toBe(true);
     }
   });
@@ -518,12 +531,20 @@ describe("package.json scripts", () => {
   const projectFlags = (script: string): string[] =>
     [...script.matchAll(/--project[= ](\S+)/g)].map((m) => m[1] as string);
 
-  it("covers every Vitest project from test:unit and test:build", async () => {
+  it("covers every Vitest project from test:unit, test:scripts and test:build", async () => {
     const source = readFileSync(fileURLToPath(new URL("../../../vitest.config.ts", import.meta.url)), "utf-8");
     const declared = [...source.matchAll(/\bname:\s*"([^"]+)"/g)].map((m) => m[1]).sort();
-    const scripted = [...projectFlags(pkg.scripts["test:unit"]), ...projectFlags(pkg.scripts["test:build"])].sort();
+    const scripted = [
+      ...projectFlags(pkg.scripts["test:unit"]),
+      ...projectFlags(pkg.scripts["test:scripts"]),
+      ...projectFlags(pkg.scripts["test:build"]),
+    ].sort();
     expect(declared.length).toBeGreaterThan(0);
     expect(scripted).toEqual(declared);
+  });
+
+  it("runs the shell-script tests through test:scripts, in the scripts project only", () => {
+    expect(pkg.scripts["test:scripts"]).toBe("vitest run --project scripts");
   });
 
   it("declares exactly the four Playwright projects", async () => {
@@ -534,6 +555,8 @@ describe("package.json scripts", () => {
   });
 
   it("runs the budget project alone, at one worker, after e2e and a11y", async () => {
+    vi.stubEnv("E2E_SPLIT", "");
+    vi.resetModules();
     const config = (await import("../../../playwright.config.ts")).default as unknown as {
       projects: { name: string; workers?: number; dependencies?: string[] }[];
     };
@@ -543,6 +566,36 @@ describe("package.json scripts", () => {
     expect(config.projects.filter((p) => p.dependencies?.includes("budget"))).toEqual([]);
     expect(pkg.scripts["test:e2e:parallel"]).toBeUndefined();
     expect(pkg.scripts["test:budget"]).toBeUndefined();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("in CI's split, budget waits for a11y only, and the two legs cover every project", async () => {
+    vi.stubEnv("E2E_SPLIT", "1");
+    vi.resetModules();
+    try {
+      const config = (await import("../../../playwright.config.ts")).default as unknown as {
+        projects: { name: string; workers?: number; dependencies?: string[] }[];
+      };
+      const byName = new Map(config.projects.map((p) => [p.name, p]));
+      const budget = byName.get("budget");
+      expect(budget?.workers).toBe(1);
+      expect([...(budget?.dependencies ?? [])].sort()).toEqual(["a11y", "fixture-seed"]);
+      expect(config.projects.filter((p) => p.dependencies?.includes("budget"))).toEqual([]);
+      const closure = (name: string, seen = new Set<string>()): Set<string> => {
+        if (seen.has(name)) return seen;
+        seen.add(name);
+        for (const dep of byName.get(name)?.dependencies ?? []) closure(dep, seen);
+        return seen;
+      };
+      expect([...closure("e2e")].sort()).toEqual(["e2e", "fixture-seed"]);
+      expect([...closure("budget")].sort()).toEqual(["a11y", "budget", "fixture-seed"]);
+      const union = new Set([...closure("e2e"), ...closure("budget")]);
+      expect([...union].sort()).toEqual(config.projects.map((p) => p.name).sort());
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
 });

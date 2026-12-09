@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const drillSource = join(repoRoot, "scripts", "operations", "restore-drill.sh");
 const backupSource = join(repoRoot, "scripts", "operations", "backup-content.sh");
 const jsoncSource = join(repoRoot, "scripts", "lib", "jsonc.ts");

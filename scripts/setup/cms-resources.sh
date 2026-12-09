@@ -4,7 +4,7 @@
 # Don runs this himself, once, from the repository root, on the branch 053-emdash-install:
 #   ! bash scripts/setup/cms-resources.sh
 # No agent runs it. It is tested only against stub `pnpm` commands
-# (tests/unit/setup/cms-resources.test.ts). Contract: specs/053-emdash-install/contracts/handoff.md.
+# (tests/scripts/cms-resources.test.ts). Contract: specs/053-emdash-install/contracts/handoff.md.
 #
 # What it guarantees:
 #   - It stops before changing anything unless it is in this repository, on the expected branch,

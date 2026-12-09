@@ -22,7 +22,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const scriptSource = join(repoRoot, "scripts", "setup", "cms-resources.sh");
 
 const PROD_AUD = "AUD-PROD-0123456789abcdef0123456789abcdef";
