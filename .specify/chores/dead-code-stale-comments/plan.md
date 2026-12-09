@@ -192,7 +192,7 @@ If a sibling worktree holds the port, say so and leave the Playwright run to the
 
 ### W1: Delete `src/lib/build-mode.ts` and its test
 
-- [ ] Delete `src/lib/build-mode.ts` and `tests/unit/content/build-mode.test.ts`. In `src/lib/site-origin.ts`,
+- [x] Delete `src/lib/build-mode.ts` and `tests/unit/content/build-mode.test.ts`. In `src/lib/site-origin.ts`,
   replace the import on line 9 and the alias on line 17 with `export interface SiteOriginEnv { WORKERS_CI?: string
   | undefined; WORKERS_CI_BRANCH?: string | undefined; }` (decision 3). In `docs/testing.md` line 15, change "101
   files" to "100 files".
