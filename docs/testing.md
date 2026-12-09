@@ -361,15 +361,15 @@ budget is 150 KB. The sharing image is checked by `tests/unit/site/og-image.test
 ## Measured gate time
 
 Each figure is one run. Before is run 48218807764, the first full-tier push to `main` after the CI mechanics change
-(B3, #262); after is to be recorded from the first full-tier CI run of the pull request that added the standards
-checks (B4, #263) and from the first full-tier push to `main` after its merge. `[PREVIEW-CHECK]`
+(B3, #262); after is run 48232442778, the first full-tier push to `main` after the standards checks (B4, #263). The
+pull request's own run, 48231132286, took 333 s.
 
 | Measure | Before | After |
 |---|---|---|
 | Playwright tests | 1175 in 37 files | 1183 in 39 files |
-| CI full tier, whole run | 304 s | to be recorded |
-| CI `e2e` leg | 215 s | to be recorded |
-| CI `budget` leg | 287 s | to be recorded |
+| CI full tier, whole run | 304 s | 337 s |
+| CI `e2e` leg | 215 s | 192 s |
+| CI `budget` leg | 287 s | 318 s |
 
 `e2e` and `budget` are the two legs of one job, and the longer one sets the whole run. A change that does not
 shorten the longer leg shortens `static` and `build-tests` only, which are off the critical path.
