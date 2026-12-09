@@ -2838,6 +2838,20 @@
             "fixture-cards"
           ]
         }
+      },
+      {
+        "id": "posts:fixture-empty",
+        "slug": "fixture-empty",
+        "status": "published",
+        "data": {
+          "title": "A post with nothing optional",
+          "summary": "A fixture post that sets only the required fields.",
+          "date": "2020-01-01T00:00:00.000Z",
+          "feature_image": {
+            "provider": "local",
+            "id": "fixture-absent-post-picture"
+          }
+        }
       }
     ],
     "projects": [
@@ -5162,6 +5176,31 @@
             "automation"
           ]
         }
+      },
+      {
+        "id": "projects:fixture-empty",
+        "slug": "fixture-empty",
+        "status": "published",
+        "data": {
+          "title": "A project with nothing optional",
+          "problem": "A fixture project that sets only the required fields.",
+          "description": "A fixture project with every optional field empty and every reference left dangling.",
+          "project_status": "retired",
+          "date": "2020-01-01T00:00:00.000Z",
+          "list_image": {
+            "provider": "local",
+            "id": "fixture-absent-project-list"
+          },
+          "share_image": {
+            "provider": "local",
+            "id": "fixture-absent-project-share"
+          },
+          "diagram": {
+            "provider": "local",
+            "id": "fixture-absent-project-diagram"
+          },
+          "replaced_by": "$ref:projects:draft"
+        }
       }
     ],
     "pages": [
@@ -6206,6 +6245,98 @@
             "caption": "A caption under the feature image"
           }
         }
+      },
+      {
+        "id": "pages:fixture-empty-default",
+        "slug": "fixture-empty-default",
+        "status": "published",
+        "data": {
+          "title": "A default page with nothing optional",
+          "description": "A fixture page on the default template that sets only the required fields.",
+          "path": "/fixture-empty-default/",
+          "template": "default",
+          "share_image": {
+            "provider": "local",
+            "id": "fixture-absent-page-default-share"
+          },
+          "feature_image": {
+            "provider": "local",
+            "id": "fixture-absent-page-default-feature"
+          },
+          "intro_photo": {
+            "provider": "local",
+            "id": "fixture-absent-page-default-photo"
+          }
+        }
+      },
+      {
+        "id": "pages:fixture-empty-home",
+        "slug": "fixture-empty-home",
+        "status": "published",
+        "data": {
+          "title": "A home page with nothing optional",
+          "description": "A fixture page on the home template that sets only the required fields.",
+          "path": "/fixture-empty-home/",
+          "template": "home",
+          "share_image": {
+            "provider": "local",
+            "id": "fixture-absent-page-home-share"
+          },
+          "feature_image": {
+            "provider": "local",
+            "id": "fixture-absent-page-home-feature"
+          },
+          "intro_photo": {
+            "provider": "local",
+            "id": "fixture-absent-page-home-photo"
+          }
+        }
+      },
+      {
+        "id": "pages:fixture-empty-about",
+        "slug": "fixture-empty-about",
+        "status": "published",
+        "data": {
+          "title": "An about page with nothing optional",
+          "description": "A fixture page on the about template that sets only the required fields.",
+          "path": "/fixture-empty-about/",
+          "template": "about",
+          "share_image": {
+            "provider": "local",
+            "id": "fixture-absent-page-about-share"
+          },
+          "feature_image": {
+            "provider": "local",
+            "id": "fixture-absent-page-about-feature"
+          },
+          "intro_photo": {
+            "provider": "local",
+            "id": "fixture-absent-page-about-photo"
+          }
+        }
+      },
+      {
+        "id": "pages:fixture-empty-contact",
+        "slug": "fixture-empty-contact",
+        "status": "published",
+        "data": {
+          "title": "A contact page with nothing optional",
+          "description": "A fixture page on the contact template that sets only the required fields.",
+          "path": "/fixture-empty-contact/",
+          "template": "contact",
+          "share_image": {
+            "provider": "local",
+            "id": "fixture-absent-page-contact-share"
+          },
+          "feature_image": {
+            "provider": "local",
+            "id": "fixture-absent-page-contact-feature"
+          },
+          "intro_photo": {
+            "provider": "local",
+            "id": "fixture-absent-page-contact-photo"
+          }
+        }
       }
     ],
     "career_steps": [
@@ -6316,6 +6447,21 @@
           "start": "2025-01",
           "end": "present",
           "scope": "A step that is still a draft and is never shown."
+        }
+      },
+      {
+        "id": "career_steps:00-empty-step",
+        "slug": "00-empty-step",
+        "status": "published",
+        "data": {
+          "role": "Empty Role",
+          "organization": "Empty Organization",
+          "start": "2005-01",
+          "end": "2008-12",
+          "scope": "A step that sets only the required fields.",
+          "related_posts": [
+            "$ref:posts:fixture-draft"
+          ]
         }
       }
     ],

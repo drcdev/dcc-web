@@ -36,6 +36,17 @@ export const EXPECTED: Record<string, ScanExpectation> = {
       },
     ],
   },
+  // The same defect at the empty About page (W6): its body is empty, so it has no h2 before the timeline. Tracked in
+  // issue #273; the fix for #273 removes this exception too.
+  "/fixture-empty-about/": {
+    axeExceptions: [
+      {
+        rule: "heading-order",
+        selector: "#career-heading",
+        why: "the template draws Career as an h3 after the page h1 when the body has no h2 (#273)",
+      },
+    ],
+  },
 };
 
 export async function sitemapPaths(request: APIRequestContext): Promise<string[]> {

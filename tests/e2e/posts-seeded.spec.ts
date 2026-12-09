@@ -9,7 +9,8 @@
 //
 // The seeded posts, published, newest first (every post has its own date in seed/fixtures.json):
 //   every-part (2099, featured, drift), fixture-no-alt, fixture-both-series, long-title, text-only,
-//   fixture-post-01 (featured) to fixture-post-13, built-in-blocks.
+//   fixture-post-01 (featured) to fixture-post-13, built-in-blocks, fixture-empty (2020, the oldest: every optional
+//   field empty, its picture naming a record that is not in the library).
 // Not listed anywhere: fixture-draft (a draft) and `all` (a published post whose slug is a reserved
 // code-route name, so the listing route wins).
 import { test, expect, type Page } from "@playwright/test";
@@ -28,6 +29,7 @@ const NEWEST_FIRST = [
   "text-only",
   ...GENERATED,
   "built-in-blocks",
+  "fixture-empty",
 ];
 const PUBLISHED = [...NEWEST_FIRST];
 const HIDDEN = ["fixture-draft"];

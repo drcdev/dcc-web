@@ -42,12 +42,12 @@ for (const size of SIZES) {
         await expectNoAxeViolations(page);
       });
 
-      // Slice 11 (T014, HA1): the four published seeded steps (the draft step is never drawn), every one opened, with the
+      // Slice 11 (T014, HA1): the five published seeded steps (the draft step is never drawn), every one opened, with the
       // related posts and both award kinds (an https link and an http award shown without a link) in view.
-      test("has zero axe violations with the four seeded steps open", async ({ page }) => {
-        await expect(page.locator("[data-career] [data-step]")).toHaveCount(4);
+      test("has zero axe violations with the five seeded steps open", async ({ page }) => {
+        await expect(page.locator("[data-career] [data-step]")).toHaveCount(5);
         for (const summary of await page.locator("[data-career] summary").all()) await summary.click();
-        await expect(page.locator("[data-career] [data-step-detail]:visible")).toHaveCount(4);
+        await expect(page.locator("[data-career] [data-step-detail]:visible")).toHaveCount(5);
         await expect(page.locator("[data-career] [data-list=posts] a")).toHaveCount(2);
         await expectNoAxeViolations(page);
       });
