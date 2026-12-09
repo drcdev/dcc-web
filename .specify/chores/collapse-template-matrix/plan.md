@@ -287,7 +287,7 @@ hidden under sticky or fixed content on /projects/every-part/` and `… on /proj
 
 Count after W3: a11y.spec 554 - 68 - 68 - 4 - 4 - 132 - 4 - 36 + 33 + 32 = 303.
 
-### W4 — Per-template checks merged, shell checks on three templates (a11y.spec.ts)
+### W4 — Per-template checks merged, shell checks on three templates (a11y.spec.ts) [x]
 
 Files: `tests/e2e/templates.ts` (add `SHELL_TEMPLATES`, with a comment giving the reason for the three),
 `tests/e2e/a11y.spec.ts`.

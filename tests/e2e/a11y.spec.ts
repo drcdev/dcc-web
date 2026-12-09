@@ -6,12 +6,13 @@
 // FR-027, SC-002; contracts/verify-gate.md).
 //
 // Carried forward from the placeholder: one main, one h1 and no skipped
-// heading levels, a non-empty title, lang="en", no horizontal scroll at
-// 200% zoom (the 320 px check lives in geometry.spec.ts), readable without JavaScript, and a
-// first Tab stop with an accessible name and a visible focus style (now the skip link).
+// heading levels, a non-empty title and lang="en" (one test per template), no horizontal scroll at
+// 200% zoom (the 320 px check lives in geometry.spec.ts), readable without JavaScript (one test per template,
+// with the axe scan), and a first Tab stop with an accessible name and a visible focus style (now the skip link).
+// The header-and-footer checks (menu open, skip link, forced colours, reduced motion) run on SHELL_TEMPLATES only.
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { FIXTURE_SITE, TEMPLATES } from "./templates.ts";
+import { FIXTURE_SITE, SHELL_TEMPLATES, TEMPLATES } from "./templates.ts";
 import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 
@@ -217,22 +218,23 @@ test.describe("axe scan of the addresses outside the sitemap", () => {
 
 for (const template of TEMPLATES) {
   test.describe(`${template.name} template`, () => {
-    for (const theme of THEMES) {
-      test(`has zero axe violations with the mobile menu open at phone width in the ${theme} theme`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
-        await setTheme(page, theme);
-        await page.goto(template.path);
-        const button = page.locator(MENU_BUTTON);
-        await button.click();
-        await expect(button).toHaveAttribute("aria-expanded", "true");
-        await expect(page.locator("#primary-nav-list")).toBeVisible();
-        await expectNoAxeViolations(page);
-      });
-    }
+    test('has one main landmark, one h1 with no skipped heading levels, a non-empty title and lang="en"', async ({ page }) => {
+      await page.goto(template.path);
+      await expect.soft(page.locator("main"), "exactly one main landmark").toHaveCount(1);
+      await expect.soft(page.locator("h1"), "exactly one h1").toHaveCount(1);
+      const levels = await page.evaluate(() =>
+        Array.from(document.querySelectorAll("h1,h2,h3,h4,h5,h6")).map((el) => Number(el.tagName.slice(1))),
+      );
+      let previous = 0;
+      for (const level of levels) {
+        expect.soft(level - previous, "no skipped heading level").toBeLessThanOrEqual(1);
+        previous = level;
+      }
+      expect.soft((await page.title()).trim().length, "a non-empty title").toBeGreaterThan(0);
+      await expect.soft(page.locator("html"), 'lang="en" on the root element').toHaveAttribute("lang", "en");
+    });
 
-    test("has zero axe violations with JavaScript disabled at phone width", async ({ browser }) => {
+    test("is readable with JavaScript off, and has zero axe violations without scripts, at phone width", async ({ browser }) => {
       const viewport = { width: 390, height: 844 };
       const stripScripts = (html: string) => html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
 
@@ -240,8 +242,16 @@ for (const template of TEMPLATES) {
       const noJs = await browser.newContext({ javaScriptEnabled: false, viewport });
       const noJsPage = await noJs.newPage();
       await noJsPage.goto(template.path);
-      await expect(noJsPage.locator(MENU_BUTTON)).toBeHidden();
-      await expect(noJsPage.locator("#primary-nav-list")).toBeVisible();
+      await expect.soft(noJsPage.locator(MENU_BUTTON), "no menu button").toBeHidden();
+      await expect.soft(noJsPage.locator("#primary-nav-list"), "the navigation list is shown").toBeVisible();
+      expect.soft((await noJsPage.locator("main").innerText()).trim().length, "main has text").toBeGreaterThan(0);
+      await expect.soft(noJsPage.locator("main h1"), "the h1 is shown").toBeVisible();
+      await expect.soft(noJsPage.getByRole("banner"), "the banner is shown").toBeVisible();
+      await expect.soft(noJsPage.getByRole("contentinfo"), "one footer").toHaveCount(1);
+      await expect.soft(noJsPage.locator("html"), "dark").toHaveClass(/\bdark\b/);
+      await expect.soft(noJsPage.locator("html"), "not js").not.toHaveClass(/\bjs\b/);
+      await expect.soft(noJsPage.locator("button:visible:enabled"), "no usable button").toHaveCount(0);
+      await expectNoHorizontalScroll(noJsPage);
       const noJsDom = stripScripts(await noJsPage.evaluate(() => document.documentElement.outerHTML));
       await noJs.close();
 
@@ -264,34 +274,6 @@ for (const template of TEMPLATES) {
       await context.close();
     });
 
-    test("has exactly one main landmark", async ({ page }) => {
-      await page.goto(template.path);
-      await expect(page.locator("main")).toHaveCount(1);
-    });
-
-    test("has exactly one h1 and no skipped heading levels", async ({ page }) => {
-      await page.goto(template.path);
-      await expect(page.locator("h1")).toHaveCount(1);
-      const levels = await page.evaluate(() =>
-        Array.from(document.querySelectorAll("h1,h2,h3,h4,h5,h6")).map((el) => Number(el.tagName.slice(1))),
-      );
-      let previous = 0;
-      for (const level of levels) {
-        expect(level - previous).toBeLessThanOrEqual(1);
-        previous = level;
-      }
-    });
-
-    test("has a non-empty title", async ({ page }) => {
-      await page.goto(template.path);
-      expect((await page.title()).trim().length).toBeGreaterThan(0);
-    });
-
-    test('has lang="en" on the root element', async ({ page }) => {
-      await page.goto(template.path);
-      await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    });
-
     test("reflows without horizontal scroll at 200% zoom", async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 720 });
       await page.goto(template.path);
@@ -303,85 +285,6 @@ for (const template of TEMPLATES) {
         mobile: false,
       });
       await expectNoHorizontalScroll(page);
-    });
-
-    test("is readable with JavaScript disabled", async ({ browser }) => {
-      const context = await browser.newContext({ javaScriptEnabled: false });
-      const page = await context.newPage();
-      await page.goto(template.path);
-      expect((await page.locator("main").innerText()).trim().length).toBeGreaterThan(0);
-      await context.close();
-    });
-
-    test("makes the skip link the first Tab stop, with an accessible name and a visible focus style", async ({
-      page,
-    }) => {
-      await page.goto(template.path);
-      await page.keyboard.press("Tab");
-      const skip = page.getByRole("link", { name: "Skip to main content" });
-      await expect(skip).toBeFocused();
-      await expect(skip).toBeVisible();
-      const style = await skip.evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { outlineStyle: s.outlineStyle, outlineWidth: parseFloat(s.outlineWidth) };
-      });
-      expect(style.outlineStyle).not.toBe("none");
-      expect(style.outlineWidth).toBeGreaterThanOrEqual(2);
-    });
-
-    test("keeps focus outlines and controls visible in forced-colours mode", async ({ browser }) => {
-      const context = await browser.newContext({
-        forcedColors: "active",
-        viewport: { width: 390, height: 844 },
-      });
-      const page = await context.newPage();
-      await page.goto(template.path);
-
-      const targets = [
-        page.getByRole("link", { name: "Skip to main content" }),
-        page.locator(MENU_BUTTON),
-        page.locator(THEME_SWITCH),
-        page.locator("footer a").first(),
-      ];
-      for (const target of targets) {
-        await target.focus();
-        await expect(target).toBeVisible();
-        const style = await target.evaluate((el) => {
-          const s = getComputedStyle(el);
-          return { outlineStyle: s.outlineStyle, outlineWidth: parseFloat(s.outlineWidth) };
-        });
-        expect(style.outlineStyle).not.toBe("none");
-        expect(style.outlineWidth).toBeGreaterThanOrEqual(2);
-      }
-
-      await page.locator(MENU_BUTTON).click();
-      for (const link of await page.locator("#primary-nav-list a").all()) {
-        await expect(link).toBeVisible();
-      }
-      await context.close();
-    });
-
-    test("turns off transitions, animations and smooth scrolling with reduced motion", async ({ browser }) => {
-      const context = await browser.newContext({
-        reducedMotion: "reduce",
-        viewport: { width: 390, height: 844 },
-      });
-      const page = await context.newPage();
-      await page.goto(template.path);
-
-      const scrollBehavior = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
-      expect(scrollBehavior).toBe("auto");
-
-      const selectors = ["html", "body", "#primary-nav-list", MENU_BUTTON, THEME_SWITCH, "header", "footer", "main"];
-      for (const selector of selectors) {
-        await expect(page.locator(selector).first()).toBeAttached();
-        const durations = await page.locator(selector).first().evaluate((el) => {
-          const s = getComputedStyle(el);
-          return [s.transitionDuration, s.animationDuration].flatMap((v) => v.split(",").map((d) => parseFloat(d)));
-        });
-        for (const duration of durations) expect(duration, selector).toBe(0);
-      }
-      await context.close();
     });
 
     test("survives WCAG 1.4.12 text spacing at 320 px without horizontal scroll or clipped navigation", async ({
@@ -431,6 +334,98 @@ for (const template of TEMPLATES) {
     });
   });
 }
+
+// The shell is the same header, footer, menu and skip link on every template, so these run on three that draw
+// the three page shells (SHELL_TEMPLATES in templates.ts), not on all of them.
+test.describe("shell on three representative templates", () => {
+  for (const template of SHELL_TEMPLATES) {
+    for (const theme of THEMES) {
+      test(`${template.name}: has zero axe violations with the mobile menu open at phone width in the ${theme} theme`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await setTheme(page, theme);
+        await page.goto(template.path);
+        const button = page.locator(MENU_BUTTON);
+        await button.click();
+        await expect(button).toHaveAttribute("aria-expanded", "true");
+        await expect(page.locator("#primary-nav-list")).toBeVisible();
+        await expectNoAxeViolations(page);
+      });
+    }
+
+    test(`${template.name}: makes the skip link the first Tab stop, with an accessible name and a visible focus style`, async ({
+      page,
+    }) => {
+      await page.goto(template.path);
+      await page.keyboard.press("Tab");
+      const skip = page.getByRole("link", { name: "Skip to main content" });
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeVisible();
+      const style = await skip.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { outlineStyle: s.outlineStyle, outlineWidth: parseFloat(s.outlineWidth) };
+      });
+      expect(style.outlineStyle).not.toBe("none");
+      expect(style.outlineWidth).toBeGreaterThanOrEqual(2);
+    });
+
+    test(`${template.name}: keeps focus outlines and controls visible in forced-colours mode`, async ({ browser }) => {
+      const context = await browser.newContext({
+        forcedColors: "active",
+        viewport: { width: 390, height: 844 },
+      });
+      const page = await context.newPage();
+      await page.goto(template.path);
+
+      const targets = [
+        page.getByRole("link", { name: "Skip to main content" }),
+        page.locator(MENU_BUTTON),
+        page.locator(THEME_SWITCH),
+        page.locator("footer a").first(),
+      ];
+      for (const target of targets) {
+        await target.focus();
+        await expect(target).toBeVisible();
+        const style = await target.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return { outlineStyle: s.outlineStyle, outlineWidth: parseFloat(s.outlineWidth) };
+        });
+        expect(style.outlineStyle).not.toBe("none");
+        expect(style.outlineWidth).toBeGreaterThanOrEqual(2);
+      }
+
+      await page.locator(MENU_BUTTON).click();
+      for (const link of await page.locator("#primary-nav-list a").all()) {
+        await expect(link).toBeVisible();
+      }
+      await context.close();
+    });
+
+    test(`${template.name}: turns off transitions, animations and smooth scrolling with reduced motion`, async ({ browser }) => {
+      const context = await browser.newContext({
+        reducedMotion: "reduce",
+        viewport: { width: 390, height: 844 },
+      });
+      const page = await context.newPage();
+      await page.goto(template.path);
+
+      const scrollBehavior = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+      expect(scrollBehavior).toBe("auto");
+
+      const selectors = ["html", "body", "#primary-nav-list", MENU_BUTTON, THEME_SWITCH, "header", "footer", "main"];
+      for (const selector of selectors) {
+        await expect(page.locator(selector).first()).toBeAttached();
+        const durations = await page.locator(selector).first().evaluate((el) => {
+          const s = getComputedStyle(el);
+          return [s.transitionDuration, s.animationDuration].flatMap((v) => v.split(",").map((d) => parseFloat(d)));
+        });
+        for (const duration of durations) expect(duration, selector).toBe(0);
+      }
+      await context.close();
+    });
+  }
+});
 
 // The contact form's interactive states (SC-009): field errors, a form-level
 // error above Send, and the success panel, in both themes and at both widths.
