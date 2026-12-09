@@ -287,13 +287,14 @@ Each figure is one run. Before is run 48191135407, the last full-tier run before
 | Measure | Before | After |
 |---|---|---|
 | Playwright tests | 1877 in 43 files | 1175 in 37 files |
-| CI `e2e` job | 505 s | pending the pull request's first full CI run |
-| CI Playwright step | 378 s, and the budget step 58 s | pending (one step now, the budget project last) |
-| CI `verify`, full tier, whole run | 525 s | pending |
+| CI `e2e` job | 505 s | 474 s (run 48209698891) |
+| CI Playwright step | 378 s, and the budget step 58 s (436 s) | 389 s (one step now, the budget project last) |
+| CI `verify`, full tier, whole run | 525 s | 496 s |
 | Local `pnpm run verify`, Mac | not re-measured in #261 | not re-measured in #261 |
 
-Locally, the whole of `a11y.spec.ts` takes about 81 s on the `a11y` project. `e2e` is the long pole of CI, so a change
-that does not shorten it shortens `static` and `build-tests` only, which are off the critical path.
+Playwright time in CI fell by 47 s, about half of the 90 s the change aimed for; the browser install took 41 s in the
+after run and 24 s in the before run. Locally, the whole of `a11y.spec.ts` takes about 81 s on the `a11y` project.
+`e2e` is the long pole of CI, so a change that does not shorten it shortens `static` and `build-tests` only, which are off the critical path.
 
 Method:
 
