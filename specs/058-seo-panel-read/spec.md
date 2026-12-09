@@ -54,6 +54,14 @@ Don settled these on 9 December 2026. They are constraints, not open questions:
   `description`; it is drawn on the home page and is not part of this item.
 - No template draws a page's `description` on the page itself; it is used only in the head.
 
+## Clarifications
+
+### Session 2026-12-09
+
+- Q: When an entry's SEO panel canonical names a different address, should the sitemap still list the entry's own
+  address? → A: No. An entry whose panel canonical, once resolved, names an address other than its own public
+  address (on this site or another) is left out of the sitemap, and nothing is listed in its place.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - What Don types in the SEO panel reaches search engines and share cards (Priority: P1)
@@ -102,10 +110,15 @@ part of what "read the panel" means in the row.
 
 1. **Given** a published post, page or project marked noindex, **When** the sitemap is requested, **Then** its
    address is absent.
-2. **Given** no entry is marked noindex, **When** the sitemap is requested, **Then** it lists the same addresses
-   it lists today.
+2. **Given** no entry is marked noindex and no panel canonical names a different address, **When** the sitemap is
+   requested, **Then** it lists the same addresses it lists today.
 3. **Given** a noindex post, **When** the writing listings, topic pages, feed and home page are requested,
    **Then** the post is still listed there (noindex is about search engines only).
+4. **Given** a published post, page or project whose panel canonical names a different address, on this site or
+   another, **When** the sitemap is requested, **Then** the entry's own address is absent and no address is
+   listed in its place.
+5. **Given** a published entry whose panel canonical names its own public address, **When** the sitemap is
+   requested, **Then** its address is still listed.
 
 ---
 
@@ -203,10 +216,14 @@ fallbacks no longer mention the removed fields.
 **Sitemap (stage 1)**
 
 - **FR-009**: The site's sitemap MUST leave out the address of every published post, page and project marked
-  noindex in the panel, and MUST otherwise list exactly the addresses it lists today.
-- **FR-010**: A failed read of noindex information MUST fail the sitemap the way a failed read does today (an
+  noindex in the panel, and, apart from FR-009a, MUST otherwise list exactly the addresses it lists today.
+- **FR-009a**: The site's sitemap MUST leave out the address of every published post, page and project whose panel
+  canonical address, resolved as in FR-005, differs from the entry's own public address (on this site or
+  another), and MUST NOT list any other address in its place. An entry whose panel canonical names its own
+  address stays listed.
+- **FR-010**: A failed read of noindex or canonical information MUST fail the sitemap the way a failed read does today (an
   error that is never cached), never a list that silently includes or drops entries.
-- **FR-011**: A change to an entry's panel noindex flag MUST reach the sitemap no later than any other change to
+- **FR-011**: A change to an entry's panel noindex flag or canonical address MUST reach the sitemap no later than any other change to
   that entry reaches it today (the same cache tags and lifetime).
 - **FR-012**: Noindex MUST NOT remove an entry from listings, topic and series pages, the feed, reading paths or
   the home page.
@@ -235,7 +252,7 @@ fallbacks no longer mention the removed fields.
 **Tests, docs and record**
 
 - **FR-019**: The seeded test site MUST hold panel values for at least one post, one page and one project
-  (including one noindex entry), and entries with an empty panel, so stages 1 and 3 are tested against seeded
+  (including one noindex entry and one whose canonical names a different address), and entries with an empty panel, so stages 1 and 3 are tested against seeded
   content (Principle I). Each test names its layer, at the cheapest layer that can observe the behaviour.
 - **FR-020**: `docs/content-model.md` and `docs/writing.md` MUST describe the SEO panel as the place for search
   title, description, share image, canonical address and noindex, what each falls back to, and that noindex
@@ -263,8 +280,8 @@ fallbacks no longer mention the removed fields.
 - **SC-001**: With every panel empty, 100% of public addresses serve the same head metadata as before stage 1.
 - **SC-002**: A value typed in any of the five panel fields of a post, page or project appears in that entry's
   head metadata after publishing, for all three collections.
-- **SC-003**: 0 noindex entries appear in the sitemap, and every indexable address it listed before still
-  appears.
+- **SC-003**: 0 noindex entries and 0 entries whose panel canonical names a different address appear in the
+  sitemap, and every other address it listed before still appears.
 - **SC-004**: After stage 2, all 14 page and project descriptions read on the live site are unchanged from before
   the move.
 - **SC-005**: After stage 3, the content model has 4 fewer fields, and the baseline, types, fixtures and docs
@@ -293,7 +310,7 @@ fallbacks no longer mention the removed fields.
   longer reads them.
 - **Seeding panel values**: EmDash's seed format has no per-entry SEO values (`seed/types.ts` in EmDash 1.7.0),
   so the seeded test site needs another first-party way to set them; the plan names it.
-- **The sitemap's noindex source** is the plan's choice. A per-entry single-entry read for every sitemap address
+- **The sitemap's noindex and canonical source** is the plan's choice; both values come from the same panel row. A per-entry single-entry read for every sitemap address
   would multiply reads; reading EmDash's private tables adds to what F5 plans to remove. The plan weighs the
   first-party options (Principle III) and states the cost.
 - **Purge on a panel-only change** behaves as any save of the entry does today; checking purge is item F3.
