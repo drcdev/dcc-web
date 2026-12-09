@@ -249,7 +249,7 @@ before committing (`bash scripts/run-guarded.sh 300 pnpm exec vitest run tests/u
 
 ### W3: Write the `/change` skill and delete the four old skills
 
-- [ ] Done
+- [x] Done
 
 **Files:** new `.claude/skills/change/SKILL.md`; delete `.claude/skills/deliver/`, `tweak/`, `squash/`, `chore/`.
 Read `.claude/skills/change/frame.md` (written by W2) first and refer to its sections by name; restate none of it.
