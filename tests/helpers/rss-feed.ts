@@ -34,6 +34,17 @@ const isAbsoluteUrl = (value: string) => {
   }
 };
 
+// "Required channel elements" and "Optional channel elements": the elements RSS 2.0 defines for a channel (item is the
+// channel's items). "Elements of <item>": the elements it defines for an item. "Extending RSS": anything else must be
+// in a namespace, so an unprefixed child outside these lists is a problem.
+const CHANNEL_ELEMENTS = new Set([
+  "title", "link", "description", "language", "copyright", "managingEditor", "webMaster", "pubDate", "lastBuildDate",
+  "category", "generator", "docs", "cloud", "ttl", "image", "rating", "textInput", "skipHours", "skipDays", "item",
+]);
+const ITEM_ELEMENTS = new Set(["title", "link", "description", "author", "category", "comments", "enclosure", "guid", "pubDate", "source"]);
+const unknownElements = (node: Node, allowed: Set<string>) =>
+  Object.keys(node).filter((key) => !key.startsWith("@_") && key !== "#text" && !key.includes(":") && !allowed.has(key));
+
 /** Problems with one RFC 822 date, or `undefined` when it is a real date. */
 function dateProblem(value: string): string | undefined {
   const match = RFC822.exec(value);
@@ -74,6 +85,9 @@ export function rssProblems(xml: string): string[] {
   for (const name of ["title", "link", "description"]) {
     if (!text(channel[name])) problems.push(`the channel has no ${name}`);
   }
+  for (const name of unknownElements(channel, CHANNEL_ELEMENTS)) {
+    problems.push(`the channel has the element <${name}>, which RSS 2.0 does not define and which is not in a namespace`);
+  }
   const channelLink = text(channel["link"]);
   if (channelLink && !isAbsoluteUrl(channelLink)) problems.push(`the channel link "${channelLink}" is not an absolute http or https URL`);
 
@@ -96,6 +110,9 @@ export function rssProblems(xml: string): string[] {
     const label = `item ${index + 1}`;
     // "Elements of <item>": all optional, but at least one of title or description must be present.
     if (!text(item["title"]) && !text(item["description"])) problems.push(`${label} has neither a title nor a description (needs title or description)`);
+    for (const name of unknownElements(item, ITEM_ELEMENTS)) {
+      problems.push(`${label} has the element <${name}>, which RSS 2.0 does not define and which is not in a namespace`);
+    }
     // "Elements of <item>", link: the URL of the item.
     const link = text(item["link"]);
     if (item["link"] !== undefined && !isAbsoluteUrl(link)) problems.push(`${label} link "${link}" is not an absolute http or https URL`);

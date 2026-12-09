@@ -18,7 +18,7 @@ export type ScanExpectation = {
   axeExceptions?: { rule: string; selector: string; why: string }[];
 };
 
-// The two addresses that differ from the default, as fixed literals (never computed from the seed):
+// The addresses that differ from the default, as fixed literals (never computed from the seed):
 // a page whose body starts with a level-1 heading draws a second h1 as written (rule 32), and the seeded
 // built-in-blocks post holds exactly one post body.
 export const EXPECTED: Record<string, ScanExpectation> = {

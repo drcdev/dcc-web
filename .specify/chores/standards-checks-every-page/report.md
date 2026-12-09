@@ -134,3 +134,16 @@ figure is recorded and named in the PR body, not tuned away.
 - Content security policy recording on the interaction-state axe tests, if wanted.
 - The after-measurement from this PR's first full-tier run.
 - Test-first evidence (LOW-5).
+
+## Round 2
+
+Closed:
+
+- LOW-2: `scanAddress` now soft-asserts that each `axeExceptions` entry matched a node; a probe selector of `#nope` failed with the real heading-order violation and the "matched nothing" message.
+- LOW-3: the `addresses.ts` comment now reads "The addresses that differ from the default".
+- LOW-4: the `axe.ts` comment names `addresses.ts` as where `EXPECTED` lives.
+- LOW-6: `rss-feed.ts` has channel and item element allow-lists from the RSS 2.0 specification; two unit cases (unknown unprefixed item and channel element) were seen failing first.
+- LOW-7: `docs/testing.md` says a reference dangles by naming the collection's draft, and a picture by naming a media record not in the library.
+- LOW-9: the blank lines in `a11y.spec.ts` are collapsed and the top comment rewrapped.
+
+Remaining for the PR body: LOW-1, LOW-5 and LOW-8.

@@ -1,13 +1,12 @@
-// Accessibility gate (successor of placeholder.a11y.spec.ts). Runs axe with every WCAG 2.0/2.1/2.2 A and AA tag
-// plus axe's best-practice rules (the list is in axe.ts)
-// (FR-020, FR-020a, FR-020b, FR-021, FR-021a, FR-022a, FR-027, SC-002; contracts/verify-gate.md). What this file holds:
+// Accessibility gate (successor of placeholder.a11y.spec.ts). Runs axe with every WCAG 2.0/2.1/2.2 A and AA tag plus
+// axe's best-practice rules (the list is in axe.ts) (FR-020, FR-020a, FR-020b, FR-021, FR-021a, FR-022a, FR-027, SC-002;
+// contracts/verify-gate.md). What this file holds:
 //   - the sitemap-driven scan: every address in the sitemap at phone and desktop width in both themes, each also
 //     checked for CSP violations, status, one h1 (none outside main, and the first heading an h1) and no CSS
-//     transition while loading; and the list of addresses outside
-//     the sitemap, scanned the same way;
-//   - four per-template tests, run once for every page template: a non-empty title and lang="en" (the heading
-//     and landmark structure is held by the scan), readable with JavaScript off with an axe scan, no sideways scroll at 200%
-//     zoom, and no clipped navigation or sideways scroll with WCAG 1.4.12 text spacing;
+//     transition while loading; and the list of addresses outside the sitemap, scanned the same way;
+//   - four per-template tests, run once for every page template: a non-empty title and lang="en" (the heading and
+//     landmark structure is held by the scan), readable with JavaScript off with an axe scan, no sideways scroll at
+//     200% zoom, and no clipped navigation or sideways scroll with WCAG 1.4.12 text spacing;
 //   - the shell checks (menu open, skip link, forced colours, reduced motion), run on the three shell templates only
 //     (SHELL_TEMPLATES);
 //   - the contact, portfolio and blog templates, and the blog states the default views do not show.
@@ -19,8 +18,6 @@ import { FIXTURE_SITE, SHELL_TEMPLATES, TEMPLATES } from "./templates.ts";
 import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 import { stubQuestionsApi, type StubResponse } from "./questions-stub.ts";
-
-
 
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },
@@ -110,6 +107,13 @@ async function scanAddress(page: Page, address: string, size: Size, theme: Theme
       ),
     }))
     .filter((v) => v.nodes.length > 0);
+  // An exception that matches no node is stale: it hides nothing, so it must go.
+  for (const e of expected.axeExceptions ?? []) {
+    const matched = results.violations.some(
+      (v) => v.id === e.rule && v.nodes.some((n) => n.target.join(" ") === e.selector),
+    );
+    expect.soft(matched, `${shown}: the axe exception ${e.rule} ${e.selector} matched nothing; remove it (#273)`).toBe(true);
+  }
   expect
     .soft(
       violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),

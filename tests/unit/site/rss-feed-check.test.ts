@@ -46,6 +46,8 @@ describe("rssProblems", () => {
     ["an item with neither title nor description", feed("", item("<link>https://example.test/a/</link>")), /title or description/],
     ["an empty category", feed("", item("<title>A</title><category></category>")), /category/],
     ["an undeclared dc: prefix", feed("", item("<title>A</title><dc:creator>Don</dc:creator>")), /dc/],
+    ["an unprefixed element RSS 2.0 does not define in an item", feed("", item("<title>A</title><thumbnail>x</thumbnail>")), /item 1.*thumbnail/],
+    ["an unprefixed element RSS 2.0 does not define in the channel", feed("<thumbnail>x</thumbnail>"), /channel.*thumbnail/],
     ["a bad dcterms:modified", feed("", item('<title>A</title><dcterms:modified>last week</dcterms:modified>'), 'version="2.0" xmlns:dcterms="http://purl.org/dc/terms/"'), /dcterms:modified/],
   ];
 

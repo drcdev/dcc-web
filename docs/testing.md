@@ -275,8 +275,9 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
   optional field empty and every reference dangling, to hold the templates to that: the post and the project
   `fixture-empty`, the career step `00-empty-step`, and four pages, `fixture-empty-default`, `fixture-empty-home`,
   `fixture-empty-about` and `fixture-empty-contact`, one for each page template because each template reads
-  different optional fields. A reference dangles by naming a slug that does not exist, and a picture by naming a
-  media record that does not exist. The reading-path one is `fixture-path-empty`, whose items all name entries that
+  different optional fields. A reference dangles by naming the collection's draft, which a visitor never sees (EmDash
+  skips a reference to a missing entry when it applies the seed), and a picture by naming a media record that is not
+  in the library. The reading-path one is `fixture-path-empty`, whose items all name entries that
   do not exist. There is no empty Now entry: every Now field is required and Now has no reference. The sitemap scan
   covers the addresses of the empty entries, and `tests/e2e/empty-entries-seeded.spec.ts` checks what each leaves
   out.
