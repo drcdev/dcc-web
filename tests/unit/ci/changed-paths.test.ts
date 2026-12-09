@@ -39,7 +39,7 @@ const UNSAFE = [
   ".github/dependabot.yml",
   "setup/github-ruleset.json",
   "nested/VOICE.md",
-  "docs/setup.md",
+  "docs/operations.md",
   "docs/pages.md",
   "docs/design-source.md",
   "README.md",

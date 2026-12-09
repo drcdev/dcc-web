@@ -12,9 +12,9 @@ spacing, colour or class names.
 | Layer | Command | What only it can show | Files |
 |---|---|---|---|
 | secretlint, lint, typecheck | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck` | A committed secret, a lint error, type drift | Whole repository. Secretlint skips the old records under `specs/`, `.specify/chores/` and `.specify/bugs/` (decision 6 in `docs/complexity-review.md`), and `tests/unit/ci/secretlint.test.ts` proves it reports a planted secret on live paths and skips those three |
-| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the HTML-validity and RSS 2.0 helpers, the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 122 files |
+| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the HTML-validity and RSS 2.0 helpers, the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 101 files |
 | Component | `pnpm run test:unit`, same project | One Astro component or template rendered through the container API | `tests/component/**`, 61 files |
-| Shell-script | `pnpm run test:scripts`, Vitest `scripts` project | What Don's shell scripts and the `content:pull` runner do when run, in a sandbox: the restore drill, the backup and CMS-resource scripts, `scripts/run-guarded.sh` and the content-pull runner. CI runs them only when a path they can read changed (see "Shell-script tests") | `tests/scripts/**`, 5 files, about a minute |
+| Shell-script | `pnpm run test:scripts`, Vitest `scripts` project | What Don's shell scripts and the `content:pull` runner do when run, in a sandbox: the restore drill, the backup script, `scripts/run-guarded.sh` and the content-pull runner. CI runs them only when a path they can read changed (see "Shell-script tests") | `tests/scripts/**`, 4 files, about a minute |
 | Build | `pnpm run test:build`, Vitest `build` project | What only the output of a real `astro build` shows (below) | `tests/build/production-build.test.ts`, one file, one build |
 | Worker | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with a local D1 where one is used | `worker/test/`, 16 test files |
 | E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px, valid HTML of every scanned address and the RSS 2.0 rules of the served feed | 846 tests |
@@ -207,10 +207,10 @@ and any path not recognised.
 
 The rule fails closed. The tests also run on every full-tier push to `main`, whatever the paths, and whenever the event is
 unknown, the diff could not be computed or is empty, or a path is malformed. The skip-safe and docs tiers never
-run them, because a change in those tiers cannot touch anything they read. The setup-check tests (`github-*`,
-`drift.test.ts` and the rest of `tests/unit/setup/`) stay in the always-run `unit` project: all of them together
-take 0.4 s, and they hold `.github/`, `setup/` and CODEOWNERS in step, so making them path-conditional would save
-nothing and widen what could slip through.
+run them, because a change in those tiers cannot touch anything they read. The setup-check tests (`drift.test.ts`
+and the rest of `tests/unit/setup/`) stay in the always-run `unit` project: all of them together take well under a
+second, and they hold `setup/github-ruleset.json` against the CI job names and validate `setup/config.json`, so
+making them path-conditional would save nothing and widen what could slip through.
 
 `pnpm run test:scripts -- --reporter=json` drops the extra flag. For a JSON report run
 `pnpm exec vitest run --project scripts --reporter=json`.

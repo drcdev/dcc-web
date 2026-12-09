@@ -442,7 +442,7 @@ files named in it, run under the guard.
 
 ### W7: Retire `docs/setup.md` and clear the remaining references
 
-- [ ] Delete `docs/setup.md` and remove the last references to it.
+- [x] Delete `docs/setup.md` and remove the last references to it.
 - Files:
   - `docs/setup.md` (delete).
   - `tests/unit/site/docs-named-paths.test.ts:29-30`: remove the `being` and `version` exemptions, as their own

@@ -26,8 +26,6 @@ const pathExemptions = new Set([
 const scriptExemptions = new Set([
   "exec", // a pnpm built-in command, not a package script
   "emdash", // a package bin (node_modules/.bin/emdash) that `pnpm emdash` runs, not a package script
-  "being", // prose in docs/setup.md ("pnpm being ..."); goes when D1 retires that doc
-  "version", // prose in docs/setup.md ("pnpm version matches"), not a command; goes with that doc
 ]);
 
 describe("docs name only things that exist", () => {

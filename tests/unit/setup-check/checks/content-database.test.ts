@@ -31,7 +31,6 @@ describe("checks/content-database (item 19)", () => {
     expect(result.details.join(" ")).toContain("dcc-web-content-preview");
     expect(result.nextAction).toMatch(/dcc-web-content/);
     expect(result.nextAction).toMatch(/dashboard/);
-    expect(result.nextAction).not.toMatch(/cms-resources/);
   });
 
   it("is missing when an ID does not match wrangler.jsonc", async () => {
