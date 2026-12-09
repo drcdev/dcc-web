@@ -232,7 +232,7 @@ files named in it, run under the guard.
 
 ### W1: Delete the address comparison
 
-- [ ] Delete `scripts/site-check/reference.ts`, `scripts/site-check/cli.ts`, `tests/unit/site-check/capture.test.ts`,
+- [x] Delete `scripts/site-check/reference.ts`, `scripts/site-check/cli.ts`, `tests/unit/site-check/capture.test.ts`,
   `compare.test.ts` and `cli.test.ts`.
 - Files: those five. Check three things first:
   - Nothing else imports them: `git grep -n "site-check/reference\|site-check/cli"` outside the old records and
