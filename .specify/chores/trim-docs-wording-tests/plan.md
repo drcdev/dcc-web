@@ -189,16 +189,16 @@ item leaves the tree green. Each implement subagent runs the targeted Vitest fil
 
 ### W2: Delete the remaining doc-wording tests and blocks
 
-- [ ] Delete `tests/unit/setup/docs-structure.test.ts`.
-- [ ] `tests/unit/content-model/description.test.ts`: delete the six blocks named in the mapping (titles
+- [x] Delete `tests/unit/setup/docs-structure.test.ts`.
+- [x] `tests/unit/content-model/description.test.ts`: delete the six blocks named in the mapping (titles
   starting "accounts for every top-level key", "says for each key what it becomes", "lists no project key",
   "says projects are filled", "settles each lost rule", "carries the numbered list of lost rules"), the
   `fileSchemas` constant and its comment, and the header comment's "accounts for every setting of the file
   collections it replaces (FR-018, FR-019)". Keep every other block and helper still used; remove a helper
   only if nothing uses it after the cut (`names` and `section` are still used).
-- [ ] `tests/unit/site/deploy-preview.test.ts`: delete the describe "docs/setup.md {#workers-builds}" and any
+- [x] `tests/unit/site/deploy-preview.test.ts`: delete the describe "docs/setup.md {#workers-builds}" and any
   import used only by it. Keep the other two describes.
-- [ ] `tests/unit/site/design-source.test.ts`: delete the describe "docs/design-source.md" and the doc-path
+- [x] `tests/unit/site/design-source.test.ts`: delete the describe "docs/design-source.md" and the doc-path
   helpers it alone uses; keep ".gitignore and src/ have no .reference leakage"; `git mv` the file to
   `tests/unit/site/reference-leakage.test.ts`.
 - Files: the four test files. Test: existing; removal mapped above. Run the three remaining files, then the

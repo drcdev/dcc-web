@@ -110,26 +110,3 @@ describe("scripts/deploy/preview.ts run as a child process", () => {
     expect(`${result.stdout ?? ""}${result.stderr ?? ""}`).not.toContain(secretLikeValue);
   });
 });
-
-describe("docs/setup.md {#workers-builds}", () => {
-  const setupMdPath = fileURLToPath(new URL("../../../docs/setup.md", import.meta.url));
-  const contents = readFileSync(setupMdPath, "utf-8");
-  const sectionStart = contents.indexOf("{#workers-builds}");
-  const nextSectionStart = contents.indexOf("\n## ", sectionStart);
-  const section = contents.slice(sectionStart, nextSectionStart === -1 ? undefined : nextSectionStart);
-
-  it("exists", () => {
-    expect(sectionStart).toBeGreaterThan(-1);
-  });
-
-  it("names pnpm run deploy:preview as the preview command on dcc-web", () => {
-    expect(section).toContain("pnpm run deploy:preview");
-    expect(section).toMatch(/preview command[^.]*`pnpm run deploy:preview`/i);
-    expect(section).toContain("Worker Previews");
-  });
-
-  it("says the build command stays pnpm run build and points to the production deploy command", () => {
-    expect(section).toMatch(/build command[^.]*unchanged/i);
-    expect(section).toContain("pnpm run deploy:production");
-  });
-});
