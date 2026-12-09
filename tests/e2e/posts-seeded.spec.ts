@@ -13,6 +13,7 @@
 // Not listed anywhere: fixture-draft (a draft) and `all` (a published post whose slug is a reserved
 // code-route name, so the listing route wins).
 import { test, expect, type Page } from "@playwright/test";
+import { rssProblems } from "../helpers/rss-feed.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
 const PAGE_SIZE = 12;
@@ -261,6 +262,12 @@ test.describe("feed, sitemap, redirect", () => {
     for (const slug of PUBLISHED) expect(xml, slug).toContain(link(slug));
     for (const slug of [...HIDDEN, "all"]) expect(xml, slug).not.toContain(path(slug));
     expect(xml).not.toContain("A draft post");
+  });
+
+  test("R6 the served feed is a valid RSS 2.0 feed", async ({ request }) => {
+    const response = await request.get("/writing/rss.xml");
+    expect(response.status()).toBe(200);
+    expect(rssProblems(await response.text())).toEqual([]);
   });
 
   // FR-016 (slice 9) changes R10, R11 and R12: the sitemap index, the built sitemap and sitemap-writing.xml become

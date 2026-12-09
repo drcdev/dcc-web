@@ -324,7 +324,7 @@ Steps:
 
 ### W4 — The served feed is a valid RSS 2.0 feed
 
-- [ ] Done.
+- [x] Done.
 
 Files: `package.json` and `pnpm-lock.yaml` (`fast-xml-parser` `5.12.1`, exact, the version `@astrojs/rss` already
 resolves in the lockfile); new `tests/helpers/rss-feed.ts`; new `tests/unit/site/rss-feed-check.test.ts`;
