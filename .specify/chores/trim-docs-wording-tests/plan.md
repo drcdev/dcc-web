@@ -219,7 +219,7 @@ item leaves the tree green. Each implement subagent runs the targeted Vitest fil
 
 ### W4: Trim `docs/operations.md`
 
-- [ ] Remove "Why the site is set up this way" (18-34) per Decision 10 and "Restore drill record" (137-214)
+- [x] Remove "Why the site is set up this way" (18-34) per Decision 10 and "Restore drill record" (137-214)
   per Decisions 11 and 12; rewrite the lead (3-5) without "the record of the one real restore drill"; fix
   line 9's citation and line 100's "The drill below".
 - Files: `docs/operations.md`. Test: `no behaviour: n/a (docs wording)`; run `docs-named-paths.test.ts`
