@@ -177,13 +177,13 @@ item leaves the tree green. Each implement subagent runs the targeted Vitest fil
 
 ### W1: Add the path and script check over every doc, then delete four doc-wording files
 
-- [ ] Write `tests/unit/site/docs-named-paths.test.ts` (layer: unit) per Decisions 2 and 5: one `it.each`
+- [x] Write `tests/unit/site/docs-named-paths.test.ts` (layer: unit) per Decisions 2 and 5: one `it.each`
   per doc file under `docs/` (recursive, `.md`) for paths, one for pnpm scripts, and the two "keeps the
   secrets out of the record" blocks for `docs/writing.md` and `docs/operations.md`. Test-first: run it on
   today's docs without the exemptions and see it fail on exactly `docs/testing.md` (`.emdash/seed.json`,
   `src/content/`) and `docs/setup.md` (`being`, `version`); add the named exemptions and see it pass. Also
   make it fail for the right reason once by naming a missing path in a scratch copy (do not commit that).
-- [ ] Then delete `tests/unit/site/docs-writing-structure.test.ts`, `tests/unit/site/docs-operations-structure.test.ts`,
+- [x] Then delete `tests/unit/site/docs-writing-structure.test.ts`, `tests/unit/site/docs-operations-structure.test.ts`,
   `tests/unit/site/docs-content-structure.test.ts` and `tests/unit/setup/docs-dns.test.ts`.
 - Files: the five above. Test: new-first as described; run the new file and the unit project.
 
