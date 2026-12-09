@@ -206,13 +206,13 @@ item leaves the tree green. Each implement subagent runs the targeted Vitest fil
 
 ### W3: Trim `docs/content-model.md` to the current model
 
-- [ ] Remove lines 9-14's slice history (keep "The seed holds the model only…" and one sentence that all
+- [x] Remove lines 9-14's slice history (keep "The seed holds the model only…" and one sentence that all
   content is in the database and none in files), the three closing sections (`## From files`, `## Lost
   rules`, `## Lost guarantees`, 364-497), and every "slice <n>" phrase in the kept sections, per Decision 9.
-- [ ] Rewrite the lost-rule citations per Decision 8 (table cells at 47, 48, 52, 97-99, 115, 169, 177,
+- [x] Rewrite the lost-rule citations per Decision 8 (table cells at 47, 48, 52, 97-99, 115, 169, 177,
   183-185, 217, 222-226, 230, 240-241, 255, 294, and the notes at 65, 67, 69, 151, 279; recheck with
   `grep -nE 'lost|\([0-9]+\)'`).
-- [ ] Line 83: cite `docs/writing.md`, "Writing and publishing a post", not `docs/operations.md`.
+- [x] Line 83: cite `docs/writing.md`, "Writing and publishing a post", not `docs/operations.md`.
 - Files: `docs/content-model.md`. Test: `no behaviour: n/a (docs wording)`; run
   `tests/unit/content-model/description.test.ts` and `tests/unit/site/docs-named-paths.test.ts` (the kept
   pin reads the collection, Taxonomies and Menus sections).
