@@ -2,7 +2,7 @@
 export const prerender = false;
 // All posts, `/writing/all/` and `/writing/all/{n}/`, drawn on request from the published posts EmDash holds
 // (slice 8, R3; spec 008 US4; contracts/blog-pages.md "All posts"; FR-012, FR-014, FR-030, FR-047, FR-048).
-// `paginate()` of Astro only runs in getStaticPaths(), so the page is cut by src/lib/cms/pagination.ts: page 1
+// `paginate()` of Astro only runs in getStaticPaths(), so the page is cut by src/lib/cms/post-listing.ts: page 1
 // at the bare address, no `/1/`, and a page past the last or a non-number answers the not-found page. With no
 // posts it is one empty page that keeps the heading, the topic pill row and a plain message. A post whose
 // slug is `all` is never listed and never served here: this route wins and the reader drops it.
@@ -11,26 +11,11 @@ import CardGrid from "../../../components/post/CardGrid.astro";
 import Pagination from "../../../components/post/Pagination.astro";
 import TopicPillRow from "../../../components/post/TopicPillRow.astro";
 import { blog } from "../../../config/blog.ts";
-import { cacheWithShell } from "../../../lib/cms/cache.ts";
-import { answerNotFound, answerReadFailure } from "../../../lib/cms/failure.ts";
-import { pageNumber, paginate } from "../../../lib/cms/pagination.ts";
-import { getPublishedPosts } from "../../../lib/cms/posts.ts";
-import { getSiteNavigation } from "../../../lib/cms/navigation.ts";
+import { readPostListing } from "../../../lib/cms/post-listing.ts";
 
-const number = pageNumber(Astro.params.page);
-if (number === undefined) return answerNotFound(Astro);
-let read: Awaited<ReturnType<typeof getPublishedPosts>>;
-let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
-try {
-  [read, navigationRead] = await Promise.all([getPublishedPosts(), getSiteNavigation()]);
-} catch (error) {
-  return answerReadFailure(Astro, error);
-}
-const page = paginate(read.posts, number);
-if (!page) return answerNotFound(Astro);
-
-cacheWithShell(Astro.cache, read.cacheHint, ["posts"], navigationRead.cacheHint);
-const navigation = navigationRead.navigation;
+const listing = await readPostListing(Astro, (posts) => posts);
+if (listing instanceof Response) return listing;
+const { page, navigation } = listing;
 const suffix = page.page > 1 ? `, page ${page.page}` : "";
 const heading = `All posts${suffix}`;
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;

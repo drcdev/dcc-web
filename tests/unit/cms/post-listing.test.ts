@@ -1,0 +1,79 @@
+// The shared preamble of the four listing routes (all posts, two series, a topic). Layer: unit.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { getPublishedPosts, getSiteNavigation } = vi.hoisted(() => ({ getPublishedPosts: vi.fn(), getSiteNavigation: vi.fn() }));
+vi.mock("emdash/runtime", () => ({ getDb: vi.fn() }));
+vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
+vi.mock("../../../src/lib/cms/navigation.ts", () => ({ getSiteNavigation }));
+
+import { readPostListing } from "../../../src/lib/cms/post-listing.ts";
+
+const NAVIGATION = { header: [], footer: [] };
+
+function context(page?: string) {
+  const set = vi.fn();
+  const rewrite = vi.fn(async (path: string) => new Response(path, { status: path === "/404" ? 200 : 500 }));
+  return { params: { page }, cache: { set }, rewrite, set };
+}
+
+const posts = (count: number) => Array.from({ length: count }, (_, i) => ({ slug: `p${i}` }));
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  getPublishedPosts.mockReset().mockResolvedValue({ posts: posts(3), cacheHint: { tags: ["entry-1"] } });
+  getSiteNavigation.mockReset().mockResolvedValue({ navigation: NAVIGATION, cacheHint: { tags: ["pages"] } });
+});
+
+describe("readPostListing", () => {
+  it("answers not-found for an invalid page number without reading", async () => {
+    const ctx = context("1");
+    const result = await readPostListing(ctx as never, (all) => all);
+    expect(result).toBeInstanceOf(Response);
+    expect((result as Response).status).toBe(404);
+    expect(getPublishedPosts).not.toHaveBeenCalled();
+    expect(ctx.set).not.toHaveBeenCalled();
+  });
+
+  it("answers the read failure when a read throws", async () => {
+    getPublishedPosts.mockRejectedValue(new Error("db down"));
+    const ctx = context();
+    const result = (await readPostListing(ctx as never, (all) => all)) as Response;
+    expect(result.status).toBe(500);
+    expect(ctx.rewrite).toHaveBeenCalledWith("/500");
+    expect(ctx.set).not.toHaveBeenCalled();
+  });
+
+  it("answers not-found when select returns undefined, after the read", async () => {
+    const ctx = context();
+    const result = (await readPostListing(ctx as never, () => undefined)) as Response;
+    expect(result.status).toBe(404);
+    expect(getPublishedPosts).toHaveBeenCalledTimes(1);
+    expect(ctx.set).not.toHaveBeenCalled();
+  });
+
+  it("answers not-found for a page past the last", async () => {
+    const ctx = context("9");
+    const result = (await readPostListing(ctx as never, (all) => all)) as Response;
+    expect(result.status).toBe(404);
+    expect(ctx.set).not.toHaveBeenCalled();
+  });
+
+  it("returns the page and the navigation, and tags the response with posts, the hint and the shell", async () => {
+    const ctx = context();
+    const result = await readPostListing(ctx as never, (all) => all.slice(0, 2));
+    expect(result).not.toBeInstanceOf(Response);
+    const { page, navigation } = result as { page: { items: unknown[]; page: number }; navigation: unknown };
+    expect(page.items).toHaveLength(2);
+    expect(page.page).toBe(1);
+    expect(navigation).toBe(NAVIGATION);
+    expect(ctx.set).toHaveBeenCalledTimes(1);
+    const { tags } = ctx.set.mock.calls[0]![0] as { tags: string[] };
+    expect([...tags].sort()).toEqual(["entry-1", "pages", "posts"]);
+  });
+
+  it("gives select the posts the read returned", async () => {
+    const select = vi.fn((all: unknown[]) => all);
+    await readPostListing(context() as never, select as never);
+    expect(select).toHaveBeenCalledWith(posts(3));
+  });
+});

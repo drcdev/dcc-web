@@ -9,31 +9,14 @@ export const prerender = false;
 // all posts (the markup is in components/post/TopicPage.astro).
 import TopicPage from "../../../../components/post/TopicPage.astro";
 import { topics } from "../../../../config/topics.ts";
-import { cacheWithShell } from "../../../../lib/cms/cache.ts";
-import { answerNotFound, answerReadFailure } from "../../../../lib/cms/failure.ts";
-import { pageNumber, paginate } from "../../../../lib/cms/pagination.ts";
-import { getPublishedPosts } from "../../../../lib/cms/posts.ts";
+import { readPostListing } from "../../../../lib/cms/post-listing.ts";
 import { isInTopic, topicPageIds } from "../../../../lib/cms/topics.ts";
-import { getSiteNavigation } from "../../../../lib/cms/navigation.ts";
 
 const id = Astro.params.topic ?? "";
-const number = pageNumber(Astro.params.page);
-if (number === undefined) return answerNotFound(Astro);
-let read: Awaited<ReturnType<typeof getPublishedPosts>>;
-let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
-try {
-  [read, navigationRead] = await Promise.all([getPublishedPosts(), getSiteNavigation()]);
-} catch (error) {
-  return answerReadFailure(Astro, error);
-}
-if (!topicPageIds(read.posts, topics).includes(id)) return answerNotFound(Astro);
-const page = paginate(
-  read.posts.filter((post) => isInTopic(post, id)),
-  number,
+const listing = await readPostListing(Astro, (posts) =>
+  topicPageIds(posts, topics).includes(id) ? posts.filter((post) => isInTopic(post, id)) : undefined,
 );
-if (!page) return answerNotFound(Astro);
-
-cacheWithShell(Astro.cache, read.cacheHint, ["posts"], navigationRead.cacheHint);
+if (listing instanceof Response) return listing;
 ---
 
-<TopicPage topic={id} page={page} navigation={navigationRead.navigation} />
+<TopicPage topic={id} page={listing.page} navigation={listing.navigation} />

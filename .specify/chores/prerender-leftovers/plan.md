@@ -275,7 +275,7 @@ Each item leaves the tree green. Implementers run the targeted files named under
 
 ### W5: One helper for the listing routes' preamble
 
-- [ ] Test-first: write `tests/unit/cms/post-listing.test.ts`, see it fail, then add the helper and move the routes
+- [x] Test-first: write `tests/unit/cms/post-listing.test.ts`, see it fail, then add the helper and move the routes
   onto it.
 - Files: new `src/lib/cms/post-listing.ts`, new `tests/unit/cms/post-listing.test.ts`,
   `src/pages/writing/all/[...page].astro`, `src/pages/writing/convergence/[...page].astro`,
