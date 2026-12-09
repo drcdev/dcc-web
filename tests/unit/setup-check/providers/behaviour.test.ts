@@ -49,12 +49,12 @@ describe("Cloudflare provider error handling", () => {
     }
     const fakeClient = {
       zones: {
-        get: vi.fn().mockRejectedValue(new FakeAuthError()),
+        list: () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new FakeAuthError()) }) }),
       },
     };
     const reader = createCloudflareReader({ client: fakeClient as never, token: "secret-token-value" });
-    await expect(reader.getZone("zone-id")).rejects.toBeInstanceOf(ProviderAccessError);
-    await expect(reader.getZone("zone-id")).rejects.toThrow(/permission|access|read/i);
+    await expect(reader.listZones("drc.dev")).rejects.toBeInstanceOf(ProviderAccessError);
+    await expect(reader.listZones("drc.dev")).rejects.toThrow(/permission|access|read/i);
   });
 
   it.each([
@@ -82,13 +82,17 @@ describe("Cloudflare provider error handling", () => {
   it("redacts the configured API token out of any thrown error message", async () => {
     const fakeClient = {
       zones: {
-        get: vi.fn().mockRejectedValue(new Error("request failed with token secret-token-value in header")),
+        list: () => ({
+          [Symbol.asyncIterator]: () => ({
+            next: () => Promise.reject(new Error("request failed with token secret-token-value in header")),
+          }),
+        }),
       },
     };
     const reader = createCloudflareReader({ client: fakeClient as never, token: "secret-token-value" });
     try {
-      await reader.getZone("zone-id");
-      expect.unreachable("expected getZone to throw");
+      await reader.listZones("drc.dev");
+      expect.unreachable("expected listZones to throw");
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       expect(message).not.toContain("secret-token-value");

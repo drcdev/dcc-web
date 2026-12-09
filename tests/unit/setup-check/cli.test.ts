@@ -10,17 +10,11 @@ import type { CheckResult, ProviderContext, SetupItem } from "../../../scripts/s
 
 function fakeCtx(overrides: Partial<ProviderContext> = {}): ProviderContext {
   return {
-    github: { api: vi.fn(), authStatus: vi.fn() } as never,
+    github: { api: vi.fn() } as never,
     cloudflare: {
-      verifyToken: vi.fn(),
-      getZone: vi.fn(),
       listZones: vi.fn(),
-      listDnsRecords: vi.fn(),
       getWorkerScript: vi.fn(),
-      getWorkersSubdomain: vi.fn(),
-      listWebAnalyticsSites: vi.fn(),
     } as never,
-    dns: { resolve: vi.fn(), resolveNameservers: vi.fn() } as never,
     http: { get: vi.fn(), head: vi.fn() } as never,
     env: { get: vi.fn(() => undefined), has: vi.fn(() => false) },
     fs: { readText: vi.fn(() => null), readJson: vi.fn(() => null), exists: vi.fn(() => false), listFiles: vi.fn(() => []) },
@@ -29,7 +23,7 @@ function fakeCtx(overrides: Partial<ProviderContext> = {}): ProviderContext {
   };
 }
 
-function fakeItem(id: string, order: number, check: SetupItem["check"], dependsOn: string[] = []): SetupItem {
+function fakeItem(id: string, order: number, check: SetupItem["check"]): SetupItem {
   return {
     id,
     order,
@@ -39,10 +33,7 @@ function fakeItem(id: string, order: number, check: SetupItem["check"], dependsO
     confirmedBy: "confirmedBy",
     needsDon: true,
     principles: ["II"],
-    requirements: ["FR-001"],
     secrets: [],
-    dependsOn,
-    phase: "before-merge",
     check,
   };
 }
@@ -133,39 +124,6 @@ describe("setup-check/cli runChecks", () => {
 
     expect(usageError).toBe("unknown item: nope");
     expect(results).toEqual([]);
-  });
-
-  it("an item whose dependsOn prerequisite is not complete is reported missing naming the prerequisite (via the item's own check)", async () => {
-    // The dependent item's
-    // check function evaluates its prerequisite itself; the CLI does not
-    // need separate dependsOn logic.
-    const prereqCheck: SetupItem["check"] = async () => missingResult("prereq", 1);
-    const dependent: SetupItem["check"] = async (ctx) => {
-      const prereq = await prereqCheck(ctx);
-      if (prereq.status !== "complete") {
-        return {
-          id: "dependent",
-          status: "missing",
-          summary: "prereq (step 1) is not complete yet.",
-          details: [],
-          nextAction: "Complete prereq first: finish step 1 (prereq), then try again.",
-          step: "Step 2 of 8",
-          docs: "docs/setup.md#dependent",
-          reason: null,
-        };
-      }
-      return completeResult("dependent", 2);
-    };
-    const items = [fakeItem("prereq", 1, prereqCheck), fakeItem("dependent", 2, dependent, ["prereq"])];
-
-    const { results } = await runChecks({
-      items,
-      parsed: { json: false, items: ["dependent"] },
-      ctx: fakeCtx(),
-    });
-
-    expect(results[0]!.status).toBe("missing");
-    expect(results[0]!.nextAction).toContain("prereq");
   });
 });
 

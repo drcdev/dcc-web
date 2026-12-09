@@ -302,7 +302,7 @@ files named in it, run under the guard.
 
 ### W3: Cut the providers and types to what the eight checks read
 
-- [ ] Remove every provider reader, type and status that the kept code no longer uses.
+- [x] Remove every provider reader, type and status that the kept code no longer uses.
 - Files:
   - `providers/cloudflare.ts`: keep the 15 readers of acceptance 4 and their helpers, including the
     token-redacting error wrapper. Remove `verifyToken`, `getZone`, `listDnsRecords`, `getWorkersSubdomain`,

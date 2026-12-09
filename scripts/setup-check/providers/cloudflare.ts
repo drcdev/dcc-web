@@ -14,14 +14,6 @@ import { redact } from "../redact.ts";
  */
 export const APPLIED_MIGRATIONS_SQL = "SELECT name FROM d1_migrations ORDER BY id";
 
-/**
- * The two reads item 24 makes of a content database. Each is a fixed constant, so the D1 query
- * endpoint receives only these and `APPLIED_MIGRATIONS_SQL`. Neither names an email column: the
- * check reads a flag, a count and the lowest role (50 is Admin), never who the user is.
- */
-export const EMDASH_SETUP_SQL = "SELECT value FROM options WHERE name = 'emdash:setup_complete'";
-export const EMDASH_USERS_SQL = "SELECT COUNT(*) AS n, MIN(role) AS low FROM users";
-
 function isNotFound(err: unknown): boolean {
   return (err as { status?: number } | undefined)?.status === 404;
 }
@@ -113,33 +105,6 @@ export function createCloudflareReader(options: CloudflareReaderOptions): Cloudf
   }
 
   return {
-    async verifyToken() {
-      return guarded("token", async () => {
-        const result = await client.user.tokens.verify();
-        return { status: (result as { status?: string }).status ?? "unknown" };
-      });
-    },
-
-    async getZone(zoneId: string) {
-      return guarded("Zone: Read", async () => {
-        const zone = await client.zones.get({ zone_id: zoneId });
-        const z = zone as unknown as {
-          id: string;
-          name: string;
-          status: string;
-          name_servers?: string[];
-          plan?: { name?: string };
-        };
-        return {
-          id: z.id,
-          name: z.name,
-          status: z.status,
-          plan: z.plan?.name,
-          nameServers: z.name_servers ?? [],
-        };
-      });
-    },
-
     async listZones(name: string) {
       return guarded("Zone: Read", async () => {
         const zones: Array<{ id: string; name: string; status: string; name_servers?: string[] }> = [];
@@ -147,30 +112,6 @@ export function createCloudflareReader(options: CloudflareReaderOptions): Cloudf
           zones.push(zone as never);
         }
         return zones.map((z) => ({ id: z.id, name: z.name, status: z.status, nameServers: z.name_servers ?? [] }));
-      });
-    },
-
-    async listDnsRecords(zoneId: string) {
-      return guarded("DNS: Read", async () => {
-        const records: Array<{
-          type?: string;
-          name?: string;
-          content?: string;
-          priority?: number;
-          ttl?: number;
-          proxied?: boolean;
-        }> = [];
-        for await (const record of client.dns.records.list({ zone_id: zoneId })) {
-          records.push(record as never);
-        }
-        return records.map((r) => ({
-          type: r.type ?? "",
-          name: r.name ?? "",
-          content: r.content ?? "",
-          priority: r.priority ?? null,
-          ttl: r.ttl ?? 1,
-          proxied: r.proxied ?? false,
-        }));
       });
     },
 
@@ -185,14 +126,6 @@ export function createCloudflareReader(options: CloudflareReaderOptions): Cloudf
           }
           throw err;
         }
-      });
-    },
-
-    async getWorkersSubdomain(accountId: string) {
-      return guarded("Workers Scripts: Read", async () => {
-        const result = await client.workers.subdomains.get({ account_id: accountId });
-        const r = result as unknown as { subdomain?: string | null; enabled?: boolean };
-        return { subdomain: r.subdomain ?? null, enabled: r.enabled ?? Boolean(r.subdomain) };
       });
     },
 
@@ -214,26 +147,6 @@ export function createCloudflareReader(options: CloudflareReaderOptions): Cloudf
           if (isNotFound(err)) return null;
           throw err;
         }
-      });
-    },
-
-    async listWebAnalyticsSites(accountId: string) {
-      return guarded("Account Settings Read", async () => {
-        const sites: Array<{
-          site_tag?: string;
-          host?: string;
-          auto_install?: boolean;
-          ruleset?: { zone_name?: string };
-        }> = [];
-        for await (const site of client.rum.siteInfo.list({ account_id: accountId })) {
-          sites.push(site as never);
-        }
-        return sites.map((s) => ({
-          siteTag: s.site_tag ?? "",
-          host: s.host ?? null,
-          autoInstall: Boolean(s.auto_install),
-          zoneName: s.ruleset?.zone_name ?? null,
-        }));
       });
     },
 
@@ -400,38 +313,6 @@ export function createCloudflareReader(options: CloudflareReaderOptions): Cloudf
           uris: accessUris(a),
           policies: accessPolicies(a.policies),
         }));
-      });
-    },
-
-    async readEmdashSetupState(accountId: string, databaseUuid: string) {
-      return guarded("D1 Read", async () => {
-        const collect = async (pages: AsyncIterable<unknown>): Promise<Array<Record<string, unknown>>> => {
-          const out: Array<Record<string, unknown>> = [];
-          for await (const page of pages) {
-            out.push(...((page as { results?: Array<Record<string, unknown>> }).results ?? []));
-          }
-          return out;
-        };
-        try {
-          const setup = await collect(client.d1.database.query(databaseUuid, { account_id: accountId, sql: EMDASH_SETUP_SQL }));
-          const users = await collect(client.d1.database.query(databaseUuid, { account_id: accountId, sql: EMDASH_USERS_SQL }));
-          const raw = setup[0]?.value;
-          const setupComplete = raw === "true" || raw === true || raw === 1;
-          const count = users[0]?.n;
-          const low = users[0]?.low;
-          return {
-            tablesExist: true,
-            setupComplete,
-            userCount: typeof count === "number" ? count : 0,
-            lowestRole: typeof low === "number" ? low : null,
-          };
-        } catch (err) {
-          // A database EmDash has never served has no options or users table.
-          if (/no such table/i.test(err instanceof Error ? err.message : String(err))) {
-            return { tablesExist: false, setupComplete: false, userCount: 0, lowestRole: null };
-          }
-          throw err;
-        }
       });
     },
 

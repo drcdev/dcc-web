@@ -1,15 +1,11 @@
 #!/usr/bin/env node
 // scripts/setup-check/cli.ts — `pnpm setup:check [--json] [--item <id> ...]`, per
-// contracts/setup-check-cli.md. Prerequisite gating (data-model.md dependsOn) needs no separate logic here: every check that
-// has a dependsOn prerequisite already evaluates it by calling the
-// prerequisite's own check function with the same context — including
-// when that item is requested directly with `--item`.
+// contracts/setup-check-cli.md.
 import { setupItems, getSetupItem } from "./items.ts";
 import { buildReport, collectSecretValues, formatHumanReport, formatJsonReport } from "./report.ts";
 import { configSchema, dnsBaselineSchema, githubRulesetSchema } from "./schemas.ts";
 import { createGitHubReader } from "./providers/github.ts";
 import { createCloudflareReader } from "./providers/cloudflare.ts";
-import { createDnsReader } from "./providers/dns.ts";
 import { createHttpReader } from "./providers/http.ts";
 import { createEnvReader } from "./providers/env.ts";
 import { createRepoReader } from "./providers/fs.ts";
@@ -138,7 +134,6 @@ function createDefaultContext(): ProviderContext {
   return {
     github: createGitHubReader(),
     cloudflare: createCloudflareReader({ token: env.get("CLOUDFLARE_API_TOKEN") ?? "" }),
-    dns: createDnsReader(),
     http: createHttpReader(),
     env,
     fs: createRepoReader(),

@@ -55,7 +55,6 @@ describe("setupItems registry invariants", () => {
     expect(item.needsDon).toBe(true);
     expect(item.principles).toEqual(["IV", "IX"]);
     expect(item.secrets).toEqual([]);
-    expect(item.dependsOn).toEqual([]);
     for (const text of [item.purpose, item.where, item.confirmedBy]) expect(text.trim()).not.toBe("");
   });
 
@@ -99,7 +98,6 @@ describe("setupItems registry invariants", () => {
         expect(item[field].length, `${item.id}.${field} must not be empty`).toBeGreaterThan(0);
       }
       expect(item.principles.length, `${item.id}.principles must not be empty`).toBeGreaterThan(0);
-      expect(item.requirements.length, `${item.id}.requirements must not be empty`).toBeGreaterThan(0);
     },
   );
 
@@ -109,19 +107,6 @@ describe("setupItems registry invariants", () => {
         expect(secretNames.has(secretName), `${item.id} references unknown secret ${secretName}`).toBe(
           true,
         );
-      }
-    }
-  });
-
-  it("every dependsOn entry refers to an earlier item (no forward references, no cycles)", () => {
-    const orderById = new Map(setupItems.map((item) => [item.id, item.order]));
-    for (const item of setupItems) {
-      for (const dep of item.dependsOn) {
-        expect(orderById.has(dep), `${item.id} depends on unknown item ${dep}`).toBe(true);
-        expect(
-          orderById.get(dep)!,
-          `${item.id} (order ${item.order}) must depend only on earlier items, not ${dep} (order ${orderById.get(dep)})`,
-        ).toBeLessThan(item.order);
       }
     }
   });

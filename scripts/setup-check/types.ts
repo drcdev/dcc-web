@@ -2,7 +2,7 @@
 // Nothing here stores state; the registry and manifest are committed source and
 // results are computed fresh on every run.
 
-export type CheckStatus = "complete" | "missing" | "pending" | "could-not-check" | "waiting";
+export type CheckStatus = "complete" | "missing" | "pending" | "could-not-check";
 
 /** The raw result a per-item check function returns. */
 export interface CheckResult {
@@ -33,8 +33,6 @@ export interface CheckReportCounts {
   missing: number;
   pending: number;
   couldNotCheck: number;
-  /** Items waiting on an outside event; no check currently produces this status. */
-  waiting: number;
   total: number;
 }
 
@@ -58,13 +56,10 @@ export type ConstitutionPrinciple =
   | "VIII"
   | "IX";
 
-export type ItemPhase = "before-merge" | "after-merge";
-
 /** A provider reader bundle injected into every check function (test seam). */
 export interface ProviderContext {
   github: GitHubReader;
   cloudflare: CloudflareReader;
-  dns: DnsReader;
   http: HttpReader;
   env: EnvReader;
   fs: RepoReader;
@@ -81,10 +76,7 @@ export interface SetupItem {
   confirmedBy: string;
   needsDon: boolean;
   principles: ConstitutionPrinciple[];
-  requirements: string[];
   secrets: string[];
-  dependsOn: string[];
-  phase: ItemPhase;
   check: (ctx: ProviderContext) => Promise<CheckResult>;
 }
 
@@ -101,23 +93,6 @@ export interface SecretRef {
   usedBy: string[];
 }
 
-export type DnsRecordType = "A" | "AAAA" | "CNAME" | "MX" | "TXT" | "SRV" | "CAA" | "NS";
-
-export interface DnsBaselineRecord {
-  type: DnsRecordType;
-  name: string;
-  content: string;
-  priority: number | null;
-  ttl: number;
-  /** True when the record must be proxied (orange cloud). Absent means DNS only. */
-  proxied?: boolean;
-}
-
-/** setup/dns-baseline.json shape: the records that must exist in the zone. */
-export interface DnsBaseline {
-  records: DnsBaselineRecord[];
-}
-
 /** setup/config.json shape. */
 export interface SetupConfig {
   owner: string;
@@ -130,28 +105,6 @@ export interface SetupConfig {
    * secret. Absent until it is read from the account (T023); previews then
    * fall back to the production origin. */
   workersSubdomain?: string;
-}
-
-export interface MajorGateReview {
-  user: string;
-  state: string;
-  commitId: string;
-  submittedAt: string;
-}
-
-export interface MajorGateInput {
-  labels: string[];
-  author: string;
-  headSha: string;
-  reviews: MajorGateReview[];
-  owner: string;
-  /** The dedicated GitHub machine account name, read from setup/config.json's `machineAccount`. */
-  machineAccount: string;
-}
-
-export interface MajorGateDecision {
-  pass: boolean;
-  message: string;
 }
 
 /**
@@ -184,8 +137,6 @@ export class ProviderAccessError extends Error {
 export interface GitHubReader {
   /** GET a GitHub REST API path (e.g. "repos/drcdev/dcc-web"). */
   api<T = unknown>(path: string): Promise<T>;
-  /** `gh auth status` for the currently signed-in account. */
-  authStatus(): Promise<{ signedIn: boolean; login: string | null }>;
 }
 
 export interface CloudflareZone {
@@ -196,31 +147,8 @@ export interface CloudflareZone {
   nameServers: string[];
 }
 
-export interface CloudflareDnsRecord {
-  type: string;
-  name: string;
-  content: string;
-  priority: number | null;
-  ttl: number;
-  proxied: boolean;
-}
-
 export interface CloudflareWorkerScript {
   id: string;
-}
-
-export interface CloudflareWorkersSubdomain {
-  subdomain: string | null;
-  enabled: boolean;
-}
-
-export interface CloudflareWebAnalyticsSite {
-  siteTag: string;
-  /** Hostname for a site added by JS snippet; null for a zone-level automatic-setup site. */
-  host: string | null;
-  autoInstall: boolean;
-  /** Zone an automatic-setup site injects the beacon into (ruleset.zone_name); null when absent. */
-  zoneName: string | null;
 }
 
 export interface CloudflareD1Database {
@@ -286,29 +214,11 @@ export interface CloudflareAccessApplication {
   policies: CloudflareAccessPolicy[];
 }
 
-/** What EmDash's own tables say about setup, read with two fixed SELECTs. Never carries an email. */
-export interface EmdashSetupState {
-  /** False when the `options` or `users` table does not exist yet (the database has never been served). */
-  tablesExist: boolean;
-  /** `options.emdash:setup_complete` is true. */
-  setupComplete: boolean;
-  /** Number of rows in `users`. */
-  userCount: number;
-  /** Lowest `users.role` (50 is Admin); null when there are no users. */
-  lowestRole: number | null;
-}
-
 export interface CloudflareReader {
-  /** Confirms the configured API token is active (does not read its permission list). */
-  verifyToken(): Promise<{ status: string }>;
-  getZone(zoneId: string): Promise<CloudflareZone>;
   listZones(name: string): Promise<CloudflareZone[]>;
-  listDnsRecords(zoneId: string): Promise<CloudflareDnsRecord[]>;
   getWorkerScript(accountId: string, scriptName: string): Promise<CloudflareWorkerScript | null>;
-  getWorkersSubdomain(accountId: string): Promise<CloudflareWorkersSubdomain>;
   /** The version id of the newest deployment of a Worker (`null` when it has none or does not exist). Returns the id only. */
   getLatestVersionId(accountId: string, scriptName: string): Promise<string | null>;
-  listWebAnalyticsSites(accountId: string): Promise<CloudflareWebAnalyticsSite[]>;
   /** D1 databases, optionally filtered by name. Drops everything except uuid, name and region. */
   listD1Databases(accountId: string, name?: string): Promise<CloudflareD1Database[]>;
   /** File names recorded in the database's `d1_migrations` table (`[]` when the table does not exist yet). Runs one fixed read-only SELECT. */
@@ -331,33 +241,8 @@ export interface CloudflareReader {
   listKvNamespaces(accountId: string): Promise<CloudflareKvNamespace[]>;
   /** Access applications with their destinations and each policy's action; no policy rule values. */
   listAccessApplications(accountId: string): Promise<CloudflareAccessApplication[]>;
-  /** EmDash's setup state in one content database. Runs only the two fixed SELECTs `EMDASH_SETUP_SQL` and `EMDASH_USERS_SQL`. */
-  readEmdashSetupState(accountId: string, databaseUuid: string): Promise<EmdashSetupState>;
   /** Email Routing settings of one zone: whether it is enabled and its status. */
   getEmailRoutingSettings(zoneId: string): Promise<CloudflareEmailRoutingSettings>;
-}
-
-export interface DnsAnswer {
-  type: DnsRecordType;
-  name: string;
-  value: string;
-  priority?: number;
-}
-
-/** The answers one public resolver gave. */
-export interface DnsResolverAnswers {
-  /** The resolver's address, e.g. "1.1.1.1". */
-  resolver: string;
-  answers: DnsAnswer[];
-}
-
-export interface DnsReader {
-  /** Resolves every record type the setup check needs for one name (empty array when NXDOMAIN/no data). */
-  resolve(name: string, type: DnsRecordType): Promise<DnsAnswer[]>;
-  /** Like `resolve`, but asks each public resolver (1.1.1.1, then 8.8.8.8) separately so a caller can tell a settling answer from a settled one. */
-  resolveEach(name: string, type: DnsRecordType): Promise<DnsResolverAnswers[]>;
-  /** Public nameservers for a domain, from an NS lookup at the root/TLD resolvers. */
-  resolveNameservers(name: string): Promise<string[]>;
 }
 
 export interface HttpResponseSummary {

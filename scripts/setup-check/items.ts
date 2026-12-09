@@ -3,7 +3,7 @@
 // docs link (`docsLink()`) all derive from. Each item's `check` field is
 // wired to its real implementation under `scripts/setup-check/checks/`
 // (Phase 3, User Story 1).
-import type { ConstitutionPrinciple, ItemPhase, ProviderContext, SetupItem } from "./types.ts";
+import type { ConstitutionPrinciple, ProviderContext, SetupItem } from "./types.ts";
 import { check as checkPreviewAccess } from "./checks/preview-access.ts";
 import { check as checkContactBindings } from "./checks/contact-bindings.ts";
 import { check as checkContactEmail } from "./checks/contact-email.ts";
@@ -33,10 +33,7 @@ interface ItemSeed {
   confirmedBy: string;
   needsDon: boolean;
   principles: ConstitutionPrinciple[];
-  requirements: string[];
   secrets: string[];
-  dependsOn: string[];
-  phase: ItemPhase;
 }
 
 const seeds: ItemSeed[] = [
@@ -52,10 +49,7 @@ const seeds: ItemSeed[] = [
       "An anonymous request to the newest dcc-web version address, and to the open pull request's preview address when there is one, is redirected to a cloudflareaccess.com sign-in page",
     needsDon: false,
     principles: ["VII"],
-    requirements: ["FR-012"],
     secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
-    dependsOn: [],
-    phase: "after-merge",
   },
   {
     id: "contact-bindings",
@@ -69,10 +63,7 @@ const seeds: ItemSeed[] = [
       "Both databases exist in WNAM and match wrangler.jsonc; the dcc-web contact widget is managed and covers www.doncoleman.ca (the main address) and the preview hostname; the TURNSTILE_SECRET_KEY name exists on dcc-web and in its Previews Base config (names only); PUBLIC_TURNSTILE_SITE_KEY exists in dcc-web's production and previews build variables; dcc-web deploys with pnpm run deploy:production, builds previews with pnpm run deploy:preview, has every migration applied and has no Cron Trigger registered",
     needsDon: true,
     principles: ["IV", "VI", "VIII"],
-    requirements: ["FR-012", "FR-017", "FR-018", "FR-023", "FR-024", "FR-027a", "FR-028"],
     secrets: ["TURNSTILE_SECRET_KEY", "PUBLIC_TURNSTILE_SITE_KEY"],
-    dependsOn: [],
-    phase: "after-merge",
   },
   {
     id: "contact-email",
@@ -86,10 +77,7 @@ const seeds: ItemSeed[] = [
       "contact@doncoleman.ca is a verified destination address in the account, and the Cloudflare API reports Email Routing enabled and ready on the drc.dev zone.",
     needsDon: true,
     principles: ["IV", "VI", "VIII"],
-    requirements: ["FR-016", "FR-016a"],
     secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
-    dependsOn: [],
-    phase: "before-merge",
   },
   {
     id: "live-hosts",
@@ -103,10 +91,7 @@ const seeds: ItemSeed[] = [
       "https://www.doncoleman.ca serves / and /writing/?page=2 directly; http://www, https://doncoleman.ca and http://doncoleman.ca redirect there with 301s within the hop limits, keeping the path and query; the old Ghost address /drift/2025/self-contained-development-for-ghost-themes/ reaches its new page on www from both hosts; every HTTPS response from both hosts carries HSTS with includeSubDomains",
     needsDon: true,
     principles: ["IV", "IX"],
-    requirements: ["FR-005", "FR-006", "FR-007", "FR-009", "SC-002", "SC-003"],
     secrets: [],
-    dependsOn: [],
-    phase: "after-merge",
   },
   {
     id: "content-database",
@@ -120,10 +105,7 @@ const seeds: ItemSeed[] = [
       "D1 lists dcc-web-content and dcc-web-content-preview in WNAM, their IDs equal CONTENT_DB at the top level and under previews in wrangler.jsonc, and the two differ",
     needsDon: true,
     principles: ["IV", "V", "VIII"],
-    requirements: ["FR-006", "FR-022", "FR-023"],
     secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
-    dependsOn: [],
-    phase: "before-merge",
   },
   {
     id: "media-bucket",
@@ -135,10 +117,7 @@ const seeds: ItemSeed[] = [
     confirmedBy: "R2 lists dcc-web-media and dcc-web-media-preview, and they match MEDIA at the top level and under previews in wrangler.jsonc",
     needsDon: true,
     principles: ["IV", "V", "VIII"],
-    requirements: ["FR-006", "FR-022", "FR-023"],
     secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
-    dependsOn: [],
-    phase: "before-merge",
   },
   {
     id: "session-store",
@@ -151,10 +130,7 @@ const seeds: ItemSeed[] = [
       "KV lists dcc-web-session and dcc-web-session-preview, their IDs equal SESSION at the top level and under previews in wrangler.jsonc, and the two differ",
     needsDon: true,
     principles: ["IV", "VI"],
-    requirements: ["FR-006", "FR-022", "FR-023"],
     secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
-    dependsOn: [],
-    phase: "before-merge",
   },
   {
     id: "admin-access",
@@ -168,10 +144,7 @@ const seeds: ItemSeed[] = [
       "Access lists a self-hosted application on www.doncoleman.ca/_emdash with only Allow policies and one on www.doncoleman.ca/_emdash/api/media/file with a Bypass policy that includes Everyone, and an anonymous request for /_emdash/admin is redirected to cloudflareaccess.com (who the Allow policy admits is not read)",
     needsDon: true,
     principles: ["VII"],
-    requirements: ["FR-009", "FR-010", "FR-022", "FR-023"],
     secrets: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
-    dependsOn: ["preview-access"],
-    phase: "before-merge",
   },
 ];
 

@@ -52,7 +52,7 @@ describe("providers/cloudflare.ts exposes only read (list/get/verify) SDK method
     // The query call takes a bare constant or a `sql` parameter that only fixed constants reach.
     for (const q of queries) expect(q[1]).toMatch(/sql(: [A-Z_]+_SQL)?\b/);
     const constants = [...source.matchAll(/export const ([A-Z_]+_SQL)\s*=\s*"([^"]*)"/g)];
-    expect(constants.map((c) => c[1])).toEqual(["APPLIED_MIGRATIONS_SQL", "EMDASH_SETUP_SQL", "EMDASH_USERS_SQL"]);
+    expect(constants.map((c) => c[1])).toEqual(["APPLIED_MIGRATIONS_SQL"]);
     for (const [, name, sql] of constants) {
       expect(sql, `${name} must be a SELECT`).toMatch(/^SELECT /);
       expect(sql, `${name} must not name an email column`).not.toMatch(/email/i);
@@ -93,9 +93,9 @@ describe("providers/http.ts only issues GET/HEAD requests (FR-004)", () => {
 });
 
 describe("every provider module file exists", () => {
-  it("providers/ contains github, cloudflare, dns, http, env, fs", () => {
+  it("providers/ contains github, cloudflare, http, env, fs", () => {
     const files = readdirSync(providersDir);
-    for (const name of ["github.ts", "cloudflare.ts", "dns.ts", "http.ts", "env.ts", "fs.ts"]) {
+    for (const name of ["github.ts", "cloudflare.ts", "http.ts", "env.ts", "fs.ts"]) {
       expect(files, `missing scripts/setup-check/providers/${name}`).toContain(name);
     }
   });

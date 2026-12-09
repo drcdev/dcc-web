@@ -7,13 +7,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, vi } from "vitest";
 import type {
-  CloudflareDnsRecord,
   CloudflareReader,
-  CloudflareWebAnalyticsSite,
   CloudflareWorkerScript,
-  CloudflareWorkersSubdomain,
   CloudflareZone,
-  DnsReader,
   EnvReader,
   GitHubReader,
   HttpReader,
@@ -55,7 +51,6 @@ function notConfigured(name: string) {
 export interface FakeProviderOverrides {
   github?: Partial<GitHubReader>;
   cloudflare?: Partial<CloudflareReader>;
-  dns?: Partial<DnsReader>;
   http?: Partial<HttpReader>;
   env?: Partial<EnvReader>;
   fs?: Partial<RepoReader>;
@@ -66,18 +61,12 @@ export interface FakeProviderOverrides {
 export function fakeProviderContext(overrides: FakeProviderOverrides = {}): ProviderContext {
   const github: GitHubReader = {
     api: notConfigured("github.api"),
-    authStatus: notConfigured("github.authStatus"),
     ...overrides.github,
   };
   const cloudflare: CloudflareReader = {
-    verifyToken: notConfigured("cloudflare.verifyToken"),
-    getZone: notConfigured("cloudflare.getZone"),
     listZones: notConfigured("cloudflare.listZones"),
-    listDnsRecords: notConfigured("cloudflare.listDnsRecords"),
     getWorkerScript: notConfigured("cloudflare.getWorkerScript"),
-    getWorkersSubdomain: notConfigured("cloudflare.getWorkersSubdomain"),
     getLatestVersionId: notConfigured("cloudflare.getLatestVersionId"),
-    listWebAnalyticsSites: notConfigured("cloudflare.listWebAnalyticsSites"),
     listD1Databases: notConfigured("cloudflare.listD1Databases"),
     listD1AppliedMigrations: notConfigured("cloudflare.listD1AppliedMigrations"),
     listWorkerSecretNames: notConfigured("cloudflare.listWorkerSecretNames"),
@@ -89,15 +78,8 @@ export function fakeProviderContext(overrides: FakeProviderOverrides = {}): Prov
     listR2Buckets: notConfigured("cloudflare.listR2Buckets"),
     listKvNamespaces: notConfigured("cloudflare.listKvNamespaces"),
     listAccessApplications: notConfigured("cloudflare.listAccessApplications"),
-    readEmdashSetupState: notConfigured("cloudflare.readEmdashSetupState"),
     getEmailRoutingSettings: notConfigured("cloudflare.getEmailRoutingSettings"),
     ...overrides.cloudflare,
-  };
-  const dns: DnsReader = {
-    resolve: notConfigured("dns.resolve"),
-    resolveEach: notConfigured("dns.resolveEach"),
-    resolveNameservers: notConfigured("dns.resolveNameservers"),
-    ...overrides.dns,
   };
   const http: HttpReader = {
     get: notConfigured("http.get"),
@@ -119,7 +101,6 @@ export function fakeProviderContext(overrides: FakeProviderOverrides = {}): Prov
   return {
     github,
     cloudflare,
-    dns,
     http,
     env,
     fs,
@@ -162,12 +143,7 @@ export function expectRedacted(subject: unknown, secrets: string[]): void {
   }
 }
 
-export const cloudflareDnsRecordsAllPresent =() => loadFixture<CloudflareDnsRecord[]>("cloudflare", "dns-records-matching-baseline");
-
 export type {
-  CloudflareDnsRecord,
-  CloudflareWebAnalyticsSite,
   CloudflareWorkerScript,
-  CloudflareWorkersSubdomain,
   CloudflareZone,
 };

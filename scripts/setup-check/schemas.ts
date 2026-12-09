@@ -89,7 +89,7 @@ export const githubRulesetSchema = z.object({
 });
 
 // contracts/check-report.schema.json, mirrored as a zod schema.
-const checkStatusSchema = z.enum(["complete", "missing", "pending", "could-not-check", "waiting"]);
+const checkStatusSchema = z.enum(["complete", "missing", "pending", "could-not-check"]);
 
 const checkReportResultSchema = z
   .object({
@@ -132,7 +132,6 @@ export const checkReportSchema = z.object({
     missing: z.number().int().min(0),
     pending: z.number().int().min(0),
     couldNotCheck: z.number().int().min(0),
-    waiting: z.number().int().min(0),
     total: z.number().int().min(0),
   }),
   results: z.array(checkReportResultSchema),

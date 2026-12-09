@@ -38,7 +38,6 @@ function run(opts: {
         listZones: vi.fn(fn(opts.zones, [drcZone]) as (name: string) => Promise<CloudflareZone[]>),
         getEmailRoutingSettings: vi.fn(fn(opts.routing, routingOn) as (zoneId: string) => Promise<unknown>),
       } as never,
-      dns: { resolve: vi.fn(async () => []) },
     },
     { wrangler: opts.wrangler === undefined ? WRANGLER : opts.wrangler },
   );
@@ -55,12 +54,6 @@ describe("checks/contact-email (item 17)", () => {
     expect(result.docs).toBe("docs/setup.md#contact-email");
     expect(ctx.cloudflare.listZones).toHaveBeenCalledWith("drc.dev");
     expect(ctx.cloudflare.getEmailRoutingSettings).toHaveBeenCalledWith("zone-drc");
-  });
-
-  it("never reads public DNS for a sending subdomain", async () => {
-    const { ctx, result } = run({});
-    await result;
-    expect(ctx.dns.resolve).not.toHaveBeenCalled();
   });
 
   it("is missing when the destination was never added", async () => {
