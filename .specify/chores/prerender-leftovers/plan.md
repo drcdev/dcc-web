@@ -295,7 +295,7 @@ Each item leaves the tree green. Implementers run the targeted files named under
 
 ### W6: Comments, docs and row D3
 
-- [ ] No behaviour: n/a (docs and comments).
+- [x] No behaviour: n/a (docs and comments).
 - Files: `src/styles/global.css` (line 6: the build no longer has prerender chunks, if W3 confirmed it; keep the
   `@source not` rules), `playwright.config.ts:5`, `scripts/setup-check/items.ts:47`, `src/lib/cms/failure.ts:35`
   (only if it reads as current prerender behaviour; it states a true fact today), `docs/testing.md` (lines 117-121

@@ -114,9 +114,10 @@ Worker answers every address that has no static file (`wrangler.jsonc` has no `n
 - **Worker tests** run the API router directly through the pool's `main` (`./src/index.ts`, set in
   `worker/vitest.config.ts`), not the built entry (`src/worker.ts`, covered by
   `tests/unit/site/worker-entry.test.ts`).
-- **Header contract, two layers.** `public/_headers` is the one source. `header-contract.test.ts` checks the parser
-  and `middleware.test.ts` checks that the middleware applies the same rules to a server-rendered response and
-  skips a prerendered one. `tests/e2e/header-contract.spec.ts` is the second layer: only the running adapter build
+- **Header contract, two layers.** `HEADER_RULES` in `src/lib/header-contract.ts` is what the middleware applies, and
+  `public/_headers` is what Cloudflare's asset layer applies to static files. `header-contract.test.ts` writes the
+  object out in `_headers` format and holds it equal to the file byte for byte, and `middleware.test.ts` checks
+  that the middleware applies those rules to a server-rendered response. `tests/e2e/header-contract.spec.ts` is the second layer: only the running adapter build
   shows that the middleware runs on an on-demand response and that a file the asset layer answers
   (`public/og-default.png`) and the probe page end up with equal headers on the wire.
 - **Unit runner.** `vitest.config.ts` drops Vite plugins named `cloudflare`, because the adapter's plugins make
