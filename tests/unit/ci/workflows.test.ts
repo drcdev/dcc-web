@@ -73,6 +73,20 @@ describe(".github/workflows/ci.yml", () => {
     expect(text).toContain("name: playwright-output-${{ matrix.project }}");
   });
 
+  it("runs e2e in Playwright's image, pinned to the installed Playwright version", () => {
+    const pkg = JSON.parse(read("package.json")) as { devDependencies: Record<string, string> };
+    const installed = pkg.devDependencies["@playwright/test"];
+    expect(installed, "@playwright/test must be an exact version").toMatch(/^\d+\.\d+\.\d+$/);
+    const text = job(contents, "e2e");
+    const image = text.match(
+      /^ {6}image: mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-noble@sha256:[0-9a-f]{64}$/m,
+    );
+    expect(image, "e2e must use the Playwright image, pinned by digest").not.toBeNull();
+    expect(image![1]).toBe(installed);
+    expect(text).toContain("      options: --user 1001");
+    expect(contents).not.toMatch(/playwright install/);
+  });
+
   it("installs with --frozen-lockfile", () => {
     expect(contents).toMatch(/--frozen-lockfile/);
   });

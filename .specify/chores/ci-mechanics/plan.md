@@ -404,6 +404,8 @@ Do not touch `verify-needs.ts`: a matrix job reports one combined `result` under
 
 ### W4 — Run the e2e job in Playwright's own container image
 
+- [x] Done.
+
 Files: `.github/workflows/ci.yml`, `tests/unit/ci/workflows.test.ts`.
 
 Test: pinning tests first, see them fail (unit layer over `ci.yml` and `package.json`).
