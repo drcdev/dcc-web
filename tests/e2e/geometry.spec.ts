@@ -6,8 +6,9 @@
 //
 // Overlap with other specs: this spec owns the per-template sideways-scroll check at 320, 390 and
 // 1280 px with JavaScript on (menu button, theme switch and islands present), including WCAG
-// 1.4.10 reflow at 320; the dark-theme check at 320 lives at the end of this file. no-js.spec.ts keeps the check with
-// JavaScript off, and a11y.spec.ts keeps it at 200% zoom and with text spacing. The extra assertions cost no extra page load.
+// 1.4.10 reflow at 320; the dark-theme check at 320 lives at the end of this file. no-js.spec.ts holds the check with
+// JavaScript off on the three shell templates, each template's JavaScript-off test in a11y.spec.ts holds it per
+// template, and a11y.spec.ts keeps it at 200% zoom and with text spacing. The extra assertions cost no extra page load.
 //
 // Skip rule for the "no element wider than the viewport" walk. An element is exempt when:
 //   - its box has zero width or height (display: none, the closed mobile menu list, empty
@@ -36,7 +37,7 @@ for (const template of TEMPLATES) {
       test.fixme(!template.built, NOT_FOUND_PENDING);
       await page.setViewportSize({ width: size.width, height: size.height });
       // Reduced motion puts story chapters in their final state, so no transform sits off-screen
-      // mid-animation. Motion itself is covered by projects-motion.spec.ts.
+      // mid-animation. Motion itself is covered by the projects motion tests in projects-seeded.spec.ts.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(template.path);
       await page.evaluate(() => document.fonts.ready);

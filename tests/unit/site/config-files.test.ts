@@ -533,22 +533,16 @@ describe("package.json scripts", () => {
     expect(config.projects.map((p) => p.name).sort()).toEqual(["a11y", "budget", "e2e", "fixture-seed"]);
   });
 
-  it("covers every Playwright project exactly once across test:e2e:parallel and test:budget", async () => {
+  it("runs the budget project alone, at one worker, after e2e and a11y", async () => {
     const config = (await import("../../../playwright.config.ts")).default as unknown as {
-      projects: { name: string; dependencies?: string[] }[];
+      projects: { name: string; workers?: number; dependencies?: string[] }[];
     };
-    // A project every other project depends on runs with each of them, so it needs no flag of its own.
-    const dependedOnByAll = (name: string) =>
-      config.projects.filter((p) => p.name !== name).every((p) => p.dependencies?.includes(name));
-    const declared = config.projects
-      .map((p) => p.name)
-      .filter((name) => !dependedOnByAll(name))
-      .sort();
-    const scripted = [
-      ...projectFlags(pkg.scripts["test:e2e:parallel"]),
-      ...projectFlags(pkg.scripts["test:budget"]),
-    ].sort();
-    expect(scripted).toEqual(declared);
+    const budget = config.projects.find((p) => p.name === "budget");
+    expect(budget?.workers).toBe(1);
+    expect([...(budget?.dependencies ?? [])].sort()).toEqual(["a11y", "e2e", "fixture-seed"]);
+    expect(config.projects.filter((p) => p.dependencies?.includes("budget"))).toEqual([]);
+    expect(pkg.scripts["test:e2e:parallel"]).toBeUndefined();
+    expect(pkg.scripts["test:budget"]).toBeUndefined();
   });
 
 });

@@ -16,16 +16,21 @@ spacing, colour or class names.
 | Component | `pnpm run test:unit`, same project | One Astro component or template rendered through the container API | `tests/component/**`, 61 files |
 | Build | `pnpm run test:build`, Vitest `build` project | What only the output of a real `astro build` shows (below) | `tests/build/production-build.test.ts`, one file, one build |
 | Worker | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with a local D1 where one is used | `worker/test/`, 16 test files |
-| E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px | 1013 tests |
-| Accessibility | Playwright `a11y` project (axe) | WCAG 2.2 AA per template, both widths, both themes | 793 tests |
-| Budget | `pnpm run test:budget`, Playwright `budget` project | LCP, CLS, long tasks and bytes under throttling, at one worker | 70 tests |
+| E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px | 831 tests |
+| Accessibility | Playwright `a11y` project (axe) | WCAG 2.2 AA on every sitemap address and every address outside it that the scan lists, both widths, both themes | 324 tests |
+| Budget | Playwright `budget` project (`pnpm run test:e2e` runs it last) | LCP, CLS, long tasks and bytes under throttling, at one worker | 19 tests |
 | Preview crawl | `node scripts/site-check/preview.ts` | Sitemap and links on the deployed preview of the PR; it also waits for the Workers Builds preview build and fails if it failed | Once per PR, in the `e2e` job |
 
 `playwright.config.ts` declares four projects: `fixture-seed` (the setup project, 1 test), `a11y`, `budget` and `e2e`.
-In all, `playwright test --list` reports 1877 tests in 43 files. `e2e` takes every spec the other
-two do not match, so a new spec runs without a config change. Every other project depends on `fixture-seed`, so any
-project selected alone still has a seeded server. `pnpm run test:e2e` runs all four; `pnpm run test:e2e:parallel`
-runs `e2e` and `a11y`, and `pnpm run test:budget` runs `budget` alone.
+In all, `playwright test --list` reports 1175 tests in 37 files: `a11y` 324 (283 in `a11y.spec.ts`, 25 in
+`self-assessment.a11y.spec.ts` and 16 in `career-timeline.a11y.spec.ts`; the `a11y` project takes every spec whose
+name ends in `a11y.spec.ts`), `e2e` 831, `budget` 19 and `fixture-seed` 1. A listing of one project with
+`--project` counts the `fixture-seed` test as well, so it reads one high, except `--project=budget`, which lists
+every project it depends on (`fixture-seed`, `a11y` and `e2e` as well as its own tests). `e2e` takes every spec the other two do
+not match, so a new spec runs without a config change. Every other project depends on `fixture-seed`, so any
+project selected alone still has a seeded server. `pnpm run test:e2e` runs all four in one invocation. `budget`
+also depends on `e2e` and `a11y`, so it starts only after every other test has finished, at one worker, on the same
+server, with nothing running beside it. `pnpm run test:a11y` runs the `a11y` project alone.
 
 ### What the build project shows
 
@@ -125,15 +130,15 @@ is the one check that branch protection requires.
 | `changes` | `node scripts/ci/changed-paths.ts` | Always. Writes one output, `tier`. |
 | `static` | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:worker` | Always, but on a skip-safe change only secretlint runs, and on a docs change secretlint and `test:unit`. |
 | `build-tests` | `pnpm run build`, then `pnpm run test:build` | Full tier only. |
-| `e2e` | `pnpm run test:e2e:parallel`, `pnpm run test:budget`, and on pull requests `node scripts/site-check/preview.ts` | Full tier only. |
+| `e2e` | `pnpm run test:e2e`, and on pull requests `node scripts/site-check/preview.ts` | Full tier only. |
 | `verify` | `node scripts/ci/verify-needs.ts` | Always, after the others finish. |
 
 - The gate's `pnpm run build` runs in `build-tests`, off the `e2e` job's path. `e2e` does not build; its web server
   builds the fixture site itself.
 - A new script, or a new Playwright or Vitest project, must be added to one of these jobs. The config tests (the
   per-layer script and project-coverage guards and the workflow tests) fail when a project runs in no job.
-- Playwright runs at 4 workers in CI. The budget project runs on its own, after the parallel projects, at one worker
-  (`test:budget` passes `--workers=1`), because it measures timing.
+- Playwright runs at 4 workers in CI, in one run on one server. The budget project runs last, after `e2e` and
+  `a11y` (project dependencies), at one worker (`workers: 1` in its project), because it measures timing.
 - `verify` passes when every job succeeded, or when `build-tests` and `e2e` were skipped on a skip-safe or docs
   change. A failed, cancelled or unexpectedly skipped job fails it, and so does an unknown tier.
 
@@ -194,6 +199,16 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
 - Previews are `noindex` and never serve an unpublished entry to a visitor, and a template leaves out what it cannot
   use instead of failing. The seeded specs prove both.
 - A second layer needs a reason, written in the test's comment.
+- **The axe scan reads the sitemap.** `a11y.spec.ts` scans every address the fixture sitemap lists (56 of them), each
+  once per width and theme pair, so a new page is scanned without a list edit. An address the sitemap does not list
+  (a not-found, an error page, a signed preview, a query-string state) goes in `OUTSIDE_SITEMAP` in that file (8
+  addresses now; 256 scans in all with the sitemap ones). A guard test compares them to the sitemap by full address,
+  query string included, because `/projects/?theme=tooling` shares its path with a sitemap address.
+- **Shell behaviour is tested on three templates, not all.** The header, footer, skip link, menu, forced colours,
+  reduced motion and no-JavaScript render are the same on every template, so they run on `SHELL_TEMPLATES` in
+  `tests/e2e/templates.ts`: `home`, `writing-post` and `project-story`. Each draws a different page shell and puts
+  something different beside the header (the most focus stops, the sticky questions sidebar, the reading-progress
+  bar and view transitions). A shell check goes on that list, not on every template.
 
 The constitution's Principle I makes this rule binding: every test task in the pipelines names its layer
 and gives the reason for any second layer.
@@ -235,9 +250,9 @@ The "Think while you read" panel and its API are covered once each, at the cheap
   its behaviour by `questions.spec.ts` (and `no-js.spec.ts` without JavaScript), with the a11y and forced-colours
   specs covering contrast and the trigger.
 - **E2E** `questions.spec.ts` runs the panel journeys and layout with `/api/questions` stubbed.
-- **Accessibility:** the post templates are scanned idle in `a11y.spec.ts`. The ready, limited and error states are
-  scanned again in `blog-fixture.a11y.spec.ts`, because their markup exists only after a press (the second layer's
-  reason).
+- **Accessibility:** the post pages are scanned idle in the sitemap scan of `a11y.spec.ts`. The ready, limited and
+  error states are scanned again in its "blog states the default views do not show" block, because their markup
+  exists only after a press (the second layer's reason).
 
 ## Where each template is covered
 
@@ -245,12 +260,12 @@ Where a template or component is covered, by subject:
 
 | Subject | Where its coverage lives |
 |---|---|
-| Header, footer and menu on every page | The geometry test (`geometry.spec.ts`); `a11y` contrast in both themes |
+| Header, footer and menu | `shell.spec.ts` and `no-js.spec.ts` on the three shell templates (home, writing-post, project-story); `menu.spec.ts` and `theme.spec.ts` on one page (the home page); `chrome-seeded.spec.ts` checks the menus on eight kinds of page; the geometry test (`geometry.spec.ts`); `a11y` contrast in both themes |
 | Home, About, Contact and other pages | `pages-seeded.spec.ts`, `home-about-seeded.spec.ts`, `contact.spec.ts` (submits the form to the real contact API on 4321) |
 | Writing listings | `posts-seeded.spec.ts`, `blog-seeded.spec.ts`, `blog-cards-seeded.spec.ts`, `blog-pagination.spec.ts` |
-| A post | `blog-seeded.spec.ts`, `posts-seeded.spec.ts`, `blog-forced-colors.spec.ts` |
+| A post | `blog-seeded.spec.ts`, `posts-seeded.spec.ts`, `blog-forced-colors.spec.ts`; axe in the sitemap scan |
 | A series | `posts-seeded.spec.ts` |
-| Projects and stories | `projects-seeded.spec.ts`, `projects-reflow.spec.ts`, `projects-motion.spec.ts`, `projects-forced-colors.spec.ts`, `projects-no-js.spec.ts`, `projects-preview-seeded.spec.ts` |
+| Projects and stories | `projects-seeded.spec.ts` (82 tests), `projects-preview-seeded.spec.ts`, `projects-filter-seeded.spec.ts`; axe in the sitemap scan |
 
 Specs that need a colour theme before first paint share `tests/e2e/color-theme.ts`.
 
@@ -266,22 +281,19 @@ budget is 150 KB. The sharing image is checked by `tests/unit/site/og-image.test
 
 ## Measured gate time
 
-Each figure is one run on the day shown. Before is the base commit of slice 12 (`4736f3b0`), taken on
-2026-12-07; after is the final commit of the slice 12 branch.
+Each figure is one run. Before is run 48191135407, the last full-tier run before the template matrix was collapsed
+(#261); after is the first full-tier CI run of the pull request that collapsed it.
 
-| Gate | Before | After |
+| Measure | Before | After |
 |---|---|---|
-| Local `pnpm run verify`, Mac | 303.22 s | 268.44 s |
-| Local `pnpm run test` (Vitest and Worker tests) | 93.07 s | 70.18 s |
-| CI `verify`, full tier, wall time | 7:59 (run 47988143044); median of the last three full-tier pushes to `main` 10:06 | 7:46 (run 48000197387, pull request #253: 7:56 less the 0:10 preview crawl) |
+| Playwright tests | 1877 in 43 files | 1175 in 37 files |
+| CI `e2e` job | 505 s | pending the pull request's first full CI run |
+| CI Playwright step | 378 s, and the budget step 58 s | pending (one step now, the budget project last) |
+| CI `verify`, full tier, whole run | 525 s | pending |
+| Local `pnpm run verify`, Mac | not re-measured in #261 | not re-measured in #261 |
 
-The before runs were 208 Vitest files with 3335 tests, 17 Worker files with 247 tests and 2028 Playwright tests.
-The after runs were 190 Vitest files with 2922 tests, and the same Worker and Playwright counts. The Worker layer has
-16 test files (above) but reports 17, because its two Vitest projects run `worker/test/environments.test.ts` twice:
-once in `production` and once in `preview`. CI per-job times in the before run: `changes` 0:08, `static` 2:18,
-`build-tests` 1:21 and `e2e` 7:36 (of which the Playwright step 5:25, the budget project 0:54 and the gate's
-`pnpm run build` 0:10). `e2e` is the long pole, so a change that does not shorten it shortens `static` and
-`build-tests` only, which are off the critical path.
+Locally, the whole of `a11y.spec.ts` takes about 81 s on the `a11y` project. `e2e` is the long pole of CI, so a change
+that does not shorten it shortens `static` and `build-tests` only, which are off the critical path.
 
 Method:
 

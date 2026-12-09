@@ -1,11 +1,12 @@
-// The shell with JavaScript turned off (FR-007, FR-007a, FR-013, FR-022,
+// The shell with JavaScript turned off, on the three representative templates, and the served HTML of every
+// template (FR-007, FR-007a, FR-013, FR-022,
 // FR-022a; contracts/shell-dom.md; research R6). Without script the links are
 // a plain wrapping list in the "Main" navigation, there is no menu button or
 // theme switch, and the page is dark.
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { FIXTURE_SITE, MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, TEMPLATES } from "./templates.ts";
+import { FIXTURE_SITE, MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, SHELL_TEMPLATES, TEMPLATES } from "./templates.ts";
 
 const THEME_INIT = readFileSync(
   fileURLToPath(new URL("../../src/scripts/theme-init.js", import.meta.url)),
@@ -20,13 +21,14 @@ const WIDTHS = [
 // Slice 9 (T029): every page template is a seeded fixture page on 4321; `/` is the fixture home page.
 test.use({ baseURL: FIXTURE_SITE, javaScriptEnabled: false });
 
-for (const template of TEMPLATES) {
+// The shell is the same on every template, so the keyboard and navigation checks run on the representative three
+// (SHELL_TEMPLATES). The a11y spec's JavaScript-off test checks the render of every template at phone width.
+for (const template of SHELL_TEMPLATES) {
   for (const size of WIDTHS) {
     test.describe(`${template.name} at ${size.name} width without JavaScript`, () => {
       test.use({ viewport: { width: size.width, height: size.height } });
 
       test.beforeEach(async ({ page }) => {
-        test.fixme(!template.built, NOT_FOUND_PENDING);
         await page.goto(template.path);
       });
 
@@ -76,8 +78,10 @@ for (const template of TEMPLATES) {
       });
     });
   }
+}
 
-  test(`${template.name}: the served HTML has only the inline theme-init script and same-origin bundled module scripts`, async ({
+for (const template of TEMPLATES) {
+  test(`${template.name}: the served HTML has only the inline theme-init script and same-origin bundled module scripts, and a robots meta tag only on the not-found page`, async ({
     request,
     baseURL,
   }) => {
@@ -98,6 +102,11 @@ for (const template of TEMPLATES) {
       expect(script.attrs).toMatch(/type="module"/);
       expect(new URL(src, baseURL).origin).toBe(new URL(baseURL!).origin);
     }
+    // Indexing is decided per request from SITE_ENVIRONMENT (slice 9, GI2, GI3), unset on this server, so only the
+    // not-found page asks not to be indexed.
+    const robots = html.match(/<meta\b[^>]*\bname\s*=\s*(?:"robots"|'robots'|robots(?=[\s/>]))[^>]*>/i)?.[0];
+    if (template.name === "not-found") expect(robots).toMatch(/content="[^"]*noindex/);
+    else expect(robots).toBeUndefined();
   });
 }
 

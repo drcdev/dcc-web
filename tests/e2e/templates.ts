@@ -72,3 +72,17 @@ export const PRIMARY = [
 
 export const MENU_BUTTON = 'button[aria-controls="primary-nav-list"]';
 export const NAV_LIST = "#primary-nav-list";
+
+/**
+ * The templates the shell checks run on: the header, the footer, the skip link, the menu, forced colours, reduced
+ * motion and the no-JavaScript render. They are the same header and footer on every template, so three that
+ * draw the three different page shells cover it: `home` (the pages layout, with the most focus stops and
+ * `aria-current` on Home), `writing-post` (the post layout, with the sticky questions sidebar and the code copy
+ * buttons) and `project-story` (the fixed reading-progress bar and cross-document view transitions, with
+ * `aria-current` on Projects). Each puts something different next to the header, the skip link and the menu.
+ * The other templates keep their own content checks; `chrome-seeded.spec.ts` GM1 checks the menus on eight kinds
+ * of page.
+ */
+export const SHELL_TEMPLATES = TEMPLATES.filter((template) =>
+  ["home", "writing-post", "project-story"].includes(template.name),
+);

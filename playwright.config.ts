@@ -9,10 +9,10 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
-  // CI runs 4 workers (the verify-gate split runs these projects in their own job);
-  // locally Playwright's default applies. The `budget` project is the exception: it
-  // measures timing, so `pnpm run test:budget` passes `--workers=1`. The CLI flag
-  // overrides this config value, which keeps budget runs free of contention.
+  // CI runs 4 workers; locally Playwright's default applies. The `budget` project is the
+  // exception: it measures timing, so it sets `workers: 1` and depends on `e2e` and `a11y`,
+  // which makes it start only after every other test has finished, on the same server, with
+  // nothing running beside it (https://playwright.dev/docs/api/class-testproject).
   workers: process.env.CI ? 4 : undefined,
   reporter: "list",
   retries: 0,
@@ -63,7 +63,8 @@ export default defineConfig({
     },
     {
       name: "budget",
-      dependencies: ["fixture-seed"],
+      workers: 1,
+      dependencies: ["fixture-seed", "e2e", "a11y"],
       testMatch: /budget\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"] },
     },

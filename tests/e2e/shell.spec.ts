@@ -1,9 +1,9 @@
-// The shared shell on every page template: header part (FR-006, FR-009,
+// The shared shell on three representative page templates (SHELL_TEMPLATES): header part (FR-006, FR-009,
 // FR-010, FR-010a, FR-021, SC-005; contracts/shell-dom.md "Header" and
 // "Focus"), and the footer part (FR-008, FR-010a, SC-005; contracts/shell-dom.md
 // "Footer").
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { FIXTURE_HOME_BUTTON, FIXTURE_HOME_SECOND_BUTTON, FIXTURE_SITE, MENU_BUTTON, NAV_LIST, NOT_FOUND_PENDING, PRIMARY, TEMPLATES } from "./templates.ts";
+import { FIXTURE_HOME_BUTTON, FIXTURE_HOME_SECOND_BUTTON, FIXTURE_SITE, MENU_BUTTON, NAV_LIST, PRIMARY, SHELL_TEMPLATES } from "./templates.ts";
 
 // Slice 9 (T029): the shell is checked on the seeded fixture pages (4321), whose header and footer come from
 // EmDash's menus and whose home page is the seeded `pages` entry. `/` below is the fixture home page.
@@ -44,12 +44,11 @@ async function expectVisibleFocusRing(locator: Locator) {
 
 const HEADER_ORDER = ["#main", "/", ...PRIMARY.map(([, href]) => href)];
 
-test.describe("header on every template", () => {
+test.describe("header on the representative templates", () => {
   let reference: Awaited<ReturnType<typeof headerSnapshot>> | undefined;
 
-  for (const template of TEMPLATES) {
+  for (const template of SHELL_TEMPLATES) {
     test(`${template.name}: shows the site name and the six links in order`, async ({ page }) => {
-      test.fixme(!template.built, NOT_FOUND_PENDING);
       await page.goto(template.path);
       const snapshot = await headerSnapshot(page);
       expect(snapshot).toEqual({
@@ -248,12 +247,11 @@ async function stubExternal(page: Page) {
   );
 }
 
-test.describe("footer on every template", () => {
-  for (const template of TEMPLATES) {
+test.describe("footer on the representative templates", () => {
+  for (const template of SHELL_TEMPLATES) {
     test(`${template.name}: shows the footer links, social links and copyright with the build year`, async ({
       page,
     }) => {
-      test.fixme(!template.built, NOT_FOUND_PENDING);
       await page.goto(template.path);
       const footer = page.getByRole("contentinfo");
       await expect(footer).toHaveCount(1);
@@ -267,7 +265,6 @@ test.describe("footer on every template", () => {
     test(`${template.name}: Tab goes from main content through the footer in visual order, Shift+Tab walks back, with no trap`, async ({
       page,
     }) => {
-      test.fixme(!template.built, NOT_FOUND_PENDING);
       await page.setViewportSize(DESKTOP);
       await page.goto(template.path);
       await page.locator("main#main").focus();
