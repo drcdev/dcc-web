@@ -13,8 +13,8 @@ export function stepLabel(order: number): string {
   return `Step ${order} of ${setupItems.length}`;
 }
 
-export function docsLink(id: string): string {
-  return `docs/setup.md#${id}`;
+export function docsLink(): string {
+  return "docs/operations.md#live-check";
 }
 
 export interface ItemLabel {
@@ -30,7 +30,7 @@ export function complete(item: ItemLabel, summary: string, details: string[] = [
     details,
     nextAction: null,
     step: stepLabel(item.order),
-    docs: docsLink(item.id),
+    docs: docsLink(),
     reason: null,
   };
 }
@@ -48,7 +48,7 @@ export function missing(
     details,
     nextAction,
     step: stepLabel(item.order),
-    docs: docsLink(item.id),
+    docs: docsLink(),
     reason: null,
   };
 }
@@ -66,7 +66,7 @@ export function pending(
     details,
     nextAction,
     step: stepLabel(item.order),
-    docs: docsLink(item.id),
+    docs: docsLink(),
     reason: null,
   };
 }
@@ -85,7 +85,7 @@ export function couldNotCheck(
     details,
     nextAction,
     step: stepLabel(item.order),
-    docs: docsLink(item.id),
+    docs: docsLink(),
     reason,
   };
 }

@@ -406,7 +406,7 @@ files named in it, run under the guard.
 
 ### W6: Move the facts still in force into `docs/operations.md` and point the code at them
 
-- [ ] Add the `## Live check` section to `docs/operations.md` (decision 9) and repoint every code and test link
+- [x] Add the `## Live check` section to `docs/operations.md` (decision 9) and repoint every code and test link
   that names `docs/setup.md`.
 - Files:
   - `docs/operations.md`:

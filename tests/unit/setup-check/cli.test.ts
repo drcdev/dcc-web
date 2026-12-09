@@ -46,7 +46,7 @@ function completeResult(id: string, order: number): CheckResult {
     details: [],
     nextAction: null,
     step: `Step ${order} of 8`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason: null,
   };
 }
@@ -59,7 +59,7 @@ function missingResult(id: string, order: number): CheckResult {
     details: [],
     nextAction: `Do something for ${id}.`,
     step: `Step ${order} of 8`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason: null,
   };
 }

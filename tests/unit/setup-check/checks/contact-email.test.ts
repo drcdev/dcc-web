@@ -51,7 +51,7 @@ describe("checks/contact-email (item 17)", () => {
     expect(result.status).toBe("complete");
     expect(result.id).toBe("contact-email");
     expect(result.summary).toBe("Email Routing is on for drc.dev and contact@doncoleman.ca is verified.");
-    expect(result.docs).toBe("docs/setup.md#contact-email");
+    expect(result.docs).toBe("docs/operations.md#live-check");
     expect(ctx.cloudflare.listZones).toHaveBeenCalledWith("drc.dev");
     expect(ctx.cloudflare.getEmailRoutingSettings).toHaveBeenCalledWith("zone-drc");
   });

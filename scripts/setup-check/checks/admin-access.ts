@@ -12,7 +12,7 @@ const ITEM = { id: "admin-access", order: 8 };
 const SUMMARY = "Could not read the admin sign-in rules.";
 const ADMIN_URI = `${SITE_HOST}/_emdash`;
 const MEDIA_URI = `${SITE_HOST}/_emdash/api/media/file`;
-const DOCS = "docs/setup.md#admin-access";
+const DOCS = "docs/operations.md#live-check";
 
 function find(apps: CloudflareAccessApplication[], uri: string): CloudflareAccessApplication | undefined {
   return apps.find((a) => a.type === "self_hosted" && a.uris.includes(uri));
@@ -62,7 +62,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       ITEM,
       SUMMARY,
       err,
-      `Check the Cloudflare API token in .env is valid and has Account → ${PERMISSION_ACCESS}, then try again (docs/setup.md#local-credentials).`,
+      `Check the Cloudflare API token in .env is valid and has Account → ${PERMISSION_ACCESS}, then try again (docs/operations.md#live-check).`,
     );
   }
 }

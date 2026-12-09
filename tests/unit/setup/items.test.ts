@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { setupItems } from "../../../scripts/setup-check/items.ts";
 import { secretManifest } from "../../../scripts/setup-check/secrets.ts";
 
-const docsPath = fileURLToPath(new URL("../../../docs/setup.md", import.meta.url));
-const docsContents = readFileSync(docsPath, "utf-8");
-const docsAnchors = new Set(
-  [...docsContents.matchAll(/^##\s+.*\{#([a-z0-9-]+)\}\s*$/gm)].map((m) => m[1]),
-);
 const secretNames = new Set(secretManifest.map((s) => s.name));
 
 describe("setupItems registry invariants", () => {
@@ -108,13 +101,6 @@ describe("setupItems registry invariants", () => {
           true,
         );
       }
-    }
-  });
-
-  // Until docs/setup.md is retired (W6 of the delete-migration-tooling chore), every item keeps its anchor.
-  it("every item has a matching docs/setup.md anchor", () => {
-    for (const item of setupItems) {
-      expect(docsAnchors.has(item.id), `docs/setup.md is missing an anchor for ${item.id}`).toBe(true);
     }
   });
 

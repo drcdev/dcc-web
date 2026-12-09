@@ -26,7 +26,7 @@ function complete(id: string, order: number): CheckResult {
     details: [],
     nextAction: null,
     step: `Step ${order} of 18`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason: null,
   };
 }
@@ -39,7 +39,7 @@ function missing(id: string, order: number): CheckResult {
     details: ["a detail"],
     nextAction: `Do something for ${id}.`,
     step: `Step ${order} of 18`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason: null,
   };
 }
@@ -52,7 +52,7 @@ function pendingResult(id: string, order: number): CheckResult {
     details: [],
     nextAction: "Nothing to do now; propagation can take up to 24 hours. Run the check again later.",
     step: `Step ${order} of 18`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason: null,
   };
 }
@@ -65,7 +65,7 @@ function couldNotCheckResult(id: string, order: number, reason: string): CheckRe
     details: [],
     nextAction: `Fix access for ${id}.`,
     step: `Step ${order} of 18`,
-    docs: `docs/setup.md#${id}`,
+    docs: `docs/operations.md#live-check`,
     reason,
   };
 }
@@ -175,12 +175,12 @@ describe("setup-check/report", () => {
     expect(report.results[0]!.nextAction).toMatch(/hour|later|wait/i);
   });
 
-  it("formats step as 'Step N of 18' and docs as 'docs/setup.md#<id>'", () => {
+  it("formats step as 'Step N of 18' and docs as 'docs/operations.md#live-check'", () => {
     const items = [item("dns-records-parity", 4)];
     const report = buildReport([complete("dns-records-parity", 4)], items);
 
     expect(report.results[0]!.step).toBe("Step 4 of 18");
-    expect(report.results[0]!.docs).toBe("docs/setup.md#dns-records-parity");
+    expect(report.results[0]!.docs).toBe("docs/operations.md#live-check");
   });
 
   it("redacts a canary secret value from both the human and JSON output, keeping the secret's name", () => {

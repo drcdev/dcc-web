@@ -117,7 +117,7 @@ describe("checkReportSchema (--json report shape)", () => {
     details: [],
     nextAction: null,
     step: "Step 1 of 18",
-    docs: "docs/setup.md#local-tools",
+    docs: "docs/operations.md#live-check",
     reason: null,
     needsDon: true,
   };

@@ -68,7 +68,7 @@ const checkReportResultSchema = z
     details: z.array(z.string()),
     nextAction: z.string().nullable(),
     step: z.string().regex(/^Step [0-9]+ of [0-9]+$/),
-    docs: z.string().regex(/^docs\/setup\.md#[a-z0-9-]+$/),
+    docs: z.string().regex(/^docs\/operations\.md#[a-z0-9-]+$/),
     reason: z.string().nullable(),
     needsDon: z.boolean(),
   })

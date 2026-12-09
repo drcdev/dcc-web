@@ -112,7 +112,7 @@ describe("readAccessToken", () => {
       }
       expect(message).toMatch(/CF_ACCESS_CLIENT_(ID|SECRET)/);
       expect(message).toContain("The Access service token is not available to this run.");
-      expect(message).toContain("docs/setup.md#pipeline-secrets");
+      expect(message).toContain("docs/operations.md#pipeline-secrets");
       expect(message).not.toContain(ID);
       expect(message).not.toContain(SECRET);
     }

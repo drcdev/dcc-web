@@ -46,7 +46,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       ITEM,
       SUMMARY,
       err,
-      "Check the Cloudflare API token in .env is valid and has Account → D1 Read, then try again (docs/setup.md#local-credentials).",
+      "Check the Cloudflare API token in .env is valid and has Account → D1 Read, then try again (docs/operations.md#live-check).",
     );
   }
 }

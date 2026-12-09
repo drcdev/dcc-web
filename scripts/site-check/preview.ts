@@ -59,7 +59,7 @@ export function readAccessToken(env: Record<string, string | undefined>): Access
   for (const name of ["CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"]) {
     if (!env[name]) {
       throw new Error(
-        `The Access service token is not available to this run. ${name} is not set. A fork pull request gets no secrets; a Dependabot pull request reads the Dependabot copies (docs/setup.md#pipeline-secrets).`,
+        `The Access service token is not available to this run. ${name} is not set. A fork pull request gets no secrets; a Dependabot pull request reads the Dependabot copies (docs/operations.md#pipeline-secrets).`,
       );
     }
   }
@@ -114,7 +114,7 @@ export async function verifyAccess(origin: string, fetcher: (url: string) => Pro
   }
   if (toAccess || res.status === 401 || res.status === 403) {
     throw new Error(
-      "Access did not accept the service token. Check that the token's policy covers this preview and that CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET are current (docs/setup.md#pipeline-secrets).",
+      "Access did not accept the service token. Check that the token's policy covers this preview and that CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET are current (docs/operations.md#pipeline-secrets).",
     );
   }
 }

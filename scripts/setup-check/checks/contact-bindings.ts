@@ -35,7 +35,7 @@ import { complete, fromProviderError, missing } from "./shared.ts";
 
 const ITEM = { id: "contact-bindings", order: 2 };
 const SUMMARY = "Could not read the contact bindings.";
-const DOCS = "docs/setup.md#contact-bindings";
+const DOCS = "docs/operations.md#live-check";
 const WIDGET_NAME = "dcc-web contact";
 // The main address is www (spec 034); the widget may list the bare domain too, but must list this host.
 const PRODUCTION_HOST = new URL(FALLBACK_ORIGIN).host;

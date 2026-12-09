@@ -18,7 +18,7 @@ import { complete, couldNotCheck, fromProviderError, missing } from "./shared.ts
 
 const ITEM = { id: "contact-email", order: 3 };
 const SUMMARY = "Could not read the contact email setup.";
-const DOCS = "docs/setup.md#contact-email";
+const DOCS = "docs/operations.md#live-check";
 
 interface PartResult {
   problems: string[];
@@ -90,7 +90,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
       ITEM,
       SUMMARY,
       err,
-      "Check the Cloudflare API token in .env is valid and has Account → Email Routing Addresses: Read, plus Zone: Read and Zone Settings: Read on the drc.dev zone (docs/setup.md#contact-email), then try again.",
+      "Check the Cloudflare API token in .env is valid and has Account → Email Routing Addresses: Read, plus Zone: Read and Zone Settings: Read on the drc.dev zone (docs/operations.md#live-check), then try again.",
     );
   }
 }

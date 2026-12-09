@@ -28,7 +28,7 @@ describe("report output redaction (T008)", () => {
     details: [`account ${SECRETS[1]}`],
     nextAction: `Create it. ${SECRETS[2]}`,
     step: "Step 5 of 8",
-    docs: "docs/setup.md#content-database",
+    docs: "docs/operations.md#live-check",
     reason: null,
   };
   const item: SetupItem = {

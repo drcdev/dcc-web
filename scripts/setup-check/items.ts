@@ -58,7 +58,7 @@ const seeds: ItemSeed[] = [
     purpose:
       "The contact form needs its Cloudflare pieces in place: the two D1 databases (for the critical thinking questions), the Turnstile widget, the Turnstile secret, the site key build variable and the production deploy that applies migrations.",
     where:
-      "Five parts, each described in docs/setup.md: the D1 databases (created in Western North America, wnam), the Turnstile widget, the Turnstile secret on dcc-web and in its Previews Base config, the PUBLIC_TURNSTILE_SITE_KEY build variable, and the deploy commands (pnpm run deploy:production, and pnpm run deploy:preview for previews).",
+      "Five parts, each described in docs/operations.md#live-check: the D1 databases (created in Western North America, wnam), the Turnstile widget, the Turnstile secret on dcc-web and in its Previews Base config, the PUBLIC_TURNSTILE_SITE_KEY build variable, and the deploy commands (pnpm run deploy:production, and pnpm run deploy:preview for previews).",
     confirmedBy:
       "Both databases exist in WNAM and match wrangler.jsonc; the dcc-web contact widget is managed and covers www.doncoleman.ca (the main address) and the preview hostname; the TURNSTILE_SECRET_KEY name exists on dcc-web and in its Previews Base config (names only); PUBLIC_TURNSTILE_SITE_KEY exists in dcc-web's production and previews build variables; dcc-web deploys with pnpm run deploy:production, builds previews with pnpm run deploy:preview, has every migration applied and has no Cron Trigger registered",
     needsDon: true,
@@ -86,7 +86,7 @@ const seeds: ItemSeed[] = [
     purpose:
       "The site's main address is www.doncoleman.ca: www serves the site, and the bare domain and http requests redirect to it permanently.",
     where:
-      "Cloudflare dashboard, in one sitting after the pull request merges: the live swap steps in docs/setup.md#live-hosts.",
+      "Cloudflare dashboard, in one sitting after the pull request merges: the live swap steps in docs/operations.md#live-check.",
     confirmedBy:
       "https://www.doncoleman.ca serves / and /writing/?page=2 directly; http://www, https://doncoleman.ca and http://doncoleman.ca redirect there with 301s within the hop limits, keeping the path and query; the old Ghost address /drift/2025/self-contained-development-for-ghost-themes/ reaches its new page on www from both hosts; every HTTPS response from both hosts carries HSTS with includeSubDomains",
     needsDon: true,
@@ -139,7 +139,7 @@ const seeds: ItemSeed[] = [
     purpose:
       "Cloudflare Access puts a sign-in in front of the admin at www.doncoleman.ca/_emdash, and leaves the media path open so public pages can show images.",
     where:
-      "Cloudflare dashboard, Zero Trust, Access controls, Applications: two self-hosted applications, dcc-web admin and dcc-web media (docs/setup.md#admin-access).",
+      "Cloudflare dashboard, Zero Trust, Access controls, Applications: two self-hosted applications, dcc-web admin and dcc-web media (docs/operations.md#live-check).",
     confirmedBy:
       "Access lists a self-hosted application on www.doncoleman.ca/_emdash with only Allow policies and one on www.doncoleman.ca/_emdash/api/media/file with a Bypass policy that includes Everyone, and an anonymous request for /_emdash/admin is redirected to cloudflareaccess.com (who the Allow policy admits is not read)",
     needsDon: true,

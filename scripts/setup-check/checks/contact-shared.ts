@@ -106,7 +106,7 @@ export function requireCloudflareAccess(
       item,
       summary,
       "CLOUDFLARE_API_TOKEN is not set in .env.",
-      "Create a read-only token (docs/setup.md#local-credentials) and add it to .env.",
+      "Create a read-only token (docs/operations.md#live-check) and add it to .env.",
     );
   }
   const accountId = ctx.env.get("CLOUDFLARE_ACCOUNT_ID");
@@ -115,7 +115,7 @@ export function requireCloudflareAccess(
       item,
       summary,
       "CLOUDFLARE_ACCOUNT_ID is not set in .env.",
-      "Add CLOUDFLARE_ACCOUNT_ID to .env (docs/setup.md#local-credentials).",
+      "Add CLOUDFLARE_ACCOUNT_ID to .env (docs/operations.md#live-check).",
     );
   }
   return { accountId };

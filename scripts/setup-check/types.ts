@@ -16,7 +16,7 @@ export interface CheckResult {
   nextAction: string | null;
   /** e.g. "Step 4 of 8". */
   step: string;
-  /** e.g. "docs/setup.md#dns-records-parity". */
+  /** e.g. "docs/operations.md#live-check". */
   docs: string;
   /** For 'could-not-check': the access problem and how to fix it. */
   reason: string | null;

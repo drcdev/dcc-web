@@ -42,8 +42,7 @@ lose content. The backups below are the recovery path.
 ## Edge protections
 
 These are dashboard settings Don made by hand on 2026-10-09, for
-issue #91. They are recorded here for reference. They are not setup items, they are not in the
-24-item registry, and `pnpm setup:check` does not check them.
+issue #91. They are recorded here for reference. `pnpm setup:check` does not check them.
 
 ### API rate-limiting rule
 
@@ -64,7 +63,7 @@ On 2026-10-09 a burst of requests to an `/api/` path returned 429 once it went p
 **Why it covers the whole API**
 It is a rule on the zone, so it only sees requests that arrive through the zone. Every public
 address of `dcc-web` is in the zone, because its `workers.dev` address is off and its preview and
-version addresses on `workers.dev` answer only to Don and the service token (Access, item 14 in `docs/setup.md`). Turning `workers_dev` on, or removing Access, would put traffic outside
+version addresses on `workers.dev` answer only to Don and the service token (Access, see "Preview Access" under "Live check"). Turning `workers_dev` on, or removing Access, would put traffic outside
 the rule.
 
 **Constitution principle**
@@ -94,6 +93,129 @@ item for it.
 
 **Constitution principle**
 VIII (Cost Ceiling) — the free-plan limits apply, and Workers Free costs nothing.
+
+## Live check
+
+`pnpm setup:check` reads the live account and reports eight items. Each reads state and never changes it.
+
+| Item | What it confirms |
+|---|---|
+| `live-hosts` | `www.doncoleman.ca` serves the site. The bare domain and plain `http` redirect to it with a 301. Every HTTPS response carries HSTS. |
+| `preview-access` | The newest version address and the open pull request's preview answer with a sign-in redirect. |
+| `admin-access` | Access guards `/_emdash`, the media path has a Bypass policy, and an anonymous request to the admin goes to Access. |
+| `contact-email` | The destination address is verified, and Email Routing is ready on `drc.dev`. |
+| `contact-bindings` | The two question databases, the Turnstile widget, the Worker secret names, the site key variable and the deploy commands. |
+| `content-database` | The two content databases in WNAM, with the IDs in `wrangler.jsonc`. |
+| `media-bucket` | The two R2 buckets, named in `wrangler.jsonc`. |
+| `session-store` | The two KV namespaces, with the IDs in `wrangler.jsonc`. |
+
+The check reads secret names only, never a value. A check that cannot reach Cloudflare, or whose token lacks a
+permission, says "could not check" and names the permission. It is never shown as complete.
+
+### Local credentials
+
+Copy `.env.example` to `.env` and fill it in. The values stay in that gitignored file. The token is a read-only
+Cloudflare API token that only Don holds, scoped to the account and the `doncoleman.ca` and `drc.dev` zones. It
+needs these permissions:
+
+- Zone: Read, and Zone Settings: Read on `drc.dev`.
+- Account: Workers Scripts Read, Workers Builds Configuration Read, D1 Read, Turnstile Sites Read, Email Routing
+  Addresses Read, Workers R2 Storage Read, Workers KV Storage Read, and Access: Apps and Policies Read.
+
+Permission names are as Cloudflare lists them at
+<https://developers.cloudflare.com/fundamentals/api/reference/permissions/>. Wrangler would use this token instead
+of Don's dashboard login, so every Wrangler command that writes passes `--env-file /dev/null`.
+
+### Workers Builds
+
+The `dcc-web` Worker builds production from `main` and builds every other branch with Worker Previews. In
+Settings, Builds, the build command is `pnpm run build`, the production deploy command is
+`pnpm run deploy:production`, and the preview command is `pnpm run deploy:preview`. Preview builds are on.
+`PUBLIC_TURNSTILE_SITE_KEY` is a build variable, set for production and for previews.
+
+`deploy:preview` derives an alias from the branch name, applies the preview migrations and runs
+`wrangler preview`. It refuses to run on `main`. The preview address is
+`https://<alias>-dcc-web.<subdomain>.workers.dev`. The Workers Builds API token may need the Workers AI
+permission, so the preview build can deploy the `AI` binding.
+
+### Pipeline secrets
+
+`CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` are the Access service token the CI crawl sends to read a
+preview. Set both under Actions secrets and under Dependabot secrets, because a Dependabot pull request reads only
+the Dependabot copies. A fork pull request gets none.
+
+### Preview Access
+
+Preview and version addresses on `workers.dev` answer only to Don and the service token. In the dashboard that is
+Workers and Pages, `dcc-web`, Access, Previews only. The second layer is `X-Robots-Tag: noindex` on every
+response outside production (`src/lib/header-middleware.ts`, and `public/_headers` for static files on a
+`workers.dev` host). The CI crawl asserts that header on every page.
+
+Never add a `Disallow` rule to `public/robots.txt` in its place. A crawl block hides the header, and a page
+already indexed can still show in results. If a preview address was indexed, ask for removal in Google Search
+Console. The check cannot see a search index.
+
+### Contact bindings
+
+- **Databases.** `dcc-web` and `dcc-web-preview` are created in Western North America (`wnam`). D1 cannot keep
+  data only in Canada, and the location cannot be changed after creation. The preview database is shared by every
+  branch preview and keeps its name because D1 has no rename.
+- **Turnstile widget.** `dcc-web contact`, mode Managed, hostnames `doncoleman.ca`, `www.doncoleman.ca` and
+  `drc-dev.workers.dev`.
+- **Worker secret.** `TURNSTILE_SECRET_KEY`, put with `wrangler secret put` on `dcc-web`, and in the Previews
+  Base config with `wrangler preview base-config secret put --worker-name dcc-web`. Previews take bindings and
+  variables from the `previews` block of `wrangler.jsonc`. Wrangler rejects `secrets` there, which is why this
+  one lives in the dashboard config. A replaced secret reaches existing previews only when they are rebuilt.
+- **Deploy.** The Worker has no Cron Trigger, and the check reports one as a problem.
+
+### Zone HSTS
+
+The zone sets HSTS under SSL/TLS, Edge Certificates: Max Age 6 months, subdomains on, Preload off. Cloudflare adds
+the header to every HTTPS response on both hosts, and the zone value replaces the header the site sends. Plain
+HTTP responses carry none. Two fallbacks cover the setting being off: `public/_headers` and `worker/src/http.ts`.
+Both send `max-age=31536000; includeSubDomains`, and the two must stay identical. Preload waits until every
+subdomain is known to serve HTTPS.
+
+### Bare domain
+
+`wrangler.jsonc` attaches the `www` Custom Domain. The bare domain stays out of the config. It has a proxied
+`AAAA doncoleman.ca 100::` placeholder record and a redirect rule with the filter `http.host eq "doncoleman.ca"`,
+the expression `concat("https://www.doncoleman.ca", http.request.uri.path)`, status 301 and Preserve query string
+on. Cloudflare will not attach a Custom Domain to a name that already has a record, so `www` has none.
+
+### Email Routing
+
+The contact form sends from an address on `drc.dev` to the contact address on `doncoleman.ca` through the
+`send_email` binding. `wrangler.jsonc` names both.
+Email Routing must be on for `drc.dev` with no DNS warnings, and the destination address must be verified before
+a deploy that carries the binding. The mail records of `doncoleman.ca` are not touched.
+
+### CMS resources
+
+| Resource | Production | Preview |
+|---|---|---|
+| D1 content database | `dcc-web-content` | `dcc-web-content-preview` |
+| R2 media bucket | `dcc-web-media` | `dcc-web-media-preview` |
+| KV session store | `dcc-web-session` | `dcc-web-session-preview` |
+
+All are in `wnam`. D1 and KV IDs are in `wrangler.jsonc`, at the top level for production and under `previews`
+for preview. The bucket names are fixed there. The two environments must differ, so a preview never touches live
+content.
+
+### Access applications
+
+Two self-hosted applications cover `www.doncoleman.ca`:
+
+- `dcc-web admin`, path `_emdash`. The policy is Allow, with Don's address only. The check does not read the
+  emails, so confirm there is one.
+- `dcc-web media`, path `_emdash/api/media/file`. The policy is Bypass for Everyone, so public pages can show
+  uploaded images. Bypass cannot use an email rule.
+
+### Web Analytics
+
+Cloudflare Web Analytics runs for the `doncoleman.ca` zone with automatic setup. It collects no cookies and no
+personal data. Injection happens only on responses Cloudflare proxies for the zone, so `www.doncoleman.ca` gets
+the beacon and branch previews on `workers.dev` do not. No check covers it.
 
 ## Going back
 
@@ -331,7 +453,7 @@ the change shows on the next request. Nothing is purged by hand.
   arrives with a deploy, and a deploy starts with an empty cache, so it shows once the deploy is live.
 - Restoring a revision purges nothing, and neither does changing media (see the first item above for alt text).
   Such a page may stay stale until its cache lifetime ends.
-- A purge can be refused for rate. On Cloudflare's Free plan (the zone's plan, setup item 3) Cloudflare allows 5 purge requests a
+- A purge can be refused for rate. On Cloudflare's Free plan (the zone's plan) Cloudflare allows 5 purge requests a
   minute for the account, with a burst of 25. Workers Paid does not change this; Pro and higher zone plans allow more
   (https://developers.cloudflare.com/cache/how-to/purge-cache/). Cloudflare's page does not say what a refused
   purge returns. The earlier build notes found that EmDash does not retry one and no error shows, so a page can

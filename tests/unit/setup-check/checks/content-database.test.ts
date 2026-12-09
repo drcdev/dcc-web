@@ -21,7 +21,7 @@ describe("checks/content-database (item 19)", () => {
     const result = await run();
     expect(result.status).toBe("complete");
     expect(result.id).toBe("content-database");
-    expect(result.docs).toBe("docs/setup.md#content-database");
+    expect(result.docs).toBe("docs/operations.md#live-check");
     expect(result.nextAction).toBeNull();
   });
 

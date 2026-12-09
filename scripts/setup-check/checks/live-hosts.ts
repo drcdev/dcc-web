@@ -5,7 +5,7 @@
 // with `redirect: "manual"`, at most 3 redirects per probe, no retry. Only the www and bare hosts are
 // ever followed, so a redirect to a foreign host is reported, never requested. Every HTTPS response
 // (the redirect hops and the final page) must also carry Strict-Transport-Security with includeSubDomains
-// and a positive max-age (the zone HSTS setting, docs/setup.md#live-hosts); plain http replies are not
+// and a positive max-age (the zone HSTS setting, docs/operations.md#live-check); plain http replies are not
 // required to, and the max-age value itself is not pinned.
 import { FALLBACK_ORIGIN } from "../../../src/lib/site-origin.ts";
 import { ProviderAccessError } from "../types.ts";
@@ -128,7 +128,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
     return missing(
       ITEM,
       "Problem: the live hosts do not match the main-address arrangement.",
-      "Finish the live swap in docs/setup.md#live-hosts (or roll back as described there), or turn zone HSTS back on as described in the Zone HSTS section of docs/setup.md#live-hosts, then run the check again.",
+      "Finish the live swap in docs/operations.md#live-check (or roll back as described there), or turn zone HSTS back on as described in the Zone HSTS section of docs/operations.md#live-check, then run the check again.",
       problems,
     );
   }
