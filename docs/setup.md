@@ -2,9 +2,7 @@
 
 This is the plain-language record of every account-side setup item this repository depends on:
 what each item is for, where Don does it, how it is confirmed, which constitution principle it
-serves, and the names (never values) of any secrets involved. It is the no-agent fallback for
-the `/setup-walkthrough` Claude Code skill, and the two must never disagree — both read the same
-24-item registry in `scripts/setup-check/items.ts`, confirmed by `pnpm setup:check`.
+serves, and the names (never values) of any secrets involved. `pnpm setup:check` reads the 24-item registry in `scripts/setup-check/items.ts`.
 
 Run `pnpm setup:check` at any time to see which of the 24 items below are complete. Each item's
 step number and anchor match the registry in `scripts/setup-check/items.ts`; items 16 and 17 are the

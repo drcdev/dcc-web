@@ -130,7 +130,7 @@ Order: W1, W2, W3. W1 and W2 touch different files; each leaves the tree green.
 
 ### W1: Remove the setup walkthrough skill and its test
 
-- [ ] Files: delete `.claude/skills/setup-walkthrough/` and `tests/unit/setup/skill-behaviour.test.ts`; edit
+- [x] Files: delete `.claude/skills/setup-walkthrough/` and `tests/unit/setup/skill-behaviour.test.ts`; edit
   `tests/unit/ci/changed-paths.test.ts`, `docs/setup.md` (line 6), `scripts/setup-check/items.ts` (comment,
   line 2).
 - `changed-paths.test.ts` (existing test; every assertion kept, only sample paths change):
