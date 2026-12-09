@@ -347,15 +347,15 @@ after run and 24 s in the before run. Locally, the whole of `a11y.spec.ts` takes
 ### CI mechanics (B3, #262)
 
 The before figures are the medians and ranges over the last green runs before the change (full tier 21 runs, docs
-tier 9 runs; the outliers are noted). The after figures are recorded once the first runs of the change are in.
+tier 9 runs; the outliers are noted). The after figures are from the first two full-tier runs of the change, on 9 December 2026: the pull request and the push to `main`.
 
 | Measure | Before | After |
 |---|---|---|
-| Full tier, whole run | median 524 s (range 435 to 670 s); two outliers of 1096 s and 1134 s | not yet measured |
-| Docs tier, whole run | median 138 s (range 107 to 168 s) | not yet measured |
-| `e2e` job | about 460 to 500 s; Playwright step 344 s | not yet measured (two legs) |
-| Chromium install | 15 to 42 s normally; two runs of 625 s and 602 s, both in `apt` | none (Playwright's image); image pull time not yet measured |
-| Unit step (`test:unit`) | 42 to 50 s on full runs, 42 to 62 s on docs runs | not yet measured (without the shell-script tests) |
+| Full tier, whole run | median 524 s (range 435 to 670 s); two outliers of 1096 s and 1134 s | 304 s on the push to `main` (run 48218807764); 281 s on the pull request (run 48217942882), crawl included |
+| Docs tier, whole run | median 138 s (range 107 to 168 s) | 97 s (run 48219566525); the unit step takes 29 s of it |
+| `e2e` job | about 460 to 500 s; Playwright step 344 s | `e2e` leg 215 s and 256 s, `budget` leg 287 s and 242 s (push, pull request); Playwright step 155 to 233 s |
+| Chromium install | 15 to 42 s normally; two runs of 625 s and 602 s, both in `apt` | none (Playwright's image); the image pull takes 20 to 28 s |
+| Unit step (`test:unit`) | 42 to 50 s on full runs, 42 to 62 s on docs runs | 37 s and 27 s (push, pull request), without the shell-script tests; their own step takes 45 s and 37 s when it runs |
 
 The docs tier stays at secretlint and `test:unit` until the doc-wording unit tests are deleted (#266, C3); only then
 can it become secretlint only and run in under a minute.
