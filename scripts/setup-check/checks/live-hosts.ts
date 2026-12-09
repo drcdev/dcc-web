@@ -1,4 +1,4 @@
-// checks/live-hosts.ts (setup item 18, spec 034 contracts/setup-check.md): the live hosts match the
+// checks/live-hosts.ts (setup item 4, spec 034 contracts/setup-check.md): the live hosts match the
 // main-address arrangement. www.doncoleman.ca serves the site; http://www, the bare domain and
 // http://bare answer 301 to it, keeping the path and query; the old Ghost address reaches its page on
 // www from both hosts. Public requests only: no credentials, no Cloudflare API call. Each hop is one GET
@@ -128,7 +128,7 @@ export async function check(ctx: ProviderContext): Promise<CheckResult> {
     return missing(
       ITEM,
       "Problem: the live hosts do not match the main-address arrangement.",
-      "Finish the live swap in docs/operations.md#live-check (or roll back as described there), or turn zone HSTS back on as described in the Zone HSTS section of docs/operations.md#live-check, then run the check again.",
+      "Fix the host or redirect each problem names (the hosts row in docs/operations.md#live-check says what the check expects), or turn zone HSTS back on as described in the Zone HSTS section of docs/operations.md#live-check, then run the check again.",
       problems,
     );
   }

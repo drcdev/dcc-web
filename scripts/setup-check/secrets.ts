@@ -10,7 +10,7 @@ export const secretManifest: SecretRef[] = [
     store: "local-env",
     purpose: "Read-only token the setup check uses for Cloudflare reads",
     permissions:
-      "Cloudflare: Zone Read, DNS Read, Workers Scripts Read, Account Settings Read, D1 Read, Workers Builds Configuration Read, Turnstile Sites Read, Email Routing Addresses Read, Zone Settings Read (drc.dev zone), Workers R2 Storage Read, Workers KV Storage Read, Access: Apps and Policies Read",
+      "Cloudflare: Zone Read, Workers Scripts Read, D1 Read, Workers Builds Configuration Read, Turnstile Sites Read, Email Routing Addresses Read, Zone Settings Read (drc.dev zone), Workers R2 Storage Read, Workers KV Storage Read, Access: Apps and Policies Read",
     usedBy: [
       "preview-access",
       "contact-bindings",

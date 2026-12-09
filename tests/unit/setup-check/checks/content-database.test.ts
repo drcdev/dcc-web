@@ -1,4 +1,4 @@
-// Layer: unit. Setup item 19: the two content databases exist in WNAM and match wrangler.jsonc.
+// Layer: unit. Setup item 5: the two content databases exist in WNAM and match wrangler.jsonc.
 import { describe, expect, it } from "vitest";
 import { check } from "../../../../scripts/setup-check/checks/content-database.ts";
 import { ProviderAccessError } from "../../../../scripts/setup-check/types.ts";
@@ -16,7 +16,7 @@ function run(list: unknown = databases, opts: { wrangler?: string | null } = {})
   );
 }
 
-describe("checks/content-database (item 19)", () => {
+describe("checks/content-database (item 5)", () => {
   it("is complete when both databases exist in WNAM with the committed IDs", async () => {
     const result = await run();
     expect(result.status).toBe("complete");

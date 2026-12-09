@@ -1,4 +1,4 @@
-// checks/session-store.ts (setup item 21): the two session KV namespaces exist, their IDs equal
+// checks/session-store.ts (setup item 7): the two session KV namespaces exist, their IDs equal
 // wrangler.jsonc (top level and `previews`), and the two differ.
 import type { CheckResult, ProviderContext } from "../types.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";

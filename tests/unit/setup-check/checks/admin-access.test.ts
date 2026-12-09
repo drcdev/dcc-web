@@ -1,4 +1,4 @@
-// Layer: unit. Setup item 23: the two Access applications in front of the admin and the media path.
+// Layer: unit. Setup item 8: the two Access applications in front of the admin and the media path.
 import { describe, expect, it } from "vitest";
 import { check } from "../../../../scripts/setup-check/checks/admin-access.ts";
 import { ProviderAccessError } from "../../../../scripts/setup-check/types.ts";
@@ -29,7 +29,7 @@ function run(opts: { apps?: unknown; http?: unknown; env?: ReturnType<typeof env
   );
 }
 
-describe("checks/admin-access (item 23)", () => {
+describe("checks/admin-access (item 8)", () => {
   it("is complete when both applications are right and an anonymous visit is sent to sign-in", async () => {
     const result = await run();
     expect(result.status).toBe("complete");

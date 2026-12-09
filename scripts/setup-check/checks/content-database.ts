@@ -1,4 +1,4 @@
-// checks/content-database.ts (setup item 19): the two EmDash content databases exist in WNAM and
+// checks/content-database.ts (setup item 5): the two EmDash content databases exist in WNAM and
 // their IDs equal wrangler.jsonc (top level and `previews`), and the two differ. Reads D1 list only.
 import type { CheckResult, ProviderContext } from "../types.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";

@@ -198,7 +198,7 @@ a deploy that carries the binding. The mail records of `doncoleman.ca` are not t
 | R2 media bucket | `dcc-web-media` | `dcc-web-media-preview` |
 | KV session store | `dcc-web-session` | `dcc-web-session-preview` |
 
-All are in `wnam`. D1 and KV IDs are in `wrangler.jsonc`, at the top level for production and under `previews`
+The D1 databases and R2 buckets are created in `wnam`. D1 and KV IDs are in `wrangler.jsonc`, at the top level for production and under `previews`
 for preview. The bucket names are fixed there. The two environments must differ, so a preview never touches live
 content.
 

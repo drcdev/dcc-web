@@ -1,4 +1,4 @@
-// checks/preview-access.ts (setup item 14): every preview and version address of `dcc-web` on
+// checks/preview-access.ts (setup item 1): every preview and version address of `dcc-web` on
 // workers.dev sends an anonymous visitor to Cloudflare Access sign-in ("Previews only"). It
 // requests the newest deployed version's address and, when a pull request is open, that
 // branch's preview address, each without following the redirect. The no-index header is no

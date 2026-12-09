@@ -1,11 +1,11 @@
-// checks/contact-email (setup item 17): Email Routing is set up for the contact form. Two
+// checks/contact-email (setup item 3): Email Routing is set up for the contact form. Two
 // read-only parts run in one pass, so one run shows every gap:
 //   Destination address  the address in wrangler.jsonc `send_email[0].destination_address` exists in
 //                        the account's Email Routing destination addresses with a verified timestamp.
 //   Sending domain       the domain of `allowed_sender_addresses[0]` (drc.dev) is a zone the token can
 //                        read, and Email Routing is enabled and ready on it.
-// The form sends from drc.dev so doncoleman.ca's DNS and mail are never touched; item 5
-// (`mail-records`) still guards those. Nothing here reads a secret value.
+// The form sends from drc.dev so doncoleman.ca's DNS and mail are never touched.
+// Nothing here reads a secret value.
 import type { CheckResult, ProviderContext } from "../types.ts";
 import {
   isCheckResult,

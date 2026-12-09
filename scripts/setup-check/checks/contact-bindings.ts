@@ -1,4 +1,4 @@
-// checks/contact-bindings.ts (setup item 16): the Cloudflare bindings the contact form needs are
+// checks/contact-bindings.ts (setup item 2): the Cloudflare bindings the contact form needs are
 // all in place. Five read-only parts run in one pass, so one run shows every gap:
 //   Databases         both D1 databases exist, their IDs equal wrangler.jsonc (a placeholder ID counts
 //                     as missing) and each reports region WNAM. `running_in_region` is not in

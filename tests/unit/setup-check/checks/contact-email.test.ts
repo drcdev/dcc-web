@@ -1,4 +1,4 @@
-// Layer: unit. Setup item 17 reads two parts (destination address verified, Email Routing on for the
+// Layer: unit. Setup item 3 reads two parts (destination address verified, Email Routing on for the
 // sending domain drc.dev) through a fake Cloudflare reader.
 import { describe, expect, it, vi } from "vitest";
 import { check } from "../../../../scripts/setup-check/checks/contact-email.ts";
@@ -44,7 +44,7 @@ function run(opts: {
   return { ctx, result: check(ctx) };
 }
 
-describe("checks/contact-email (item 17)", () => {
+describe("checks/contact-email (item 3)", () => {
   it("is complete with the plain summary when both parts pass, reading the drc.dev zone", async () => {
     const { ctx, result: pending } = run({});
     const result = await pending;

@@ -86,7 +86,7 @@ const seeds: ItemSeed[] = [
     purpose:
       "The site's main address is www.doncoleman.ca: www serves the site, and the bare domain and http requests redirect to it permanently.",
     where:
-      "Cloudflare dashboard, in one sitting after the pull request merges: the live swap steps in docs/operations.md#live-check.",
+      "Cloudflare dashboard: the hosts row and the Zone HSTS section of docs/operations.md#live-check.",
     confirmedBy:
       "https://www.doncoleman.ca serves / and /writing/?page=2 directly; http://www, https://doncoleman.ca and http://doncoleman.ca redirect there with 301s within the hop limits, keeping the path and query; the old Ghost address /drift/2025/self-contained-development-for-ghost-themes/ reaches its new page on www from both hosts; every HTTPS response from both hosts carries HSTS with includeSubDomains",
     needsDon: true,

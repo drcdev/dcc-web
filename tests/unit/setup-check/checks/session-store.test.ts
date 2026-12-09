@@ -1,4 +1,4 @@
-// Layer: unit. Setup item 21: the two session KV namespaces exist and match wrangler.jsonc.
+// Layer: unit. Setup item 7: the two session KV namespaces exist and match wrangler.jsonc.
 import { describe, expect, it } from "vitest";
 import { check } from "../../../../scripts/setup-check/checks/session-store.ts";
 import { ProviderAccessError } from "../../../../scripts/setup-check/types.ts";
@@ -14,7 +14,7 @@ function run(list: unknown = namespaces, opts: { wrangler?: string | null } = {}
   return check(cmsContext({ cloudflare: { listKvNamespaces: async () => list } as never }, opts));
 }
 
-describe("checks/session-store (item 21)", () => {
+describe("checks/session-store (item 7)", () => {
   it("is complete when both namespaces exist with the committed IDs", async () => {
     const result = await run();
     expect(result.status).toBe("complete");

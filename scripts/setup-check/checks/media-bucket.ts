@@ -1,4 +1,4 @@
-// checks/media-bucket.ts (setup item 20): the two R2 buckets exist and wrangler.jsonc names them.
+// checks/media-bucket.ts (setup item 6): the two R2 buckets exist and wrangler.jsonc names them.
 import type { CheckResult, ProviderContext } from "../types.ts";
 import { complete, fromProviderError, missing } from "./shared.ts";
 import { BUCKET_NAMES, PERMISSION_R2, isCheckResult, requireCms } from "./cms-shared.ts";

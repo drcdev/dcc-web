@@ -1,4 +1,4 @@
-// checks/admin-access.ts (setup item 23): Access guards the production admin and leaves the media
+// checks/admin-access.ts (setup item 8): Access guards the production admin and leaves the media
 // path open. It lists two self-hosted applications on www.doncoleman.ca, one on /_emdash with only
 // Allow policies and one on /_emdash/api/media/file with a Bypass policy that includes Everyone,
 // then asks anonymously for the admin page and expects a redirect to cloudflareaccess.com. It

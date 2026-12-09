@@ -1,4 +1,4 @@
-// Layer: unit. Setup item 20: the two media buckets exist and match wrangler.jsonc.
+// Layer: unit. Setup item 6: the two media buckets exist and match wrangler.jsonc.
 import { describe, expect, it } from "vitest";
 import { check } from "../../../../scripts/setup-check/checks/media-bucket.ts";
 import { ProviderAccessError } from "../../../../scripts/setup-check/types.ts";
@@ -11,7 +11,7 @@ function run(list: unknown = buckets, opts: { wrangler?: string | null } = {}) {
   return check(cmsContext({ cloudflare: { listR2Buckets: async () => list } as never }, opts));
 }
 
-describe("checks/media-bucket (item 20)", () => {
+describe("checks/media-bucket (item 6)", () => {
   it("is complete when both buckets exist", async () => {
     const result = await run();
     expect(result.status).toBe("complete");
