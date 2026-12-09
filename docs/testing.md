@@ -202,10 +202,10 @@ The five files in `tests/scripts/` (Vitest project `scripts`, `pnpm run test:scr
 `scripts/` in a sandbox and take about a minute, the longest being the restore drill. `changed-paths.ts` writes a
 second output, `script_tests`, which is `true` or `false`, and the `static` job runs `test:scripts` unless it is
 `false`. A pull request gets `false` only when every changed file is skip-safe, docs, or under a prefix none of
-those tests can read: `src/`, `worker/`, `public/`, `seed/`, `migrations/`, `tests/unit/`, `tests/component/`,
+those tests can read: `src/`, `worker/`, `public/`, `migrations/`, `tests/unit/`, `tests/component/`,
 `tests/build/`, `tests/e2e/`, `tests/fixtures/` or `tests/helpers/`. Every other path runs them: root config files,
 `package.json`, `pnpm-lock.yaml`, `.nvmrc`, `vitest.config.ts`, `.github/`, `setup/`, `scripts/`, `tests/scripts/`
-and any path not recognised.
+`seed/` (the model-change tests read the seed files) and any path not recognised.
 
 The rule fails closed. The tests also run on every full-tier push to `main`, whatever the paths, and whenever the event is
 unknown, the diff could not be computed or is empty, or a path is malformed. The skip-safe and docs tiers never

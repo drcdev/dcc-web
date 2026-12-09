@@ -26,7 +26,7 @@
  *                           and the run stops at the first error. It ends by telling you to take a backup and run
  *                           `baseline` on it. Tokens: EMDASH_PREVIEW_TOKEN for the preview, EMDASH_TOKEN for
  *                           production (never swapped), Access headers in EMDASH_HEADERS. Production asks for the
- *                           database name typed, and refuses a version address (<8 hex>-dcc-web).
+ *                           database name typed. Production takes its address from wrangler.jsonc; the preview path refuses a version address (<8 hex>-dcc-web).
  *
  * What it guarantees:
  *   - It runs only from the repository root, on the .nvmrc Node major.
@@ -38,6 +38,7 @@
  * Erasable TypeScript only (Node type stripping runs it). A command is one entry in `commands`.
  */
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
@@ -154,7 +155,7 @@ export async function baseline({ dumpDir, root, print = console.log }: BaselineO
   }
   const logDir = join(root, ".cache", "operations");
   mkdirSync(logDir, { recursive: true });
-  const logFile = join(logDir, `model-change-${utcStamp()}.log`);
+  const logFile = join(logDir, `model-change-${utcStamp()}-${randomUUID().slice(0, 8)}.log`);
   const say = (line: string) => {
     print(line);
     appendFileSync(logFile, `${new Date().toISOString()} ${line}\n`);
@@ -255,7 +256,7 @@ export async function removeFields({ argv, root, print, env, emdash, ask }: Remo
 
   const logDir = join(root, ".cache", "operations");
   mkdirSync(logDir, { recursive: true });
-  const logFile = join(logDir, `model-change-remove-field-${utcStamp()}-${process.pid}-${Date.now() % 100000}.log`);
+  const logFile = join(logDir, `model-change-remove-field-${utcStamp()}-${randomUUID().slice(0, 8)}.log`);
   const say = (line: string) => {
     const safe = redact(line, secrets);
     print(safe);

@@ -2,7 +2,7 @@
 // a database seeded from it reproduces it byte for byte (docs/operations.md, "Changing the content model
 // on production"; .specify/chores/model-change-routine/plan.md, W1). Layer: scripts, because it runs the
 // EmDash CLI as a child process. It needs no network, no token and no deployed site.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -266,6 +266,16 @@ describe("remove-field", () => {
   const PROD_TOKEN = "PROD-TOKEN-SENTINEL-4567";
   const HEADER_SECRET = "ACCESS-SECRET-SENTINEL-89ab";
   const HEADERS = `CF-Access-Client-Id: id.access\nCF-Access-Client-Secret: ${HEADER_SECRET}`;
+  // Each test removes the log files it wrote into the repository's .cache/operations.
+  const opsLogDir = join(repoRoot, ".cache", "operations");
+  const listLogs = () => (existsSync(opsLogDir) ? readdirSync(opsLogDir) : []);
+  let logsBefore = new Set<string>();
+  beforeEach(() => {
+    logsBefore = new Set(listLogs());
+  });
+  afterEach(() => {
+    for (const f of listLogs()) if (!logsBefore.has(f)) rmSync(join(opsLogDir, f), { force: true });
+  });
   const wrangler = resolveTargets(JSON.parse(stripJsonc(readFileSync(join(repoRoot, "wrangler.jsonc"), "utf-8"))));
 
   interface Call {
@@ -413,6 +423,5 @@ describe("remove-field", () => {
     for (const text of [r.out, logged]) {
       for (const secret of [PREVIEW_TOKEN, PROD_TOKEN, HEADER_SECRET]) expect(text).not.toContain(secret);
     }
-    for (const f of fresh) rmSync(join(logDir, f));
   });
 });

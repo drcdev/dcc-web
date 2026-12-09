@@ -413,7 +413,7 @@ root. Its header lists the commands and what it guarantees.
    then
    `node scripts/operations/model-change.ts remove-field --to production <collection> <field>...`.
    The preview uses `EMDASH_PREVIEW_TOKEN` and production uses `EMDASH_TOKEN`, never swapped.
-   Production asks for the database name typed and refuses a version address. The script checks
+   Production asks for the database name typed and takes its address from `wrangler.jsonc`; the preview path is the one that refuses a version address. The script checks
    that every named field exists before it removes any, and stops at the first error.
 5. Take a backup again, then rebuild the baseline from that dump:
    `node scripts/operations/model-change.ts baseline <backup directory>`. It loads the dump into a
