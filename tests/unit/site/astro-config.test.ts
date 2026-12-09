@@ -57,11 +57,6 @@ describe("astro.config.mjs site resolution", () => {
     expect(config.trailingSlash).toBe("ignore");
   });
 
-  it("sets prerenderConflictBehavior to error", async () => {
-    const config = await importFreshConfig();
-    expect(config.prerenderConflictBehavior).toBe("error");
-  });
-
   // Slice 9 (specs/055-pages-from-emdash FR-016, R3): the site serves its own /sitemap.xml on request, and the
   // build-time sitemap lists only prerendered pages, of which none is left. The integration is removed.
   it("registers no @astrojs/sitemap integration and none of its options (FR-016)", async () => {
@@ -298,18 +293,12 @@ describe("EmDash in astro.config.mjs", () => {
     }
   }, 60_000);
 
-  it("stands in for cloudflare:workers in the prerender environment only (A5)", async () => {
+  it("registers no prerender stand-in for cloudflare:workers", async () => {
     const config = (await importFreshConfig()) as unknown as { vite?: { plugins?: unknown[] } };
-    const flat = (config.vite?.plugins ?? []).flat(Infinity) as {
-      name?: string;
-      applyToEnvironment?: (environment: { name: string }) => boolean;
-      resolveId?: { handler: (id: string) => string };
-    }[];
-    const stub = flat.find((plugin) => plugin?.applyToEnvironment && plugin.resolveId);
-    expect(stub, "the stub plugin").toBeDefined();
-    expect(stub!.applyToEnvironment!({ name: "prerender" })).toBe(true);
-    for (const name of ["ssr", "client", "node"]) expect(stub!.applyToEnvironment!({ name }), name).toBe(false);
-    expect(stub!.resolveId!.handler("cloudflare:workers")).toMatch(/src\/lib\/prerender\/cloudflare-workers-stub\.mjs$/);
+    const flat = (config.vite?.plugins ?? []).flat(Infinity) as { applyToEnvironment?: unknown }[];
+    expect(flat.filter((plugin) => plugin?.applyToEnvironment)).toEqual([]);
+    const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
+    expect(source).not.toMatch(/prerenderEnvironment|prerenderConflictBehavior/);
   }, 60_000);
 });
 
@@ -357,8 +346,8 @@ describe("astro.config.mjs on-demand platform settings", () => {
     for (const route of CACHE_ROUTES) expect(route.startsWith("/_emdash"), route).toBe(false);
   });
 
-  it("FR-009: serves images on request through the IMAGES binding and keeps build-time compile", () => {
+  it("FR-009: serves images on request through the IMAGES binding", () => {
     const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
-    expect(source).toMatch(/imageService:\s*\{\s*build:\s*"compile",\s*runtime:\s*"cloudflare-binding"\s*\}/);
+    expect(source).toMatch(/imageService:\s*"cloudflare-binding"/);
   });
 });

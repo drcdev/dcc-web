@@ -48,9 +48,6 @@ const subsetFace = { display: "swap", unicodeRange: [INTER_UNICODE_RANGE[0], ...
 export default defineConfig({
   site,
   trailingSlash: "ignore",
-  // Fail the build when two routes make the same URL (configuration reference, prerenderConflictBehavior).
-  // The custom route check in the pages route still runs first, so its message names the files.
-  prerenderConflictBehavior: "error",
   // Stylesheets are always files, never inlined. Astro puts the hashes of every inlined stylesheet in
   // the build into one list that every page's policy carries, so the CMS admin page's small inline
   // stylesheet would add its hash to every public page. No public page had an inlined stylesheet, so
@@ -64,12 +61,9 @@ export default defineConfig({
   // Sessions are on, as the adapter's default: EmDash's admin sessions live in the SESSION KV namespace
   // the adapter binds (docs.astro.build/en/guides/sessions/; docs.astro.build/en/guides/integrations-guide/cloudflare/#sessions).
   adapter: cloudflare({
-    // The site's render-time code uses node:fs and the Sätteri processor, which fail in workerd.
-    prerenderEnvironment: "node",
-    // Images in pages drawn at build time are compiled by Sharp, as before. Images in pages drawn on
-    // request (a post's pictures) are resized by the Images binding, which wrangler.jsonc declares as
-    // IMAGES (docs.astro.build/en/guides/integrations-guide/cloudflare/#imageservice; specs/054 FR-009).
-    imageService: { build: "compile", runtime: "cloudflare-binding" },
+    // Images in pages are resized on request by the Images binding, which wrangler.jsonc declares as IMAGES
+    // (docs.astro.build/en/guides/integrations-guide/cloudflare/#imageservice; specs/054 FR-009).
+    imageService: "cloudflare-binding",
     // No local or CI build or preview opens a remote session for the `ai` binding, matching the Worker tests.
     remoteBindings: false,
   }),
@@ -95,24 +89,7 @@ export default defineConfig({
   },
 
   vite: {
-    plugins: [
-      tailwindcss(),
-      {
-        // EmDash's modules import `cloudflare:workers` at the top level, which Node cannot load while
-        // the pages are prerendered (`prerenderEnvironment: "node"`). A prerendered page never reads a
-        // binding, so the prerender environment gets an empty stand-in; the built Worker gets the real
-        // module. Astro's environments: docs.astro.build/en/reference/adapter-reference/ and the Vite
-        // Environment API, which `applyToEnvironment` belongs to.
-        name: "dcc-web:cloudflare-workers-prerender-stub",
-        enforce: "pre",
-        applyToEnvironment: (environment) => environment.name === "prerender",
-        resolveId: {
-          order: "pre",
-          filter: { id: /^cloudflare:workers$/ },
-          handler: () => fileURLToPath(new URL("./src/lib/prerender/cloudflare-workers-stub.mjs", import.meta.url)),
-        },
-      },
-    ],
+    plugins: [tailwindcss()],
   },
 
   // Self-hosted Inter through Astro's Fonts API: four committed subset files, hashed into
@@ -160,7 +137,8 @@ export default defineConfig({
   // of every script and style it emits (docs.astro.build/en/reference/configuration-reference/#securitycsp;
   // contracts/http-responses.md; FR-024a, FR-024b). The closed allow-list is
   // the site itself plus the two Cloudflare Web Analytics hosts. Directives a
-  // meta tag cannot carry (frame-ancestors) are sent by public/_headers.
+  // meta tag cannot carry (frame-ancestors) are sent by the header contract: public/_headers for static
+  // files and the middleware for pages (src/lib/header-contract.ts).
   security: {
     csp: {
       scriptDirective: {

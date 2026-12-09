@@ -225,7 +225,7 @@ Each item leaves the tree green. Implementers run the targeted files named under
 
 ### W3: Remove the prerender settings from `astro.config.mjs`
 
-- [ ] Test-first: change `astro-config.test.ts` expectations, see them fail, then change the config. Prove with a
+- [x] Test-first: change `astro-config.test.ts` expectations, see them fail, then change the config. Prove with a
   production-mode build.
 - [ ] [PREVIEW-CHECK] On the branch preview, a post with pictures and the home page photo show their pictures
   (served through `/_image`), as on production.
