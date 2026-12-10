@@ -210,12 +210,12 @@ The path refuses the first words `writing`, `projects`, `interactive`, `api`, `f
 
 **Choose the template, and the fields it reads.**
 - Default: the title, the feature picture if set, and the body.
-- Home: the intro card (photo, name, tagline and bio, then up to two buttons from the Home buttons menu, each drawn only when its label and address are both set; the tagline goes in the bio), then the body only when it has text, then Now, Start here and recent writing, which
+- Home: the intro card (photo and bio; the name is the page title; no tagline; then up to two buttons from the Home buttons menu only, each drawn only when its label and address are both set, and none when the menu has no usable link), then the body only when it has text, then Now, Start here and recent writing, which
   the template places itself.
 - About: the feature picture, the body, the career timeline (placed by the template), then the second body
   field (`content_after`), which draws nothing when empty.
 - Contact: the page body (headings of level 3 or none; a body of only pictures counts as empty), then the form and
-  its privacy sentence, which the template owns. While the body is empty, the old note field still draws.
+  its privacy sentence, which the template owns. The body is the contact note; nothing is drawn when it has no text.
 
 **Preview.** Before publishing, use the admin's preview button. It signs a link at `/pages/<id>/` that shows
 the draft by its template with a notice that it is a draft and a no-index signal. The link lasts 1 hour
@@ -229,13 +229,35 @@ it on the next request. Unpublishing does the same and the address answers not-f
 page follows the page's path if Don changes it) or type an address for a custom link. A link to a draft page
 is left out until the page is published. Home buttons has no draft, shows only its first two usable links, and an address must start with one slash or `https://`. Saving the menu purges its tag, so every page shows it at once.
 
-**Moving the old home and contact fields (stage 2, Don only).** The site now reads a Home buttons menu and the contact page body, and still reads the old fields when the new places are empty. No agent does these steps. Do them on the preview first, then on production:
-1. In Menus, create the menu `home-buttons` and add the two home buttons as links (label and address).
-2. Move the contact note's words into the body of the Contact page.
-3. Move the tagline's wording into the bio (`intro_bio`).
-4. If `intro_name` is to go, set the Home page's title to your name.
-5. Then empty the old fields (`intro_name`, `intro_tagline`, `intro_link_label`, `intro_link_url`, `intro_second_link_label`, `intro_second_link_url`, `contact_note`) on the entries, and check Home and Contact look as before.
-Removing the fields themselves is stage 3, a later run of `scripts/operations/model-change.ts remove-field` that you start yourself, preview first.
+**Removing the old home and contact fields (stage 3, Don only).** Stage 2 is done: the Home buttons menu and the contact page body hold the content, and nothing reads the seven old `pages` fields any more. These are the fields: "Introduction name" (`intro_name`), "Introduction tagline" (`intro_tagline`), "Introduction link label" (`intro_link_label`), "Introduction link address" (`intro_link_url`), "Introduction second link label" (`intro_second_link_label`), "Introduction second link address" (`intro_second_link_url`) and "Contact note" (`contact_note`). No agent does these steps. Empty nothing by hand first: the two address fields cannot be emptied, because their save rule rejects an empty value. That does not matter, because nothing reads them, and `remove-field` deletes their leftover values (`/contact/` and `/writing/`) together with the fields. Each `remove-field` run cannot be undone except by a restore, so take the backup or undo point before it. Run everything from the repository root in your own shell, with your tokens exported there. The first command, every time, uses the `.nvmrc` Node:
+
+```sh
+source ~/.nvm/nvm.sh && nvm use
+```
+
+1. Make the preview content database hold stage 2. If it does not (the Home buttons menu or the Contact body is missing there), refresh it from production, then open `/` and `/contact/` on the branch preview, `https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev`. The two buttons and the contact note must show, drawn by the new code.
+   ```sh
+   pnpm content:pull --to preview --reset
+   ```
+2. Record the preview undo point (it prints a Time Travel bookmark), then remove the seven fields from `pages` on the preview.
+   ```sh
+   pnpm exec wrangler d1 time-travel info dcc-web-content-preview --env-file /dev/null
+   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev pages intro_name intro_tagline intro_link_label intro_link_url intro_second_link_label intro_second_link_url contact_note
+   ```
+3. Open `/` and `/contact/` on the branch preview again. Nothing should change.
+4. Approve the pull request. When it has merged and production has deployed, open `https://www.doncoleman.ca/` and `/contact/`. They look as they do today.
+5. Back up production, then remove the seven fields on production (type `dcc-web-content` at the prompt), then open `/` and `/contact/` again. Nothing should change.
+   ```sh
+   bash scripts/operations/backup-content.sh
+   node scripts/operations/model-change.ts remove-field --to production pages intro_name intro_tagline intro_link_label intro_link_url intro_second_link_label intro_second_link_url contact_note
+   ```
+6. Take a second backup, then rebuild the baseline from it (the backup prints its directory, a UTC stamp). It should show no change to `seed/seed.json` or `emdash-env.d.ts`. A difference is model drift and goes into a follow-up issue.
+   ```sh
+   bash scripts/operations/backup-content.sh
+   node scripts/operations/model-change.ts baseline ~/Backups/dcc-web/<the UTC stamp the backup printed>
+   ```
+
+After a partial run (a command that stopped part-way), run it again with only the fields left; the log in `.cache/operations/` names them.
 
 **Where the migrated pages came from.** The eight pages and the two menus were moved in slice 9 by a
 one-off script, removed in slice 12; its record is in git history. The `path` rule that script changed is

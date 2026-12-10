@@ -109,8 +109,8 @@ one route, with the layout its `template` names, and is cached at the edge.
 | `content_after` | On the About page only: the text that follows the career timeline. | Nothing after the timeline. | Built-in blocks only. |
 
 - Each template uses some fields and ignores the rest. `default` uses the title,
-  feature picture and body. `home` also uses the intro fields and the `home-buttons` menu. `about` also uses `content_after`.
-  `contact` draws the body (headings of level 3 or none; a body of only pictures counts as empty) and falls back to `contact_note` when the body is empty.
+  feature picture and body. `home` uses the title as the card name, `intro_photo`, `intro_bio` and the `home-buttons` menu only. `about` also uses `content_after`.
+  `contact` draws the body as the note (headings of level 3 or none; a body of only pictures counts as empty) and draws nothing when it is empty. Until Don's `remove-field` run (see "Removing the old home and contact fields" in `docs/writing.md`), seven old fields ("Introduction name" (`intro_name`) and its six siblings) may still show in the admin but are not read.
 - The intro fields are all optional. Today the introduction is all or nothing, and that rule is
   not checked on save. The home page draws the card with whatever is filled in, and leaves out a button that has only one of its label and address.
 - Menus replace the page settings that put a page in the header or footer. See "Menus".
