@@ -24,7 +24,8 @@ These are constraints, not open questions:
    the fallback. No field is removed and no model change is made in this run.
 2. **Stage 2 is Don's, in the EmDash admin**, preview first and then production, once stage 1 is live: he
    creates the third menu and puts the two home buttons in it, moves the contact note into the contact page's
-   body, makes the home page's title the name on the card, and moves the tagline (see FR-011). Agents never sign
+   body, makes the home page's title the name on the card, and moves the tagline wording into the bio or drops it
+   (see FR-011). Agents never sign
    in to the admin and never edit content (constitution Principle II, `CLAUDE.md` "Content"). The pipeline stops
    and asks Don before any step that needs him there.
 3. **Stage 3 is a later run**: it removes the seven fields with `scripts/operations/model-change.ts
@@ -61,7 +62,10 @@ These are constraints, not open questions:
 
 ### Session 2026-12-09
 
-- (none yet)
+- Q: Where should the line under the name on the home card come from once `intro_tagline` is gone? → A: The
+  bio (option B). In stage 2 Don moves the tagline wording into `intro_bio` (or drops it) and empties
+  `intro_tagline`. This run adds no site-settings read and no purge; the existing `intro_tagline` read stays as the
+  fallback until stage 3 removes the tagline line from the card.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -116,22 +120,23 @@ one whose body is empty draws the old note; one with neither draws the form alon
 
 ### User Story 3 - Name and tagline without their own fields (Priority: P2)
 
-The name on the home card is the page's title, and the tagline lives in one place that is not a page field, so
+The name on the home card is the page's title, and the tagline wording moves into the bio (or is dropped), so
 the two fields can be removed in stage 3 without changing what visitors see.
 
-**Why this priority**: The name needs no new code (the fallback exists); the tagline needs one decision.
+**Why this priority**: Neither needs new code: the name's fallback to the title exists, and the tagline line is
+drawn from `intro_tagline` only while it holds text, which it stops doing once Don empties it in stage 2.
 
 **Independent Test**: On the seeded site, a home page with `intro_name` empty shows its title as the card
-heading (already covered); the tagline is drawn from its new place when that is set, and from `intro_tagline`
-otherwise.
+heading (already covered); a home page with `intro_tagline` set draws the line under the name, and one with it
+empty draws no such line.
 
 **Acceptance Scenarios**:
 
 1. **Given** `intro_name` is empty, **When** a visitor opens the home page, **Then** the card heading is the
    page's title (today's behaviour, kept).
-2. **Given** the tagline's new place holds text, **When** a visitor opens the home page, **Then** the line under
-   the name is that text; **given** it is empty, **then** the line comes from `intro_tagline`; **given** both are
-   empty, **then** the line is left out.
+2. **Given** `intro_tagline` holds text, **When** a visitor opens the home page, **Then** the line under the name
+   is that text (today's behaviour, kept); **given** it is empty, **then** the line is left out and any tagline
+   wording Don moved into the bio shows in the bio paragraph.
 
 ---
 
@@ -178,12 +183,10 @@ otherwise.
   and with neither it MUST draw no note.
 - **FR-010**: The contact form, its privacy sentence, its Turnstile check and the page's content security policy
   MUST be unchanged in every case.
-- **FR-011**: The line under the home card's name MUST come from the tagline's new place first and from
-  `intro_tagline` when that is empty, and MUST be left out when both are empty. The new place is
-  [NEEDS CLARIFICATION: where does the tagline go — (A) EmDash's site-settings tagline, which production already
-  has set and E5 will read for the site anyway, so the card may change the moment stage 1 ships if that text
-  differs from `intro_tagline`; (B) the bio: Don moves the line into `intro_bio`, the card draws no separate
-  tagline once `intro_tagline` is empty, and no new read is added; or (C) another place?]
+- **FR-011**: The tagline's new place is the bio: in stage 2 Don moves the wording into `intro_bio` (or drops it)
+  and empties `intro_tagline`. The line under the home card's name MUST keep coming from `intro_tagline` as today,
+  as the fallback until stage 3, and MUST be left out when it is empty. This run MUST NOT add a site-settings read
+  or a purge for site settings; stage 3 removes the tagline line from the card with the field.
 - **FR-012**: The card heading MUST keep using `intro_name` and falling back to the page's title; this run changes
   nothing there.
 - **FR-013**: The committed seed baseline (`seed/seed.json`) and the fixture seed MUST list the `home-buttons`
@@ -193,9 +196,9 @@ otherwise.
   `share_image` stay.
 - **FR-015**: The seeded test site MUST hold entries that exercise each case: the menu filled, the menu absent or
   unusable with the old fields filled, a contact page with a body, one with only the old note, and one with
-  neither, plus the tagline from each source.
+  neither, plus a home page with `intro_tagline` set and one with it empty.
 - **FR-016**: `docs/content-model.md` and `docs/writing.md` MUST say where Don now writes the buttons, the contact
-  note and the tagline, that the old fields are read only as a fallback until stage 3, that a menu has no draft,
+  note and the tagline (in the bio), that the old fields are read only as a fallback until stage 3, that a menu has no draft,
   and that only the first two usable menu links show.
 - **FR-017**: Row E2 of `docs/complexity-review.md` MUST be updated with what stage 1 did, what the row got wrong
   or left out, and stages 2 and 3 as left to do, in the form E1's row uses.
@@ -209,7 +212,7 @@ otherwise.
   draft; saving it purges by its cache tag.
 - **Contact page body**: the existing `content` rich-text field of a page with the contact template, drawn as the
   note beside the form.
-- **Tagline's new place**: see FR-011.
+- **Tagline's new place**: the existing `intro_bio` field; no new read (FR-011).
 - **Old fields (fallback until stage 3)**: `intro_link_label`, `intro_link_url`, `intro_second_link_label`,
   `intro_second_link_url`, `contact_note`, `intro_tagline`, `intro_name`.
 
@@ -218,8 +221,7 @@ otherwise.
 ### Measurable Outcomes
 
 - **SC-001**: With stage 1 deployed and no admin change made, the home page and the contact page on preview and
-  production look and behave as they did before (same buttons, note and tagline), unless FR-011 is settled as
-  option A and the site-settings tagline differs.
+  production look and behave as they did before (same buttons, note and tagline).
 - **SC-002**: After Don fills the menu and the contact body (stage 2), the home buttons and the contact note come
   from them, with no deploy.
 - **SC-003**: After stage 2 the seven old fields are empty or ignored on every live entry, so stage 3 can remove
