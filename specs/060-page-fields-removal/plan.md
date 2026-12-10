@@ -289,8 +289,8 @@ hits only in `docs/writing.md`'s stage 3 section, the one `docs/content-model.md
 
 Listed in `tasks.md` as unticked `[PREVIEW-CHECK]` items and repeated in the PR body, with the full commands from the
 spec: step 2 (preview holds stage 2; `/` shows two buttons, `/contact/` shows the note on
-`https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev`; refresh with `content:pull --to preview --reset`
-if not), step 3 (Time Travel bookmark, preview `remove-field`, look again), step 4 (after merge, look at
+`https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev`; if not, make the two stage 2 edits in the preview admin, or refresh with
+`content:pull --to preview --reset --preview-url <alias>` plus the follow-up steps it prints; the reset wipes every open preview's content), step 3 (Time Travel bookmark, preview `remove-field`, look again), step 4 (after merge, look at
 production), step 5 (backup, production `remove-field`, look again), step 6 (backup, `baseline`, expect no diff;
 a diff is a follow-up issue).
 - [ ] W5 [PREVIEW-CHECK]

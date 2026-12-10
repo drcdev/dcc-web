@@ -8,7 +8,7 @@ import SiteFooter from "../../src/components/SiteFooter.astro";
 import { byName, classList, focusable, tags, textOf, type Tag } from "./html.ts";
 
 // Slice 9 (T030, contracts/page-rendering.md T11): the card takes the page's `intro` as `PageView` holds it:
-// an optional photo, name, tagline and bio, and 0 to 2 links that already hold both a label and an address
+// an optional photo, name and bio, and 0 to 2 links that already hold both a label and an address
 // (`toPageView` drops half-filled pairs, tests/unit/cms/pages.test.ts). The card draws what it is given and
 // nothing else, so a missing field leaves its element out.
 const photo = { provider: "external", id: "fixture-photo", src: "https://example.test/photo.jpg", alt: "Don Coleman smiling, outdoors" };
