@@ -1,4 +1,4 @@
-// The site's two menus as links the shell draws (slice 9; data-model.md sections 2 and 3; research R1, R2;
+// The site's menus as links the shell draws (slice 9; data-model.md sections 2 and 3; research R1, R2;
 // contracts/public-routes.md GM1 to GM6). EmDash's own menu reader gives each item's address; an item that points
 // at a page comes back as `/pages/<slug>`, and is mapped to that published page's `path` through one page-list
 // read, however many links there are (FR-006). An item whose page is not published is left out (GM2). Order and
@@ -15,6 +15,8 @@ export interface MenuLink {
 export interface SiteNavigation {
   header: MenuLink[];
   footer: MenuLink[];
+  /** The `home-buttons` menu; present only when the caller asked for it (the home template). */
+  homeButtons?: MenuLink[];
 }
 
 export interface NavigationRead {
@@ -48,11 +50,12 @@ function linksOf(items: readonly MenuItemLike[], pathBySlug: ReadonlyMap<string,
   });
 }
 
-/** Both menus, ready to draw, with the cache hint naming what they read. */
-export async function getSiteNavigation(): Promise<NavigationRead> {
-  const [header, footer, list] = await Promise.all([
+/** Header and footer, ready to draw, with the cache hint naming what they read. The home template also asks for `home-buttons`. */
+export async function getSiteNavigation(options: { homeButtons?: boolean } = {}): Promise<NavigationRead> {
+  const [header, footer, home, list] = await Promise.all([
     getMenuWithCacheHint("header"),
     getMenuWithCacheHint("footer"),
+    options.homeButtons ? getMenuWithCacheHint("home-buttons") : Promise.resolve(undefined),
     getEmDashCollection("pages", { status: "published" }),
   ]);
   if (list.error) throw list.error;
@@ -62,8 +65,11 @@ export async function getSiteNavigation(): Promise<NavigationRead> {
     if (typeof path === "string" && path !== "") pathBySlug.set(entry.id, path);
   }
   const items = (menu: typeof header) => ((menu.data?.items ?? []) as unknown as MenuItemLike[]);
-  return {
-    navigation: { header: linksOf(items(header), pathBySlug), footer: linksOf(items(footer), pathBySlug) },
-    cacheHint: { tags: [...new Set(["emdash:menu:header", "emdash:menu:footer", "pages", ...(header.cacheHint.tags ?? []), ...(footer.cacheHint.tags ?? [])])] },
-  };
+  const navigation: SiteNavigation = { header: linksOf(items(header), pathBySlug), footer: linksOf(items(footer), pathBySlug) };
+  const tags = ["emdash:menu:header", "emdash:menu:footer", "pages", ...(header.cacheHint.tags ?? []), ...(footer.cacheHint.tags ?? [])];
+  if (home) {
+    navigation.homeButtons = linksOf(items(home), pathBySlug);
+    tags.push("emdash:menu:home-buttons", ...(home.cacheHint.tags ?? []));
+  }
+  return { navigation, cacheHint: { tags: [...new Set(tags)] } };
 }

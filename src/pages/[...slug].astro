@@ -3,7 +3,7 @@ export const prerender = false;
 // The one route for every page EmDash holds, drawn on request (slice 9; contracts/public-routes.md G1 to G5,
 // G7, GC2, GC4; contracts/page-rendering.md T1 to T15; research R1, R4, R5, R7). The path is looked up among the
 // published pages by `getPageByPath()`, the only reader for a visitor. The entry's `template` chooses the
-// layout (an unknown value draws the default). One `getSiteNavigation()` read gives both menus. No entry, a
+// layout (an unknown value draws the default). One `getSiteNavigation()` read gives both menus, and the home page also asks for `home-buttons`. No entry, a
 // draft and an address no page could hold answer the same shared not-found page; a failed read answers the
 // site's error page and never a short or empty page (G7). Neither answer is cached.
 // A request at `/pages/<id>/` with `_preview` is a signed draft preview, the address EmDash's admin signs
@@ -30,7 +30,7 @@ let read: Awaited<ReturnType<typeof getPageByPath>>;
 let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
 try {
   read = await (previewId === undefined ? getPageByPath(Astro.url.pathname) : getPagePreview(decodeURIComponent(previewId)));
-  if (read.page) navigationRead = await getSiteNavigation();
+  if (read.page) navigationRead = await getSiteNavigation({ homeButtons: read.page.template === "home" });
 } catch (error) {
   return answerReadFailure(Astro, error);
 }

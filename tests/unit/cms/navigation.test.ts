@@ -118,4 +118,51 @@ describe("getSiteNavigation", () => {
     getEmDashCollection.mockResolvedValue({ entries: [], error: new Error("page list failed"), cacheHint: {} });
     await expect(getSiteNavigation()).rejects.toThrow("page list failed");
   });
+
+  describe("homeButtons option", () => {
+    function withHome(home: Item[] | null) {
+      getMenuWithCacheHint.mockImplementation(async (name: string) => {
+        if (name === "home-buttons") return home === null ? { data: null, cacheHint: { tags: ["emdash:menu:home-buttons"] } } : menu(name, home);
+        return menu(name, []);
+      });
+    }
+
+    it("a default call reads no home-buttons and tags exactly the three", async () => {
+      withHome([item("X", "/x/")]);
+      const { navigation, cacheHint } = await getSiteNavigation();
+      expect(getMenuWithCacheHint.mock.calls.map((call) => call[0]).sort()).toEqual(["footer", "header"]);
+      expect(navigation.homeButtons).toBeUndefined();
+      expect([...cacheHint.tags].sort()).toEqual(["emdash:menu:footer", "emdash:menu:header", "pages"]);
+    });
+
+    it("returns resolved links and adds the tag", async () => {
+      withHome([
+        item("Work", "/pages/about"),
+        item("Draft", "/pages/fixture-draft-page"),
+        item("Custom", "/projects/", { children: [item("Child", "https://example.org/")] }),
+      ]);
+      const { navigation, cacheHint } = await getSiteNavigation({ homeButtons: true });
+      expect(navigation.homeButtons).toEqual([
+        { label: "Work", href: "/about/", external: false },
+        { label: "Custom", href: "/projects/", external: false },
+        { label: "Child", href: "https://example.org/", external: true },
+      ]);
+      expect(cacheHint.tags).toContain("emdash:menu:home-buttons");
+    });
+
+    it("a missing menu is an empty list with the tag", async () => {
+      withHome(null);
+      const { navigation, cacheHint } = await getSiteNavigation({ homeButtons: true });
+      expect(navigation.homeButtons).toEqual([]);
+      expect(cacheHint.tags).toContain("emdash:menu:home-buttons");
+    });
+
+    it("throws when the home-buttons read rejects", async () => {
+      getMenuWithCacheHint.mockImplementation(async (name: string) => {
+        if (name === "home-buttons") throw new Error("home read failed");
+        return menu(name, []);
+      });
+      await expect(getSiteNavigation({ homeButtons: true })).rejects.toThrow("home read failed");
+    });
+  });
 });

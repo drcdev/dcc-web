@@ -6,6 +6,7 @@
 import PageLayout from "../PageLayout.astro";
 import EntryBody from "../../lib/cms/EntryBody.astro";
 import { hasBodyText, type PageView } from "../../lib/cms/pages.ts";
+import { chooseHomeButtons } from "../../lib/cms/home-buttons.ts";
 import type { SiteNavigation } from "../../lib/cms/navigation.ts";
 import type { NowView } from "../../lib/cms/now.ts";
 import type { ResolvedPath } from "../../lib/content/reading-path-view.ts";
@@ -21,9 +22,11 @@ export interface Props {
 }
 
 const { page, navigation, now = null, paths = [] } = Astro.props;
+// The card's buttons: the `home-buttons` menu when it has usable links, else the old intro fields.
+const card = { ...page, intro: { ...page.intro, links: chooseHomeButtons(navigation.homeButtons, page.intro.links) } };
 ---
 
-<PageLayout page={page} navigation={navigation}>
+<PageLayout page={card} navigation={navigation}>
   {hasBodyText(page.content) && <EntryBody content={page.content} />}
   <Now now={now} />
   <StartHere paths={paths} />

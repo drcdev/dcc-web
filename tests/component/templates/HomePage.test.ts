@@ -26,6 +26,8 @@ const intro = {
 let empty = "";
 let withText = "";
 let noText = "";
+let withMenu = "";
+let emptyMenu = "";
 
 beforeAll(async () => {
   const base = pageView({ template: "home", title: "Home", intro });
@@ -37,9 +39,31 @@ beforeAll(async () => {
     { page: { ...base, content: [{ _type: "block", _key: "e", style: "normal", markDefs: [], children: [{ _type: "span", _key: "s", text: "  ", marks: [] }] }] as never }, navigation: NAVIGATION },
     "/",
   );
+  withMenu = await draw(
+    HomePage as never,
+    { page: base, navigation: { ...NAVIGATION, homeButtons: [{ label: "Menu one", href: "/one/", external: false }, { label: "Menu two", href: "/two/", external: false }] } },
+    "/",
+  );
+  emptyMenu = await draw(HomePage as never, { page: base, navigation: { ...NAVIGATION, homeButtons: [] } }, "/");
 });
 
 describe("HomePage", () => {
+  it("draws the home-buttons menu in the card instead of intro.links when it has usable links", () => {
+    const main = withMenu.slice(withMenu.indexOf("<main"), withMenu.indexOf("</main>"));
+    const hrefs = byName(main, "a").map((a) => a.attrs.href);
+    expect(hrefs).toEqual(expect.arrayContaining(["/one/", "/two/"]));
+    expect(hrefs.indexOf("/one/")).toBeLessThan(hrefs.indexOf("/two/"));
+    expect(main).not.toContain("Read the writing");
+    expect(main).not.toContain("Get in touch");
+  });
+
+  it("draws intro.links when homeButtons is absent or empty", () => {
+    for (const html of [empty, emptyMenu]) {
+      expect(html).toContain("Read the writing");
+      expect(html).toContain("Get in touch");
+    }
+  });
+
   it("draws the intro name as the one h1, then the two buttons", () => {
     expect(byName(empty, "h1")).toHaveLength(1);
     expect(empty).toMatch(/<h1[^>]*>\s*Fixture Name\s*<\/h1>/);
