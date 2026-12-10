@@ -239,8 +239,7 @@ test("every font request is the site's own hashed file, once, and each page asks
       requests.length,
     );
 
-    // A page asks for an italic file only when it draws italic text (the home tagline does; most
-    // pages do not), and for the bold italic only when it draws bold italic text.
+    // A page asks for an italic file only when it draws italic text (most pages do not), and for the bold italic only when it draws bold italic text.
     const drawn = await page.evaluate(() => {
       const found = { italic: false, boldItalic: false };
       for (const el of document.querySelectorAll("body *")) {
