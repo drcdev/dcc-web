@@ -13,17 +13,22 @@ import { fileURLToPath } from "node:url";
 export const FIXTURE_SITE = "http://localhost:4321";
 
 /**
- * The addresses of the fixture home page's two buttons, read from the seed (`intro_link_url` and
- * `intro_second_link_url` of the page at `/`), so a spec never reads a page file for them (slice 9, T029; replaces
- * the old content helper's home-button reader).
+ * The addresses of the fixture home page's two buttons, read from the seed's `home-buttons` menu (the first two
+ * usable items; a page reference resolves to that page's `path`, a draft page or a protocol-relative address is
+ * skipped), so a spec never reads a page file for them (page fields to built-ins, FR-011).
  */
 const homeButtons = (() => {
+  type Item = { type: string; ref?: string; url?: string };
   const seed = JSON.parse(readFileSync(fileURLToPath(new URL("../../seed/fixtures.json", import.meta.url)), "utf-8")) as {
-    content: { pages: Array<{ data: { path: string; intro_link_url?: string; intro_second_link_url?: string } }> };
+    content: { pages: Array<{ id: string; status: string; data: { path: string } }> };
+    menus: Array<{ name: string; items: Item[] }>;
   };
-  const home = seed.content.pages.find((page) => page.data.path === "/");
-  if (!home?.data.intro_link_url || !home.data.intro_second_link_url) throw new Error("the fixture seed's home page has no two button addresses");
-  return { first: home.data.intro_link_url, second: home.data.intro_second_link_url };
+  const addresses = (seed.menus.find((menu) => menu.name === "home-buttons")?.items ?? []).flatMap((item) => {
+    const address = item.type === "page" ? seed.content.pages.find((page) => page.id === item.ref && page.status === "published")?.data.path : item.url;
+    return address && address.startsWith("/") && !address.startsWith("//") ? [address] : [];
+  });
+  if (addresses.length < 2) throw new Error("the fixture seed's home-buttons menu has no two usable items");
+  return { first: addresses[0]!, second: addresses[1]! };
 })();
 export const FIXTURE_HOME_BUTTON: string = homeButtons.first;
 export const FIXTURE_HOME_SECOND_BUTTON: string = homeButtons.second;

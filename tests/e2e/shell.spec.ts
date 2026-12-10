@@ -326,11 +326,12 @@ test.describe("footer on the representative templates", () => {
     }
     expect(seen.at(-1)).toBe("https://www.linkedin.com/in/drcdev");
     // Each stop is visited once on the way down (the header and footer each link "/" twice or once).
-    // The home card's call to action repeats a header link (its address comes from the seeded home page),
-    // so that stop may repeat too.
+    // The home card's buttons repeat header links (their addresses come from the seeded home-buttons menu),
+    // so those stops may repeat too. The Now section's "open to" line links /contact/, which the header also
+    // links; that repeat used to hide behind the second button, which was /contact/ too.
     // The Recent writing section (spec 008) repeats the Writing link and shares topic links between cards.
     const distinct = seen.filter(
-      (s) => s !== "/" && s !== "outside:/" && s !== `outside:${FIXTURE_HOME_BUTTON}` && s !== `outside:${FIXTURE_HOME_SECOND_BUTTON}` && !s.startsWith("outside:/writing/"),
+      (s) => s !== "/" && s !== "outside:/" && s !== `outside:${FIXTURE_HOME_BUTTON}` && s !== `outside:${FIXTURE_HOME_SECOND_BUTTON}` && s !== "outside:/contact/" && !s.startsWith("outside:/writing/"),
     );
     expect(new Set(distinct).size).toBe(distinct.length);
   });

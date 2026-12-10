@@ -1,5 +1,5 @@
 ---
-// The contact template: the title, the note as one escaped paragraph per line group (markup stays text), the
+// The contact template: the title, the note (the page body when it has text, else the contact note as one escaped paragraph per line group), the
 // unchanged contact form, and the privacy sentence the template owns, linking /privacy-policy/ (slice 9,
 // contracts/page-rendering.md T13, T15). Any page with this template draws one form. The page policy asks for
 // the Turnstile sources here, before the layout writes the policy <meta> into the head
@@ -7,7 +7,8 @@
 import PageLayout from "../PageLayout.astro";
 import ContactForm from "../../components/sections/ContactForm.astro";
 import { allowTurnstile } from "../../components/sections/contact-csp.ts";
-import type { PageView } from "../../lib/cms/pages.ts";
+import EntryBody from "../../lib/cms/EntryBody.astro";
+import { hasBodyText, type PageView } from "../../lib/cms/pages.ts";
 import type { SiteNavigation } from "../../lib/cms/navigation.ts";
 
 export interface Props {
@@ -17,14 +18,27 @@ export interface Props {
 
 const { page, navigation } = Astro.props;
 allowTurnstile(Astro.csp);
+const bodyNote = hasBodyText(page.content);
+// ContactForm wraps everything in `not-prose`, and Typography skips a .prose inside one, so the body is styled here
+// with the same utilities the form column uses (underlined links, list markers, a heading size).
+const noteBody =
+  "[&_a]:text-accent-700 [&_a]:underline [&_a]:underline-offset-2 [&_a]:hover:text-rust-700 dark:[&_a]:text-accent-300 dark:[&_a]:hover:text-rust-300 " +
+  "[&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mb-1 " +
+  "[&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-dusk-900 dark:[&_h3]:text-white";
 ---
 
 <PageLayout page={page} navigation={navigation}>
   {
-    page.contactNote.length > 0 ? (
+    bodyNote || page.contactNote.length > 0 ? (
       <ContactForm>
         <div slot="note">
-          {page.contactNote.map((paragraph) => <p>{paragraph}</p>)}
+          {bodyNote ? (
+            <div class={noteBody}>
+              <EntryBody content={page.content} />
+            </div>
+          ) : (
+            page.contactNote.map((paragraph) => <p>{paragraph}</p>)
+          )}
         </div>
         <p>
           What you type here is emailed to me so I can reply. I keep it only as long as needed and delete it if you ask. The <a

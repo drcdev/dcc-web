@@ -600,6 +600,16 @@ describe("seed/fixtures.json pages and menus (data-model.md section 5, FR-015, F
     ]);
   });
 
+  it("holds the home-buttons menu: Work with me, a draft page, a protocol-relative address, Projects, then a third page", () => {
+    expect((menu("home-buttons")?.items ?? []).map((i) => [i.type, i.label, i.ref ?? i.url])).toEqual([
+      ["page", "Work with me", "pages:work-with-me"],
+      ["page", "Fixture draft button", "pages:fixture-draft-page"],
+      ["custom", "Protocol-relative button", "//example.org/"],
+      ["custom", "See the projects", "/projects/"],
+      ["page", "A third button", "pages:technology"],
+    ]);
+  });
+
   it("holds the footer menu: Privacy policy, Terms of use, Technology", () => {
     expect((menu("footer")?.items ?? []).map((i) => [i.type, i.label, i.ref])).toEqual([
       ["page", "Privacy policy", "pages:privacy-policy"],

@@ -222,8 +222,13 @@ test.describe("the home template (T11)", () => {
     await expect(page.locator("main")).toContainText("A fixture tagline for the home page");
     await expect(page.locator("main")).toContainText("A short fixture biography that exists only in the test site.");
     await expect(page.locator('main img[alt="A plain fixture photograph"]')).toHaveAttribute("loading", "eager");
-    await expect(page.locator('main a:has-text("Read the writing")')).toHaveAttribute("href", "/writing/");
-    await expect(page.locator("main").getByRole("link", { name: "Get in touch", exact: true })).toHaveAttribute("href", "/contact/");
+    // The buttons come from the home-buttons menu: the first is the main action, the second follows it. The old intro-field buttons and the menu's unusable items are not drawn.
+    const buttons = page.locator("main section").first().locator("a");
+    await expect(buttons.filter({ hasText: "Work with me" })).toHaveAttribute("href", "/work-with-me/");
+    await expect(buttons.filter({ hasText: "See the projects" })).toHaveAttribute("href", "/projects/");
+    for (const gone of ["Read the writing", "Get in touch", "Fixture draft button", "Protocol-relative button", "A third button"]) {
+      await expect(page.locator("main").getByRole("link", { name: gone, exact: true }), gone).toHaveCount(0);
+    }
     // Then Now, Start here and Recent writing, in that order.
     const order = await page.evaluate(() => {
       const parts = ["[data-now]", "[data-start-here]", "[data-recent-writing]"].map((s) => document.querySelector(s));
@@ -290,6 +295,25 @@ test.describe("the contact template (T13, T15)", () => {
     await expect(page.locator('[data-contact-privacy] a[href="/privacy-policy/"]').first()).toBeVisible();
   });
 
+  test("T13 a contact page with body text and a note field draws the body as the note, and not the note field", async ({ page }) => {
+    await page.goto("/contact-form/");
+    await expect(page.locator("[data-contact-note-body]")).toContainText("This page holds the contact form on fixture content.");
+    await expect(page.locator("main")).not.toContainText("Fixture note for the layout tests");
+    await expect(page.locator("main form")).toHaveCount(1);
+  });
+
+  test("T13 a contact body link is underlined and its list shows markers and its heading is larger than text", async ({ page }) => {
+    await page.goto("/contact-form/");
+    const body = page.locator("[data-contact-note-body]");
+    await expect(body.locator("a", { hasText: "writing index" })).toHaveCSS("text-decoration-line", "underline");
+    await expect(body.locator("ul")).toHaveCSS("list-style-type", "disc");
+    const sizes = await body.evaluate((el) => ({
+      h3: parseFloat(getComputedStyle(el.querySelector("h3")!).fontSize),
+      p: parseFloat(getComputedStyle(el.querySelector("p")!).fontSize),
+    }));
+    expect(sizes.h3).toBeGreaterThan(sizes.p);
+  });
+
   test("T13 a page with no note draws no note paragraphs and still draws the form", async ({ page }) => {
     await page.goto("/fixture-contact-plain/");
     await expect(page.locator("main h1")).toHaveText("Contact without a note");
@@ -315,11 +339,12 @@ test.describe("cache tags (GC2)", () => {
     expect(tags).not.toContain("projects");
   });
 
-  test("GC2 the home page also carries posts and projects, About carries posts", async ({ page }) => {
+  test("GC2 the home page also carries posts, projects and the home-buttons menu, About carries posts and not the menu", async ({ page }) => {
     const home = tagsOf(await page.request.get("/"));
-    for (const tag of ["pages", "posts", "projects", "emdash:menu:header", "emdash:menu:footer", await entryId(page, "home")]) {
+    for (const tag of ["pages", "posts", "projects", "emdash:menu:header", "emdash:menu:footer", "emdash:menu:home-buttons", await entryId(page, "home")]) {
       expect(home, `home ${tag}`).toContain(tag);
     }
+    for (const address of ["/about/", "/work-with-me/"]) expect(tagsOf(await page.request.get(address)), `${address} home-buttons`).not.toContain("emdash:menu:home-buttons");
     const about = tagsOf(await page.request.get("/about/"));
     for (const tag of ["pages", "posts", "emdash:menu:header", "emdash:menu:footer", await entryId(page, "about")]) {
       expect(about, `about ${tag}`).toContain(tag);
