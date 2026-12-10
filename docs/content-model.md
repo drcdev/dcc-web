@@ -104,14 +104,7 @@ one route, with the layout its `template` names, and is cached at the edge.
 | `share_image` | The picture shown when the page is shared. Still read as the fallback for the SEO panel's image until the values are moved. | The site's default share picture. | Optional. Not checked on save: alt text required. |
 | `feature_image` | A large picture at the top of the page. | No picture. | Optional. Not checked on save: alt text required. |
 | `intro_photo` | The photo on the home page's introduction card. | The card leaves it out. | Optional. Not checked on save: alt text required. |
-| `intro_name` | The name on the introduction card. | The card leaves it out. | Optional. Read only as the fallback until stage 3; the card then uses the page title. |
-| `intro_tagline` | The line under the name. | Left out. | Optional. Read only as the fallback until stage 3; the wording moves to the bio (`intro_bio`). |
 | `intro_bio` | The short paragraph on the card. | Left out. | Optional. |
-| `intro_link_label` | The words on the card's first button. | The button is left out. | Optional. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
-| `intro_link_url` | Where the first button goes: an address on this site or an https address. | The button is left out. | Optional. Must start with one slash or with `https://`. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
-| `intro_second_link_label` | The words on the second button. | Left out. | Optional. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
-| `intro_second_link_url` | Where the second button goes. | Left out. | Optional. Same rule as the first button. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
-| `contact_note` | A note beside the contact form. | No note. | Optional. Read only as the fallback until stage 3; the note moves into the contact page's body (`content`). |
 | `content` | The page text. | An empty page. | Built-in blocks only. |
 | `content_after` | On the About page only: the text that follows the career timeline. | Nothing after the timeline. | Built-in blocks only. |
 

@@ -548,25 +548,30 @@ describe("seed/fixtures.json pages and menus (data-model.md section 5, FR-015, F
     expect(new Set(pages.map((e) => e.data.path)).size).toBe(pages.length);
   });
 
-  it("holds the home page with every intro field and an empty body, and a second home page with a body and partial intro", () => {
+  it("holds the home page with a photo, a bio and an empty body, and a second home page with a body", () => {
     expect(data("home").template).toBe("home");
-    for (const key of ["intro_photo", "intro_name", "intro_tagline", "intro_bio", "intro_link_label", "intro_link_url", "intro_second_link_label", "intro_second_link_url"]) {
-      expect(data("home")[key], key).toBeTruthy();
-    }
+    for (const key of ["intro_photo", "intro_bio"]) expect(data("home")[key], key).toBeTruthy();
     expect(textOf(data("home").content).trim()).toBe("");
     const second = data("fixture-home-text");
     expect(second.template).toBe("home");
     expect(textOf(second.content).trim()).not.toBe("");
-    expect(second.intro_tagline ?? "").toBe("");
-    expect(second.intro_link_label).toBeTruthy();
-    expect(second.intro_link_url ?? "").toBe("");
   });
 
-  it("holds the contact pages: one with a two-paragraph note, one with none", () => {
+  it("holds the contact pages: `contact` with a two-paragraph body, `contact-form` with body text, and one with none", () => {
+    expect(data("contact").template).toBe("contact");
+    expect((data("contact").content as unknown[]).length).toBe(2);
+    expect(textOf(data("contact").content)).toContain("Fixture note on the contact page.");
     expect(data("contact-form").template).toBe("contact");
-    expect(String(data("contact-form").contact_note).split(/\n\s*\n/)).toHaveLength(2);
+    expect(textOf(data("contact-form").content).trim()).not.toBe("");
     expect(data("fixture-contact-plain").template).toBe("contact");
-    expect(data("fixture-contact-plain").contact_note ?? "").toBe("");
+    expect(textOf(data("fixture-contact-plain").content).trim()).toBe("");
+  });
+
+  it("sets no page field the fixture model does not list", () => {
+    const listed = new Set((fixtures.collections.find((c) => c.slug === "pages")?.fields ?? []).map((f) => f.slug));
+    for (const entry of pages) {
+      for (const key of Object.keys(entry.data)) expect(listed.has(key), `${entry.slug}: ${key}`).toBe(true);
+    }
   });
 
   it("holds the About pages: one with content after the timeline, one with none", () => {

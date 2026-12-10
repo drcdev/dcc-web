@@ -311,49 +311,8 @@
           "type": "image"
         },
         {
-          "slug": "intro_name",
-          "label": "Introduction name",
-          "type": "string"
-        },
-        {
-          "slug": "intro_tagline",
-          "label": "Introduction tagline",
-          "type": "string"
-        },
-        {
           "slug": "intro_bio",
           "label": "Introduction text",
-          "type": "text"
-        },
-        {
-          "slug": "intro_link_label",
-          "label": "Introduction link label",
-          "type": "string"
-        },
-        {
-          "slug": "intro_link_url",
-          "label": "Introduction link address",
-          "type": "string",
-          "validation": {
-            "pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
-          }
-        },
-        {
-          "slug": "intro_second_link_label",
-          "label": "Introduction second link label",
-          "type": "string"
-        },
-        {
-          "slug": "intro_second_link_url",
-          "label": "Introduction second link address",
-          "type": "string",
-          "validation": {
-            "pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
-          }
-        },
-        {
-          "slug": "contact_note",
-          "label": "Contact note",
           "type": "text"
         },
         {
@@ -5766,13 +5725,7 @@
             "src": "/fixture-media/pages/sections/sample.png",
             "alt": "A plain fixture photograph"
           },
-          "intro_name": "Fixture Name",
-          "intro_tagline": "A fixture tagline for the home page",
           "intro_bio": "A short fixture biography that exists only in the test site.",
-          "intro_link_label": "Read the writing",
-          "intro_link_url": "/writing/",
-          "intro_second_link_label": "Get in touch",
-          "intro_second_link_url": "/contact/",
           "content": []
         }
       },
@@ -5848,8 +5801,36 @@
           "description": "The contact page of the fixture site.",
           "path": "/contact/",
           "template": "contact",
-          "contact_note": "Fixture note on the contact page.\n\nA second fixture paragraph.",
-          "content": []
+          "content": [
+            {
+              "_type": "block",
+              "_key": "pc01",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "pc02",
+                  "text": "Fixture note on the contact page.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "pc03",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "pc04",
+                  "text": "A second fixture paragraph.",
+                  "marks": []
+                }
+              ]
+            }
+          ]
         }
       },
       {
@@ -5969,9 +5950,7 @@
           "description": "A home-template page with a body and partial intro fields.",
           "path": "/fixture-home-text/",
           "template": "home",
-          "intro_name": "Fixture Name",
           "intro_bio": "A fixture biography.",
-          "intro_link_label": "A button with no address",
           "content": [
             {
               "_type": "block",
@@ -6020,18 +5999,46 @@
               "style": "h3",
               "markDefs": [],
               "children": [
-                { "_type": "span", "_key": "p004", "text": "Before you write", "marks": [] }
+                {
+                  "_type": "span",
+                  "_key": "p004",
+                  "text": "Before you write",
+                  "marks": []
+                }
               ]
             },
             {
               "_type": "block",
               "_key": "p005",
               "style": "normal",
-              "markDefs": [{ "_type": "link", "_key": "p006", "href": "/writing/all/" }],
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "p006",
+                  "href": "/writing/all/"
+                }
+              ],
               "children": [
-                { "_type": "span", "_key": "p007", "text": "Read the ", "marks": [] },
-                { "_type": "span", "_key": "p008", "text": "writing index", "marks": ["p006"] },
-                { "_type": "span", "_key": "p009", "text": " first.", "marks": [] }
+                {
+                  "_type": "span",
+                  "_key": "p007",
+                  "text": "Read the ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "p008",
+                  "text": "writing index",
+                  "marks": [
+                    "p006"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "p009",
+                  "text": " first.",
+                  "marks": []
+                }
               ]
             },
             {
@@ -6039,7 +6046,14 @@
               "_key": "p010",
               "style": "normal",
               "markDefs": [],
-              "children": [{ "_type": "span", "_key": "p011", "text": "A first note item", "marks": [] }],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p011",
+                  "text": "A first note item",
+                  "marks": []
+                }
+              ],
               "listItem": "bullet",
               "level": 1
             },
@@ -6048,12 +6062,18 @@
               "_key": "p012",
               "style": "normal",
               "markDefs": [],
-              "children": [{ "_type": "span", "_key": "p013", "text": "A second note item", "marks": [] }],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "p013",
+                  "text": "A second note item",
+                  "marks": []
+                }
+              ],
               "listItem": "bullet",
               "level": 1
             }
-          ],
-          "contact_note": "Fixture note for the layout tests. It exists only in the test site.\n\nA second fixture paragraph, to show two paragraphs in the note."
+          ]
         }
       },
       {

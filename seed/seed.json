@@ -311,49 +311,8 @@
 					"type": "image"
 				},
 				{
-					"slug": "intro_name",
-					"label": "Introduction name",
-					"type": "string"
-				},
-				{
-					"slug": "intro_tagline",
-					"label": "Introduction tagline",
-					"type": "string"
-				},
-				{
 					"slug": "intro_bio",
 					"label": "Introduction text",
-					"type": "text"
-				},
-				{
-					"slug": "intro_link_label",
-					"label": "Introduction link label",
-					"type": "string"
-				},
-				{
-					"slug": "intro_link_url",
-					"label": "Introduction link address",
-					"type": "string",
-					"validation": {
-						"pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
-					}
-				},
-				{
-					"slug": "intro_second_link_label",
-					"label": "Introduction second link label",
-					"type": "string"
-				},
-				{
-					"slug": "intro_second_link_url",
-					"label": "Introduction second link address",
-					"type": "string",
-					"validation": {
-						"pattern": "^(\\/(?![/\\\\])|https:\\/\\/)"
-					}
-				},
-				{
-					"slug": "contact_note",
-					"label": "Contact note",
 					"type": "text"
 				},
 				{

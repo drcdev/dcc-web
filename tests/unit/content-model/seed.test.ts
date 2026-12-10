@@ -205,12 +205,14 @@ describe("seed/seed.json", () => {
     it("pages", () => {
       expect(validation("pages", "template").options).toEqual(["default", "home", "about", "contact"]);
       expect(field("pages", "template").defaultValue).toBe("default");
-      expect(pattern("pages", "intro_link_url")).toBe(LINK_TARGET.source);
-      expect(pattern("pages", "intro_second_link_url")).toBe(LINK_TARGET.source);
-      for (const slug of ["content", "content_after"]) expect(field("pages", slug).type).toBe("portableText");
-      for (const slug of ["intro_photo", "intro_name", "intro_tagline", "intro_bio", "intro_link_label", "intro_link_url", "contact_note"]) {
-        expect(field("pages", slug).required, slug).toBeFalsy();
+      expect(collection("pages").fields.map((f) => f.slug)).toEqual([
+        "title", "description", "path", "template", "share_image", "feature_image", "intro_photo", "intro_bio", "content", "content_after",
+      ]);
+      for (const f of collection("pages").fields) {
+        expect(f.validation?.pattern, f.slug).not.toBe(LINK_TARGET.source);
       }
+      for (const slug of ["content", "content_after"]) expect(field("pages", slug).type).toBe("portableText");
+      for (const slug of ["intro_photo", "intro_bio"]) expect(field("pages", slug).required, slug).toBeFalsy();
     });
 
     it("projects: the problem label states the rule and the stored rule is unchanged", () => {
