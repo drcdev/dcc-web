@@ -457,7 +457,7 @@ also carries its entry's own id. Publishing, editing or unpublishing a project p
 and the entry's id, so the change shows on the next request. Nothing is purged by hand.
 
 Pages and menus work the same way (slice 9). Every cached page (a page, post, project story, listing or the assessment page) carries
-the `pages` tag and the two menu tags, `emdash:menu:header` and `emdash:menu:footer`, and a page also
+the `pages` tag and the two menu tags, `emdash:menu:header` and `emdash:menu:footer` (the home page also carries `emdash:menu:home-buttons`), and a page also
 carries its entry's own id (the home page also `posts` and `projects`, About also `posts`). Publishing,
 editing or unpublishing a page purges `pages` and the entry's id; saving a menu purges its menu tag. So
 a new link, a renamed link or a reordered menu shows on every page on the next request, not after a deploy.

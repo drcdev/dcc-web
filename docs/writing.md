@@ -197,7 +197,7 @@ state the rule and created the `project-story` section, so both are now part of 
 
 ## Writing and publishing a page
 
-Pages and the two menus (Header and Footer) are entries in the EmDash admin, like posts and project stories:
+Pages and the three menus (Header, Footer and Home buttons) are entries in the EmDash admin, like posts and project stories:
 no pull request, no build and no agent in the path. Don writes, previews and publishes a page himself, and
 it is live within a minute of publishing (see "After a publish" in `docs/operations.md`). `docs/content-model.md`, "Pages", says
 what each field is for.
@@ -210,13 +210,12 @@ The path refuses the first words `writing`, `projects`, `interactive`, `api`, `f
 
 **Choose the template, and the fields it reads.**
 - Default: the title, the feature picture if set, and the body.
-- Home: the intro card (photo, name, tagline, bio and up to two buttons, each drawn only when its label and
-  address are both set), then the body only when it has text, then Now, Start here and recent writing, which
+- Home: the intro card (photo, name, tagline and bio, then up to two buttons from the Home buttons menu; the tagline goes in the bio), then the body only when it has text, then Now, Start here and recent writing, which
   the template places itself.
 - About: the feature picture, the body, the career timeline (placed by the template), then the second body
   field (`content_after`), which draws nothing when empty.
-- Contact: the note (one paragraph per blank-line-separated part; markup is shown as text), then the form and
-  its privacy sentence, which the template owns. The contact template does not draw the body field.
+- Contact: the page body (headings of level 3 or none; a body of only pictures counts as empty), then the form and
+  its privacy sentence, which the template owns. While the body is empty, the old note field still draws.
 
 **Preview.** Before publishing, use the admin's preview button. It signs a link at `/pages/<id>/` that shows
 the draft by its template with a notice that it is a draft and a no-index signal. The link lasts 1 hour
@@ -226,9 +225,17 @@ published" link for a page opens `/pages/<slug>`, which answers not-found; open 
 **Publish.** Publishing purges the `pages` tag and the entry's id, so the page, the menus and the sitemap draw
 it on the next request. Unpublishing does the same and the address answers not-found.
 
-**Add a page to a menu.** Open Menus, choose Header or Footer and add an item: pick the page (a link to a
+**Add a page to a menu.** Open Menus, choose Header, Footer or Home buttons and add an item: pick the page (a link to a
 page follows the page's path if Don changes it) or type an address for a custom link. A link to a draft page
-is left out until the page is published. Saving the menu purges its tag, so every page shows it at once.
+is left out until the page is published. Home buttons has no draft, shows only its first two usable links, and an address must start with one slash or `https://`. Saving the menu purges its tag, so every page shows it at once.
+
+**Moving the old home and contact fields (stage 2, Don only).** The site now reads a Home buttons menu and the contact page body, and still reads the old fields when the new places are empty. No agent does these steps. Do them on the preview first, then on production:
+1. In Menus, create the menu `home-buttons` and add the two home buttons as links (label and address).
+2. Move the contact note's words into the body of the Contact page.
+3. Move the tagline's wording into the bio (`intro_bio`).
+4. If `intro_name` is to go, set the Home page's title to your name.
+5. Then empty the old fields (`intro_name`, `intro_tagline`, `intro_link_label`, `intro_link_url`, `intro_second_link_label`, `intro_second_link_url`, `contact_note`) on the entries, and check Home and Contact look as before.
+Removing the fields themselves is stage 3, a later run of `scripts/operations/model-change.ts remove-field` that you start yourself, preview first.
 
 **Where the migrated pages came from.** The eight pages and the two menus were moved in slice 9 by a
 one-off script, removed in slice 12; its record is in git history. The `path` rule that script changed is

@@ -1,7 +1,7 @@
 # The content model
 
 This page describes everything the CMS (EmDash) will hold: six collections, two lists of terms
-(EmDash's own Categories and Tags), two menus and two links between entries. It is written for the
+(EmDash's own Categories and Tags), three menus and two links between entries. It is written for the
 person who edits in the admin and for whoever builds the templates. The model itself is
 `seed/seed.json`, which is EmDash's own export of the model, written by
 `scripts/operations/model-change.ts baseline` (see `docs/operations.md`, "Changing the content model on
@@ -104,20 +104,20 @@ one route, with the layout its `template` names, and is cached at the edge.
 | `share_image` | The picture shown when the page is shared. Still read as the fallback for the SEO panel's image until the values are moved. | The site's default share picture. | Optional. Not checked on save: alt text required. |
 | `feature_image` | A large picture at the top of the page. | No picture. | Optional. Not checked on save: alt text required. |
 | `intro_photo` | The photo on the home page's introduction card. | The card leaves it out. | Optional. Not checked on save: alt text required. |
-| `intro_name` | The name on the introduction card. | The card leaves it out. | Optional. |
-| `intro_tagline` | The line under the name. | Left out. | Optional. |
+| `intro_name` | The name on the introduction card. | The card leaves it out. | Optional. Read only as the fallback until stage 3; the card then uses the page title. |
+| `intro_tagline` | The line under the name. | Left out. | Optional. Read only as the fallback until stage 3; the wording moves to the bio (`intro_bio`). |
 | `intro_bio` | The short paragraph on the card. | Left out. | Optional. |
-| `intro_link_label` | The words on the card's first button. | The button is left out. | Optional. |
-| `intro_link_url` | Where the first button goes: an address on this site or an https address. | The button is left out. | Optional. Must start with one slash or with `https://`. |
-| `intro_second_link_label` | The words on the second button. | Left out. | Optional. |
-| `intro_second_link_url` | Where the second button goes. | Left out. | Optional. Same rule as the first button. |
-| `contact_note` | A note beside the contact form. | No note. | Optional. |
+| `intro_link_label` | The words on the card's first button. | The button is left out. | Optional. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
+| `intro_link_url` | Where the first button goes: an address on this site or an https address. | The button is left out. | Optional. Must start with one slash or with `https://`. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
+| `intro_second_link_label` | The words on the second button. | Left out. | Optional. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
+| `intro_second_link_url` | Where the second button goes. | Left out. | Optional. Same rule as the first button. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
+| `contact_note` | A note beside the contact form. | No note. | Optional. Read only as the fallback until stage 3; the note moves into the contact page's body (`content`). |
 | `content` | The page text. | An empty page. | Built-in blocks only. |
 | `content_after` | On the About page only: the text that follows the career timeline. | Nothing after the timeline. | Built-in blocks only. |
 
 - Each template uses some fields and ignores the rest. `default` uses the title,
-  feature picture and body. `home` also uses the intro fields. `about` also uses `content_after`.
-  `contact` also uses `contact_note`.
+  feature picture and body. `home` also uses the intro fields and the `home-buttons` menu. `about` also uses `content_after`.
+  `contact` draws the body (headings of level 3 or none; a body of only pictures counts as empty) and falls back to `contact_note` when the body is empty.
 - The intro fields are all optional. Today the introduction is all or nothing, and that rule is
   not checked on save. The home page draws the card with whatever is filled in, and leaves out a button that has only one of its label and address.
 - Menus replace the page settings that put a page in the header or footer. See "Menus".
@@ -298,6 +298,7 @@ Menus start with no links in the seed. The site draws its header and footer from
 |---|---|
 | `header` | The links in the site header. |
 | `footer` | The links in the site footer. |
+| `home-buttons` | The home card's buttons; only the first two usable links show; a link must start with one slash or `https://`; read only by the home template. |
 
 Order is the menu's own drag order. Two links cannot clash on a position.
 
