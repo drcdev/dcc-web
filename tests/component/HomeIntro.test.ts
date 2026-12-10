@@ -15,7 +15,6 @@ const photo = { provider: "external", id: "fixture-photo", src: "https://example
 const intro = {
   photo,
   name: "Don Coleman",
-  tagline: "Technology where healthcare meets emerging tech",
   bio: "A short bio about Don.",
   links: [{ label: "Work with Don", href: "/work-with-me/" }],
 };
@@ -25,6 +24,7 @@ const secondaryLink = { label: "Read my writing", href: "/writing/" };
 let html = "";
 let both = "";
 let bare = "";
+let withTagline = "";
 let sized = "";
 let footer = "";
 
@@ -36,6 +36,7 @@ beforeAll(async () => {
   html = await draw({ intro });
   both = await draw({ intro: { ...intro, links: [...intro.links, secondaryLink] } });
   bare = await draw({ intro: { name: "Only a name", links: [] } });
+  withTagline = await draw({ intro: { ...intro, tagline: "A stale tagline" } });
   // A photo with a stored size goes through Astro's image endpoint (the seeded fixture photo has none).
   sized = await draw({ intro: { ...intro, photo: { ...photo, src: "https://example.test/_emdash/api/media/file/photo.png", width: 1200, height: 1200 } } });
   footer = await container.renderToString(SiteFooter, { props: { navigation: [] }, request: new Request("https://example.test/") });
@@ -77,9 +78,10 @@ describe("HomeIntro structure", () => {
     expect(img!.attrs.fetchpriority).toBe("high");
   });
 
-  it("renders the tagline and the bio", () => {
-    expect(html).toContain(intro.tagline);
+  it("renders the bio and no tagline line, even if one is passed", () => {
     expect(html).toContain(intro.bio);
+    expect(withTagline).not.toContain("A stale tagline");
+    expect(tags(withTagline).filter((t) => t.name === "p" && classList(t).includes("italic"))).toHaveLength(0);
   });
 
   it("adds no landmark and no region name", () => {
@@ -93,7 +95,7 @@ describe("HomeIntro structure", () => {
 });
 
 describe("HomeIntro partial fields (T11, lost rule 7)", () => {
-  it("draws only the name when nothing else is set: no photo, tagline, bio or button", () => {
+  it("draws only the name when nothing else is set: no photo, bio or button", () => {
     expect(textOf(bare, "h1")).toBe("Only a name");
     expect(byName(bare, "img")).toHaveLength(0);
     expect(tags(bare).filter((t) => t.name === "p")).toHaveLength(0);
@@ -146,12 +148,11 @@ describe("HomeIntro links", () => {
 });
 
 describe("HomeIntro source order", () => {
-  it("is photo, name, tagline, bio, GitHub, LinkedIn, main, second call to action", () => {
+  it("is photo, name, bio, GitHub, LinkedIn, main, second call to action", () => {
     const html = both;
     const at = [
       html.indexOf("<img"),
       html.indexOf("<h1"),
-      html.indexOf(intro.tagline),
       html.indexOf(intro.bio),
       html.indexOf("https://github.com"),
       html.indexOf("https://www.linkedin.com"),

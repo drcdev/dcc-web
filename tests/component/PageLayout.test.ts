@@ -97,7 +97,7 @@ describe("PageLayout with an intro (home)", () => {
     const html = await render({
       template: "home",
       title: "Home",
-      intro: { photo: picture("Don, smiling") as never, name: "Don Coleman", tagline: "Tagline", bio: "Bio", links: [{ label: "Help", href: "/services/" }] },
+      intro: { photo: picture("Don, smiling") as never, bio: "Bio" },
     });
     expect(byName(html, "h1")).toHaveLength(1);
     expect(html).toContain("bg-gradient-to-br");
@@ -125,7 +125,7 @@ describe("PageLayout SEO panel", () => {
   });
 
   it("lets the panel title replace the home page's site-name title, and leaves it alone otherwise", async () => {
-    const home = { template: "home" as const, intro: { name: "Don Coleman", links: [] } };
+    const home = { template: "home" as const, intro: {} };
     expect(await withPanel({}, home)).toContain("<title>Don Coleman</title>");
     expect(await withPanel({ title: "Hello" }, home)).toContain("<title>Hello · Don Coleman</title>");
   });

@@ -1,20 +1,24 @@
 ---
 // Home introduction card (port of Flux layout-author-hero.hbs; contracts/page-dom.md
 // "Home page"; slice 9, contracts/page-rendering.md T11). It draws the page's `intro` as `PageView` holds it:
-// an optional photo, name, tagline and bio, and 0 to 2 buttons that already hold both a label and an address.
+// an optional photo and bio, the page title as its name, and 0 to 2 buttons that already hold both a label and an address.
 // A field that is not set leaves its element out (Principle V). The name is the page's `<h1>`; the photo goes
 // through Astro's <Image /> at the 512 px it has always been drawn at, with the stored width and height so nothing
 // shifts (docs.astro.build/en/guides/images/#astro-components-for-images). A photo with no stored size cannot be
 // resized, so it is a plain <img>. The social links are the footer's list (GitHub, LinkedIn).
 import { Image } from "astro:assets";
 import type { PageView } from "../../lib/cms/pages.ts";
+import type { HomeButton } from "../../lib/cms/home-buttons.ts";
 import { mediaSource, pixels } from "../../lib/cms/media.ts";
 import { socialNavigation } from "../../config/navigation";
 import GitHubIcon from "../../icons/GitHubIcon.astro";
 import LinkedInIcon from "../../icons/LinkedInIcon.astro";
 
+/** What PageLayout hands the card: the page's intro, the title as the name and the menu's buttons. */
+export type HomeCard = PageView["intro"] & { name: string; links: HomeButton[] };
+
 export interface Props {
-  intro: PageView["intro"];
+  intro: HomeCard;
 }
 
 const { intro } = Astro.props;
@@ -54,7 +58,6 @@ const photoSizes = "(min-width: 768px) 256px, (min-width: 640px) 192px, 100vw";
       }
       <div class="flex flex-1 flex-col items-center justify-center p-6 text-center sm:items-start sm:text-left">
         {intro.name && <h1 class="text-xl font-bold text-dusk-900 sm:text-2xl dark:text-white">{intro.name}</h1>}
-        {intro.tagline && <p class="mt-1 text-xs text-mauve-600 italic sm:text-sm dark:text-mauve-400">{intro.tagline}</p>}
         {intro.bio && <p class="mt-3 text-sm leading-relaxed text-dusk-600 sm:text-base dark:text-mist-400">{intro.bio}</p>}
         <div class="mt-4 flex w-full flex-col items-center gap-4 sm:items-start">
           <ul class="flex items-center justify-center gap-3 sm:justify-start">

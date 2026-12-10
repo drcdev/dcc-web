@@ -13,6 +13,7 @@ import PostPicture from "../components/post/PostPicture.astro";
 import { mediaSource, pixels } from "../lib/cms/media.ts";
 import { readPanelImage } from "../lib/cms/share-image.ts";
 import { resolveHeadMetadata } from "../lib/cms/seo-panel.ts";
+import { chooseHomeButtons } from "../lib/cms/home-buttons.ts";
 import type { SiteNavigation } from "../lib/cms/navigation.ts";
 import type { PageView } from "../lib/cms/pages.ts";
 
@@ -23,9 +24,9 @@ export interface Props {
 
 const { page, navigation } = Astro.props;
 const home = page.template === "home";
-// The home page draws the intro card in place of the title heading; the card needs a name for its one h1, so a
-// page with none uses its title.
-const intro = home ? { ...page.intro, name: page.intro.name ?? page.title } : undefined;
+// The home page draws the intro card in place of the title heading: the page title is the card's one h1 and its
+// buttons come only from the `home-buttons` menu.
+const intro = home ? { ...page.intro, name: page.title, links: chooseHomeButtons(navigation.homeButtons) } : undefined;
 
 // The sharing image is the page's own picture as a 1200 px wide JPEG through the image endpoint, as a post's is;
 // a picture with no stored size cannot be resized and leaves the site default (T3).
