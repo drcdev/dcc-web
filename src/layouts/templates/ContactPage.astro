@@ -1,5 +1,5 @@
 ---
-// The contact template: the title, the note as one escaped paragraph per line group (markup stays text), the
+// The contact template: the title, the note (the page body when it has text, else the contact note as one escaped paragraph per line group), the
 // unchanged contact form, and the privacy sentence the template owns, linking /privacy-policy/ (slice 9,
 // contracts/page-rendering.md T13, T15). Any page with this template draws one form. The page policy asks for
 // the Turnstile sources here, before the layout writes the policy <meta> into the head
@@ -7,7 +7,8 @@
 import PageLayout from "../PageLayout.astro";
 import ContactForm from "../../components/sections/ContactForm.astro";
 import { allowTurnstile } from "../../components/sections/contact-csp.ts";
-import type { PageView } from "../../lib/cms/pages.ts";
+import EntryBody from "../../lib/cms/EntryBody.astro";
+import { hasBodyText, type PageView } from "../../lib/cms/pages.ts";
 import type { SiteNavigation } from "../../lib/cms/navigation.ts";
 
 export interface Props {
@@ -17,14 +18,21 @@ export interface Props {
 
 const { page, navigation } = Astro.props;
 allowTurnstile(Astro.csp);
+const bodyNote = hasBodyText(page.content);
 ---
 
 <PageLayout page={page} navigation={navigation}>
   {
-    page.contactNote.length > 0 ? (
+    bodyNote || page.contactNote.length > 0 ? (
       <ContactForm>
         <div slot="note">
-          {page.contactNote.map((paragraph) => <p>{paragraph}</p>)}
+          {bodyNote ? (
+            <div class="prose prose-accent dark:prose-invert max-w-none">
+              <EntryBody content={page.content} />
+            </div>
+          ) : (
+            page.contactNote.map((paragraph) => <p>{paragraph}</p>)
+          )}
         </div>
         <p>
           What you type here is emailed to me so I can reply. I keep it only as long as needed and delete it if you ask. The <a

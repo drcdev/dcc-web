@@ -5,15 +5,24 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import ContactPage from "../../../src/layouts/templates/ContactPage.astro";
 import { byName, tags } from "../html.ts";
-import { NAVIGATION, draw, pageView } from "./helpers.ts";
+import { NAVIGATION, draw, pageView, paragraph } from "./helpers.ts";
 
 let withNote = "";
 let withoutNote = "";
+let withBody = "";
+let withEmptyBody = "";
 
 beforeAll(async () => {
   const page = pageView({ template: "contact", title: "Contact", contactNote: ["First note paragraph.", "Second <b>note</b> & more."] });
   withNote = await draw(ContactPage as never, { page, navigation: NAVIGATION }, "/contact/");
   withoutNote = await draw(ContactPage as never, { page: pageView({ template: "contact", title: "Contact" }), navigation: NAVIGATION }, "/contact/");
+  const bodyNote = ["Contact note paragraph."];
+  withBody = await draw(ContactPage as never, { page: pageView({ template: "contact", title: "Contact", contactNote: bodyNote, content: [paragraph("Body words here.")] }), navigation: NAVIGATION }, "/contact/");
+  withEmptyBody = await draw(
+    ContactPage as never,
+    { page: pageView({ template: "contact", title: "Contact", contactNote: bodyNote, content: [{ _type: "image", _key: "i1" }, paragraph("   ")] }), navigation: NAVIGATION },
+    "/contact/",
+  );
 });
 
 const noteParagraphs = (html: string) => {
@@ -37,6 +46,15 @@ describe("ContactPage", () => {
     // The form's own hidden "About:" line (`#contact-project`) is empty on purpose; no other paragraph is.
     expect(withoutNote).not.toMatch(/<p(?![^>]*\bid="contact-project")[^>]*>\s*<\/p>/);
     expect(withoutNote).not.toContain("data-contact-note");
+  });
+
+  it("draws the page body in the note area instead of the contact note when the body has text", () => {
+    expect(noteParagraphs(withBody)).toEqual(["Body words here."]);
+    expect(withBody).not.toContain("Contact note paragraph.");
+  });
+
+  it("falls back to the contact note when the body has no text", () => {
+    expect(noteParagraphs(withEmptyBody)).toEqual(["Contact note paragraph."]);
   });
 
   it("draws the contact form once", () => {

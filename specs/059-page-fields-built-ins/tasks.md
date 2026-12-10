@@ -32,9 +32,9 @@
 
 **Independent test**: component tests pass; `verify:quick` is green.
 
-- [ ] T008 [US2] [layer: component] Extend `tests/component/templates/ContactPage.test.ts`: a body with text draws inside `[data-contact-note-body]` and the `contactNote` paragraphs do not; a body of empty or non-text blocks draws the note; neither draws no note section (existing case kept). See it fail.
-- [ ] T009 [US2] Implement in `src/layouts/templates/ContactPage.astro`: when `hasBodyText(page.content)` the `note` slot holds `<div class="prose prose-accent dark:prose-invert max-w-none"><EntryBody content={page.content} /></div>` and `contactNote` is not drawn; otherwise today's paragraphs, or no slot. `ContactForm.astro`, the privacy sentence and `allowTurnstile(Astro.csp)` stay untouched. T008 passes.
-- [ ] T010 [US2] Run `tests/component/templates/ContactPage.test.ts`, `tests/component/templates/PageLayout.test.ts` and `pnpm run verify:quick`, under the guard.
+- [x] T008 [US2] [layer: component] Extend `tests/component/templates/ContactPage.test.ts`: a body with text draws inside `[data-contact-note-body]` and the `contactNote` paragraphs do not; a body of empty or non-text blocks draws the note; neither draws no note section (existing case kept). See it fail.
+- [x] T009 [US2] Implement in `src/layouts/templates/ContactPage.astro`: when `hasBodyText(page.content)` the `note` slot holds `<div class="prose prose-accent dark:prose-invert max-w-none"><EntryBody content={page.content} /></div>` and `contactNote` is not drawn; otherwise today's paragraphs, or no slot. `ContactForm.astro`, the privacy sentence and `allowTurnstile(Astro.csp)` stay untouched. T008 passes.
+- [x] T010 [US2] Run `tests/component/templates/ContactPage.test.ts`, `tests/component/templates/PageLayout.test.ts` and `pnpm run verify:quick`, under the guard.
 
 **Checkpoint**: tree green; contact draws the body first.
 
