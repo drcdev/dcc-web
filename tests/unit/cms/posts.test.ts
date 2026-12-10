@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getEmDashCollection = vi.fn();
 const getEmDashEntry = vi.fn();
-vi.mock("emdash", () => ({ getEmDashCollection, getEmDashEntry }));
+vi.mock("emdash", () => ({
+  getEmDashCollection,
+  getEmDashEntry,
+  getContentSeo: (item: { data?: { seo?: unknown } }) => item.data?.seo,
+}));
 
 const { getPublishedPosts, getPostBySlug, toPostSummary, toPostView } = await import("../../../src/lib/cms/posts.ts");
 
@@ -179,5 +183,18 @@ describe("toPostView", () => {
     });
     expect(view).toMatchObject({ slug: "p", seriesId: "drift", isPreview: false, relatedPosts: [] });
     expect(Array.isArray(view?.content)).toBe(true);
+  });
+});
+
+describe("panel and content id (spec 058, FR-001, FR-007)", () => {
+  it("the summary carries the entry's content id, and leaves it out when there is none", () => {
+    expect(toPostSummary(entry("a", { id: "db-a" }) as never)?.contentId).toBe("db-a");
+    expect(toPostSummary(entry("a") as never)).not.toHaveProperty("contentId");
+  });
+
+  it("the view carries the normalised panel; an entry with no panel row has an empty panel", () => {
+    const withPanel = toPostView(entry("a", { seo: { title: "  Panel  ", description: "", noIndex: true } }) as never, [], { isPreview: false });
+    expect(withPanel?.seo).toEqual({ title: "Panel", noIndex: true });
+    expect(toPostView(entry("a") as never, [], { isPreview: false })?.seo).toEqual({ noIndex: false });
   });
 });

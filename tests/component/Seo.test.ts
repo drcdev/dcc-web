@@ -74,6 +74,12 @@ describe("Seo with defaults", () => {
     expect(content(html, "property", "og:url")).toBe(`${ORIGIN}/about/`);
   });
 
+  it("takes a full canonical address through canonicalPath for the canonical link and og:url (spec 058, FR-005)", async () => {
+    const html = await render({ canonicalPath: "https://elsewhere.test/other/" }, "/about/");
+    expect(byName(html, "link").find((l) => l.attrs.rel === "canonical")!.attrs.href).toBe("https://elsewhere.test/other/");
+    expect(content(html, "property", "og:url")).toBe("https://elsewhere.test/other/");
+  });
+
   it("asks search engines not to index the page when SITE_ENVIRONMENT is set, and not otherwise (FR-019, GI1, GI2)", async () => {
     mockEnv.SITE_ENVIRONMENT = "preview";
     expect(content(await render(), "name", "robots")).toBe("noindex");

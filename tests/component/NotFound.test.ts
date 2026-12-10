@@ -121,7 +121,7 @@ describe("404 content card (FR-006)", () => {
     const layoutHtml = await container.renderToString(PageLayout, {
       partial: false,
       props: {
-        page: { id: "workshops", path: "/workshops/", template: "default", title: "Workshops", description: "About workshops.", intro: { links: [] }, contactNote: [], content: [], contentAfter: [], isPreview: false },
+        page: { id: "workshops", path: "/workshops/", template: "default", title: "Workshops", description: "About workshops.", intro: { links: [] }, contactNote: [], content: [], contentAfter: [], isPreview: false, seo: { noIndex: false } },
         navigation: { header: [], footer: [] },
       },
       request: new Request(`${ORIGIN}/workshops/`),

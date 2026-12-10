@@ -46,6 +46,7 @@ export function pageView(overrides: Partial<PageView> = {}): PageView {
     content: [],
     contentAfter: [],
     isPreview: false,
+    seo: { noIndex: false },
     ...overrides,
   } as PageView;
 }

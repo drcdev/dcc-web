@@ -24,7 +24,7 @@ describe("src/pages", () => {
   });
 
   // FR-015, FR-006a: the fixture-only pages are copied into the fixture site's src/pages and never live in the real one.
-  it.each(["preview-link.ts", "media-record.ts", "empty-listing-probe.astro"])("has no fixture-only page %s", (page) => {
+  it.each(["preview-link.ts", "media-record.ts", "seo-panel.ts", "empty-listing-probe.astro"])("has no fixture-only page %s", (page) => {
     expect(pageFiles).not.toContain(page);
     expect(existsSync(join(pagesDir, page))).toBe(false);
   });

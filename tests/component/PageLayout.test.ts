@@ -3,11 +3,14 @@
 // takes a `PageView` and the menus (`MenuLink[]`), and `isPreview` replaces the `draft` flag that came from page
 // files. A layout that cannot take these props yet throws while it draws; `render` reports that as no markup, so
 // each case fails on what it expects to see.
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import PageLayout from "../../src/layouts/PageLayout.astro";
 import { byName, tags } from "./html.ts";
 import { NAVIGATION, draw, pageView, picture } from "./templates/helpers.ts";
 import type { PageView } from "../../src/lib/cms/pages.ts";
+
+const { panelImage } = vi.hoisted(() => ({ panelImage: vi.fn() }));
+vi.mock("../../src/lib/cms/share-image.ts", () => ({ readPanelImage: panelImage }));
 
 const render = (overrides: Partial<PageView> = {}, navigation = NAVIGATION) =>
   draw(PageLayout as never, { page: pageView({ title: "Workshops", description: "About workshops.", ...overrides }), navigation }, "/workshops/");
@@ -99,5 +102,62 @@ describe("PageLayout with an intro (home)", () => {
     expect(byName(html, "h1")).toHaveLength(1);
     expect(html).toContain("bg-gradient-to-br");
     expect(html).not.toContain("text-5xl");
+  });
+});
+
+
+// Spec 058 (FR-001 to FR-006, FR-008): the SEO panel draws the head; an empty panel changes nothing.
+describe("PageLayout SEO panel", () => {
+  const withPanel = (seo: Partial<PageView["seo"]>, extra: Partial<PageView> = {}) =>
+    render({ seo: { noIndex: false, ...seo }, ...extra });
+  const canonicalOf = (html: string) => html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+  const metaContent = (html: string, attr: string, value: string) =>
+    html.match(new RegExp(`<meta ${attr}="${value}" content="([^"]*)"`))?.[1];
+
+  beforeEach(() => panelImage.mockReset());
+
+  it("draws the panel title and description, while the heading keeps the page's own title", async () => {
+    const html = await withPanel({ title: "Panel title", description: "Panel description." });
+    expect(html).toContain("<title>Panel title · Don Coleman</title>");
+    expect(metaContent(html, "property", "og:title")).toBe("Panel title");
+    expect(metaContent(html, "name", "description")).toBe("Panel description.");
+    expect(html).toMatch(/<h1[^>]*>\s*Workshops\s*<\/h1>/);
+  });
+
+  it("lets the panel title replace the home page's site-name title, and leaves it alone otherwise", async () => {
+    const home = { template: "home" as const, intro: { name: "Don Coleman", links: [] } };
+    expect(await withPanel({}, home)).toContain("<title>Don Coleman</title>");
+    expect(await withPanel({ title: "Hello" }, home)).toContain("<title>Hello · Don Coleman</title>");
+  });
+
+  it("draws the panel image with its alt text, and falls back when it is unusable", async () => {
+    panelImage.mockResolvedValue({ src: "/_image?panel", alt: "Panel alt" });
+    const used = await withPanel({ image: "p" });
+    expect(metaContent(used, "property", "og:image")).toBe("https://www.doncoleman.ca/_image?panel");
+    expect(metaContent(used, "property", "og:image:alt")).toBe("Panel alt");
+    panelImage.mockResolvedValue(undefined);
+    expect(metaContent(await withPanel({ image: "p" }), "property", "og:image")).toBe("https://www.doncoleman.ca/og-default.png");
+  });
+
+  it("keeps the page's own path as canonical unless the panel names one, and ignores one that cannot be read", async () => {
+    expect(canonicalOf(await withPanel({}, { path: "/workshops/" }))).toBe("https://www.doncoleman.ca/workshops/");
+    expect(canonicalOf(await withPanel({ canonical: "/elsewhere/" }, { path: "/workshops/" }))).toBe("https://www.doncoleman.ca/elsewhere/");
+    expect(canonicalOf(await withPanel({ canonical: "http://" }, { path: "/workshops/" }))).toBe("https://www.doncoleman.ca/workshops/");
+    // A signed preview is served at /pages/<id>/; its canonical is still the page's path.
+    const preview = await withPanel({}, { path: "/workshops/", isPreview: true });
+    expect(canonicalOf(preview)).toBe("https://www.doncoleman.ca/workshops/");
+  });
+
+  it("adds noindex for a panel noindex, and the panel never removes the preview noindex", async () => {
+    expect(metaContent(await withPanel({ noIndex: true }), "name", "robots")).toBe("noindex");
+    expect(metaContent(await withPanel({ noIndex: false }, { isPreview: true }), "name", "robots")).toBe("noindex");
+    expect(metaContent(await withPanel({ noIndex: false }), "name", "robots")).toBeUndefined();
+  });
+
+  it("gives today's head for an empty panel", async () => {
+    const html = await withPanel({});
+    expect(html).toContain("<title>Workshops · Don Coleman</title>");
+    expect(metaContent(html, "name", "description")).toBe("About workshops.");
+    expect(panelImage.mock.calls.every(([value]) => value === undefined)).toBe(true);
   });
 });

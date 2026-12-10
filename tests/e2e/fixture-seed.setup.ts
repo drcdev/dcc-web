@@ -9,6 +9,8 @@ const MAX_CALLS = 30;
 
 // The one media record fixture-post-11's unsized picture names; the seed cannot make it (issue #244).
 const MEDIA_RECORD_URL = "http://localhost:4321/media-record/";
+// The SEO panel values of the seeded SEO tests (spec 058); the route needs the media record above.
+const SEO_PANEL_URL = "http://localhost:4321/seo-panel/";
 
 setup("seed the fixture server", async ({ request }) => {
   setup.setTimeout(240_000);
@@ -24,7 +26,7 @@ setup("seed the fixture server", async ({ request }) => {
       // A reused local server that is already seeded: accept it only if the seeded page is there.
       const page = await request.get(BLOCKS_URL);
       expect(page.status(), `setup answered 409 but ${BLOCKS_URL} did not answer 200: ${last}`).toBe(200);
-      await addMediaRecord(request);
+      await addFixtureRecords(request);
       return;
     }
     expect(response.ok(), `setup call ${call} failed: ${last}`).toBe(true);
@@ -35,14 +37,17 @@ setup("seed the fixture server", async ({ request }) => {
       // Falls through to the failure below.
     }
     if ((parsed.data?.seedComplete ?? parsed.seedComplete) === true) {
-      await addMediaRecord(request);
+      await addFixtureRecords(request);
       return;
     }
   }
   throw new Error(`the fixture seed was not complete after ${MAX_CALLS} setup calls; last response: ${last}`);
 });
 
-async function addMediaRecord(request: APIRequestContext) {
+async function addFixtureRecords(request: APIRequestContext) {
   const response = await request.post(MEDIA_RECORD_URL);
   expect(response.ok(), `the fixture-only media-record route answered ${response.status()}`).toBe(true);
+
+  const panel = await request.post(SEO_PANEL_URL);
+  expect(panel.ok(), `the fixture-only seo-panel route answered ${panel.status()}: ${(await panel.text()).slice(0, 300)}`).toBe(true);
 }

@@ -30,6 +30,7 @@ const navigation = navigationRead.navigation;
 // PageLayout draws a `PageView` (slice 9, T036); this page has no EmDash entry, so it makes the one it needs.
 const page: PageView = {
   id: "wayfinder",
+  contentId: "wayfinder",
   path: "/interactive/wayfinder/",
   template: "default",
   title: "Systems leadership self-assessment",
@@ -40,6 +41,7 @@ const page: PageView = {
   content: [],
   contentAfter: [],
   isPreview: false,
+  seo: { noIndex: false },
 };
 ---
 

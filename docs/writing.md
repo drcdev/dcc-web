@@ -68,8 +68,26 @@ published address that changes forwards to the new one, but a draft's does not. 
 version and keeps the draft. EmDash lists the 20 newest revisions of an entry, and Restore copies one into a new
 draft without publishing it.
 
-Saving a draft of a published entry puts its SEO fields and taxonomy terms live at once, and revisions do not
+Saving a draft of a published entry puts its SEO panel values and taxonomy terms live at once, and revisions do not
 record them (EmDash issue emdash#4028, open). Treat a change to either on a published entry as a publish.
+
+## The SEO panel
+
+Every post, page and project has an SEO panel in the admin. The site reads it. Use it for the title and
+description search engines show, the picture shown when the page is shared, a canonical address and noindex.
+- **Title.** Changes the browser tab and the share title only. The site name stays on the end, and the
+  heading on the page stays the entry's title.
+- **Description.** Leave it empty and the site uses a post's `summary`, a page's `description` field, or a
+  project's `description` field and then its `problem`, then the site default. The old `description` field on
+  pages and projects still works until the values are moved into the panel; after that it will be removed.
+- **Image.** Sized to a 1200 px JPEG. If it cannot be used, the site uses the old `share_image` field (pages and projects) or the feature picture (posts), and then
+  the site default.
+- **Canonical.** Type a path such as `/about/`, not the bare site address. If it names a different address,
+  the entry leaves the sitemap.
+- **Noindex.** Tells search engines to leave the entry out and takes it out of the sitemap. It stays in
+  listings, the feed and topic pages. It can never turn off the site's own noindex for drafts and previews.
+
+Panel values go live as soon as you save, even on a draft of a published entry (see "Drafts").
 
 ## After you publish
 
@@ -184,13 +202,14 @@ no pull request, no build and no agent in the path. Don writes, previews and pub
 it is live within a minute of publishing (see "After a publish" in `docs/operations.md`). `docs/content-model.md`, "Pages", says
 what each field is for.
 
-**Write.** In the admin, add an entry to Pages. Set the title, the description, the path (the address, in
+**Write.** In the admin, add an entry to Pages. Set the title, the description (still a required
+field until it is removed; see "The SEO panel"), the path (the address, in
 lower-case words with hyphens, starting and ending with a slash, for example `/about/`) and the template.
 The path refuses the first words `writing`, `projects`, `interactive`, `api`, `files`, `404`, `500` and
 `pages`, because code owns those addresses; the admin tells you when a path is refused.
 
 **Choose the template, and the fields it reads.**
-- Default: the title, the description as the lead line, the feature picture if set, and the body.
+- Default: the title, the feature picture if set, and the body.
 - Home: the intro card (photo, name, tagline, bio and up to two buttons, each drawn only when its label and
   address are both set), then the body only when it has text, then Now, Start here and recent writing, which
   the template places itself.

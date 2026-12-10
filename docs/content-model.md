@@ -28,8 +28,16 @@ Fixture content for the Playwright server lives in `seed/fixtures.json`, never i
   tables, code, pictures and links. There is no plugin and no custom block.
 - **Pictures** carry their alt text and caption on the picture itself, in the media library. A template drops a
   picture whose file is missing.
-- **SEO** (the title and description search engines show) is an EmDash feature that is on for posts,
-  pages and projects. It is not repeated as fields below.
+- **SEO** is an EmDash panel on posts, pages and projects (title, description, share image, canonical address
+  and noindex). It is not repeated as fields below, and the site reads it. A panel title changes the browser
+  tab and the share title only (the site name stays on the end; the heading on the page stays the entry's
+  title). A panel image is sized to a 1200 px JPEG for sharing; if it cannot be used, the site falls back as if
+  it were empty. Type a canonical as a path such as `/about/`, not as the bare site address. Noindex adds
+  `noindex` to the page and takes the entry out of the sitemap, and so does a canonical that names a different
+  address. The entry stays in listings, the feed and topic pages. The panel can add `noindex` but never removes
+  the site's own for drafts and previews. When a panel value is empty, the site falls back by collection:
+  a post to its `summary`; a page to its `description` field; a project to its `description` field, then its
+  `problem`; each then to the site default. Panel values are not revisioned (see `docs/writing.md`, "Drafts").
 - **Search, comments and scheduling** are off on every collection. The site has no search, takes no
   comments, and has no timer to publish later.
 - **Not checked on save** names a rule the admin cannot enforce. The template copes as the notes under each
@@ -90,10 +98,10 @@ one route, with the layout its `template` names, and is cached at the edge.
 | Field | Purpose and where it shows | Empty | Rule |
 |---|---|---|---|
 | `title` | The page heading and the browser tab. | A page needs one. | Required. |
-| `description` | One sentence under the heading and in search results. | A page needs one. | Required. |
+| `description` | One sentence for search results and the share card; no template draws it on the page. Still read as the fallback for the SEO panel's description until the values are moved into the panel. | A page needs one. | Required. |
 | `path` | The page's whole address, for example `/about/` or `/privacy/tempo/`. The address EmDash makes from the title cannot hold a slash, so it is only the entry's name in the admin (for example `privacy-tempo`). | A page needs one. | Required. Unique. Lower-case words joined by hyphens, each ending in a slash. Refused when it starts with `writing`, `projects`, `interactive`, `api`, `files`, `404`, `500` or `pages`, which code routes own. |
 | `template` | Which page layout draws it: `default`, `home`, `about` or `contact`. | `default`. | Required. One of the four. |
-| `share_image` | The picture shown when the page is shared. | The site's default share picture. | Optional. Not checked on save: alt text required. |
+| `share_image` | The picture shown when the page is shared. Still read as the fallback for the SEO panel's image until the values are moved. | The site's default share picture. | Optional. Not checked on save: alt text required. |
 | `feature_image` | A large picture at the top of the page. | No picture. | Optional. Not checked on save: alt text required. |
 | `intro_photo` | The photo on the home page's introduction card. | The card leaves it out. | Optional. Not checked on save: alt text required. |
 | `intro_name` | The name on the introduction card. | The card leaves it out. | Optional. |
@@ -107,7 +115,7 @@ one route, with the layout its `template` names, and is cached at the edge.
 | `content` | The page text. | An empty page. | Built-in blocks only. |
 | `content_after` | On the About page only: the text that follows the career timeline. | Nothing after the timeline. | Built-in blocks only. |
 
-- Each template uses some fields and ignores the rest. `default` uses the title, description,
+- Each template uses some fields and ignores the rest. `default` uses the title,
   feature picture and body. `home` also uses the intro fields. `about` also uses `content_after`.
   `contact` also uses `contact_note`.
 - The intro fields are all optional. Today the introduction is all or nothing, and that rule is
@@ -161,12 +169,12 @@ from the entry, like a post.
 |---|---|---|---|
 | `title` | The project's name. | A project needs one. | Required. |
 | `problem` | The one-line problem under the title and on the project's card. Shorter than a description (see "How similar fields differ"). | A project needs one. | Required. One sentence of at most 140 characters ending in `.`, `?` or `!`. A decimal such as 1.5 is fine; text such as "e.g. this" ahead of more words is refused. The rule is written in the field's label, so it shows before you save. |
-| `description` | A short paragraph for search results and the share card. | A project needs one. | Required. |
+| `description` | A short paragraph for search results and the share card. Still read as the fallback for the SEO panel's description until the values are moved into the panel. | A project needs one. | Required. |
 | `project_status` | Where the project stands: shipped, experiment, in-progress or retired. Shown as a label on the card and page. | A project needs one. | Required. One of the four. |
 | `date` | The date the project is sorted by and shown with. | A project needs one. | Required. |
 | `list_image` | The picture on the project's card in the list. | A project needs one. | Required. Photos and PNG only, not SVG. |
 | `list_image_description` | What a diagram shows, when the card picture is a diagram. | Left out. | Optional. Not checked on save: required when the card picture is a diagram. |
-| `share_image` | The picture shown when the page is shared. | The site's default. | Optional. |
+| `share_image` | The picture shown when the page is shared. Still read as the fallback for the SEO panel's image until the values are moved. | The site's default. | Optional. |
 | `demo_url` | A live demo on drc.dev. | No demo link. | Optional. An https address on drc.dev or one of its subdomains. |
 | `demo_title` | The words on the demo link. | A standard label. | Optional. |
 | `stand_in_url` | A page that stands in for a demo that does not exist, such as a recording. | No link. | Optional. An https address. |

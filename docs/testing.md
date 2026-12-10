@@ -12,20 +12,20 @@ spacing, colour or class names.
 | Layer | Command | What only it can show | Files |
 |---|---|---|---|
 | secretlint, lint, typecheck | `pnpm run lint:secrets`, `pnpm run lint`, `pnpm run typecheck` | A committed secret, a lint error, type drift | Whole repository. Secretlint skips the old records under `specs/`, `.specify/chores/` and `.specify/bugs/` (decision 6 in `docs/complexity-review.md`), and `tests/unit/ci/secretlint.test.ts` proves it reports a planted secret on live paths and skips those three |
-| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the generated types (`tests/unit/content-model/types.test.ts` compares `emdash-env.d.ts` byte for byte with EmDash's generator output for `seed/seed.json`), the HTML-validity and RSS 2.0 helpers, the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 98 files |
+| Unit | `pnpm run test:unit`, Vitest `unit` project | Logic in isolation: this input gives this result. Includes the fixture seed (`tests/unit/content-model/fixture-seed.test.ts` runs EmDash's `validateSeed` on `seed/fixtures.json`), the generated types (`tests/unit/content-model/types.test.ts` compares `emdash-env.d.ts` byte for byte with EmDash's generator output for `seed/seed.json`), the HTML-validity and RSS 2.0 helpers, the CI scripts, the setup check and the docs-reading tests | `tests/unit/**`, 100 files |
 | Component | `pnpm run test:unit`, same project | One Astro component or template rendered through the container API | `tests/component/**`, 61 files |
 | Shell-script | `pnpm run test:scripts`, Vitest `scripts` project | What Don's shell scripts and the `content:pull` runner do when run, in a sandbox: the restore drill, the backup script, `scripts/run-guarded.sh`, the content-pull runner and the model-change routine (`tests/scripts/model-change.test.ts`: the seed round trip, which pins `seed/seed.json` as EmDash's export byte for byte, plus the `types`, `baseline` and `remove-field` commands, the last against a stub of the EmDash CLI). CI runs them only when a path they can read changed (see "Shell-script tests") | `tests/scripts/**`, 5 files, about a minute |
 | Build | `pnpm run test:build`, Vitest `build` project | What only the output of a real `astro build` shows (below) | `tests/build/production-build.test.ts`, one file, one build |
 | Worker | `pnpm run test:worker`, `vitest-pool-workers` | The API endpoints against the local Workers runtime, with a local D1 where one is used | `worker/test/`, 16 test files |
-| E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px, valid HTML of every scanned address and the RSS 2.0 rules of the served feed | 846 tests |
-| Accessibility | Playwright `a11y` project (axe) | WCAG 2.2 AA and axe best practice on every sitemap address and every address outside it that the scan lists, both widths, both themes | 317 tests |
+| E2E | Playwright `e2e` project (`pnpm run test:e2e` runs all four projects) | Journeys and pages in a real browser on the seeded server: navigation, theme, menus, contact submission, not-found, behaviour without JavaScript, layout geometry at 320, 390 and 1280 px, valid HTML of every scanned address and the RSS 2.0 rules of the served feed | 857 tests |
+| Accessibility | Playwright `a11y` project (axe) | WCAG 2.2 AA and axe best practice on every sitemap address and every address outside it that the scan lists, both widths, both themes | 341 tests |
 | Budget | Playwright `budget` project (`pnpm run test:e2e` runs it last) | LCP, CLS, long tasks and bytes under throttling, at one worker | 19 tests |
 | Preview crawl | `node scripts/site-check/preview.ts` | Sitemap and links on the deployed preview of the PR; it also waits for the Workers Builds preview build and fails if it failed | Once per PR, in the `e2e` job |
 
 `playwright.config.ts` declares four projects: `fixture-seed` (the setup project, 1 test), `a11y`, `budget` and `e2e`.
-In all, `playwright test --list` reports 1183 tests in 39 files: `a11y` 317 (276 in `a11y.spec.ts`, 25 in
+In all, `playwright test --list` reports 1218 tests in 39 files: `a11y` 341 (300 in `a11y.spec.ts`, 25 in
 `self-assessment.a11y.spec.ts` and 16 in `career-timeline.a11y.spec.ts`; the `a11y` project takes every spec whose
-name ends in `a11y.spec.ts`), `e2e` 846, `budget` 19 and `fixture-seed` 1. A listing of one project with
+name ends in `a11y.spec.ts`), `e2e` 857, `budget` 19 and `fixture-seed` 1. A listing of one project with
 `--project` counts the `fixture-seed` test as well, so it reads one high, except `--project=budget`, which lists
 every project it depends on (`fixture-seed`, `a11y` and `e2e` as well as its own tests). `e2e` takes every spec the other two do
 not match, so a new spec runs without a config change. Every other project depends on `fixture-seed`, so any
@@ -254,10 +254,10 @@ Every behaviour gets **one primary layer**: the cheapest layer that can observe 
 - Previews are `noindex` and never serve an unpublished entry to a visitor, and a template leaves out what it cannot
   use instead of failing. The seeded specs prove both.
 - A second layer needs a reason, written in the test's comment.
-- **The axe scan reads the sitemap.** `a11y.spec.ts` scans every address the fixture sitemap lists (66 of them), each
+- **The axe scan reads the sitemap.** `a11y.spec.ts` scans every address the fixture sitemap lists (60 of them), each
   once per width and theme pair, so a new page is scanned without a list edit. An address the sitemap does not list
   (a not-found, an error page, a signed preview, a query-string state) goes in `OUTSIDE_SITEMAP` in
-  `tests/e2e/addresses.ts` (8 addresses now; 296 scans in all with the sitemap ones). A guard test compares them to
+  `tests/e2e/addresses.ts` (14 addresses now, six of them the entries the SEO panel keeps out of the sitemap; 296 scans in all with the sitemap ones). A guard test compares them to
   the sitemap by full address, query string included, because `/projects/?theme=tooling` shares its path with a
   sitemap address. Every scan records content security policy violations and asserts there are none, asserts no `h1`
   outside `main` and that the first heading is an `h1`, and runs axe with the WCAG A and AA tags plus

@@ -11,6 +11,7 @@
 // size and the endpoint refuses the fixture's host, so a post shares the site's default picture on 4321; the
 // resized address is a component test (tests/component/post/PostLayout.test.ts) and a production check.
 import { test, expect, type Page } from "@playwright/test";
+import { PANEL_LEFT_OUT, PANEL_NOINDEX, PANEL_OTHER_CANONICAL } from "./addresses.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
 
@@ -82,7 +83,13 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
     // The default picture and every resized `/_image` address are built against `site` and so name the canonical host.
     const imageUrl = new URL(image!);
     if (imageUrl.pathname === "/og-default.png") expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
-    else expect(path, `${path} shares a picture of its own`).toBe("/fixture-rich-page/");
+    else expect(["/fixture-rich-page/", "/writing/fixture-post-12/"], `${path} shares a picture of its own`).toContain(path);
+    // The panel's picture is sized by the image endpoint, which refuses this server's host (see the note at the top), so its
+    // address is checked in the post's own row below and not fetched here.
+    if (path === "/writing/fixture-post-12/") {
+      expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
+      continue;
+    }
     const imageResponse = await page.request.get(new URL(image!).pathname);
     expect(imageResponse.status(), `${path} sharing image`).toBe(200);
     expect(imageResponse.headers()["content-type"]).toContain("image/");
@@ -90,6 +97,34 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
   }
   expect(shared).toBe(SHARED_TITLE.size);
   expect(titles.size).toBe(entries.length - shared);
+});
+
+// Spec 058 (FR-009, FR-010): the six entries the sitemap now leaves out are not in the loop above, so they keep here the
+// metadata checks that do not depend on robots or canonical (those two are proved in the SEO panel rows below).
+test("an entry the sitemap leaves out keeps complete metadata", async ({ page }) => {
+  for (const path of PANEL_LEFT_OUT) {
+    expect((await page.goto(path))?.status(), path).toBe(200);
+    expect((await page.title()).trim(), path).toBeTruthy();
+    const description = await attr(page, 'meta[name="description"]');
+    expect(description?.trim(), path).toBeTruthy();
+    await expect(page.locator('meta[property="og:title"]'), path).toHaveAttribute("content", /\S/);
+    await expect(page.locator('meta[property="og:description"]'), path).toHaveAttribute("content", description!);
+    await expect(page.locator('meta[property="og:type"]'), path).toHaveAttribute("content", isPostPath(path) ? "article" : "website");
+    await expect(page.locator('meta[property="og:site_name"]'), path).toHaveAttribute("content", "Don Coleman");
+    await expect(page.locator('meta[name="twitter:card"]'), path).toHaveAttribute("content", "summary_large_image");
+    await expect(page.locator('meta[property="og:image:alt"]'), path).toHaveAttribute("content", /\S/);
+    await expect(page.locator('meta[property="og:locale"]'), path).toHaveAttribute("content", "en_CA");
+    await expect(page.locator('link[rel="sitemap"]'), path).toHaveAttribute("href", "/sitemap.xml");
+    const image = await attr(page, 'meta[property="og:image"]');
+    expect(image, path).toBeTruthy();
+    const imageUrl = new URL(image!);
+    if (imageUrl.pathname === "/og-default.png") {
+      expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
+      const imageResponse = await page.request.get(imageUrl.pathname);
+      expect(imageResponse.status(), `${path} sharing image`).toBe(200);
+      await expectDefaultSharingImage(imageResponse);
+    }
+  }
 });
 
 test("the feed's title is Drift & Convergence and its description names both series (FR-013)", async ({ request }) => {
@@ -123,4 +158,106 @@ test("the not-found page has metadata and noindex but no canonical and no og:url
   await expect(page.locator('link[rel="sitemap"]')).toHaveAttribute("href", "/sitemap.xml");
   const image = await attr(page, 'meta[property="og:image"]');
   await expectDefaultSharingImage(await page.request.get(new URL(image!).pathname));
+});
+
+// Spec 058 (FR-001 to FR-006, FR-019): the panel values the fixture-only route wrote are what the served head carries.
+// An anonymous request is the one every visitor makes, so a read that worked only for a signed-in request would fail here.
+test.describe("the SEO panel on the served head", () => {
+  test("a post's head carries the panel title, description and image, and its h1 is the post's title", async ({ page }) => {
+    const response = await page.goto("/writing/fixture-post-12/");
+    expect(response?.status()).toBe(200);
+    expect(await page.title()).toContain("Panel title for post 12");
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Panel description for post 12.");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Panel title for post 12");
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", "Panel description for post 12.");
+    const image = await attr(page, 'meta[property="og:image"]');
+    const imageUrl = new URL(image!);
+    expect(imageUrl.pathname, "the panel image replaces the default").toBe("/_image");
+    expect(imageUrl.searchParams.get("href"), "it is the media record's file, sized to 1200 by 600").toContain("/_emdash/api/media/file/fixture-post-11.png");
+    expect(imageUrl.searchParams.get("w")).toBe("1200");
+    expect(imageUrl.searchParams.get("h")).toBe("600");
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", "Fixture post 12");
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.locator("main h1")).toHaveText("Fixture post 12");
+  });
+
+  test("a page's head carries the panel description and a canonical naming its own path", async ({ page }) => {
+    const response = await page.goto("/fixture-no-alt-page/");
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Panel description for the page with no alt text.");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${ORIGIN}/fixture-no-alt-page/`);
+    await expect(page.locator("main h1")).toHaveText("A page whose picture has no alt text");
+  });
+
+  test("a project's head carries the panel title and its h1 is the project's title", async ({ page }) => {
+    const response = await page.goto("/projects/fixture-project-03/");
+    expect(response?.status()).toBe(200);
+    expect(await page.title()).toContain("Panel title for project 03");
+    await expect(page.locator("main h1")).toHaveText("Fixture project 03");
+  });
+
+  for (const path of PANEL_NOINDEX) {
+    test(`${path} is marked noindex in the panel and its head says so`, async ({ page }) => {
+      expect((await page.goto(path))?.status()).toBe(200);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    });
+  }
+
+  test("an entry whose canonical names another address still serves its page, and the head says so", async ({ page }) => {
+    for (const [path, canonical] of [
+      ["/writing/fixture-post-08/", `${ORIGIN}/writing/fixture-post-01/`],
+      ["/fixture-contact-plain/", `${ORIGIN}/contact/`],
+      ["/projects/fixture-project-02/", "https://example.com/projects/fixture-project-02/"],
+    ] as const) {
+      expect((await page.goto(path))?.status(), path).toBe(200);
+      await expect(page.locator('link[rel="canonical"]'), path).toHaveAttribute("href", canonical);
+    }
+  });
+
+  test("an entry with an empty panel keeps today's head", async ({ page }) => {
+    await page.goto("/writing/fixture-post-11/");
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    expect(await page.title()).not.toContain("Panel title");
+  });
+
+  // Plan, Risks: a `seo`-only update must leave a published entry published, with no draft revision. The route is
+  // idempotent, so calling it again is the same write the setup project made.
+  test("a seo-only update leaves every entry published with no draft revision", async ({ request }) => {
+    const response = await request.post("/seo-panel/");
+    expect(response.status()).toBe(200);
+    const { written } = (await response.json()) as { written: { collection: string; slug: string; status: string; draftRevision: string | null }[] };
+    expect(written).toHaveLength(9);
+    for (const entry of written) {
+      expect(entry.status, `${entry.collection}/${entry.slug}`).toBe("published");
+      expect(entry.draftRevision, `${entry.collection}/${entry.slug} has a draft revision`).toBeNull();
+    }
+  });
+});
+
+// Spec 058 (FR-009 to FR-012, FR-022): the sitemap leaves out an entry marked noindex or with a canonical naming another
+// address, keeps one whose canonical names its own path, and every listing keeps the entry it listed before.
+test.describe("the sitemap and the SEO panel", () => {
+  test("/sitemap.xml lacks the noindex and other-canonical entries and keeps the own-canonical page", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
+    expect(PANEL_NOINDEX).toHaveLength(3);
+    expect(PANEL_OTHER_CANONICAL).toHaveLength(3);
+    for (const address of PANEL_LEFT_OUT) expect(paths, address).not.toContain(address);
+    expect(paths, "a page whose canonical names its own path stays listed").toContain("/fixture-no-alt-page/");
+    expect(paths, "an entry with a panel title and no noindex stays listed").toContain("/writing/fixture-post-12/");
+    expect(paths, "an entry with an empty panel stays listed").toContain("/writing/fixture-post-11/");
+  });
+
+  test("a noindex post is still in the all-posts list, its topic page and the feed", async ({ page, request }) => {
+    const post = "/writing/fixture-post-10/";
+    expect(await (await request.get("/writing/rss.xml")).text()).toContain(`${ORIGIN}${post}`);
+    let listed = 0;
+    for (const address of ["/writing/all/", "/writing/all/2/"]) {
+      await page.goto(address);
+      listed += await page.locator(`a[href="${post}"]`).count();
+    }
+    expect(listed, "the all-posts list").toBeGreaterThan(0);
+    await page.goto("/writing/topics/compliant-data/");
+    await expect(page.locator(`a[href="${post}"]`).first(), "its topic page").toBeVisible();
+  });
 });

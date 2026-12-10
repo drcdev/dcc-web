@@ -5,13 +5,16 @@
 // then the title card, then the article body, the views note and the head
 // metadata. DOM order is hero first even though the card overlaps it visually.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseTransformParams } from "emdash/media/image-endpoint";
 import PostLayout from "../../../src/layouts/PostLayout.astro";
 import { blog } from "../../../src/config/blog.ts";
 import { byName, classList, meta, tags } from "../html.ts";
 import { cmsView, cmsWithImage, heading, paragraph, tableNode } from "./fixtures.ts";
 import type { CmsPostView } from "../../../src/lib/cms/posts.ts";
+
+const { panelImage } = vi.hoisted(() => ({ panelImage: vi.fn() }));
+vi.mock("../../../src/lib/cms/share-image.ts", () => ({ readPanelImage: panelImage }));
 
 const viewWithImage = (slug: string, extra: Partial<CmsPostView> = {}) =>
   cmsView(slug, { featureImage: cmsWithImage(slug).featureImage, ...extra });
@@ -332,5 +335,71 @@ describe("PostLayout questions panel (specs/022 P01, P03)", () => {
 
   it("leaves the panel out when the route gives no hash", async () => {
     expect(await render(cmsView("one"))).not.toContain("data-questions");
+  });
+});
+
+
+// Spec 058 (FR-001 to FR-006, FR-008): the SEO panel draws the head; an empty panel changes nothing.
+describe("PostLayout SEO panel", () => {
+  const withPanel = (seo: Partial<CmsPostView["seo"]>, extra: Partial<CmsPostView> = {}) =>
+    render(cmsView("one", { seo: { noIndex: false, ...seo }, ...extra }));
+  const canonicalOf = (html: string) => byName(html, "link").find((l) => l.attrs.rel === "canonical")!.attrs.href;
+
+  beforeEach(() => panelImage.mockReset());
+
+  it("draws the panel title, with the suffix, while the heading keeps the post's own title", async () => {
+    const html = await withPanel({ title: "Panel title" });
+    expect(html).toContain("<title>Panel title · Don Coleman</title>");
+    expect(meta(html, "property", "og:title")[0]!.attrs.content).toBe("Panel title");
+    expect(html).toMatch(/<h1[^>]*>\s*Title of one\s*<\/h1>/);
+  });
+
+  it("draws the panel description before the summary", async () => {
+    const html = await withPanel({ description: "Panel description." });
+    expect(meta(html, "name", "description")[0]!.attrs.content).toBe("Panel description.");
+    expect(meta(html, "property", "og:description")[0]!.attrs.content).toBe("Panel description.");
+  });
+
+  it("draws the panel image with its alt text, ahead of the feature picture", async () => {
+    panelImage.mockResolvedValue({ src: "/_image?panel", alt: "Panel alt" });
+    const html = await render(viewWithImage("pic", { seo: { noIndex: false, image: "/_emdash/api/media/file/p.png" } }));
+    expect(panelImage).toHaveBeenCalledWith("/_emdash/api/media/file/p.png", expect.objectContaining({ title: "Title of pic" }));
+    expect(meta(html, "property", "og:image")[0]!.attrs.content).toBe("https://example.test/_image?panel");
+    expect(meta(html, "property", "og:image:alt")[0]!.attrs.content).toBe("Panel alt");
+  });
+
+  it("falls back to the feature picture when the panel image cannot be used", async () => {
+    panelImage.mockResolvedValue(undefined);
+    const html = await render(viewWithImage("pic", { seo: { noIndex: false, image: "gone" } }));
+    expect(meta(html, "property", "og:image")[0]!.attrs.content).toMatch(/^https:\/\/example\.test\/_image\?/);
+    expect(meta(html, "property", "og:image:alt")[0]!.attrs.content).toBe("Picture for pic");
+  });
+
+  it("names the panel canonical for the link and og:url", async () => {
+    for (const canonical of ["/writing/elsewhere/", "https://other.test/x/"]) {
+      const html = await withPanel({ canonical });
+      const expected = new URL(canonical, "https://example.test").href;
+      expect(canonicalOf(html)).toBe(expected);
+      expect(meta(html, "property", "og:url")[0]!.attrs.content).toBe(expected);
+    }
+  });
+
+  it("falls back to its own address for a canonical that cannot be read", async () => {
+    expect(canonicalOf(await withPanel({ canonical: "http://" }))).toBe("https://example.test/writing/one/");
+  });
+
+  it("adds noindex for a panel noindex, and the panel never removes the draft or preview noindex", async () => {
+    expect(meta(await withPanel({ noIndex: true }), "name", "robots")[0]!.attrs.content).toBe("noindex");
+    expect(meta(await withPanel({ noIndex: false }), "name", "robots")).toHaveLength(0);
+    expect(meta(await withPanel({ noIndex: false }, { draft: true }), "name", "robots")[0]!.attrs.content).toBe("noindex");
+    expect(meta(await withPanel({ noIndex: false }, { isPreview: true }), "name", "robots")[0]!.attrs.content).toBe("noindex");
+  });
+
+  it("gives today's head for an empty panel", async () => {
+    const html = await withPanel({});
+    expect(html).toContain("<title>Title of one · Don Coleman</title>");
+    expect(meta(html, "name", "description")[0]!.attrs.content).toBe("Summary of one.");
+    expect(meta(html, "property", "og:image")[0]!.attrs.content).toBe("https://example.test/og-default.png");
+    expect(panelImage.mock.calls.every(([value]) => value === undefined)).toBe(true);
   });
 });

@@ -18,7 +18,7 @@ export interface Props {
   type?: "website" | "article";
   /** False on the not-found page: no canonical link and no og:url. */
   canonical?: boolean;
-  /** The address the canonical link names when it is not the one requested: a signed preview link is served at `/pages/<id>/`, and its canonical is the page's own path (slice 9, T2). */
+  /** The address the canonical link and og:url name when it is not the one requested: a path (a signed preview link is served at `/pages/<id>/`, and its canonical is the page's own path; slice 9, T2) or a full address, which the SEO panel's canonical gives (spec 058, FR-005). */
   canonicalPath?: string;
   noindex?: boolean;
   /** Article only: when the post was published and last updated (spec 008 FR-030). */

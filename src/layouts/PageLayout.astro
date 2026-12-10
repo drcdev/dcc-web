@@ -11,6 +11,8 @@ import ContentCard from "../components/page/ContentCard.astro";
 import HomeIntro from "../components/page/HomeIntro.astro";
 import PostPicture from "../components/post/PostPicture.astro";
 import { mediaSource, pixels } from "../lib/cms/media.ts";
+import { readPanelImage } from "../lib/cms/share-image.ts";
+import { resolveHeadMetadata } from "../lib/cms/seo-panel.ts";
 import type { SiteNavigation } from "../lib/cms/navigation.ts";
 import type { PageView } from "../lib/cms/pages.ts";
 
@@ -34,18 +36,35 @@ const shareHeight = pixels(picture?.height);
 if (picture && shareWidth && shareHeight) {
   share = (await getImage({ src: mediaSource(picture, Astro.url.origin), width: 1200, height: Math.round((1200 * shareHeight) / shareWidth), format: "jpeg" })).src;
 }
+let shareAlt = picture?.alt || page.title;
+// The SEO panel comes first (spec 058): its image when it can be used, then the title, description, canonical and
+// noindex. An empty panel leaves today's head. The home page keeps its site-name title unless the panel sets one.
+// The panel never removes a preview's noindex, and a page's canonical stays its own path unless the panel names one.
+const panelImage = await readPanelImage(page.seo.image, { origin: Astro.url.origin, title: page.title });
+if (panelImage) {
+  share = panelImage.src;
+  shareAlt = panelImage.alt;
+}
+const head = resolveHeadMetadata({
+  collection: "pages",
+  panel: page.seo,
+  origin: Astro.site!.origin,
+  requestedPath: page.path,
+  title: page.title,
+  fields: { description: page.description },
+});
 const feature = page.featureImage;
 const featureCaption = (feature as { caption?: string } | undefined)?.caption;
 ---
 
 <BaseLayout
-  title={home ? undefined : page.title}
-  description={page.description || undefined}
+  title={home && !page.seo.title ? undefined : head.title}
+  description={head.description}
   image={share}
-  imageAlt={share ? picture?.alt || page.title : undefined}
-  canonicalPath={page.path}
+  imageAlt={share ? shareAlt : undefined}
+  canonicalPath={head.canonicalPath}
   navigation={navigation}
-  {...(page.isPreview ? { noindex: true } : {})}
+  {...(page.isPreview || head.noindex ? { noindex: true } : {})}
 >
   <article class="mx-auto">
     {

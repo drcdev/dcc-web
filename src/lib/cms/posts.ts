@@ -9,6 +9,7 @@ import { topics } from "../../config/topics.ts";
 import { selectRelated, sortNewestFirst } from "../content/post-order.ts";
 import type { PostSummary } from "../content/post-summary.ts";
 import { readingMinutes } from "../reading-time.ts";
+import { toSeoPanel, type SeoPanel } from "./seo-panel.ts";
 import { RESERVED_SLUGS } from "./reserved.ts";
 import { categoryIds, topicsFromTerms, type TermsByTaxonomy, type TopicRef } from "./topics.ts";
 
@@ -25,6 +26,8 @@ export interface CmsPostSummary extends PostSummary {
   topicRefs: TopicRef[];
   /** The post's translation group: the key the career step relation links to (slice 11, R2). */
   group?: string;
+  /** EmDash's id for the entry (`data.id`), the key the sitemap matches the SEO panel table on (spec 058). */
+  contentId?: string;
 }
 
 export interface CmsPostView extends CmsPostSummary {
@@ -33,6 +36,8 @@ export interface CmsPostView extends CmsPostSummary {
   isPreview: boolean;
   seriesId?: string;
   relatedPosts: CmsPostSummary[];
+  /** The entry's SEO panel, normalised (spec 058). */
+  seo: SeoPanel;
 }
 
 interface RawEntry {
@@ -84,6 +89,7 @@ export function toPostSummary(entry: RawEntry): CmsPostSummary | undefined {
     topics: topicRefs.map((ref) => ref.id),
     categories: categoryIds(data.terms as TermsByTaxonomy | undefined),
     topicRefs,
+    ...(text(data.id) ? { contentId: text(data.id) } : {}),
     ...(typeof data.translationGroup === "string" && data.translationGroup !== "" ? { group: data.translationGroup } : {}),
     ...(featureImage ? { featureImage } : {}),
     featured: data.featured === true,
@@ -108,6 +114,7 @@ export function toPostView(
     isPreview,
     ...(seriesId ? { seriesId } : {}),
     relatedPosts: selectRelated(summary, published),
+    seo: toSeoPanel(entry),
   };
 }
 

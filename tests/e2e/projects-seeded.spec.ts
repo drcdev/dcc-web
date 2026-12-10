@@ -18,6 +18,7 @@
 import { test, expect, type APIResponse, type Page } from "@playwright/test";
 import { REDIRECT_LINES } from "../fixtures/redirect-lines.ts";
 import { headerRules } from "../helpers/headers";
+import { PANEL_LEFT_OUT } from "./addresses.ts";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
 
@@ -467,7 +468,7 @@ test.describe("redirects and the sitemaps (PR4 to PR7)", () => {
     const xml = await response.text();
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]!);
     expect(locs.map((loc) => new URL(loc).pathname).filter((path) => path.startsWith("/projects/")).sort()).toEqual(
-      [INDEX, ...PUBLISHED.map(story)].sort(),
+      [INDEX, ...PUBLISHED.map(story)].filter((address) => !PANEL_LEFT_OUT.includes(address)).sort(),
     );
     expect(xml).not.toContain(`/projects/${DRAFT}/`);
     expect(xml).not.toContain(DRAFT_TITLE);
