@@ -19,6 +19,12 @@ export interface Props {
 const { page, navigation } = Astro.props;
 allowTurnstile(Astro.csp);
 const bodyNote = hasBodyText(page.content);
+// ContactForm wraps everything in `not-prose`, and Typography skips a .prose inside one, so the body is styled here
+// with the same utilities the form column uses (underlined links, list markers, a heading size).
+const noteBody =
+  "[&_a]:text-accent-700 [&_a]:underline [&_a]:underline-offset-2 [&_a]:hover:text-rust-700 dark:[&_a]:text-accent-300 dark:[&_a]:hover:text-rust-300 " +
+  "[&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mb-1 " +
+  "[&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-dusk-900 dark:[&_h3]:text-white";
 ---
 
 <PageLayout page={page} navigation={navigation}>
@@ -27,7 +33,7 @@ const bodyNote = hasBodyText(page.content);
       <ContactForm>
         <div slot="note">
           {bodyNote ? (
-            <div class="prose prose-accent dark:prose-invert max-w-none">
+            <div class={noteBody}>
               <EntryBody content={page.content} />
             </div>
           ) : (

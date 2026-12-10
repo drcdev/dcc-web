@@ -210,7 +210,7 @@ The path refuses the first words `writing`, `projects`, `interactive`, `api`, `f
 
 **Choose the template, and the fields it reads.**
 - Default: the title, the feature picture if set, and the body.
-- Home: the intro card (photo, name, tagline and bio, then up to two buttons from the Home buttons menu; the tagline goes in the bio), then the body only when it has text, then Now, Start here and recent writing, which
+- Home: the intro card (photo, name, tagline and bio, then up to two buttons from the Home buttons menu, each drawn only when its label and address are both set; the tagline goes in the bio), then the body only when it has text, then Now, Start here and recent writing, which
   the template places itself.
 - About: the feature picture, the body, the career timeline (placed by the template), then the second body
   field (`content_after`), which draws nothing when empty.

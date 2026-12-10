@@ -295,11 +295,23 @@ test.describe("the contact template (T13, T15)", () => {
     await expect(page.locator('[data-contact-privacy] a[href="/privacy-policy/"]').first()).toBeVisible();
   });
 
-  test("T13 a contact page with no note field draws its body text as the note, and not the note field", async ({ page }) => {
+  test("T13 a contact page with body text and a note field draws the body as the note, and not the note field", async ({ page }) => {
     await page.goto("/contact-form/");
     await expect(page.locator("[data-contact-note-body]")).toContainText("This page holds the contact form on fixture content.");
     await expect(page.locator("main")).not.toContainText("Fixture note for the layout tests");
     await expect(page.locator("main form")).toHaveCount(1);
+  });
+
+  test("T13 a contact body link is underlined and its list shows markers and its heading is larger than text", async ({ page }) => {
+    await page.goto("/contact-form/");
+    const body = page.locator("[data-contact-note-body]");
+    await expect(body.locator("a", { hasText: "writing index" })).toHaveCSS("text-decoration-line", "underline");
+    await expect(body.locator("ul")).toHaveCSS("list-style-type", "disc");
+    const sizes = await body.evaluate((el) => ({
+      h3: parseFloat(getComputedStyle(el.querySelector("h3")!).fontSize),
+      p: parseFloat(getComputedStyle(el.querySelector("p")!).fontSize),
+    }));
+    expect(sizes.h3).toBeGreaterThan(sizes.p);
   });
 
   test("T13 a page with no note draws no note paragraphs and still draws the form", async ({ page }) => {

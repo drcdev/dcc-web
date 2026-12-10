@@ -119,10 +119,10 @@ Performance budget unchanged.
 ### Contact note from the body (FR-008 to FR-010)
 
 - `ContactPage.astro`: when `hasBodyText(page.content)` is true, the `note` slot holds
-  `<div class="prose prose-accent dark:prose-invert max-w-none"><EntryBody content={page.content} /></div>` and
+  a wrapper div around `<EntryBody content={page.content} />` and
   `contactNote` is not drawn (FR-008); otherwise today's paragraphs, or no slot when there are none (FR-009). The
-  prose wrapper is needed because `ContactForm` wraps everything in `not-prose`, so lists, links and pictures in
-  the body would otherwise lose the site's body styles. The form, the privacy sentence (default slot),
+  wrapper styles the body with explicit utilities (underlined links, list markers, an h3 size) and not `prose`,
+  because `ContactForm` wraps everything in `not-prose` and Typography styles no children of a `.prose` nested inside it. The form, the privacy sentence (default slot),
   `allowTurnstile(Astro.csp)` and `ContactForm.astro` itself are unchanged (FR-010).
 - A body with only a picture or other non-text blocks counts as empty (it is what `hasBodyText` already decides for
   the home body), so the note is drawn. FR-008 says "holds text", so this is within the spec; the docs say so.

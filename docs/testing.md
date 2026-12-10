@@ -94,7 +94,7 @@ Worker answers every address that has no static file (`wrangler.jsonc` has no `n
   the fixture-only `POST /media-record/` route after seeding.
 - **What the server holds.** `seed/fixtures.json` holds every post, page, project, career step, reading path, Now
   entry and menu the tests need, and nothing real. The header menu holds Home, Work with me, Writing, Projects,
-  About, Contact and a link to a draft page; the footer holds Privacy policy, Terms of use and Technology.
+  About, Contact and a link to a draft page; the footer holds Privacy policy, Terms of use and Technology; the home-buttons menu holds the two home buttons.
 - **Changing the seed.** `seed/fixtures.json` is maintained by hand. Edit the JSON, then run
   `tests/unit/content-model/fixture-seed.test.ts`, which runs `validateSeed`, checks the content against the
   fields and checks that everything except content and terms equals `seed/seed.json`. The model parts of `seed/fixtures.json`

@@ -6013,6 +6013,44 @@
                   "marks": []
                 }
               ]
+            },
+            {
+              "_type": "block",
+              "_key": "p003",
+              "style": "h3",
+              "markDefs": [],
+              "children": [
+                { "_type": "span", "_key": "p004", "text": "Before you write", "marks": [] }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p005",
+              "style": "normal",
+              "markDefs": [{ "_type": "link", "_key": "p006", "href": "/writing/all/" }],
+              "children": [
+                { "_type": "span", "_key": "p007", "text": "Read the ", "marks": [] },
+                { "_type": "span", "_key": "p008", "text": "writing index", "marks": ["p006"] },
+                { "_type": "span", "_key": "p009", "text": " first.", "marks": [] }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "p010",
+              "style": "normal",
+              "markDefs": [],
+              "children": [{ "_type": "span", "_key": "p011", "text": "A first note item", "marks": [] }],
+              "listItem": "bullet",
+              "level": 1
+            },
+            {
+              "_type": "block",
+              "_key": "p012",
+              "style": "normal",
+              "markDefs": [],
+              "children": [{ "_type": "span", "_key": "p013", "text": "A second note item", "marks": [] }],
+              "listItem": "bullet",
+              "level": 1
             }
           ],
           "contact_note": "Fixture note for the layout tests. It exists only in the test site.\n\nA second fixture paragraph, to show two paragraphs in the note."
