@@ -77,7 +77,7 @@ describe("seed/seed.json", () => {
     for (const menu of seed.menus) expect(menu.items, menu.name).toEqual([]);
   });
 
-  it("has the six collections, two relations, two taxonomies and two menus of data-model.md", () => {
+  it("has the six collections, two relations, two taxonomies and three menus of data-model.md", () => {
     // The seed is EmDash's own export, which lists collections, relations, taxonomies and menus in slug or name order, so compare sorted.
     expect(seed.collections.map((c) => c.slug).sort()).toEqual(["posts", "pages", "projects", "career_steps", "reading_paths", "now"].sort());
     expect(seed.relations.map((r) => [r.slug, r.parentCollection, r.childCollection]).sort()).toEqual([
@@ -86,7 +86,7 @@ describe("seed/seed.json", () => {
     ]);
     expect(seed.relations.find((r) => r.slug === "project_replacement")!.maxParentsPerChild).toBe(1);
     expect(seed.taxonomies.map((t) => t.name).sort()).toEqual(["category", "tag"]);
-    expect(seed.menus.map((m) => m.name).sort()).toEqual(["footer", "header"]);
+    expect(seed.menus.map((m) => m.name).sort()).toEqual(["footer", "header", "home-buttons"]);
   });
 
   // Don's decision of 2026-12-02: EmDash's own Categories and Tags replace the custom topics and

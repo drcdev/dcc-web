@@ -835,6 +835,41 @@
           "collection": "pages"
         }
       ]
+    },
+    {
+      "id": "menu:home-buttons",
+      "name": "home-buttons",
+      "label": "Home buttons",
+      "items": [
+        {
+          "type": "page",
+          "label": "Work with me",
+          "ref": "pages:work-with-me",
+          "collection": "pages"
+        },
+        {
+          "type": "page",
+          "label": "Fixture draft button",
+          "ref": "pages:fixture-draft-page",
+          "collection": "pages"
+        },
+        {
+          "type": "custom",
+          "label": "Protocol-relative button",
+          "url": "//example.org/"
+        },
+        {
+          "type": "custom",
+          "label": "See the projects",
+          "url": "/projects/"
+        },
+        {
+          "type": "page",
+          "label": "A third button",
+          "ref": "pages:technology",
+          "collection": "pages"
+        }
+      ]
     }
   ],
   "widgetAreas": [],

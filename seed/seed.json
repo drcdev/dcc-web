@@ -715,6 +715,12 @@
 			"name": "header",
 			"label": "Header",
 			"items": []
+		},
+		{
+			"id": "menu:home-buttons",
+			"name": "home-buttons",
+			"label": "Home buttons",
+			"items": []
 		}
 	],
 	"widgetAreas": [],
