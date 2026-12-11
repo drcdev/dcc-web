@@ -233,7 +233,7 @@ test.describe("the SEO panel on the served head", () => {
     const response = await request.post("/seo-panel/");
     expect(response.status()).toBe(200);
     const { written } = (await response.json()) as { written: { collection: string; slug: string; status: string; draftRevision: string | null }[] };
-    expect(written).toHaveLength(9);
+    expect(written).toHaveLength(10);
     for (const entry of written) {
       expect(entry.status, `${entry.collection}/${entry.slug}`).toBe("published");
       expect(entry.draftRevision, `${entry.collection}/${entry.slug} has a draft revision`).toBeNull();

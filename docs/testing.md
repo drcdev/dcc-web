@@ -76,8 +76,8 @@ Worker answers every address that has no static file (`wrangler.jsonc` has no `n
   `public/_headers` headers. The generated `wrangler.jsonc` of the fixture root declares production's Worker entry,
   `CONTENT_DB`, `MEDIA`, `IMAGES`, the contact API's `send_email` binding, `TURNSTILE_SECRET_KEY` as its one
   required secret, a fixed preview-signing variable and `nodejs_compat`. It declares no `DB` or `ai`, because
-  only the questions API needs them. The build copies five fixture-only pages from `tests/fixtures/server/` into the site (`header-probe.astro`,
-  `empty-listing-probe.astro`, `preview-link.ts`, `media-record.ts` and `now-times.ts`). `/built-in-blocks/` is a seeded page, not
+  only the questions API needs them. The build copies six fixture-only pages from `tests/fixtures/server/` into the site (`header-probe.astro`,
+  `empty-listing-probe.astro`, `preview-link.ts`, `media-record.ts`, `seo-panel.ts` and `now-times.ts`). `/built-in-blocks/` is a seeded page, not
   a copied file.
 - **Not `astro preview`.** Under the adapter it sends every response uncompressed, where `wrangler dev` gzips
   text as Cloudflare does. The budget project's byte checks need the compressed size.
@@ -95,7 +95,7 @@ Worker answers every address that has no static file (`wrangler.jsonc` has no `n
 - **Now times.** The home page's Now date and order come from the entry's own publish and update times, which the
   seed cannot set. After seeding, the setup project calls the fixture-only `POST /now-times/` route, which gives
   the three Now entries fixed times (`now` 15 January 2026, `now-older` 1 June 2025, `now-draft` 1 March 2026).
-  The fixture content also keeps three cases the removal of the old fields left to test: a page's share image
+  The fixture content also keeps two cases the removal of the old fields left to test: a page's share image
   from the SEO panel (`/fixture-rich-page/`, set through the fixture SEO panel route), and the retired
   project `retired-named`, whose `replaced_by` points at `fixture-project-04` (a long title, so the retired
   note's wrapping at 320 px stays tested).

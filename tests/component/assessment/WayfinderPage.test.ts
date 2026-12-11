@@ -44,6 +44,12 @@ describe("the assessment page menus (G8, GM1)", () => {
 });
 
 describe("the assessment page", () => {
+  it("draws the page's description as the meta description", () => {
+    const description =
+      "Fifteen statements about the five mindset shifts in the Systems Leadership Wayfinder post. Answer them to see where you sit on each shift.";
+    expect(meta(html, "name", "description").map((t) => t.attrs.content)).toEqual([description]);
+  });
+
   it("has exactly one level-1 heading, inside main, and it is the page title", () => {
     expect(byName(html, "h1")).toHaveLength(1);
     expect(byName(main, "h1")).toHaveLength(1);

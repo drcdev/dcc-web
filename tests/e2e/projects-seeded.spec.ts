@@ -179,7 +179,7 @@ test.describe("the story header (PS1 to PS4)", () => {
     await expect(page.locator(`main a[href="${story(DRAFT)}"]`)).toHaveCount(0);
   });
 
-  test("PS4 a project that is not retired draws no note, even with a replacement name set", async ({ page }) => {
+  test("PS4 a project that is not retired draws no note", async ({ page }) => {
     await page.goto(story("minimal"));
     await expect(page.locator("[data-retired-note]")).toHaveCount(0);
   });
