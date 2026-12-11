@@ -110,7 +110,8 @@ one route, with the layout its `template` names, and is cached at the edge.
 
 - Each template uses some fields and ignores the rest. `default` uses the title,
   feature picture and body. `home` uses the title as the card name, `intro_photo`, `intro_bio` and the `home-buttons` menu only. `about` also uses `content_after`.
-  `contact` draws the body as the note (headings of level 3 or none; a body of only pictures counts as empty) and draws nothing when it is empty.- The card's fields are all optional. The home page draws the card with whatever is filled in. A button comes from the `home-buttons` menu: a link needs a label and an address starting with one slash or `https://`, and the first two usable links show.
+  `contact` draws the body as the note (headings of level 3 or none; a body of only pictures counts as empty) and draws nothing when it is empty.
+- The card's fields are all optional. The home page draws the card with whatever is filled in. A button comes from the `home-buttons` menu: a link needs a label and an address starting with one slash or `https://`, and the first two usable links show.
 - Menus replace the page settings that put a page in the header or footer. See "Menus".
 - The home page must always be published. Nothing checks it. With no published page at `/`,
   the home address answers the not-found page and the rest of the site works.
