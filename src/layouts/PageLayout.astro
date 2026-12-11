@@ -4,13 +4,11 @@
 // contracts/page-rendering.md T1, T2, T3, T5, T7, T8). It reads a `PageView` and the two menus, and nothing
 // else: the four templates in src/layouts/templates/ choose what goes in the slot. No share bar: that belongs
 // to the Blog feature.
-import { getImage } from "astro:assets";
 import BaseLayout from "./BaseLayout.astro";
 import DraftNotice from "../components/page/DraftNotice.astro";
 import ContentCard from "../components/page/ContentCard.astro";
 import HomeIntro from "../components/page/HomeIntro.astro";
 import PostPicture from "../components/post/PostPicture.astro";
-import { mediaSource, pixels } from "../lib/cms/media.ts";
 import { readPanelImage } from "../lib/cms/share-image.ts";
 import { resolveHeadMetadata } from "../lib/cms/seo-panel.ts";
 import { chooseHomeButtons } from "../lib/cms/home-buttons.ts";
@@ -28,16 +26,9 @@ const home = page.template === "home";
 // buttons come only from the `home-buttons` menu.
 const intro = home ? { ...page.intro, name: page.title, links: chooseHomeButtons(navigation.homeButtons) } : undefined;
 
-// The sharing image is the page's own picture as a 1200 px wide JPEG through the image endpoint, as a post's is;
-// a picture with no stored size cannot be resized and leaves the site default (T3).
+// The sharing image is the SEO panel's picture; with none, or none that can be used, Seo.astro draws the site default.
 let share: string | undefined;
-const picture = page.shareImage;
-const shareWidth = pixels(picture?.width);
-const shareHeight = pixels(picture?.height);
-if (picture && shareWidth && shareHeight) {
-  share = (await getImage({ src: mediaSource(picture, Astro.url.origin), width: 1200, height: Math.round((1200 * shareHeight) / shareWidth), format: "jpeg" })).src;
-}
-let shareAlt = picture?.alt || page.title;
+let shareAlt = page.title;
 // The SEO panel comes first (spec 058): its image when it can be used, then the title, description, canonical and
 // noindex. An empty panel leaves today's head. The home page keeps its site-name title unless the panel sets one.
 // The panel never removes a preview's noindex, and a page's canonical stays its own path unless the panel names one.
@@ -52,7 +43,7 @@ const head = resolveHeadMetadata({
   origin: Astro.site!.origin,
   requestedPath: page.path,
   title: page.title,
-  fields: { description: page.description },
+  fields: {},
 });
 const feature = page.featureImage;
 const featureCaption = (feature as { caption?: string } | undefined)?.caption;

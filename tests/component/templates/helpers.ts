@@ -40,7 +40,6 @@ export function pageView(overrides: Partial<PageView> = {}): PageView {
     path: "/fixture/",
     template: "default",
     title: "A fixture page",
-    description: "A fixture description.",
     intro: {},
     content: [],
     contentAfter: [],

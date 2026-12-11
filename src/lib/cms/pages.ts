@@ -21,8 +21,6 @@ export interface PageView {
   path: string;
   template: PageTemplate;
   title: string;
-  description: string;
-  shareImage?: ImageValue;
   featureImage?: ImageValue;
   intro: { photo?: ImageValue; bio?: string };
   /** Portable Text blocks. */
@@ -70,7 +68,6 @@ export function toPageView(entry: unknown, options: { isPreview: boolean }): Pag
   const title = text(data.title);
   if (path === "" || title === "") return undefined;
   const template = TEMPLATES.find((value) => value === data.template) ?? "default";
-  const shareImage = toImage(data.share_image);
   const featureImage = toImage(data.feature_image);
   const photo = toImage(data.intro_photo);
   const bio = text(data.intro_bio);
@@ -80,8 +77,6 @@ export function toPageView(entry: unknown, options: { isPreview: boolean }): Pag
     path,
     template,
     title,
-    description: text(data.description),
-    ...(shareImage ? { shareImage } : {}),
     ...(featureImage ? { featureImage } : {}),
     intro: {
       ...(photo ? { photo } : {}),

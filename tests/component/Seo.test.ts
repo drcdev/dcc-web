@@ -4,9 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Seo from "../../src/components/Seo.astro";
 import { site } from "../../src/config/site.ts";
-import DefaultPage from "../../src/layouts/templates/DefaultPage.astro";
 import { byName, meta, textOf } from "./html.ts";
-import { NAVIGATION, draw, pageView } from "./templates/helpers.ts";
 
 const ORIGIN = "https://example.test";
 
@@ -209,25 +207,5 @@ describe("Seo robots meta follows the environment", () => {
 
   it("lets an explicit noindex win on production (draft preview, 404, 500)", async () => {
     expect(content(await renderIn({}, { noindex: true }), "name", "robots")).toBe("noindex");
-  });
-});
-
-describe("a page's share picture (FR-008, contract T3)", () => {
-  it("is a 1200-wide JPEG address through the image endpoint, as the page layout draws it", async () => {
-    const share = {
-      provider: "external",
-      id: "share",
-      src: "https://example.test/_emdash/api/media/file/share.png",
-      alt: "A share picture",
-      width: 2400,
-      height: 1350,
-    };
-    const html = await draw(DefaultPage as never, { page: pageView({ title: "Shared", shareImage: share as never }), navigation: NAVIGATION });
-    const address = content(html, "property", "og:image")!;
-    expect(address).toContain("/_image");
-    const url = new URL(address);
-    expect(url.searchParams.get("w")).toBe("1200");
-    expect(url.searchParams.get("h")).toBe("675");
-    expect(url.searchParams.get("f")).toBe("jpeg");
   });
 });

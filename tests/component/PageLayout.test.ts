@@ -4,6 +4,7 @@
 // files. A layout that cannot take these props yet throws while it draws; `render` reports that as no markup, so
 // each case fails on what it expects to see.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { site } from "../../src/config/site.ts";
 import PageLayout from "../../src/layouts/PageLayout.astro";
 import { byName, tags } from "./html.ts";
 import { NAVIGATION, draw, pageView, picture } from "./templates/helpers.ts";
@@ -13,7 +14,7 @@ const { panelImage } = vi.hoisted(() => ({ panelImage: vi.fn() }));
 vi.mock("../../src/lib/cms/share-image.ts", () => ({ readPanelImage: panelImage }));
 
 const render = (overrides: Partial<PageView> = {}, navigation = NAVIGATION) =>
-  draw(PageLayout as never, { page: pageView({ title: "Workshops", description: "About workshops.", ...overrides }), navigation }, "/workshops/");
+  draw(PageLayout as never, { page: pageView({ title: "Workshops", ...overrides }), navigation }, "/workshops/");
 
 describe("PageLayout title and body", () => {
   let html = "";
@@ -44,7 +45,7 @@ describe("PageLayout title and body", () => {
 
   it("uses the title for the document title and the description for metadata", () => {
     expect(html).toContain("<title>Workshops · Don Coleman</title>");
-    expect(html).toContain('content="About workshops."');
+    expect(html).toContain(`content="${site.defaultDescription}"`);
   });
 });
 
@@ -139,6 +140,13 @@ describe("PageLayout SEO panel", () => {
     expect(metaContent(await withPanel({ image: "p" }), "property", "og:image")).toBe("https://www.doncoleman.ca/og-default.png");
   });
 
+  it("keeps the site default image whatever an old share image holds when the panel image is missing or unusable (spec 061)", async () => {
+    const old = { id: "s", src: "https://www.doncoleman.ca/s.png", alt: "Old", width: 1600, height: 900 };
+    panelImage.mockResolvedValue(undefined);
+    const html = await withPanel({ image: "p" }, { shareImage: old } as never);
+    expect(metaContent(html, "property", "og:image")).toBe("https://www.doncoleman.ca/og-default.png");
+  });
+
   it("keeps the page's own path as canonical unless the panel names one, and ignores one that cannot be read", async () => {
     expect(canonicalOf(await withPanel({}, { path: "/workshops/" }))).toBe("https://www.doncoleman.ca/workshops/");
     expect(canonicalOf(await withPanel({ canonical: "/elsewhere/" }, { path: "/workshops/" }))).toBe("https://www.doncoleman.ca/elsewhere/");
@@ -157,7 +165,8 @@ describe("PageLayout SEO panel", () => {
   it("gives today's head for an empty panel", async () => {
     const html = await withPanel({});
     expect(html).toContain("<title>Workshops · Don Coleman</title>");
-    expect(metaContent(html, "name", "description")).toBe("About workshops.");
+    expect(metaContent(html, "name", "description")).toBe(site.defaultDescription);
+    expect(metaContent(html, "property", "og:image")).toBe("https://www.doncoleman.ca/og-default.png");
     expect(panelImage.mock.calls.every(([value]) => value === undefined)).toBe(true);
   });
 });

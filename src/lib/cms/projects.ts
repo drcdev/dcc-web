@@ -37,8 +37,6 @@ export interface ProjectSummary {
 export interface ProjectView extends ProjectSummary {
   /** EmDash's own id for the entry. */
   id: string;
-  description: string;
-  shareImage?: ImageValue;
   buildLinks: {
     demo?: { href: string; title?: string };
     standIn?: { href: string; label?: string };
@@ -116,7 +114,7 @@ export function toProjectSummary(entry: RawEntry, reserved: ReadonlySet<string> 
   const status = projectStatuses.find((value) => value === data.project_status);
   const date = toDate(data.date);
   const image = toImage(data.list_image);
-  const alt = text((data.list_image as { alt?: unknown } | null | undefined)?.alt) || text(data.list_image_description);
+  const alt = text((data.list_image as { alt?: unknown } | null | undefined)?.alt);
   return {
     slug,
     href: `/projects/${slug}/`,
@@ -139,10 +137,7 @@ function replacementOf(entry: RawEntry, summary: ProjectSummary): ProjectView["r
     const name = text(picked.data?.title);
     if (name) return { name, href: `/projects/${picked.id}/` };
   }
-  const name = text(entry.data.replaced_by_name).trim();
-  if (!name) return undefined;
-  const href = httpsAddress(entry.data.replaced_by_url);
-  return { name, ...(href ? { href } : {}) };
+  return undefined;
 }
 
 /** One entry as the story page needs it: the summary, the body, the build links and the neighbours. */
@@ -159,7 +154,6 @@ export function toProjectView(
   const source = httpsAddress(data.source_url);
   const demoTitle = text(data.demo_title);
   const standInLabel = text(data.stand_in_label);
-  const shareImage = toImage(data.share_image);
   const replacement = replacementOf(entry, summary);
   const index = published.findIndex((item) => item.slug === summary.slug);
   const previous = index > 0 ? published[index - 1] : undefined;
@@ -167,8 +161,6 @@ export function toProjectView(
   return {
     ...summary,
     id: text(data.id) || summary.slug,
-    description: text(data.description),
-    ...(shareImage ? { shareImage } : {}),
     buildLinks: {
       ...(demo ? { demo: { href: demo, ...(demoTitle ? { title: demoTitle } : {}) } } : {}),
       ...(standIn ? { standIn: { href: standIn, ...(standInLabel ? { label: standInLabel } : {}) } } : {}),
