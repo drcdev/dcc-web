@@ -75,7 +75,7 @@ brings them into line, saying plainly that the baseline check was skipped.
 
 ### W1: Mark E2 done and retire the pending stage 3 text
 
-- [ ] Edit row E2 in `docs/complexity-review.md`, shrink the stage 3 section of `docs/writing.md` to
+- [x] Edit row E2 in `docs/complexity-review.md`, shrink the stage 3 section of `docs/writing.md` to
   a past-tense note, and remove the pending sentence from `docs/content-model.md`, per acceptance
   1–4. State only the facts in Goal; do not claim the baseline check passed.
 - Files: `docs/complexity-review.md`, `docs/writing.md`, `docs/content-model.md`.
