@@ -77,17 +77,15 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
 
     const image = await attr(page, 'meta[property="og:image"]');
     expect(image, path).toBeTruthy();
-    // FR-007: the sharing picture's address is absolute, on the canonical host. One page is the exception on this
-    // server only: a page that shares its own picture (the rich fixture page) gets the picture's source address,
-    // because the fixture server cannot resize it (see the note at the top), so its host is the one that answered.
-    // The default picture and every resized `/_image` address are built against `site` and so name the canonical host.
+    // FR-007: the sharing picture's address is absolute, on the canonical host. The default picture and every resized
+    // `/_image` address are built against `site` and so name the canonical host. Two entries share a picture of their own,
+    // the one the SEO panel gives them (the fixture-only /seo-panel/ route): the rich fixture page and a post.
     const imageUrl = new URL(image!);
-    if (imageUrl.pathname === "/og-default.png") expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
-    else expect(["/fixture-rich-page/", "/writing/fixture-post-12/"], `${path} shares a picture of its own`).toContain(path);
+    expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
     // The panel's picture is sized by the image endpoint, which refuses this server's host (see the note at the top), so its
-    // address is checked in the post's own row below and not fetched here.
-    if (path === "/writing/fixture-post-12/") {
-      expect(imageUrl.origin, `${path} og:image origin`).toBe(ORIGIN);
+    // address is checked in the entry's own row below and not fetched here.
+    if (imageUrl.pathname !== "/og-default.png") {
+      expect(["/fixture-rich-page/", "/writing/fixture-post-12/"], `${path} shares a picture of its own`).toContain(path);
       continue;
     }
     const imageResponse = await page.request.get(new URL(image!).pathname);
@@ -179,6 +177,15 @@ test.describe("the SEO panel on the served head", () => {
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", "Fixture post 12");
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator("main h1")).toHaveText("Fixture post 12");
+  });
+
+  test("a page's head carries the panel image, sized by the image endpoint, in place of the default", async ({ page }) => {
+    const response = await page.goto("/fixture-rich-page/");
+    expect(response?.status()).toBe(200);
+    const imageUrl = new URL((await attr(page, 'meta[property="og:image"]'))!);
+    expect(imageUrl.pathname, "the panel image replaces the default").toBe("/_image");
+    expect(imageUrl.searchParams.get("href")).toContain("/_emdash/api/media/file/fixture-post-11.png");
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", /\S/);
   });
 
   test("a page's head carries the panel description and a canonical naming its own path", async ({ page }) => {

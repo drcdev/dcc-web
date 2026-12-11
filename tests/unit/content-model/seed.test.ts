@@ -206,7 +206,7 @@ describe("seed/seed.json", () => {
       expect(validation("pages", "template").options).toEqual(["default", "home", "about", "contact"]);
       expect(field("pages", "template").defaultValue).toBe("default");
       expect(collection("pages").fields.map((f) => f.slug)).toEqual([
-        "title", "description", "path", "template", "share_image", "feature_image", "intro_photo", "intro_bio", "content", "content_after",
+        "title", "path", "template", "feature_image", "intro_photo", "intro_bio", "content", "content_after",
       ]);
       for (const f of collection("pages").fields) {
         expect(f.validation?.pattern, f.slug).not.toBe(LINK_TARGET.source);
@@ -225,7 +225,7 @@ describe("seed/seed.json", () => {
       expect(pattern("projects", "problem")).toBe(ONE_SENTENCE.source);
       expect(validation("projects", "project_status").options).toEqual([...projectStatuses]);
       expect(pattern("projects", "demo_url")).toBe(DRC_DEV.source);
-      for (const slug of ["stand_in_url", "source_url", "replaced_by_url"]) expect(pattern("projects", slug), slug).toBe(HTTPS.source);
+      for (const slug of ["stand_in_url", "source_url"]) expect(pattern("projects", slug), slug).toBe(HTTPS.source);
       expect(field("projects", "list_image")).toMatchObject({ type: "image", required: true });
       expect(field("projects", "replaced_by")).toMatchObject({ type: "reference" });
       expect(validation("projects", "replaced_by")).toMatchObject({ relation: "project_replacement", relationSide: "child" });
@@ -241,7 +241,7 @@ describe("seed/seed.json", () => {
 
     it("career_steps", () => {
       for (const slug of ["role", "organization"]) expect(validation("career_steps", slug).maxLength, slug).toBe(CAREER_SHORT_MAX);
-      for (const slug of ["scope", "decision", "changed", "wish", "next_move"]) {
+      for (const slug of ["scope"]) {
         expect(validation("career_steps", slug).maxLength, slug).toBe(CAREER_LONG_MAX);
       }
       expect(pattern("career_steps", "start")).toBe(MONTH.source);
@@ -259,6 +259,17 @@ describe("seed/seed.json", () => {
         ["link", "url", false],
       ]);
       expect(CAREER_ITEM_MAX).toBe(200); // the 200 limit is lost in repeaters (lost rule 22)
+    });
+
+    it("the model has 49 fields, and none of the twelve removed fields is left on its collection", () => {
+      const counts = Object.fromEntries(seed.collections.map((c) => [c.slug, c.fields.length]));
+      expect(counts).toEqual({ career_steps: 10, now: 6, pages: 8, posts: 7, projects: 14, reading_paths: 4 });
+      const left = (c: string, slugs: string[]) => slugs.filter((slug) => collection(c).fields.some((f) => f.slug === slug));
+      expect(left("projects", ["description", "share_image", "list_image_description", "replaced_by_name", "replaced_by_url"])).toEqual([]);
+      expect(left("pages", ["description", "share_image"])).toEqual([]);
+      expect(left("career_steps", ["decision", "changed", "wish", "next_move"])).toEqual([]);
+      expect(left("now", ["updated"])).toEqual([]);
+      expect(field("posts", "updated").type).toBe("datetime");
     });
 
     it("reading_paths", () => {
@@ -288,10 +299,8 @@ describe("seed/seed.json", () => {
         const slug = names[topic.key]!;
         expect(field("now", slug).required, slug).toBe(true);
         expect(validation("now", slug).maxLength, slug).toBe(NOW_TOPIC_MAX);
-        expect(new RegExp(pattern("now", slug) as string).test("one line"), slug).toBe(true);
-        expect(new RegExp(pattern("now", slug) as string).test("two\nlines"), slug).toBe(false);
+        expect(validation("now", slug).pattern, slug).toBeUndefined();
       }
-      expect(field("now", "updated")).toMatchObject({ type: "datetime", required: true });
       expect(field("now", "open_to")).toMatchObject({ type: "text", required: true });
       expect(field("now", "open_to_link_label")).toMatchObject({ type: "string", required: true });
     });

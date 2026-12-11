@@ -53,8 +53,8 @@ const PAGE_SLUGS = [
 const ABSENT_PICTURES = [
   ["fixture-missing-picture", "feature_image"],
   ["fixture-empty", "feature_image"],
-  ["fixture-empty", "list_image"], ["fixture-empty", "share_image"], ["fixture-empty", "diagram"],
-  ...["default", "home", "about", "contact"].flatMap((template) => ["share_image", "feature_image", "intro_photo"].map((name) => [`fixture-empty-${template}`, name])),
+  ["fixture-empty", "list_image"], ["fixture-empty", "diagram"],
+  ...["default", "home", "about", "contact"].flatMap((template) => ["feature_image", "intro_photo"].map((name) => [`fixture-empty-${template}`, name])),
 ] as Array<[string, string]>;
 const COLLECTIONS = ["posts", "pages", "projects", "career_steps", "reading_paths", "now"];
 const field = (collection: string, slug: string) => fixtures.collections.find((c) => c.slug === collection)?.fields.find((f) => f.slug === slug);
@@ -127,7 +127,7 @@ describe("seed/fixtures.json", () => {
         else if (f.type === "reference") expect(value, `${where} ${key}`).toEqual(f.validation?.relationSide === "child" || name === "projects" ? draft : [draft]);
         else expect.unreachable(`${where} ${key} is optional and not a reference or a picture`);
       }
-      if (name === "pages") for (const key of ["share_image", "feature_image", "intro_photo"]) expect(entry!.data[key], `${where} ${key}`).toBeDefined();
+      if (name === "pages") for (const key of ["feature_image", "intro_photo"]) expect(entry!.data[key], `${where} ${key}`).toBeDefined();
       if (draft) expect(Object.values(entry!.data).flat().filter((v) => typeof v === "string" && v.startsWith("$ref:")), where).toEqual([draft]);
     }
     // fixture-path-empty sets only required fields, and each item names an entry that is not seeded.
@@ -375,17 +375,17 @@ describe("seed/fixtures.json", () => {
       expect(images[0]!.block.alt ?? "").toBe("");
     });
 
-    it("minimal: an ignored replacement name, and it is not retired", () => {
+    it("minimal: not retired and names no replacement", () => {
       expect(project("minimal")?.data.project_status).not.toBe("retired");
-      expect(project("minimal")?.data.replaced_by_name).toEqual(expect.any(String));
+      expect(project("minimal")?.data.replaced_by).toBeUndefined();
     });
 
-    it("retired-named: retired, a long replacement name, an https address, no relation and no tags", () => {
+    it("retired-named: retired, replaced by a published project with a title over 60 characters, and no tags", () => {
       const entry = project("retired-named");
       expect(entry?.data.project_status).toBe("retired");
-      expect(String(entry?.data.replaced_by_name).length).toBeGreaterThan(60);
-      expect(entry?.data.replaced_by_url).toMatch(/^https:\/\//);
-      expect(entry?.data.replaced_by).toBeUndefined();
+      const slug = String(entry?.data.replaced_by).replace("$ref:projects:", "");
+      expect(project(slug)?.status).toBe("published");
+      expect(String(project(slug)?.data.title).length).toBeGreaterThan(60);
       expect(Object.values(entry?.taxonomies ?? {}).flat()).toEqual([]);
     });
 
@@ -432,11 +432,10 @@ describe("seed/fixtures.json Now, reading path and career additions (data-model.
   it("holds three Now entries: the shown one, an older published one and a newer draft", () => {
     expect(entries("now").map((e) => e.slug).sort()).toEqual(["now", "now-draft", "now-older"]);
     expect(bySlug("now", "now")?.status).toBe("published");
-    expect(bySlug("now", "now")?.data.updated).toBe("2026-01-15T00:00:00.000Z");
     expect(bySlug("now", "now-older")?.status).toBe("published");
-    expect(String(bySlug("now", "now-older")?.data.updated)).toMatch(/^2025-06-01/);
     expect(bySlug("now", "now-draft")?.status).toBe("draft");
-    expect(String(bySlug("now", "now-draft")?.data.updated)).toMatch(/^2026-03-01/);
+    // The entries carry no date of their own: their times are written by the fixture-only /now-times/ route after seeding.
+    for (const slug of ["now", "now-older", "now-draft"]) expect(bySlug("now", slug)?.data, slug).not.toHaveProperty("updated");
     // The older and the draft entries read differently from the shown one, so a wrong pick is visible.
     const topics = ["working_on", "reading", "mba_research", "ai_experiments"];
     const shown = topics.map((t) => bySlug("now", "now")?.data[t]);
@@ -493,16 +492,11 @@ describe("seed/fixtures.json Now, reading path and career additions (data-model.
     expect(String(bySlug("career_steps", "05-draft-step")?.data.start)).toBe("2025-01");
   });
 
-  it("makes the newest published step a finished role that still carries a next move (HC2, rule 25)", () => {
+  it("makes the newest published step a finished role (HC2)", () => {
     const newest = bySlug("career_steps", "04-newest-not-present");
     expect(newest?.data).toMatchObject({ start: "2024-02", end: "2025-11" });
-    expect(String(newest?.data.next_move ?? "")).not.toBe("");
     const published = entries("career_steps").filter((e) => e.status === "published").map((e) => String(e.data.start)).sort();
     expect(published[published.length - 1]).toBe("2024-02");
-  });
-
-  it("gives step three a next move that is drawn because it is no longer the newest", () => {
-    expect(String(bySlug("career_steps", "03-current-role")?.data.next_move ?? "")).not.toBe("");
   });
 
   it("gives step two a draft related post, a repeated post and an http award link (HC3, HC4)", () => {
@@ -622,4 +616,20 @@ describe("seed/fixtures.json pages and menus (data-model.md section 5, FR-015, F
       ["page", "Technology", "pages:technology"],
     ]);
   });
+});
+
+// Spec 061 (FR-008, FR-009): the twelve fields the model dropped are set by no fixture entry.
+describe("seed/fixtures.json sets none of the removed fields", () => {
+  const REMOVED: Record<string, string[]> = {
+    projects: ["description", "share_image", "list_image_description", "replaced_by_name", "replaced_by_url"],
+    pages: ["description", "share_image"],
+    career_steps: ["decision", "changed", "wish", "next_move"],
+    now: ["updated"],
+  };
+  for (const [name, slugs] of Object.entries(REMOVED)) {
+    it(`${name}: no entry carries ${slugs.join(", ")}, and the fixture model does not declare them`, () => {
+      for (const entry of content[name] ?? []) for (const slug of slugs) expect(entry.data, `${name}/${entry.slug}`).not.toHaveProperty(slug);
+      for (const slug of slugs) expect(field(name, slug), `${name}.${slug}`).toBeUndefined();
+    });
+  }
 });

@@ -66,38 +66,6 @@
           }
         },
         {
-          "slug": "decision",
-          "label": "Decision",
-          "type": "text",
-          "validation": {
-            "maxLength": 300
-          }
-        },
-        {
-          "slug": "changed",
-          "label": "What changed",
-          "type": "text",
-          "validation": {
-            "maxLength": 300
-          }
-        },
-        {
-          "slug": "wish",
-          "label": "What I wish I had known",
-          "type": "text",
-          "validation": {
-            "maxLength": 300
-          }
-        },
-        {
-          "slug": "next_move",
-          "label": "Next move",
-          "type": "text",
-          "validation": {
-            "maxLength": 300
-          }
-        },
-        {
           "slug": "achievements",
           "label": "Achievements",
           "type": "repeater",
@@ -185,19 +153,12 @@
       "titleField": "working_on",
       "fields": [
         {
-          "slug": "updated",
-          "label": "Updated",
-          "type": "datetime",
-          "required": true
-        },
-        {
           "slug": "working_on",
           "label": "Working on",
           "type": "string",
           "required": true,
           "validation": {
-            "maxLength": 200,
-            "pattern": "^[^\\r\\n]+$"
+            "maxLength": 200
           }
         },
         {
@@ -206,8 +167,7 @@
           "type": "string",
           "required": true,
           "validation": {
-            "maxLength": 200,
-            "pattern": "^[^\\r\\n]+$"
+            "maxLength": 200
           }
         },
         {
@@ -216,8 +176,7 @@
           "type": "string",
           "required": true,
           "validation": {
-            "maxLength": 200,
-            "pattern": "^[^\\r\\n]+$"
+            "maxLength": 200
           }
         },
         {
@@ -226,8 +185,7 @@
           "type": "string",
           "required": true,
           "validation": {
-            "maxLength": 200,
-            "pattern": "^[^\\r\\n]+$"
+            "maxLength": 200
           }
         },
         {
@@ -265,12 +223,6 @@
           "required": true
         },
         {
-          "slug": "description",
-          "label": "Description",
-          "type": "text",
-          "required": true
-        },
-        {
           "slug": "path",
           "label": "Path",
           "type": "string",
@@ -294,11 +246,6 @@
               "contact"
             ]
           }
-        },
-        {
-          "slug": "share_image",
-          "label": "Share image",
-          "type": "image"
         },
         {
           "slug": "feature_image",
@@ -423,12 +370,6 @@
           }
         },
         {
-          "slug": "description",
-          "label": "Description",
-          "type": "text",
-          "required": true
-        },
-        {
           "slug": "project_status",
           "label": "Status",
           "type": "select",
@@ -453,16 +394,6 @@
           "label": "List image",
           "type": "image",
           "required": true
-        },
-        {
-          "slug": "list_image_description",
-          "label": "List image description",
-          "type": "text"
-        },
-        {
-          "slug": "share_image",
-          "label": "Share image",
-          "type": "image"
         },
         {
           "slug": "demo_url",
@@ -511,19 +442,6 @@
             "relation": "project_replacement",
             "relationSide": "child",
             "targetCollection": "projects"
-          }
-        },
-        {
-          "slug": "replaced_by_name",
-          "label": "Replaced by (name)",
-          "type": "string"
-        },
-        {
-          "slug": "replaced_by_url",
-          "label": "Replaced by (address)",
-          "type": "url",
-          "validation": {
-            "pattern": "^https:\\/\\/"
           }
         },
         {
@@ -3120,7 +3038,6 @@
         "data": {
           "title": "Draft project",
           "problem": "A project that is not ready to be seen.",
-          "description": "A draft project, left out of the production build.",
           "date": "2026-01-02T00:00:00.000Z",
           "project_status": "in-progress",
           "content": [
@@ -3406,7 +3323,6 @@
         "data": {
           "title": "Every part",
           "problem": "Does every part of a project story work together on one page?",
-          "description": "A project file with a picture on every part, a stand-in link, a source link and an invitation.",
           "date": "2025-12-01T00:00:00.000Z",
           "invitation": "If you have a problem shaped like this one, tell me about it.",
           "project_status": "in-progress",
@@ -3920,14 +3836,12 @@
         "data": {
           "title": "Every setting",
           "problem": "Does every setting a project file allows pass validation?",
-          "description": "A project file that uses every setting.",
           "date": "2025-06-01T00:00:00.000Z",
           "invitation": "If a setting here looks like your problem, tell me about it.",
           "project_status": "experiment",
           "demo_url": "https://demo.drc.dev/every-setting",
           "demo_title": "Every setting",
           "source_url": "https://github.com/drcdev/every-setting",
-          "list_image_description": "Boxes joined by arrows.",
           "content": [
             {
               "_type": "block",
@@ -4273,12 +4187,6 @@
             "src": "/fixture-media/projects/every-setting/sample.png",
             "alt": "A sample diagram"
           },
-          "share_image": {
-            "provider": "external",
-            "id": "fixture-media-projects-every-setting-sample-png",
-            "src": "/fixture-media/projects/every-setting/sample.png",
-            "alt": "A sharing image"
-          },
           "stand_in_url": "https://example.com/every-setting",
           "stand_in_label": "Every setting stand-in"
         },
@@ -4297,7 +4205,6 @@
         "data": {
           "title": "Fixture project 01",
           "problem": "A fixture problem number 01 that fills the index.",
-          "description": "Fixture project 01, one of the stories that bring the index past the filter threshold.",
           "date": "2025-05-01T00:00:00.000Z",
           "project_status": "shipped",
           "content": [
@@ -4359,7 +4266,6 @@
         "data": {
           "title": "Fixture project 02",
           "problem": "A fixture problem number 02 that fills the index.",
-          "description": "Fixture project 02, one of the stories that bring the index past the filter threshold.",
           "date": "2025-04-01T00:00:00.000Z",
           "project_status": "shipped",
           "content": [
@@ -4421,7 +4327,6 @@
         "data": {
           "title": "Fixture project 03",
           "problem": "A fixture problem number 03 that fills the index.",
-          "description": "Fixture project 03, one of the stories that bring the index past the filter threshold.",
           "date": "2025-03-01T00:00:00.000Z",
           "project_status": "shipped",
           "content": [
@@ -4481,9 +4386,8 @@
         "slug": "fixture-project-04",
         "status": "published",
         "data": {
-          "title": "Fixture project 04",
+          "title": "A much longer name for the project that took over from this retired one, to wrap on a narrow screen",
           "problem": "A fixture problem number 04 that fills the index.",
-          "description": "Fixture project 04, one of the stories that bring the index past the filter threshold.",
           "date": "2025-02-01T00:00:00.000Z",
           "project_status": "shipped",
           "content": [
@@ -4545,7 +4449,6 @@
         "data": {
           "title": "Minimal project",
           "problem": "A small problem needed a small tool.",
-          "description": "The smallest project file that passes validation.",
           "date": "2026-01-01T00:00:00.000Z",
           "project_status": "shipped",
           "content": [
@@ -4816,8 +4719,7 @@
             "id": "fixture-media-projects-minimal-sample-png",
             "src": "/fixture-media/projects/minimal/sample.png",
             "alt": "A sample picture"
-          },
-          "replaced_by_name": "A project that is not on this site"
+          }
         },
         "taxonomies": {
           "tag": [
@@ -4832,7 +4734,6 @@
         "data": {
           "title": "Retired project",
           "problem": "A tool that is no longer used.",
-          "description": "A retired project, replaced by the minimal project.",
           "date": "2025-01-01T00:00:00.000Z",
           "project_status": "retired",
           "content": [
@@ -5119,7 +5020,6 @@
         "data": {
           "title": "Retired with a named replacement",
           "problem": "A tool that gave way to one that is not on this site.",
-          "description": "A retired project that names a replacement outside the site.",
           "date": "2024-12-01T00:00:00.000Z",
           "project_status": "retired",
           "content": [
@@ -5391,8 +5291,7 @@
             "src": "/fixture-media/projects/retired-named/sample.png",
             "alt": "A sample picture"
           },
-          "replaced_by_name": "A much longer name for the project that took over from this retired one, to wrap on a narrow screen",
-          "replaced_by_url": "https://example.com/the-project-that-took-over"
+          "replaced_by": "$ref:projects:fixture-project-04"
         },
         "taxonomies": {}
       },
@@ -5403,7 +5302,6 @@
         "data": {
           "title": "Retired, replacement still a draft",
           "problem": "A tool whose chosen replacement has not been published.",
-          "description": "A retired project whose picked replacement is a draft.",
           "date": "2024-06-01T00:00:00.000Z",
           "project_status": "retired",
           "content": [
@@ -5690,16 +5588,11 @@
         "data": {
           "title": "A project with nothing optional",
           "problem": "A fixture project that sets only the required fields.",
-          "description": "A fixture project with every optional field empty and every reference left dangling.",
           "project_status": "retired",
           "date": "2020-01-01T00:00:00.000Z",
           "list_image": {
             "provider": "local",
             "id": "fixture-absent-project-list"
-          },
-          "share_image": {
-            "provider": "local",
-            "id": "fixture-absent-project-share"
           },
           "diagram": {
             "provider": "local",
@@ -5716,7 +5609,6 @@
         "status": "published",
         "data": {
           "title": "Home",
-          "description": "The home page of the fixture site.",
           "path": "/",
           "template": "home",
           "intro_photo": {
@@ -5735,7 +5627,6 @@
         "status": "published",
         "data": {
           "title": "About",
-          "description": "The About page of the fixture site.",
           "path": "/about/",
           "template": "about",
           "feature_image": {
@@ -5798,7 +5689,6 @@
         "status": "published",
         "data": {
           "title": "Contact",
-          "description": "The contact page of the fixture site.",
           "path": "/contact/",
           "template": "contact",
           "content": [
@@ -5839,7 +5729,6 @@
         "status": "published",
         "data": {
           "title": "Work with me",
-          "description": "The work with me page of the fixture site.",
           "path": "/work-with-me/",
           "template": "default",
           "content": [
@@ -5866,7 +5755,6 @@
         "status": "published",
         "data": {
           "title": "Privacy policy",
-          "description": "The privacy policy of the fixture site.",
           "path": "/privacy-policy/",
           "template": "default",
           "content": [
@@ -5893,7 +5781,6 @@
         "status": "published",
         "data": {
           "title": "Terms of use",
-          "description": "The terms of use of the fixture site.",
           "path": "/terms-of-use/",
           "template": "default",
           "content": [
@@ -5920,7 +5807,6 @@
         "status": "published",
         "data": {
           "title": "Technology",
-          "description": "How the fixture site is built.",
           "path": "/technology/",
           "template": "default",
           "content": [
@@ -5947,7 +5833,6 @@
         "status": "published",
         "data": {
           "title": "Home with text",
-          "description": "A home-template page with a body and partial intro fields.",
           "path": "/fixture-home-text/",
           "template": "home",
           "intro_bio": "A fixture biography.",
@@ -5975,7 +5860,6 @@
         "status": "published",
         "data": {
           "title": "Contact form",
-          "description": "The contact form on its own, for the visual and theme tests only.",
           "path": "/contact-form/",
           "template": "contact",
           "content": [
@@ -6082,7 +5966,6 @@
         "status": "published",
         "data": {
           "title": "Built-in blocks",
-          "description": "A fixture page with one of each built-in block the site draws with EmDash's renderers, for the visual, accessibility and CSP checks only.",
           "path": "/built-in-blocks/",
           "template": "default",
           "content": [
@@ -6324,7 +6207,6 @@
         "status": "published",
         "data": {
           "title": "Fixture app privacy",
-          "description": "A nested fixture page.",
           "path": "/privacy/fixture-app/",
           "template": "default",
           "content": [
@@ -6351,7 +6233,6 @@
         "status": "draft",
         "data": {
           "title": "Fixture draft page",
-          "description": "A draft fixture page, never served to a visitor.",
           "path": "/fixture-draft-page/",
           "template": "default",
           "content": [
@@ -6378,7 +6259,6 @@
         "status": "published",
         "data": {
           "title": "A page whose picture has no alt text",
-          "description": "A fixture page whose feature picture has no alt text, so the picture is decorative.",
           "path": "/fixture-no-alt-page/",
           "template": "default",
           "feature_image": {
@@ -6410,7 +6290,6 @@
         "status": "published",
         "data": {
           "title": "A page whose body starts with a heading",
-          "description": "A fixture page whose body starts with a level-1 heading.",
           "path": "/fixture-h1-body/",
           "template": "default",
           "content": [
@@ -6451,7 +6330,6 @@
         "status": "published",
         "data": {
           "title": "About without a closing text",
-          "description": "An About-template page with an empty content after the timeline.",
           "path": "/fixture-about-short/",
           "template": "about",
           "content": [
@@ -6479,7 +6357,6 @@
         "status": "published",
         "data": {
           "title": "Contact without a note",
-          "description": "A contact-template page with no note.",
           "path": "/fixture-contact-plain/",
           "template": "contact",
           "content": []
@@ -6491,7 +6368,6 @@
         "status": "published",
         "data": {
           "title": "A page whose picture is missing",
-          "description": "A fixture page whose feature picture names a media record that is not in the library.",
           "path": "/fixture-missing-picture/",
           "template": "default",
           "feature_image": {
@@ -6522,7 +6398,6 @@
         "status": "published",
         "data": {
           "title": "A page with pictures and a share image",
-          "description": "A default page with its own sharing image, a feature picture and captioned pictures, for tests only.",
           "path": "/fixture-rich-page/",
           "template": "default",
           "content": [
@@ -6834,14 +6709,6 @@
               "caption": "A figure with a caption"
             }
           ],
-          "share_image": {
-            "provider": "external",
-            "id": "fixture-media-pages-sections-sample-png",
-            "src": "/fixture-media/pages/sections/sample.png",
-            "alt": "A plain blue-grey rectangle used as a sharing image",
-            "width": 1200,
-            "height": 675
-          },
           "feature_image": {
             "provider": "external",
             "id": "fixture-media-pages-sections-sample-png",
@@ -6857,13 +6724,8 @@
         "status": "published",
         "data": {
           "title": "A default page with nothing optional",
-          "description": "A fixture page on the default template that sets only the required fields.",
           "path": "/fixture-empty-default/",
           "template": "default",
-          "share_image": {
-            "provider": "local",
-            "id": "fixture-absent-page-default-share"
-          },
           "feature_image": {
             "provider": "local",
             "id": "fixture-absent-page-default-feature"
@@ -6880,13 +6742,8 @@
         "status": "published",
         "data": {
           "title": "A home page with nothing optional",
-          "description": "A fixture page on the home template that sets only the required fields.",
           "path": "/fixture-empty-home/",
           "template": "home",
-          "share_image": {
-            "provider": "local",
-            "id": "fixture-absent-page-home-share"
-          },
           "feature_image": {
             "provider": "local",
             "id": "fixture-absent-page-home-feature"
@@ -6903,13 +6760,8 @@
         "status": "published",
         "data": {
           "title": "An about page with nothing optional",
-          "description": "A fixture page on the about template that sets only the required fields.",
           "path": "/fixture-empty-about/",
           "template": "about",
-          "share_image": {
-            "provider": "local",
-            "id": "fixture-absent-page-about-share"
-          },
           "feature_image": {
             "provider": "local",
             "id": "fixture-absent-page-about-feature"
@@ -6926,13 +6778,8 @@
         "status": "published",
         "data": {
           "title": "A contact page with nothing optional",
-          "description": "A fixture page on the contact template that sets only the required fields.",
           "path": "/fixture-empty-contact/",
           "template": "contact",
-          "share_image": {
-            "provider": "local",
-            "id": "fixture-absent-page-contact-share"
-          },
           "feature_image": {
             "provider": "local",
             "id": "fixture-absent-page-contact-feature"
@@ -6974,10 +6821,6 @@
           "start": "2013-09",
           "end": "2017-12",
           "scope": "Led a team of five that built and ran internal tools.",
-          "decision": "Chose to rebuild the intake process before adding features.",
-          "changed": "Started writing decisions down before acting on them.",
-          "wish": "Ask for feedback sooner.",
-          "next_move": "Running a team showed me how much I liked designing systems.",
           "achievements": [
             {
               "item": "Cut the monthly report time in half."
@@ -7025,8 +6868,7 @@
             {
               "item": "Set the shared data standards."
             }
-          ],
-          "next_move": "Directing a team showed me how much I liked setting the standards."
+          ]
         }
       },
       {
@@ -7038,8 +6880,7 @@
           "organization": "Fixture Partners",
           "start": "2024-02",
           "end": "2025-11",
-          "scope": "Advised on data standards for a fixture partner.",
-          "next_move": "This next move belongs to the newest step and is never drawn."
+          "scope": "Advised on data standards for a fixture partner."
         }
       },
       {
@@ -7230,7 +7071,6 @@
         "slug": "now",
         "status": "published",
         "data": {
-          "updated": "2026-01-15T00:00:00.000Z",
           "working_on": "Fixture work in progress on the test site.",
           "reading": "A fixture book with a deliberately long unbroken word Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious.",
           "mba_research": "Fixture research notes.",
@@ -7244,7 +7084,6 @@
         "slug": "now-older",
         "status": "published",
         "data": {
-          "updated": "2025-06-01T00:00:00.000Z",
           "working_on": "Older fixture work that is not shown.",
           "reading": "Fixture reading for now-older.",
           "mba_research": "Fixture research for now-older.",
@@ -7258,7 +7097,6 @@
         "slug": "now-draft",
         "status": "draft",
         "data": {
-          "updated": "2026-03-01T00:00:00.000Z",
           "working_on": "Draft fixture work that is never shown.",
           "reading": "Fixture reading for now-draft.",
           "mba_research": "Fixture research for now-draft.",

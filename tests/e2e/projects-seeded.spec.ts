@@ -33,6 +33,8 @@ const DRAFT = "draft";
 const DRAFT_TITLE = "Draft project";
 // The themes in use by a published project (the draft's own `tooling` tag is shared with `minimal`).
 const THEMES = ["ai-integration", "automation", "macos", "parts", "tooling"];
+// The title of fixture-project-04, the project retired-named is replaced by: over 60 characters, to wrap on a narrow screen.
+const LONG_REPLACEMENT = "A much longer name for the project that took over from this retired one, to wrap on a narrow screen";
 const RETIRED_LEAD = "Retired. I no longer use or maintain this project.";
 const DEFAULT_INVITATION = "If you are working on a similar problem, I would like to hear about it.";
 
@@ -158,11 +160,11 @@ test.describe("the story header (PS1 to PS4)", () => {
     expect(after).toBe(true);
   });
 
-  test("PS4 a retired project with only a replacement name and address set says it is retired and names no replacement", async ({ page }) => {
+  test("PS4 a retired project's note names a replacement with a long title and links it", async ({ page }) => {
     await page.goto(story("retired-named"));
     const note = page.locator("[data-retired-note]");
-    expect(flat(await note.innerText())).toBe(RETIRED_LEAD);
-    await expect(note.locator("a")).toHaveCount(0);
+    expect(flat(await note.innerText())).toBe(`${RETIRED_LEAD} It was replaced by ${LONG_REPLACEMENT}.`);
+    await expect(note.locator("a")).toHaveAttribute("href", "/projects/fixture-project-04/");
     // No tags: no theme pills are drawn with a name in them.
     await expect(page.locator('ul[aria-label="Themes"] li')).toHaveCount(0);
   });
@@ -821,6 +823,19 @@ test.describe("projects reflow at 320 px (FR-012, WCAG 1.4.10)", () => {
       const box = (await img.boundingBox())!;
       expect(box.x + box.width, (await img.getAttribute("alt")) ?? "").toBeLessThanOrEqual(320);
     }
+  });
+
+  test("retired-named's long retired note wraps inside the viewport", async ({ page }) => {
+    const response = await page.goto("/projects/retired-named/");
+    expect(response?.status()).toBe(200);
+    const note = page.locator("[data-retired-note]");
+    await expect(note).toContainText(LONG_REPLACEMENT);
+    await noSidewaysScroll(page);
+    const box = (await note.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    const link = (await note.locator("a").boundingBox())!;
+    expect(link.x + link.width).toBeLessThanOrEqual(320);
   });
 
   test("the Projects page does not scroll sideways", async ({ page }) => {
