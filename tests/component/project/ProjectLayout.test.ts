@@ -3,7 +3,6 @@
 // host, so the address the layout builds is checked here.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseTransformParams } from "emdash/media/image-endpoint";
 import ProjectLayout from "../../../src/layouts/ProjectLayout.astro";
 import type { ProjectView } from "../../../src/lib/cms/projects.ts";
 import { meta } from "../html.ts";
@@ -13,7 +12,7 @@ vi.mock("../../../src/lib/cms/share-image.ts", () => ({ readPanelImage: panelIma
 
 const ORIGIN = "https://example.test";
 const picture = (extra: Record<string, unknown> = {}) =>
-  ({ id: "media-share", src: `${ORIGIN}/_emdash/api/media/file/share.png`, alt: "A sharing picture", width: 1600, height: 900, ...extra }) as unknown as NonNullable<ProjectView["shareImage"]>;
+  ({ id: "media-share", src: `${ORIGIN}/_emdash/api/media/file/share.png`, alt: "A sharing picture", width: 1600, height: 900, ...extra }) as never;
 
 const view = (extra: Partial<ProjectView> = {}): ProjectView => ({
   id: "entry-1",
@@ -21,7 +20,6 @@ const view = (extra: Partial<ProjectView> = {}): ProjectView => ({
   href: "/projects/one/",
   title: "Project one",
   problem: "The problem line of one.",
-  description: "The description of one.",
   themes: [],
   buildLinks: {},
   content: [],
@@ -44,37 +42,14 @@ const render = (project: ProjectView) =>
   });
 const content = (html: string, key: "name" | "property", value: string) => meta(html, key, value)[0]?.attrs.content;
 
-describe("ProjectLayout sharing picture", () => {
-  it("is the image endpoint's address for a 1200 px wide jpeg, the height following the picture's shape", async () => {
-    const html = await render(view({ shareImage: picture() }));
-    const image = content(html, "property", "og:image")!;
-    expect(image).toMatch(/^https:\/\/example\.test\/_image\?/);
-    const url = new URL(image);
-    expect(url.searchParams.get("w")).toBe("1200");
-    expect(url.searchParams.get("h")).toBe("675");
-    // EmDash's endpoint sends the original for a format it does not list ("jpg" is not one).
-    expect(url.searchParams.get("f")).toBe("jpeg");
-    expect(parseTransformParams(url.searchParams).ok).toBe(true);
-  });
-
-  it("is the picture's alt text, else the project's title", async () => {
-    expect(content(await render(view({ shareImage: picture() })), "property", "og:image:alt")).toBe("A sharing picture");
-    expect(content(await render(view({ shareImage: picture({ alt: "" }) })), "property", "og:image:alt")).toBe("Project one");
-  });
-
-  it("keeps the site default for a project with no sharing picture or one with no stored size", async () => {
-    for (const project of [view(), view({ shareImage: picture({ width: undefined, height: undefined }) })]) {
-      expect(content(await render(project), "property", "og:image")).toBe(`${ORIGIN}/og-default.png`);
-    }
-  });
-});
-
 describe("ProjectLayout head", () => {
-  it("uses the description field, else the problem line", async () => {
-    expect(content(await render(view()), "name", "description")).toBe("The description of one.");
-    expect(content(await render(view({ description: "" })), "name", "description")).toBe("The problem line of one.");
+  it("uses the problem line for the description", async () => {
+    expect(content(await render(view()), "name", "description")).toBe("The problem line of one.");
   });
 
+  it("keeps the site default image whatever an old share image holds (spec 061)", async () => {
+    expect(content(await render(view({ shareImage: picture() } as never)), "property", "og:image")).toBe(`${ORIGIN}/og-default.png`);
+  });
 });
 
 // A published story has no robots meta and a preview has noindex.
@@ -102,14 +77,14 @@ describe("ProjectLayout SEO panel", () => {
     expect(html).toMatch(/<h1[^>]*>\s*Project one\s*<\/h1>/);
   });
 
-  it("draws the panel image with its alt text, ahead of the share picture, and falls back when it is unusable", async () => {
+  it("draws the panel image with its alt text, and falls back to the site default when it is unusable, whatever an old share image holds", async () => {
     panelImage.mockResolvedValue({ src: "/_image?panel", alt: "Panel alt" });
-    const used = await withPanel({ image: "p" }, { shareImage: picture() });
+    const used = await withPanel({ image: "p" }, { shareImage: picture() } as never);
     expect(content(used, "property", "og:image")).toBe(`${ORIGIN}/_image?panel`);
     expect(content(used, "property", "og:image:alt")).toBe("Panel alt");
     panelImage.mockResolvedValue(undefined);
-    const fallback = await withPanel({ image: "p" }, { shareImage: picture() });
-    expect(content(fallback, "property", "og:image:alt")).toBe("A sharing picture");
+    const fallback = await withPanel({ image: "p" }, { shareImage: picture() } as never);
+    expect(content(fallback, "property", "og:image")).toBe(`${ORIGIN}/og-default.png`);
   });
 
   it("names the panel canonical for the link and og:url, and keeps its own address for one that cannot be read", async () => {
@@ -128,7 +103,7 @@ describe("ProjectLayout SEO panel", () => {
   it("gives today's head for an empty panel", async () => {
     const html = await withPanel({});
     expect(html).toContain("<title>Project one · Don Coleman</title>");
-    expect(content(html, "name", "description")).toBe("The description of one.");
+    expect(content(html, "name", "description")).toBe("The problem line of one.");
     expect(content(html, "property", "og:image")).toBe(`${ORIGIN}/og-default.png`);
     expect(panelImage.mock.calls.every(([value]) => value === undefined)).toBe(true);
   });

@@ -74,8 +74,8 @@ export interface HeadInput {
   requestedPath: string;
   /** The entry's own title (the visible heading always uses it). */
   title: string;
-  /** The entry's own fields the description falls back to: `summary` (post), `description` (page, project), `problem` (project). */
-  fields: { summary?: string; description?: string; problem?: string };
+  /** The entry's own fields the description falls back to: `summary` (post), `problem` (project); a page has none. */
+  fields: { summary?: string; problem?: string };
 }
 
 export interface HeadMetadata {
@@ -91,7 +91,7 @@ export interface HeadMetadata {
 export function resolveHeadMetadata(input: HeadInput): HeadMetadata {
   const { collection, panel, origin, requestedPath, title, fields } = input;
   const own =
-    collection === "posts" ? [fields.summary] : collection === "pages" ? [fields.description] : [fields.description, fields.problem];
+    collection === "posts" ? [fields.summary] : collection === "pages" ? [] : [fields.problem];
   const description = panel.description ?? own.map(text).find((value) => value !== undefined);
   return {
     title: panel.title ?? title,

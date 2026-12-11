@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test, expect, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
+import { site } from "../../src/config/site.ts";
 import { headerRules } from "../helpers/headers";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
 
@@ -77,17 +78,14 @@ test.describe("every page (T1 to T4, T8)", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${ORIGIN}/`);
   });
 
-  test("T3 the title and description come from the page, and the sharing tags are present", async ({ page }) => {
+  test("T3 the title comes from the page, the description and image fall to the site defaults, and the sharing tags are present", async ({ page }) => {
     await page.goto("/work-with-me/");
     await expect(page).toHaveTitle(/^Work with me\b/);
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "The work with me page of the fixture site.");
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", site.defaultDescription);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Work with me/);
-    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", "The work with me page of the fixture site.");
-    // No sharing image set: the site default.
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", site.defaultDescription);
+    // No panel image set: the site default.
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /og-default\.png$/);
-    // A page with its own sharing image does not fall back to the default.
-    await page.goto("/fixture-rich-page/");
-    expect(await page.locator('meta[property="og:image"]').getAttribute("content")).not.toMatch(/og-default\.png$/);
   });
 
   test("T4 GC4 GC6 a page carries the header contract and a hash-based policy, no cookie and no Vary on a request header", async ({ request }) => {

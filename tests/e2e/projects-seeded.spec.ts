@@ -33,6 +33,8 @@ const DRAFT = "draft";
 const DRAFT_TITLE = "Draft project";
 // The themes in use by a published project (the draft's own `tooling` tag is shared with `minimal`).
 const THEMES = ["ai-integration", "automation", "macos", "parts", "tooling"];
+// The title of fixture-project-04, the project retired-named is replaced by: over 60 characters, to wrap on a narrow screen.
+const LONG_REPLACEMENT = "A much longer name for the project that took over from this retired one, to wrap on a narrow screen";
 const RETIRED_LEAD = "Retired. I no longer use or maintain this project.";
 const DEFAULT_INVITATION = "If you are working on a similar problem, I would like to hear about it.";
 
@@ -158,13 +160,11 @@ test.describe("the story header (PS1 to PS4)", () => {
     expect(after).toBe(true);
   });
 
-  test("PS4 a replacement named with an https address is linked to it, and a long name stays in the note", async ({ page }) => {
+  test("PS4 a retired project's note names a replacement with a long title and links it", async ({ page }) => {
     await page.goto(story("retired-named"));
     const note = page.locator("[data-retired-note]");
-    expect(flat(await note.innerText())).toBe(
-      `${RETIRED_LEAD} It was replaced by A much longer name for the project that took over from this retired one, to wrap on a narrow screen.`,
-    );
-    await expect(note.locator("a")).toHaveAttribute("href", "https://example.com/the-project-that-took-over");
+    expect(flat(await note.innerText())).toBe(`${RETIRED_LEAD} It was replaced by ${LONG_REPLACEMENT}.`);
+    await expect(note.locator("a")).toHaveAttribute("href", "/projects/fixture-project-04/");
     // No tags: no theme pills are drawn with a name in them.
     await expect(page.locator('ul[aria-label="Themes"] li')).toHaveCount(0);
   });
@@ -179,10 +179,9 @@ test.describe("the story header (PS1 to PS4)", () => {
     await expect(page.locator(`main a[href="${story(DRAFT)}"]`)).toHaveCount(0);
   });
 
-  test("PS4 a project that is not retired draws no note, even with a replacement name set", async ({ page }) => {
+  test("PS4 a project that is not retired draws no note", async ({ page }) => {
     await page.goto(story("minimal"));
     await expect(page.locator("[data-retired-note]")).toHaveCount(0);
-    await expect(page.locator("main")).not.toContainText("A project that is not on this site");
   });
 
   test("the problem line is drawn once on the page and not repeated in the body or the header meta", async ({ page }) => {
@@ -830,7 +829,7 @@ test.describe("projects reflow at 320 px (FR-012, WCAG 1.4.10)", () => {
     const response = await page.goto("/projects/retired-named/");
     expect(response?.status()).toBe(200);
     const note = page.locator("[data-retired-note]");
-    await expect(note).toContainText("A much longer name for the project that took over");
+    await expect(note).toContainText(LONG_REPLACEMENT);
     await noSidewaysScroll(page);
     const box = (await note.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);

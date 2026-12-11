@@ -14,7 +14,6 @@ function entry(slug: string, over: Record<string, unknown> = {}) {
   return {
     id: slug,
     data: {
-      updated: "2026-01-15T00:00:00.000Z",
       publishedAt: "2026-01-16T10:00:00.000Z",
       updatedAt: "2026-01-16T10:00:00.000Z",
       working_on: `Working on ${slug}.`,
@@ -49,25 +48,28 @@ describe("getNow", () => {
     });
   });
 
-  it("picks the entry with the newest `updated` among several published (HN3)", async () => {
+  it("picks the entry with the newest `publishedAt` among several published (HN3)", async () => {
     getEmDashCollection.mockResolvedValue(
-      answer([entry("older", { updated: "2025-06-01T00:00:00.000Z" }), entry("newest", { updated: "2026-03-01T00:00:00.000Z" }), entry("middle", { updated: "2026-01-01T00:00:00.000Z" })]),
+      answer([
+        entry("older", { publishedAt: "2025-06-01T00:00:00.000Z" }),
+        entry("newest", { publishedAt: "2026-03-01T00:00:00.000Z" }),
+        entry("middle", { publishedAt: "2026-01-01T00:00:00.000Z" }),
+      ]),
     );
     expect((await getNow(request())).now?.topics.workingOn).toBe("Working on newest.");
   });
 
-  it("breaks a tie on `updated` by the newest `publishedAt`, then `updatedAt`, then the later slug (HN3)", async () => {
-    const same = { updated: "2026-02-01T00:00:00.000Z" };
+  it("ignores a stored `updated` field when ordering (FR-003)", async () => {
     getEmDashCollection.mockResolvedValue(
-      answer([entry("a", { ...same, publishedAt: "2026-02-01T00:00:00.000Z" }), entry("b", { ...same, publishedAt: "2026-02-02T00:00:00.000Z" })]),
+      answer([entry("a", { updated: "2030-01-01T00:00:00.000Z", publishedAt: "2026-01-01T00:00:00.000Z" }), entry("b", { updated: "2020-01-01T00:00:00.000Z", publishedAt: "2026-02-01T00:00:00.000Z" })]),
     );
     expect((await getNow(request())).now?.topics.workingOn).toBe("Working on b.");
+  });
 
+  it("breaks a tie on `publishedAt` by the newest `updatedAt`, then the later slug (HN3)", async () => {
+    const same = { publishedAt: "2026-02-02T00:00:00.000Z" };
     getEmDashCollection.mockResolvedValue(
-      answer([
-        entry("a", { ...same, publishedAt: "2026-02-02T00:00:00.000Z", updatedAt: "2026-02-05T00:00:00.000Z" }),
-        entry("b", { ...same, publishedAt: "2026-02-02T00:00:00.000Z", updatedAt: "2026-02-03T00:00:00.000Z" }),
-      ]),
+      answer([entry("a", { ...same, updatedAt: "2026-02-05T00:00:00.000Z" }), entry("b", { ...same, updatedAt: "2026-02-03T00:00:00.000Z" })]),
     );
     expect((await getNow(request())).now?.topics.workingOn).toBe("Working on a.");
 
@@ -82,29 +84,29 @@ describe("getNow", () => {
 
   it("skips an entry with no usable topic text and uses the next (data-model.md section 3, rule 1)", async () => {
     getEmDashCollection.mockResolvedValue(
-      answer([entry("blank", { updated: "2026-05-01T00:00:00.000Z", working_on: "  ", reading: "", mba_research: "", ai_experiments: "" }), entry("ok")]),
+      answer([entry("blank", { publishedAt: "2026-05-01T00:00:00.000Z", working_on: "  ", reading: "", mba_research: "", ai_experiments: "" }), entry("ok")]),
     );
     expect((await getNow(request())).now?.topics.workingOn).toBe("Working on ok.");
   });
 
-  it("gives `updated` as the UTC day of the stored datetime (HN5)", async () => {
-    getEmDashCollection.mockResolvedValue(answer([entry("now", { updated: "2026-01-15T23:30:00.000Z" })]));
-    expect((await getNow(request())).now?.updated).toBe("2026-01-15");
-    getEmDashCollection.mockResolvedValue(answer([entry("now", { updated: "2026-01-16T00:00:00.000Z" })]));
-    expect((await getNow(request())).now?.updated).toBe("2026-01-16");
+  it("gives `date` as the UTC day of `updatedAt` (HN5)", async () => {
+    getEmDashCollection.mockResolvedValue(answer([entry("now", { updatedAt: "2026-01-15T23:30:00.000Z" })]));
+    expect((await getNow(request())).now?.date).toBe("2026-01-15");
+    getEmDashCollection.mockResolvedValue(answer([entry("now", { updatedAt: "2026-01-16T00:00:00.000Z" })]));
+    expect((await getNow(request())).now?.date).toBe("2026-01-16");
   });
 
   it("draws a date in the future as written (rule 30)", async () => {
-    getEmDashCollection.mockResolvedValue(answer([entry("now", { updated: "2999-12-31T00:00:00.000Z" })]));
-    expect((await getNow(request())).now?.updated).toBe("2999-12-31");
+    getEmDashCollection.mockResolvedValue(answer([entry("now", { updatedAt: "2999-12-31T00:00:00.000Z" })]));
+    expect((await getNow(request())).now?.date).toBe("2999-12-31");
   });
 
-  it("leaves `updated` out of the view when the date is unreadable, and keeps the rest (HN5)", async () => {
-    for (const updated of ["nonsense", "", undefined, null]) {
-      getEmDashCollection.mockResolvedValue(answer([entry("now", { updated })]));
+  it("leaves `date` out of the view when `updatedAt` is unreadable, and keeps the rest (HN5)", async () => {
+    for (const updatedAt of ["nonsense", "", undefined, null]) {
+      getEmDashCollection.mockResolvedValue(answer([entry("now", { updatedAt })]));
       const { now } = await getNow(request());
-      expect(now, String(updated)).not.toBeNull();
-      expect(now).not.toHaveProperty("updated");
+      expect(now, String(updatedAt)).not.toBeNull();
+      expect(now).not.toHaveProperty("date");
       expect(now?.topics.reading).toBe("Reading now.");
     }
   });

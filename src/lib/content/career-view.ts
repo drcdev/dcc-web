@@ -20,10 +20,6 @@ export interface StepEntry {
   start: string;
   end: string;
   scope?: string;
-  decision?: string;
-  changed?: string;
-  wish?: string;
-  next_move?: string;
   achievements?: ReadonlyArray<{ item: string }>;
   leadership?: ReadonlyArray<{ item: string }>;
   awards?: ReadonlyArray<{ name: string; year: number; link?: string }>;
@@ -76,33 +72,22 @@ export function formatPeriod(start: string, end: string): string {
 /** Plain text on one line: a line break inside a field is not kept (FR-003b). */
 const oneLine = (text: string): string => text.replace(/\s*\r?\n\s*/g, " ").trim();
 
-const partFields = [
-  ["scope", "Scope"],
-  ["decision", "Key decision"],
-  ["changed", "What changed in how I worked"],
-  ["wish", "What I wish I'd known"],
-  ["next_move", "The skill that led to the next move"],
-] as const;
-
 /** The steps newest first by start month, ties by slug descending (data-model.md section 3, rule 1). */
 const newestFirst = (a: StepEntry, b: StepEntry) => b.start.localeCompare(a.start) || b.id.localeCompare(a.id);
 
-/** The view the component renders: steps in order with only the parts present, and the used categories. The newest step is the current role, so its next move is left out (rule 25). */
+/** The view the component renders: steps in order with only the parts present, and the used categories. */
 export function buildTimeline(entries: readonly StepEntry[]): Timeline {
   const steps = entries
     .filter((entry) => MONTH.test(entry.start))
     .sort(newestFirst)
-    .map((entry, index): TimelineStep => ({
+    .map((entry): TimelineStep => ({
       id: entry.id,
       role: oneLine(entry.role),
       organization: oneLine(entry.organization),
       start: entry.start,
       end: entry.end,
       period: formatPeriod(entry.start, entry.end),
-      parts: partFields.flatMap(([key, label]) => {
-        const value = entry[key];
-        return value && !(index === 0 && key === "next_move") ? [{ label, text: oneLine(value) }] : [];
-      }),
+      parts: entry.scope ? [{ label: "Scope", text: oneLine(entry.scope) }] : [],
       achievements: (entry.achievements ?? []).map((row) => oneLine(row.item)),
       leadership: (entry.leadership ?? []).map((row) => oneLine(row.item)),
       awards: (entry.awards ?? []).map((award) => ({

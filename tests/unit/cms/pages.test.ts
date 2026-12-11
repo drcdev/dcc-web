@@ -52,7 +52,6 @@ describe("toPageView", () => {
       path: "/about-me/",
       template: "default",
       title: "Title about-me",
-      description: "Description about-me",
       isPreview: false,
       contentAfter: [],
       intro: {},
@@ -60,7 +59,12 @@ describe("toPageView", () => {
     expect(view).not.toHaveProperty("contactNote");
     expect(view?.content).toHaveLength(1);
     expect(view?.featureImage).toMatchObject({ id: "m1", src: "/media/a.jpg" });
-    expect(view?.shareImage).toMatchObject({ id: "s" });
+  });
+
+  it("reads neither the old description nor the old share image (spec 061)", () => {
+    const view = toPageView(entry("about-me", { description: "Old text", share_image: picture({ id: "s" }) }), { isPreview: false });
+    expect(view).not.toHaveProperty("description");
+    expect(view).not.toHaveProperty("shareImage");
   });
 
   it("T14: an unknown or missing template draws the default template", () => {

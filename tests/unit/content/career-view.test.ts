@@ -47,20 +47,19 @@ describe("formatPeriod", () => {
 });
 
 describe("buildTimeline", () => {
-  it("puts the newest step first and keeps only the parts present, in label order (HC1)", () => {
-    const timeline = build([
-      step("a", "2010-01", "2012-01", { wish: "W", decision: "D", next_move: "N" }),
-      step("b", "2020-01", "present"),
-    ]);
+  it("puts the newest step first and draws the scope part only (HC1)", () => {
+    const timeline = build([step("a", "2010-01", "2012-01", { wish: "W", decision: "D", changed: "C", next_move: "N" }), step("b", "2020-01", "present")]);
     expect(timeline.steps.map((s) => s.id)).toEqual(["b", "a"]);
-    expect(timeline.steps[1]!.parts.map((p) => p.label)).toEqual([
-      "Scope",
-      "Key decision",
-      "What I wish I'd known",
-      "The skill that led to the next move",
-    ]);
+    expect(timeline.steps[1]!.parts).toEqual([{ label: "Scope", text: "Scope text." }]);
     expect(timeline.steps[0]!.parts.map((p) => p.label)).toEqual(["Scope"]);
     expect(timeline.steps[0]!.period).toBe("Jan 2020 – present");
+  });
+
+  it("draws no reflection on any step, newest or not, even when the data holds all four (FR-004)", () => {
+    const all = { decision: "D.", changed: "C.", wish: "W.", next_move: "N." };
+    const timeline = build([step("old", "2010-01", "2012-01", all), step("new", "2024-02", "2025-11", all)]);
+    for (const s of timeline.steps) expect(s.parts.map((p) => p.label)).toEqual(["Scope"]);
+    expect(JSON.stringify(timeline)).not.toMatch(/"(D|C|W|N)\."/);
   });
 
   it("orders by start month, newest first, with ties by entry id (HC1, lost rule 21)", () => {
@@ -68,14 +67,9 @@ describe("buildTimeline", () => {
     expect(timeline.steps.map((s) => s.id)).toEqual(["b", "c", "a", "d"]);
   });
 
-  it("shows the newest step as the current role, drawing its end as written and leaving its next move out (HC2, rule 25)", () => {
-    const timeline = build([
-      step("old", "2010-01", "2012-01", { next_move: "Moving on." }),
-      step("new", "2024-02", "2025-11", { next_move: "Should not show." }),
-    ]);
+  it("draws the newest step's end as written (HC2)", () => {
+    const timeline = build([step("old", "2010-01", "2012-01"), step("new", "2024-02", "2025-11")]);
     expect(timeline.steps[0]!.period).toBe("Feb 2024 – Nov 2025");
-    expect(timeline.steps[0]!.parts.map((p) => p.label)).toEqual(["Scope"]);
-    expect(timeline.steps[1]!.parts.map((p) => p.text)).toContain("Moving on.");
   });
 
   it("draws an end before the start as written, and items over 200 characters whole (rules 21, 22)", () => {

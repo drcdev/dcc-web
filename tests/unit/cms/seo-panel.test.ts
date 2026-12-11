@@ -82,16 +82,16 @@ describe("resolveHeadMetadata", () => {
     expect(resolveHeadMetadata({ ...post, fields: {}, panel: empty }).description).toBeUndefined();
   });
 
-  it("pages: panel, then the description field", () => {
-    const page = { ...base, collection: "pages" as const, fields: { description: "Field" } };
-    expect(resolveHeadMetadata({ ...page, panel: empty }).description).toBe("Field");
+  it("pages: panel, then nothing (site default)", () => {
+    const page = { ...base, collection: "pages" as const, fields: {} };
+    expect(resolveHeadMetadata({ ...page, panel: empty }).description).toBeUndefined();
     expect(resolveHeadMetadata({ ...page, panel: { ...empty, description: "P" } }).description).toBe("P");
   });
 
-  it("projects: panel, then description, then problem", () => {
-    const project = { ...base, collection: "projects" as const, fields: { description: "D", problem: "Prob" } };
-    expect(resolveHeadMetadata({ ...project, panel: empty }).description).toBe("D");
-    expect(resolveHeadMetadata({ ...project, fields: { problem: "Prob" }, panel: empty }).description).toBe("Prob");
+  it("projects: panel, then problem, then nothing (site default)", () => {
+    const project = { ...base, collection: "projects" as const, fields: { problem: "Prob" } };
+    expect(resolveHeadMetadata({ ...project, panel: empty }).description).toBe("Prob");
+    expect(resolveHeadMetadata({ ...project, fields: {}, panel: empty }).description).toBeUndefined();
     expect(resolveHeadMetadata({ ...project, panel: { ...empty, description: "P" } }).description).toBe("P");
   });
 

@@ -31,13 +31,11 @@ test("HC1 lists the five published steps newest start first, each closed, and ne
   expect(await page.locator("[data-career]").innerText()).not.toContain("Draft Role");
 });
 
-test("HC2 the newest step is the current role and its next move is not drawn, while an older step's next move is", async ({ page }) => {
+test("HC2 the newest step is the current role and ends as written, and no step draws a next move", async ({ page }) => {
   await page.goto(ABOUT);
-  // The newest step ends 2025-11 as written (no "present") and carries a next move in the seed.
+  // The newest step ends 2025-11 as written (no "present").
   await expect(step(page, "04-newest-not-present").locator("[data-step-period]")).toContainText("Nov 2025");
-  expect(await termsOf(page, "04-newest-not-present")).not.toContain(NEXT_MOVE_LABEL);
-  expect(await termsOf(page, "03-current-role")).toContain(NEXT_MOVE_LABEL);
-  expect(await termsOf(page, "02-second-role")).toContain(NEXT_MOVE_LABEL);
+  for (const id of stepIds) expect(await termsOf(page, id)).not.toContain(NEXT_MOVE_LABEL);
 });
 
 test("HC3 related posts follow the listed order, with a draft post and a repeat left out", async ({ page }) => {

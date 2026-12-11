@@ -34,13 +34,16 @@ const page: PageView = {
   path: "/interactive/wayfinder/",
   template: "default",
   title: "Systems leadership self-assessment",
-  description:
-    "Fifteen statements about the five mindset shifts in the Systems Leadership Wayfinder post. Answer them to see where you sit on each shift.",
   intro: {},
   content: [],
   contentAfter: [],
   isPreview: false,
-  seo: { noIndex: false },
+  // This page has no SEO panel row, so its description is set here, where a page's own field used to carry it.
+  seo: {
+    noIndex: false,
+    description:
+      "Fifteen statements about the five mindset shifts in the Systems Leadership Wayfinder post. Answer them to see where you sit on each shift.",
+  },
 };
 ---
 

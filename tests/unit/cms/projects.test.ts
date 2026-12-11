@@ -82,11 +82,11 @@ describe("toProjectSummary", () => {
     expect(toProjectSummary(entry("p", { terms: undefined }) as never)?.themes).toEqual([]);
   });
 
-  it("draws a list picture with no alt text as decorative (rule 19) and uses the description when there is one", () => {
+  it("draws a list picture with no alt text as decorative (rule 19), whatever the old list picture description holds", () => {
     expect(toProjectSummary(entry("p", { list_image: { id: "m", src: "/m.jpg" } }) as never)?.listImage?.alt).toBe("");
     expect(
       toProjectSummary(entry("p", { list_image: { id: "m", src: "/m.jpg" }, list_image_description: "Boxes joined by arrows." }) as never)?.listImage?.alt,
-    ).toBe("Boxes joined by arrows.");
+    ).toBe("");
   });
 
   it("has no list picture when it is missing or has no usable source", () => {
@@ -129,17 +129,12 @@ describe("toProjectView", () => {
   const view = (over: Record<string, unknown> = {}, references?: Fake["references"], published: never[] = []) =>
     toProjectView(entry("p", over, references) as never, published, { isPreview: false });
 
-  it("adds the id, description, body, share image, invitation and preview flag", () => {
+  it("adds the id, body, invitation and preview flag, and reads neither the old description nor the old share image (spec 061)", () => {
     const result = view({ invitation: "Tell me.", share_image: { id: "s", src: "/s.jpg" } });
-    expect(result).toMatchObject({ id: "db-p", description: "Description p", invitation: "Tell me.", isPreview: false });
+    expect(result).toMatchObject({ id: "db-p", invitation: "Tell me.", isPreview: false });
     expect(result?.content).toEqual(body);
-    expect(result?.shareImage).toBeDefined();
-  });
-
-  it("leaves out a share picture whose media record is gone, and keeps one that carries its storage key", () => {
-    expect(view({ share_image: { provider: "local", id: "gone" } })?.shareImage).toBeUndefined();
-    const kept = { provider: "local", id: "s", meta: { storageKey: "s.jpg" } };
-    expect(view({ share_image: kept })?.shareImage).toMatchObject(kept);
+    expect(result).not.toHaveProperty("description");
+    expect(result).not.toHaveProperty("shareImage");
   });
 
   it("gives the demo, the stand-in and the source as build links (https only)", () => {
@@ -168,17 +163,15 @@ describe("toProjectView", () => {
   it("names the picked replacement of a retired project and links its page (rules 14, 15)", () => {
     const replacement = entry("other", { title: "Other project" });
     const result = view(
-      { project_status: "retired", replaced_by_name: "Ignored name", replaced_by_url: "https://example.com/" },
+      { project_status: "retired" },
       { replaced_by: { entries: [replacement] } },
     );
     expect(result?.replacement).toEqual({ name: "Other project", href: "/projects/other/" });
   });
 
-  it("uses the name, linked only when the address is https, when no replacement is picked (rule 16)", () => {
-    const base = { project_status: "retired", replaced_by_name: "Elsewhere" };
-    expect(view({ ...base, replaced_by_url: "https://example.com/x" })?.replacement).toEqual({ name: "Elsewhere", href: "https://example.com/x" });
-    expect(view({ ...base, replaced_by_url: "http://example.com/x" })?.replacement).toEqual({ name: "Elsewhere" });
-    expect(view({ ...base })?.replacement).toEqual({ name: "Elsewhere" });
+  it("names no replacement from the old name and address fields when none is picked (spec 061)", () => {
+    const old = { project_status: "retired", replaced_by_name: "Elsewhere", replaced_by_url: "https://example.com/x" };
+    expect(view(old)?.replacement).toBeUndefined();
     expect(view({ project_status: "retired", replaced_by_url: "https://example.com/x" })?.replacement).toBeUndefined();
   });
 

@@ -29,6 +29,7 @@ const ENTRIES: { collection: "posts" | "pages" | "projects"; slug: string; seo: 
     slug: "fixture-no-alt-page",
     seo: { description: "Panel description for the page with no alt text.", canonical: "/fixture-no-alt-page/" },
   },
+  { collection: "pages", slug: "fixture-rich-page", seo: { image: "/_emdash/api/media/file/fixture-post-11.png" } },
   { collection: "projects", slug: "fixture-project-03", seo: { title: "Panel title for project 03" } },
   { collection: "posts", slug: "fixture-post-10", seo: { noIndex: true } },
   { collection: "pages", slug: "fixture-h1-body", seo: { noIndex: true } },

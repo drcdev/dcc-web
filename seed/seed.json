@@ -66,38 +66,6 @@
 					}
 				},
 				{
-					"slug": "decision",
-					"label": "Decision",
-					"type": "text",
-					"validation": {
-						"maxLength": 300
-					}
-				},
-				{
-					"slug": "changed",
-					"label": "What changed",
-					"type": "text",
-					"validation": {
-						"maxLength": 300
-					}
-				},
-				{
-					"slug": "wish",
-					"label": "What I wish I had known",
-					"type": "text",
-					"validation": {
-						"maxLength": 300
-					}
-				},
-				{
-					"slug": "next_move",
-					"label": "Next move",
-					"type": "text",
-					"validation": {
-						"maxLength": 300
-					}
-				},
-				{
 					"slug": "achievements",
 					"label": "Achievements",
 					"type": "repeater",
@@ -185,19 +153,12 @@
 			"titleField": "working_on",
 			"fields": [
 				{
-					"slug": "updated",
-					"label": "Updated",
-					"type": "datetime",
-					"required": true
-				},
-				{
 					"slug": "working_on",
 					"label": "Working on",
 					"type": "string",
 					"required": true,
 					"validation": {
-						"maxLength": 200,
-						"pattern": "^[^\\r\\n]+$"
+						"maxLength": 200
 					}
 				},
 				{
@@ -206,8 +167,7 @@
 					"type": "string",
 					"required": true,
 					"validation": {
-						"maxLength": 200,
-						"pattern": "^[^\\r\\n]+$"
+						"maxLength": 200
 					}
 				},
 				{
@@ -216,8 +176,7 @@
 					"type": "string",
 					"required": true,
 					"validation": {
-						"maxLength": 200,
-						"pattern": "^[^\\r\\n]+$"
+						"maxLength": 200
 					}
 				},
 				{
@@ -226,8 +185,7 @@
 					"type": "string",
 					"required": true,
 					"validation": {
-						"maxLength": 200,
-						"pattern": "^[^\\r\\n]+$"
+						"maxLength": 200
 					}
 				},
 				{
@@ -265,12 +223,6 @@
 					"required": true
 				},
 				{
-					"slug": "description",
-					"label": "Description",
-					"type": "text",
-					"required": true
-				},
-				{
 					"slug": "path",
 					"label": "Path",
 					"type": "string",
@@ -294,11 +246,6 @@
 							"contact"
 						]
 					}
-				},
-				{
-					"slug": "share_image",
-					"label": "Share image",
-					"type": "image"
 				},
 				{
 					"slug": "feature_image",
@@ -423,12 +370,6 @@
 					}
 				},
 				{
-					"slug": "description",
-					"label": "Description",
-					"type": "text",
-					"required": true
-				},
-				{
 					"slug": "project_status",
 					"label": "Status",
 					"type": "select",
@@ -453,16 +394,6 @@
 					"label": "List image",
 					"type": "image",
 					"required": true
-				},
-				{
-					"slug": "list_image_description",
-					"label": "List image description",
-					"type": "text"
-				},
-				{
-					"slug": "share_image",
-					"label": "Share image",
-					"type": "image"
 				},
 				{
 					"slug": "demo_url",
@@ -511,19 +442,6 @@
 						"relation": "project_replacement",
 						"relationSide": "child",
 						"targetCollection": "projects"
-					}
-				},
-				{
-					"slug": "replaced_by_name",
-					"label": "Replaced by (name)",
-					"type": "string"
-				},
-				{
-					"slug": "replaced_by_url",
-					"label": "Replaced by (address)",
-					"type": "url",
-					"validation": {
-						"pattern": "^https:\\/\\/"
 					}
 				},
 				{
