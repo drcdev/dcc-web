@@ -13,7 +13,29 @@ re-checks; the four career reflections (decision 4: `decision`, `changed`, `wish
 `replaced_by_name` and `replaced_by_url` on projects (decision 10; `replaced_by` stays). E1 stage 3: stop reading
 `description` and `share_image` on pages and projects, so the SEO panel is the only source, then `problem` for a
 project, then the site default, and remove those four fields in the same remove-field runs, one collection per
-run. Rows E1 and E3 are updated with what was done.
+run. Rows E1 and E3 are updated with what was done. The taxonomy detach was later dropped by Don (Clarifications).
+
+## Clarifications
+
+### Session 2026-12-10
+
+- Q: Who detaches the taxonomies (Tags off posts, Categories off projects), and how? → A: Nobody: "Leave tags and
+  categories on both" (Don, 10 December 2026). The detach is dropped from this change. Both taxonomies stay
+  attached to both posts and projects, in the seed and on both databases, and no `model-change.ts` command is
+  added. Row E3 records that the detach was not done, by Don's decision.
+- Q: How are the four one-line Now patterns (`working_on`, `reading`, `mba_research`, `ai_experiments`) removed
+  from the deployed model? → A: Don clears each one in the EmDash admin field editor's Pattern box, preview database
+  first, then production. No new code. The seed drops the four patterns in the pull request. Because this step needs
+  Don in the admin, the orchestrator stops and asks him before it, with every step written out.
+- Q: Where does the home page "Updated" date on Now come from, given that saving a draft in EmDash 1.7.0 sets
+  the entry's update time? → A: The entry's own update time (`updatedAt`). A saved, unpublished draft moves the
+  date, and that is accepted. The `updated` field is removed (Now 7 to 6 fields; 12 removals in all, 61 to 49).
+- Settled from the tree: the eighth page with a description is the draft `/work-with-me/`. The sitemap lists only
+  published pages and production does not serve it, so no live reading is possible. Don checks its panel
+  description in the admin.
+- Settled from the live baseline: all six list pictures on `/projects/` have an empty alt today
+  (`/private/tmp/claude-501/s/813403945610/scratchpad/projects-alts-before.tsv` and `projects-before.html`). So no
+  live list picture draws its alt from `list_image_description`, and removing the field changes no live alt.
 
 ## Context and fixed decisions
 
@@ -62,8 +84,8 @@ Field counts in `seed/seed.json`: career steps 14, Now 7, pages 10, posts 7, pro
 - **Taxonomies.** The seed attaches both Categories (`category`) and Tags (`tag`) to posts and projects (the seed
   added projects to EmDash's defaults; `docs/content-model.md` "Taxonomies"). The site reads Categories only for
   posts (`src/lib/cms/topics.ts`, `posts.ts`) and Tags only for projects (`themesOf` in `projects.ts`). In the
-  fixtures no post has a Tag and no project has a Category. Detaching means Tags on projects only and Categories
-  on posts only.
+  fixtures no post has a Tag and no project has a Category. Both stay attached to both collections (Don,
+  Clarifications).
 - **Validation patterns.** The seed carries patterns on: career `start` and `end` (month format; `start` is
   re-checked by the timeline, which drops a step whose start is not a month); the four one-line Now fields
   `working_on`, `reading`, `mba_research`, `ai_experiments` (`^[^\r\n]+$`; the Now reader's `line()` joins line
@@ -74,8 +96,9 @@ Field counts in `seed/seed.json`: career steps 14, Now 7, pages 10, posts 7, pro
   re-checked by the reader.
 - **How each change is applied to a deployed model.** `remove-field` removes fields only. Neither it nor EmDash's
   CLI (`schema` has `add-field` and `remove-field`; `taxonomy` lists and adds terms) can change a taxonomy's
-  collections or a field's pattern. EmDash 1.7.0's admin API has a taxonomy update route that accepts
-  `collections` and a field update route, which the admin uses.
+  collections or a field's pattern. EmDash 1.7.0's admin field editor has a Pattern box that clears a field's
+  pattern and keeps its other rules. The admin has no screen for changing a taxonomy's collections; that need went
+  away with Don's decision to keep both taxonomies on both collections.
 - **Files that name the removed fields**: `seed/seed.json`, `seed/fixtures.json`, `emdash-env.d.ts`, the readers
   and layouts above, the tests (`tests/unit/content-model/seed.test.ts`, `fixture-seed.test.ts`,
   `tests/unit/cms/{now,career,pages,projects}.test.ts`, `tests/unit/content/career-view.test.ts`,
@@ -90,7 +113,8 @@ Field counts in `seed/seed.json`: career steps 14, Now 7, pages 10, posts 7, pro
    and URL patterns are not style-only, and the two E2 link patterns are already gone. And a pattern is not
    removed by `remove-field`: it is a field edit.
 2. **"Detach Tags from posts and Categories from projects"** is not a field removal and has no command in
-   `model-change.ts` or EmDash's CLI. It is a taxonomy edit, and the seed baseline's taxonomy lists change with it.
+   `model-change.ts` or EmDash's CLI, and the 1.7.0 admin has no screen for it. Don decided on 10 December 2026
+   to leave Tags and Categories on both posts and projects, so it is not done.
 3. **E3's counts** are right for career steps (14 to 10) and projects (19 to 14 with E1), but the row leaves out
    Now (7 to 6) and pages (10 to 8, from E1). E3's own −8 plus E1's −4 is −12: the model goes from 61 fields to 49.
 4. **E1's −4 is "not yet realised"**; this change realises it, and E1's fallback order after it is: page, panel
@@ -108,10 +132,10 @@ come after.
 |---|-----|------|------|
 | 0 | Orchestrator | Done, before any code change | The first live reading (Context 2). |
 | 1 | Agent | – | Opens the pull request: readers, layouts, seed (by hand), types, fixtures, tests, docs. Auto-merge armed. |
-| 2 | Don | Before approving | On this branch's preview, which reads the shared preview database with the new code, checks that pages and projects show their panel descriptions. Then runs the four preview `remove-field` runs and the preview taxonomy and pattern edits. |
+| 2 | Don | Before approving | On this branch's preview, which reads the shared preview database with the new code, checks that pages and projects show their panel descriptions, and checks the draft `/work-with-me/` page's panel description in the admin. Then runs the four preview `remove-field` runs and clears the four Now patterns in the preview admin. The orchestrator stops and asks him first, with every step written out. |
 | 3 | Don | – | Approves; the pull request merges on a green `verify` and production deploys. |
 | 4 | Orchestrator | After the deploy, before any production removal | The second live reading, uncached (FR-016). It must match the first for every page and project. A mismatch stops the rollout. |
-| 5 | Don | After step 4 passes | Production backup, then the four production `remove-field` runs, one collection per run, and the production taxonomy and pattern edits. |
+| 5 | Don | After step 4 passes | Production backup, then the four production `remove-field` runs, one collection per run, and clearing the four Now patterns in the production admin. The orchestrator stops and asks him first, with every step written out. |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -169,18 +193,18 @@ fixture site with the fields gone from the seed.
 
 ### User Story 3 - Don's admin shows only what the site uses (Priority: P2)
 
-Don opens a post, a project, a career step, the Now entry and a page in the admin. The removed fields are gone,
-a post has no Tags picker, a project has no Categories picker, and the four Now one-line fields no longer reject
-a line break.
+Don opens a project, a career step, the Now entry and a page in the admin. The removed fields are gone, and the
+four Now one-line fields no longer reject a line break. Posts and projects keep both the Categories and the Tags
+pickers (Don's decision).
 
-**Why this priority**: That is the point of E3: fewer fields and pickers the site never reads.
+**Why this priority**: That is the point of E3: fewer fields and rules the site never reads.
 
 **Independent Test**: Read the admin after Don's runs, on the preview and then production.
 
 **Acceptance Scenarios**:
 
 1. **Given** Don's preview runs are done, **When** he opens each collection in the preview admin, **Then** the
-   12 fields are gone and the pickers are detached.
+   12 fields are gone and the four Now one-line fields have no pattern.
 2. **Given** the second live reading passed, **When** Don runs the production steps, **Then** the same holds on
    production and the live pages look as before.
 
@@ -196,8 +220,8 @@ model as it is and knows what this change did.
 **Acceptance Scenarios**:
 
 1. **Given** the change, **When** the seed tests run, **Then** career steps have 10 fields, Now 6, pages 8, posts
-   7, projects 14 and reading paths 4, Categories are attached to posts only, Tags to projects only, and the four
-   Now one-line fields carry no pattern.
+   7, projects 14 and reading paths 4, Categories and Tags are still attached to both posts and projects, and the
+   four Now one-line fields carry no pattern.
 
 ### Edge Cases
 
@@ -207,17 +231,15 @@ model as it is and knows what this change did.
 - **The second reading hits a cached copy.** A cached copy can predate the deploy. The reading must prove each
   response was rendered by the new code (FR-016), or it does not count.
 - **A page or project outside the sitemap** (a hidden page, a noindex entry) is not in either reading. Don said
-  there are 8 pages with descriptions; the sitemap lists 7. The plan names the eighth if the tree or the fixture
-  shows it, and Don checks it on the preview (step 2).
+  there are 8 pages with descriptions; the sitemap lists 7. The eighth is the draft `/work-with-me/`, which
+  production does not serve, so no reading is possible. Don checks its panel description in the admin (step 2).
 - **A list picture whose alt is empty but whose `list_image_description` holds text on production.** After the
-  change its alt is empty. FR-017 catches it before the removal.
+  change its alt is empty. The live baseline shows all six list pictures on `/projects/` already have an empty alt,
+  so no live alt comes from `list_image_description` today. FR-017 still checks it after the deploy.
 - **The Now update time moves when Don edits the entry.** That is the intent: the date is when the entry last
-  changed. The plan checks against EmDash 1.7.0 whether saving a draft of a published entry changes the
-  published entry's update time; if it does, the reader uses the time of the last publish instead, so a draft
-  never changes the live date.
-- **Terms already picked on the side being detached** (a Tag on a post, a Category on a project, on production).
-  The site never reads them, so nothing visible changes. What EmDash does with them on detach is Don's to see in
-  the admin; no term is deleted by this change.
+  changed. In EmDash 1.7.0, saving a draft also sets the entry's update time, so a saved but unpublished draft
+  moves the "Updated" date (once the cached home page is redrawn). Don accepted this; the normal
+  edit-then-publish flow gives the publish time.
 - **A `remove-field` run stops partway.** Nothing reads the fields, so the site is unaffected. Don reruns with only
   the fields still present (the log in `.cache/operations/` names each one removed).
 - **A preview reset** (`content:pull --to preview --reset`) after step 2 brings the old fields back on the
@@ -236,7 +258,7 @@ model as it is and knows what this change did.
 - **FR-002**: The project reader MUST no longer read `list_image_description`. The list picture's alt MUST be the
   picture's own alt text, and empty when that is empty.
 - **FR-003**: The Now reader MUST no longer read `updated`. The "Updated" date MUST be the UTC day of the entry's
-  own update time (see Edge Cases for drafts), and newest-first ordering MUST use the publish time, then the update
+  own update time (`updatedAt`; a saved draft moves it, see Edge Cases), and newest-first ordering MUST use the publish time, then the update
   time, then the slug. With no readable time, no "Updated" line is drawn.
 - **FR-004**: The career reader and timeline MUST no longer read or draw `decision`, `changed`, `wish` or
   `next_move`, and the rule that hides `next_move` on the newest step goes with them.
@@ -250,9 +272,9 @@ model as it is and knows what this change did.
 
 - **FR-008**: `seed/seed.json` MUST drop the 12 fields (projects: `description`, `share_image`,
   `list_image_description`, `replaced_by_name`, `replaced_by_url`; pages: `description`, `share_image`; career
-  steps: `decision`, `changed`, `wish`, `next_move`; Now: `updated`), attach `category` to `posts` only and `tag`
-  to `projects` only, and drop the pattern from `working_on`, `reading`, `mba_research` and `ai_experiments`.
-  Nothing else changes, and the round-trip test MUST still pass byte for byte. `emdash-env.d.ts` MUST be
+  steps: `decision`, `changed`, `wish`, `next_move`; Now: `updated`) and drop the pattern from `working_on`,
+  `reading`, `mba_research` and `ai_experiments`. The taxonomies keep both `posts` and `projects`. Nothing else
+  changes, and the round-trip test MUST still pass byte for byte. `emdash-env.d.ts` MUST be
   regenerated with `node scripts/operations/model-change.ts types` and pass its byte test.
 - **FR-009**: `seed/fixtures.json` MUST hold the same model and set none of the removed fields. The fixture site
   MUST keep entries that exercise: a page and a project with and without panel values; a project with an empty
@@ -272,22 +294,24 @@ model as it is and knows what this change did.
 
 **Docs (agent)**
 
-- **FR-012**: `docs/content-model.md` MUST list the fields as in FR-008, the taxonomies as attached after the
-  change, the Now date's source, the description and share picture order of FR-001, and that the four Now one-line
+- **FR-012**: `docs/content-model.md` MUST list the fields as in FR-008, the Now date's source (a saved draft
+  moves it), the description and share picture order of FR-001, and that the four Now one-line
   fields accept a line break the site joins. Until Don's runs are done, the old fields may still show in the admin
   but are not read; the doc MUST say so in one sentence naming the steps.
 - **FR-013**: `docs/writing.md` MUST match: no `share_image` fallback in the SEO panel section, no `updated` in the
   Now instructions, no reflection fields, no replacement-name fields, and list picture alt text set on the picture
   itself.
-- **FR-014**: Row E3 of `docs/complexity-review.md` MUST record what was done: the fields, taxonomies and patterns
-  removed in the code and baseline, the counts per collection (career steps 14 to 10, Now 7 to 6, pages 10 to 8,
+- **FR-014**: Row E3 of `docs/complexity-review.md` MUST record what was done: the fields and patterns removed in
+  the code and baseline, that the taxonomy detach was not done (Don's decision, 10 December 2026: Tags and
+  Categories stay on both posts and projects), the counts per collection (career steps 14 to 10, Now 7 to 6, pages 10 to 8,
   projects 19 to 14), the places the row was stale (Context, "Where rows E1 and E3 are stale"), the two live
   readings and their result, and that the deployed model matches once Don's runs are done. Row E1 MUST record
   that stage 3 was done here and its −4 realised, with the fallback order of FR-001.
 - **FR-015**: The docs MUST give Don's steps in one place (`docs/operations.md` or `docs/writing.md`, the plan
   chooses), with full commands and real collection, field and database names: the backup, the four
   `remove-field` runs per database (one collection per run, preview with `--preview-url`, production after the
-  second reading), and the taxonomy and pattern edits with the admin labels to use. The pull request body MUST
+  second reading), clearing the Pattern box of the four Now one-line fields in the admin field editor with the
+  admin labels to use, and the check of the draft `/work-with-me/` panel description. The pull request body MUST
   repeat them under its preview-checks heading.
 
 **Rollout (constraints on the orchestrator and Don)**
@@ -305,8 +329,9 @@ model as it is and knows what this change did.
 - **FR-018**: Every model change MUST be made by Don, preview database first, then production after FR-016 and
   FR-017 pass, with a production backup immediately before. Field removals MUST use
   `scripts/operations/model-change.ts remove-field`, one collection per run (projects, pages, career steps,
-  Now). The taxonomy detach and the four pattern removals are made by Don in the admin, or with a guarded
-  command the plan adds to `model-change.ts` if the admin cannot do it. No agent runs any of them.
+  Now). Don clears the four Now patterns in the EmDash admin field editor's Pattern box, preview first, then
+  production; no command is added for it. Before each step that needs Don in the admin, the orchestrator stops and
+  asks him, with every step written out. No agent runs any of them. The taxonomies are not changed.
 - **FR-019**: No agent edits content. A missing panel value, or a missing alt text, is fixed by Don in the admin.
 
 ### Key Entities
@@ -316,7 +341,8 @@ model as it is and knows what this change did.
 - **Pages**: 8 fields. Description and share picture from the panel only.
 - **Career steps**: 10 fields; `scope` is the one reflection-like part left.
 - **Now**: 6 fields; its date is the entry's own update time.
-- **Categories / Tags**: Categories on posts (topics), Tags on projects (themes).
+- **Categories / Tags**: both stay attached to posts and projects; the site reads Categories on posts (topics)
+  and Tags on projects (themes).
 - **The two live readings**: before and after the code change; the second gates the production removals.
 
 ## Success Criteria *(mandatory)*
