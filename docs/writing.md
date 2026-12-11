@@ -229,39 +229,7 @@ it on the next request. Unpublishing does the same and the address answers not-f
 page follows the page's path if Don changes it) or type an address for a custom link. A link to a draft page
 is left out until the page is published. Home buttons has no draft, shows only its first two usable links, and an address must start with one slash or `https://`. Saving the menu purges its tag, so every page shows it at once.
 
-**Removing the old home and contact fields (stage 3, Don only).** Stage 2 is done: the Home buttons menu and the contact page body hold the content, and nothing reads the seven old `pages` fields any more. These are the fields: "Introduction name" (`intro_name`), "Introduction tagline" (`intro_tagline`), "Introduction link label" (`intro_link_label`), "Introduction link address" (`intro_link_url`), "Introduction second link label" (`intro_second_link_label`), "Introduction second link address" (`intro_second_link_url`) and "Contact note" (`contact_note`). No agent does these steps. Empty nothing by hand first: the two address fields cannot be emptied, because their save rule rejects an empty value. That does not matter, because nothing reads them, and `remove-field` drops their columns with the leftover values (`/contact/` and `/writing/`), though old revisions keep them in the `revisions` table (harmless). Each `remove-field` run cannot be undone except by a restore, so take the backup or undo point before it. Run everything from the repository root in your own shell, with your tokens exported there. The first command, every time, uses the `.nvmrc` Node:
-
-```sh
-source ~/.nvm/nvm.sh && nvm use
-```
-
-1. Make the preview content database hold stage 2. If it does not (the Home buttons menu or the Contact body is missing there), use one of two ways. The home title and the other old fields need nothing on the preview.
-   - Way A (recommended; two edits, wipes nothing): in the preview admin, `https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev/_emdash/admin`, (a) in Menus create the menu with name `home-buttons` and label "Home buttons" holding "See how I can help" (the Contact page) and "Read my writing" (`/writing/`); (b) on the Contact page put the note's words in "Body" (`content`) and publish.
-   - Way B (full refresh from production): this empties the shared preview database for every open preview until the pull finishes. Run the command, type `dcc-web-content-preview` when it asks, and note the Time Travel bookmark it prints. Then do the three steps it prints, in order: open `https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev/_emdash/admin` so EmDash recreates its tables, and finish setup; sign in, create an Admin token on the preview and export it as `EMDASH_PREVIEW_TOKEN` (`EMDASH_TOKEN` stays production's); then run the pull command the script prints, `pnpm content:pull --to preview --preview-url https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev --package <the file it names>`.
-     ```sh
-     pnpm content:pull --to preview --reset --preview-url https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev
-     ```
-
-   After either way, open `/` and `/contact/` on the branch preview, `https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev`. The two checks: the home card shows its two buttons, and `/contact/` shows the contact note, both drawn by the new code.
-2. Record the preview undo point (it prints a Time Travel bookmark), then remove the seven fields from `pages` on the preview.
-   ```sh
-   pnpm exec wrangler d1 time-travel info dcc-web-content-preview --env-file /dev/null
-   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-060-page-fields-removal-dcc-web.drc-dev.workers.dev pages intro_name intro_tagline intro_link_label intro_link_url intro_second_link_label intro_second_link_url contact_note
-   ```
-3. Open `/` and `/contact/` on the branch preview again. Nothing should change.
-4. Approve the pull request. When it has merged and production has deployed, open `https://www.doncoleman.ca/` and `/contact/`. They look as they do today.
-5. Back up production, then remove the seven fields on production (type `dcc-web-content` at the prompt), then open `/` and `/contact/` again. Nothing should change.
-   ```sh
-   bash scripts/operations/backup-content.sh
-   node scripts/operations/model-change.ts remove-field --to production pages intro_name intro_tagline intro_link_label intro_link_url intro_second_link_label intro_second_link_url contact_note
-   ```
-6. Take a second backup, then rebuild the baseline from it (the backup prints its directory, a UTC stamp). It should show no change to `seed/seed.json` or `emdash-env.d.ts`. A difference is model drift and goes into a follow-up issue.
-   ```sh
-   bash scripts/operations/backup-content.sh
-   node scripts/operations/model-change.ts baseline ~/Backups/dcc-web/<the UTC stamp the backup printed>
-   ```
-
-After a partial run (a command that stopped part-way), run it again with only the fields left; the log in `.cache/operations/` names them.
+**Where the old home and contact fields went.** The seven old `pages` fields (`intro_name`, `intro_tagline`, `intro_link_label`, `intro_link_url`, `intro_second_link_label`, `intro_second_link_url` and `contact_note`) were removed from the preview and production databases on 2026-12-10 with `model-change.ts remove-field`. The procedure is in git history (#288).
 
 **Where the migrated pages came from.** The eight pages and the two menus were moved in slice 9 by a
 one-off script, removed in slice 12; its record is in git history. The `path` rule that script changed is
