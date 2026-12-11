@@ -1,12 +1,12 @@
 // The Now entry the home page draws (slice 11, FR-004, FR-005; data-model.md sections 2 and 3). One list query of
-// the published `now` entries through EmDash's documented query function; the newest `updated` wins. A failed
+// the published `now` entries through EmDash's documented query function; the newest `publishedAt` wins. A failed
 // query throws, so the page answers the error page and never a page without the section (SC3, SC6).
 import { getEmDashCollection } from "emdash";
 import type { CmsCacheHint } from "./posts.ts";
 
 export interface NowView {
-  /** `YYYY-MM-DD`, the UTC day of the stored datetime; absent when unreadable. */
-  updated?: string;
+  /** `YYYY-MM-DD`, the UTC day of the entry's `updatedAt`; absent when unreadable. */
+  date?: string;
   topics: { workingOn: string; reading: string; mbaResearch: string; aiExperiments: string };
   /** Present only when both stored fields hold text. */
   openTo?: { sentence: string; label: string };
@@ -30,9 +30,9 @@ function line(value: unknown): string {
   return typeof value === "string" ? value.replace(/\s*\r?\n\s*/g, " ").trim() : "";
 }
 
-/** Newest first: `updated`, then `publishedAt`, then `updatedAt`, then the later slug (rule 2). */
+/** Newest first: `publishedAt`, then `updatedAt`, then the later slug (rule 2). */
 function newer(a: RawEntry, b: RawEntry): number {
-  for (const key of ["updated", "publishedAt", "updatedAt"]) {
+  for (const key of ["publishedAt", "updatedAt"]) {
     const x = time(a.data[key]) ?? Number.NEGATIVE_INFINITY;
     const y = time(b.data[key]) ?? Number.NEGATIVE_INFINITY;
     if (x !== y) return x < y ? 1 : -1;
@@ -42,11 +42,11 @@ function newer(a: RawEntry, b: RawEntry): number {
 
 function toView(entry: RawEntry): NowView {
   const { data } = entry;
-  const updated = time(data.updated);
+  const date = time(data.updatedAt);
   const sentence = line(data.open_to);
   const label = line(data.open_to_link_label);
   return {
-    ...(updated === undefined ? {} : { updated: new Date(updated).toISOString().slice(0, 10) }),
+    ...(date === undefined ? {} : { date: new Date(date).toISOString().slice(0, 10) }),
     topics: { workingOn: line(data.working_on), reading: line(data.reading), mbaResearch: line(data.mba_research), aiExperiments: line(data.ai_experiments) },
     ...(sentence && label ? { openTo: { sentence, label } } : {}),
   };

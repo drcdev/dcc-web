@@ -35,10 +35,8 @@ function toStep(entry: RawEntry, posts: StepEntry["posts"]): StepEntry {
     volunteer: data.volunteer === true,
     posts,
   };
-  for (const [key, stored] of [["scope", "scope"], ["decision", "decision"], ["changed", "changed"], ["wish", "wish"], ["next_move", "next_move"]] as const) {
-    const value = optionalText(data[stored]);
-    if (value) step[key] = value;
-  }
+  const scope = optionalText(data.scope);
+  if (scope) step.scope = scope;
   return step;
 }
 

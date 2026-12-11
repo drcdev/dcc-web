@@ -303,7 +303,7 @@ describe("every public page on request (slice 9, GW3, R13)", () => {
   // preview deploy (FR-015, T061; issue #244; slice 11 T082). The source-only halves are in tests/unit/site.
   it("FR-006a: the fixture-only routes are absent from the production build", () => {
     const entry = entryText();
-    for (const route of ["preview-link", "media-record", "seo-panel", "empty-listing-probe"]) expect(entry, route).not.toMatch(new RegExp(`src/pages/${route}`));
+    for (const route of ["preview-link", "media-record", "seo-panel", "now-times", "empty-listing-probe"]) expect(entry, route).not.toMatch(new RegExp(`src/pages/${route}`));
   });
 });
 

@@ -1,12 +1,12 @@
 // Now (spec 040 US1; contracts/home-sections.md; slice 11 HN1, HN2, HN5, HN6): the home page's dated Now section,
-// fed by the reader's view (`NowView`, data-model.md section 2): topics, an optional `updated` day and an optional open-to pair.
+// fed by the reader's view (`NowView`, data-model.md section 2): topics, an optional `date` day and an optional open-to pair.
 import { describe, expect, it } from "vitest";
 import Now from "../../../src/components/sections/Now.astro";
 import { byName, tags, textOf } from "../html.ts";
 import { render } from "./helpers.ts";
 
 const now = {
-  updated: "2026-10-01",
+  date: "2026-10-01",
   topics: {
     workingOn: "Working text.",
     reading: "Reading text.",

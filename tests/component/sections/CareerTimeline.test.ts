@@ -88,14 +88,13 @@ describe("CareerTimeline", () => {
     expect(tags(summary).filter((t) => t.name === "time")).toHaveLength(1);
   });
 
-  it("labels each detail part as a term and description, in order, and only those present", async () => {
+  it("labels only the scope as a term, and draws none of the four reflection labels (FR-004)", async () => {
     const html = await render(CareerTimeline, { timeline });
-    const first = stepBlock(html, "one");
-    const terms = [...first.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>/g)].map((m) => m[1]!.trim().replace(/&#39;/g, "'"));
-    expect(terms).toEqual(["Scope", "Key decision", "What I wish I'd known", "The skill that led to the next move"]);
-    const second = stepBlock(html, "two");
-    expect([...second.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>/g)].map((m) => m[1]!.trim())).toEqual(["Scope"]);
-    expect(second).not.toContain("next move");
+    for (const id of ["one", "two"]) {
+      const block = stepBlock(html, id);
+      expect([...block.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>/g)].map((m) => m[1]!.trim())).toEqual(["Scope"]);
+      for (const label of ["Key decision", "What changed in how I worked", "wish I", "next move"]) expect(block).not.toContain(label);
+    }
   });
 
   it("shows Achievements, Leadership and Recognition lists with h4 headings, only when they have items", async () => {

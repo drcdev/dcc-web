@@ -21,9 +21,9 @@ const { now } = Astro.props;
 <section aria-labelledby="now-heading" data-now class="not-prose my-10">
   <h2 id="now-heading" class="mb-2 mt-0 text-2xl font-bold text-dusk-900 dark:text-white">Now</h2>
   {
-    now.updated && (
+    now.date && (
       <p data-now-updated class="mb-4 mt-0 text-sm text-dusk-600 dark:text-dusk-300">
-        Updated <time datetime={now.updated}>{formatDate(new Date(`${now.updated}T00:00:00Z`))}</time>
+        Updated <time datetime={now.date}>{formatDate(new Date(`${now.date}T00:00:00Z`))}</time>
       </p>
     )
   }

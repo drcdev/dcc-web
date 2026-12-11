@@ -120,7 +120,7 @@ test.describe("About (R9)", () => {
 // and a fresh `page` share none), and every expectation is a fixed value written from the seed, never derived from content.
 //
 // Seed texts these cases name (seed/fixtures.json, written by T026; the fixture-seed unit test pins the structure):
-//   - Now: `now` (updated 2026-01-15, published) shows; `now-older` ("Older fixture work that is not shown.", 2025-06-01,
+//   - Now: `now` (published 2026-01-15, set by the fixture-only now-times route) shows; `now-older` ("Older fixture work that is not shown.", 2025-06-01 by the same route,
 //     published) and `now-draft` ("Draft fixture work that is never shown.", 2026-03-01, draft) never show. `now` holds
 //     open_to "Fixture note: open to a short chat about the tests, so please" and open_to_link_label "get in touch".
 //   - Reading paths, in position then title order: "Fixture path one" (pos 1), "Fixture path two" (pos 2) and "Fixture path two,

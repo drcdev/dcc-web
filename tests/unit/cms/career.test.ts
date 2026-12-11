@@ -38,17 +38,24 @@ beforeEach(() => {
 });
 
 describe("getCareerTimeline", () => {
-  it("returns the steps newest first, the newest as the current role without its next move (HC1, HC2)", async () => {
-    collections.career_steps = [
-      step("a", "2010-03", "2013-08", { next_move: "Moved on." }),
-      step("c", "2024-02", "2025-11", { next_move: "Hidden." }),
-      step("b", "2013-09", "2017-12"),
-    ];
+  it("returns the steps newest first, each with its scope only (HC1)", async () => {
+    collections.career_steps = [step("a", "2010-03", "2013-08"), step("c", "2024-02", "2025-11"), step("b", "2013-09", "2017-12")];
     const { timeline } = await getCareerTimeline(request());
     expect(timeline.steps.map((s) => s.id)).toEqual(["c", "b", "a"]);
     expect(timeline.steps[0]!.period).toBe("Feb 2024 – Nov 2025");
-    expect(timeline.steps[0]!.parts.map((p) => p.label)).toEqual(["Scope"]);
-    expect(timeline.steps[2]!.parts.map((p) => p.label)).toContain("The skill that led to the next move");
+    expect(timeline.steps.map((s) => s.parts.map((p) => p.label))).toEqual([["Scope"], ["Scope"], ["Scope"]]);
+  });
+
+  it("draws no reflection even when the stored entry still holds decision, changed, wish and next_move (FR-004)", async () => {
+    collections.career_steps = [
+      step("a", "2010-03", "2013-08", { decision: "D.", changed: "C.", wish: "W.", next_move: "N." }),
+      step("b", "2013-09", "present", { decision: "D.", changed: "C.", wish: "W.", next_move: "N." }),
+    ];
+    const { timeline } = await getCareerTimeline(request());
+    for (const s of timeline.steps) {
+      expect(s.parts).toEqual([{ label: "Scope", text: "Scope." }]);
+      expect(JSON.stringify(s)).not.toMatch(/D\.|C\.|W\.|N\./);
+    }
   });
 
   it("derives the categories from the steps (HC5)", async () => {

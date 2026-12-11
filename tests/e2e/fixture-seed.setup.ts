@@ -11,6 +11,8 @@ const MAX_CALLS = 30;
 const MEDIA_RECORD_URL = "http://localhost:4321/media-record/";
 // The SEO panel values of the seeded SEO tests (spec 058); the route needs the media record above.
 const SEO_PANEL_URL = "http://localhost:4321/seo-panel/";
+// The fixed published and updated times of the three Now entries, which the seed cannot set (spec 061).
+const NOW_TIMES_URL = "http://localhost:4321/now-times/";
 
 setup("seed the fixture server", async ({ request }) => {
   setup.setTimeout(240_000);
@@ -50,4 +52,7 @@ async function addFixtureRecords(request: APIRequestContext) {
 
   const panel = await request.post(SEO_PANEL_URL);
   expect(panel.ok(), `the fixture-only seo-panel route answered ${panel.status()}: ${(await panel.text()).slice(0, 300)}`).toBe(true);
+
+  const times = await request.post(NOW_TIMES_URL);
+  expect(times.ok(), `the fixture-only now-times route answered ${times.status()}: ${(await times.text()).slice(0, 300)}`).toBe(true);
 }
