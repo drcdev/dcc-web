@@ -36,10 +36,18 @@ Fixture content for the Playwright server lives in `seed/fixtures.json`, never i
   `noindex` to the page and takes the entry out of the sitemap, and so does a canonical that names a different
   address. The entry stays in listings, the feed and topic pages. The panel can add `noindex` but never removes
   the site's own for drafts and previews. When a panel value is empty, the site falls back by collection:
-  a post to its `summary`; a page to its `description` field; a project to its `description` field, then its
-  `problem`; each then to the site default. Panel values are not revisioned (see `docs/writing.md`, "Drafts").
+  a post to its `summary`; a page to nothing of its own; a project to its `problem`; each then to the site
+  default. The image falls back to the feature picture for a post and to nothing of its own for a page or a
+  project, then to the site default. The old `description` and `share_image` fields are gone from pages and
+  projects, so the panel is the only place those two values are set. Panel values are not revisioned (see `docs/writing.md`, "Drafts").
 - **Search, comments and scheduling** are off on every collection. The site has no search, takes no
   comments, and has no timer to publish later.
+- **Fields removed in E3.** Twelve fields are gone from the stored model: on projects `description`,
+  `share_image`, `list_image_description`, `replaced_by_name` and `replaced_by_url`; on pages `description` and
+  `share_image`; on career steps `decision`, `changed`, `wish` and `next_move`; on Now `updated`. Until Don's
+  `remove-field` runs on a database (see "Removing the E3 fields (Don only)" in `docs/writing.md`), the admin of
+  that database may still show them, but the site does not read them. The four one-line Now fields keep an old
+  pattern there until Don clears it, so a line break may be refused until then.
 - **Not checked on save** names a rule the admin cannot enforce. The template copes as the notes under each
   table say, or Don keeps to it.
 
@@ -98,10 +106,8 @@ one route, with the layout its `template` names, and is cached at the edge.
 | Field | Purpose and where it shows | Empty | Rule |
 |---|---|---|---|
 | `title` | The page heading and the browser tab. | A page needs one. | Required. |
-| `description` | One sentence for search results and the share card; no template draws it on the page. Still read as the fallback for the SEO panel's description until the values are moved into the panel. | A page needs one. | Required. |
 | `path` | The page's whole address, for example `/about/` or `/privacy/tempo/`. The address EmDash makes from the title cannot hold a slash, so it is only the entry's name in the admin (for example `privacy-tempo`). | A page needs one. | Required. Unique. Lower-case words joined by hyphens, each ending in a slash. Refused when it starts with `writing`, `projects`, `interactive`, `api`, `files`, `404`, `500` or `pages`, which code routes own. |
 | `template` | Which page layout draws it: `default`, `home`, `about` or `contact`. | `default`. | Required. One of the four. |
-| `share_image` | The picture shown when the page is shared. Still read as the fallback for the SEO panel's image until the values are moved. | The site's default share picture. | Optional. Not checked on save: alt text required. |
 | `feature_image` | A large picture at the top of the page. | No picture. | Optional. Not checked on save: alt text required. |
 | `intro_photo` | The photo on the home page's introduction card. | The card leaves it out. | Optional. Not checked on save: alt text required. |
 | `intro_bio` | The short paragraph on the card. | Left out. | Optional. |
@@ -161,12 +167,9 @@ from the entry, like a post.
 |---|---|---|---|
 | `title` | The project's name. | A project needs one. | Required. |
 | `problem` | The one-line problem under the title and on the project's card. Shorter than a description (see "How similar fields differ"). | A project needs one. | Required. One sentence of at most 140 characters ending in `.`, `?` or `!`. A decimal such as 1.5 is fine; text such as "e.g. this" ahead of more words is refused. The rule is written in the field's label, so it shows before you save. |
-| `description` | A short paragraph for search results and the share card. Still read as the fallback for the SEO panel's description until the values are moved into the panel. | A project needs one. | Required. |
 | `project_status` | Where the project stands: shipped, experiment, in-progress or retired. Shown as a label on the card and page. | A project needs one. | Required. One of the four. |
 | `date` | The date the project is sorted by and shown with. | A project needs one. | Required. |
 | `list_image` | The picture on the project's card in the list. | A project needs one. | Required. Photos and PNG only, not SVG. |
-| `list_image_description` | What a diagram shows, when the card picture is a diagram. | Left out. | Optional. Not checked on save: required when the card picture is a diagram. |
-| `share_image` | The picture shown when the page is shared. Still read as the fallback for the SEO panel's image until the values are moved. | The site's default. | Optional. |
 | `demo_url` | A live demo on drc.dev. | No demo link. | Optional. An https address on drc.dev or one of its subdomains. |
 | `demo_title` | The words on the demo link. | A standard label. | Optional. |
 | `stand_in_url` | A page that stands in for a demo that does not exist, such as a recording. | No link. | Optional. An https address. |
@@ -174,8 +177,6 @@ from the entry, like a post.
 | `source_url` | The public source code. | No link. | Optional. An https address. |
 | `invitation` | The closing invitation. | The standard sentence. | Optional. |
 | `replaced_by` | For a retired project: which project on the site replaced it. | No replacement shown. | Optional. One project only. Not checked on save: the project exists and is not itself. |
-| `replaced_by_name` | The name of a replacement that is not on the site. | Left out. | Optional. |
-| `replaced_by_url` | An https address for that replacement. | Left out. | Optional. An https address. |
 | `diagram` | Where a diagram is uploaded. | No diagram. | Optional. SVG or PNG. This is the only field on the site that takes SVG. |
 | `content` | The story: the four parts and the options table. | An empty story. | Built-in blocks only. |
 
@@ -193,14 +194,14 @@ from the entry, like a post.
 - The reusable section `project-story` (in the seed, so a new database has it) holds the four level-2
   headings (Problem, Options, Build, Lessons) and an empty comparison table. Inserting it from the
   Sections library starts a new story. Nothing keeps a story to that shape.
-- A retired project names its replacement with the Replaced by picker (`replaced_by`) or, for one that is
-  not on the site, with `replaced_by_name` and an optional https `replaced_by_url`. A replacement the page
-  cannot find is left out of the note.
+- A retired project names its replacement with the Replaced by picker (`replaced_by`) only. A replacement
+  the page cannot find is left out of the note. A card picture's alt text is set on the picture itself, in
+  the media library; there is no second description field.
 - Pictures for the story go in the body, from the media library. There is no field per picture.
 - To use a diagram, upload it through `diagram`. The media library then holds it and the body can
   place it. The library refuses SVG anywhere else.
 - The old file settings became these fields: `status` is `project_status` (EmDash reserves `status`),
-  `visual` is `list_image`, `image` is `share_image`, `themes` are Tags, and `visuals` has no field,
+  `visual` is `list_image`, `image` is the SEO panel's image (the `share_image` field is gone), `themes` are Tags, and `visuals` has no field,
   because pictures sit in the body and diagrams are uploaded through `diagram`. `draft` is EmDash's draft
   state. The remaining keys kept their names, in snake case where they have two words.
 
@@ -214,11 +215,7 @@ One role on the career timeline on the About page. Drawn on request. Not a page 
 | `organization` | The employer or organization. | A step needs one. | Required. At most 120 characters. |
 | `start` | The month the step began, such as `2021-03`. Text, because it names a month and not a day. | A step needs one. | Required. Year, hyphen, month. |
 | `end` | The month it ended, or `present`. | A step needs one. | Required. Same shape, or `present`. Not checked on save: not before `start`. |
-| `scope` | What the role covered. Shown under the role. Different from `decision` and `changed` (see "How similar fields differ"). | A step needs one. | Required. At most 300 characters. |
-| `decision` | A decision made in the role. | Left out. | Optional. At most 300 characters. |
-| `changed` | What changed because of it. | Left out. | Optional. At most 300 characters. |
-| `wish` | What Don wishes he had known. | Left out. | Optional. At most 300 characters. |
-| `next_move` | Why he moved on. | Left out. | Optional. At most 300 characters. Not checked on save: only the current role has no next move. |
+| `scope` | What the role covered. Shown under the role. | A step needs one. | Required. At most 300 characters. |
 | `achievements` | A list of short items. | No list. | Each item needs text. Not checked on save: 200 characters each. |
 | `leadership` | A list of short items about leading. | No list. | Each item needs text. Not checked on save: 200 characters each. |
 | `awards` | A list of awards, each with a name, a year and an optional link. | No list. | Name and year required. Not checked on save: name at most 200 characters; link is https only. |
@@ -254,15 +251,17 @@ so the template shows the newest published one, draws no section when there is n
 
 | Field | Purpose and where it shows | Empty | Rule |
 |---|---|---|---|
-| `updated` | The date shown as "Updated". | An entry needs one. | Required. Not checked on save: not in the future. The date shown is the one saved. |
-| `working_on` | One line: what Don is working on. | An entry needs one. | Required. One line of at most 200 characters. |
-| `reading` | One line: what he is reading. | An entry needs one. | Required. One line of at most 200 characters. |
-| `mba_research` | One line: his MBA research. | An entry needs one. | Required. One line of at most 200 characters. |
-| `ai_experiments` | One line: the AI experiment he is running. | An entry needs one. | Required. One line of at most 200 characters. |
+| `working_on` | One line: what Don is working on. | An entry needs one. | Required. At most 200 characters. A line break is joined into one line when drawn. |
+| `reading` | One line: what he is reading. | An entry needs one. | Required. At most 200 characters. A line break is joined into one line when drawn. |
+| `mba_research` | One line: his MBA research. | An entry needs one. | Required. At most 200 characters. A line break is joined into one line when drawn. |
+| `ai_experiments` | One line: the AI experiment he is running. | An entry needs one. | Required. At most 200 characters. A line break is joined into one line when drawn. |
 | `open_to` | The sentence about what he is open to. Today this is the body. | An entry needs one. | Required. |
 | `open_to_link_label` | The words that link to the contact page. The template makes the link itself, so it cannot break. | An entry needs one. | Required. |
 
 - Today's rule that the body is one paragraph is replaced by two fields.
+- The date shown as "Updated" is the day the entry last changed (EmDash's own `updatedAt`, in UTC), not a field.
+  The newest entry is picked by its publish time, then its last-change time. Saving an unpublished draft of the
+  entry also moves the shown date; Don accepted that (10 December 2026).
 
 ## Taxonomies
 
@@ -313,13 +312,10 @@ as text) is not used.
 
 ## How similar fields differ
 
-- **A post's `summary` and a page's or project's `description`.** The summary is for readers: it sits
-  under the title in listings. A description is for search results and share cards.
-- **A project's `problem` and its `description`.** The problem is one sentence shown on the card. The
-  description is a longer paragraph that is not shown on the page.
-- **A career step's `scope`, `decision` and `changed`.** Scope says what the role covered. Decision
-  says one choice made in it, and changed says what came of that choice.
-- **`share_image`, `feature_image` and `list_image`.** The share image appears only when the page is
+- **A post's `summary` and the SEO panel's description.** The summary is for readers: it sits
+  under the title in listings. The panel's description is for search results and share cards; empty, a
+  post uses its summary and a project its `problem`.
+- **The SEO panel's image, `feature_image` and `list_image`.** The panel's image appears only when the page is
   shared. The feature image sits at the top of the page. The list image sits on a project's card.
 - **A post's `date`, `updated` and EmDash's publish date.** `date` is shown and sorts. `updated` is
   shown after a change. The publish date records when Don pressed publish and is not shown.

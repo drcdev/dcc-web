@@ -77,11 +77,11 @@ Every post, page and project has an SEO panel in the admin. The site reads it. U
 description search engines show, the picture shown when the page is shared, a canonical address and noindex.
 - **Title.** Changes the browser tab and the share title only. The site name stays on the end, and the
   heading on the page stays the entry's title.
-- **Description.** Leave it empty and the site uses a post's `summary`, a page's `description` field, or a
-  project's `description` field and then its `problem`, then the site default. The old `description` field on
-  pages and projects still works until the values are moved into the panel; after that it will be removed.
-- **Image.** Sized to a 1200 px JPEG. If it cannot be used, the site uses the old `share_image` field (pages and projects) or the feature picture (posts), and then
-  the site default.
+- **Description.** Leave it empty and the site uses a post's `summary` or a project's `problem`, then the
+  site default. A page has nothing of its own to fall back to, so an empty panel description on a page gives
+  the site default. Pages and projects no longer have a `description` field.
+- **Image.** Sized to a 1200 px JPEG. If it cannot be used, the site uses the feature picture (posts only),
+  and then the site default. Pages and projects no longer have a `share_image` field.
 - **Canonical.** Type a path such as `/about/`, not the bare site address. If it names a different address,
   the entry leaves the sitemap.
 - **Noindex.** Tells search engines to leave the entry out and takes it out of the sitemap. It stays in
@@ -151,8 +151,8 @@ path. Don writes, previews and publishes a story himself, and it is live within 
 
 **Write.** In the admin, add an entry to Projects and fill in the form: the title, the Problem line (its
 label states the rule: one sentence, at most 140 characters, ending in a full stop, question mark or
-exclamation mark), the description, the status, the date, the themes (they are Tags), the links, the
-list picture and its description, and the invitation. The body is the story. Insert the reusable section
+exclamation mark), the status, the date, the themes (they are Tags), the links, the
+list picture, and the invitation. The description for search results and share cards is the SEO panel's. The body is the story. Insert the reusable section
 **Project story** from the Sections library (the section button in the editor): it gives the four parts
 and an empty comparison table to fill in. Then write.
 
@@ -167,14 +167,15 @@ and an empty comparison table to fill in. Then write.
   caption that says in words what it shows. A new diagram carries its own fonts, or is a PNG instead,
   because an SVG drawn as a picture cannot use the page's fonts.
 
-**A retired project.** Set the status to retired, then name what replaced it in one of two ways. Pick a
-project on the site in the form's Replaced by picker: the note links to that story once it is published. If
-the picked project is a draft, missing or the story itself, the note names no replacement at all, and the
-name field is not used in its place. Or, for a replacement that is not on the site, type the replacement name
-(Replaced by (name)), with an https address if it has one; without an address the name is shown unlinked.
-If both are set, the picked project wins. The note reads "Retired. I no longer use or maintain this project.
+**A retired project.** Set the status to retired, then pick the project that replaced it in the form's
+Replaced by picker: the note links to that story once it is published. If the picked project is a draft,
+missing or the story itself, the note names no replacement at all. A replacement that is not on the site
+cannot be named. The note reads "Retired. I no longer use or maintain this project.
 It was replaced by ..." and, with no replacement, is the first sentence alone. A replacement is ignored
 unless the status is retired.
+
+**The list picture's alt text** is set on the picture itself, in the media library. A picture with none is
+drawn as decorative; there is no separate description field.
 
 **Preview.** Before publishing, open the signed preview link the admin gives for the draft. It shows the
 story as the site draws it, with a notice that it is a draft. The link lasts 1 hour unless Don asks for
@@ -202,8 +203,7 @@ no pull request, no build and no agent in the path. Don writes, previews and pub
 it is live within a minute of publishing (see "After a publish" in `docs/operations.md`). `docs/content-model.md`, "Pages", says
 what each field is for.
 
-**Write.** In the admin, add an entry to Pages. Set the title, the description (still a required
-field until it is removed; see "The SEO panel"), the path (the address, in
+**Write.** In the admin, add an entry to Pages. Set the title, the path (the address, in
 lower-case words with hyphens, starting and ending with a slash, for example `/about/`) and the template.
 The path refuses the first words `writing`, `projects`, `interactive`, `api`, `files`, `404`, `500` and
 `pages`, because code owns those addresses; the admin tells you when a path is refused.
@@ -246,11 +246,12 @@ himself, and it is live within a minute of publishing (see "After a publish" in 
 says what each field is for. An agent can leave a draft; only Don publishes.
 
 **Now.** In the admin, open Now. The home page shows the newest published entry, so to change Now, add a
-new entry (or edit the published one) and publish it. Set `updated` (the date shown), the four one-line
+new entry (or edit the published one) and publish it. Set the four one-line
 fields (`working_on`, `reading`, `mba_research`, `ai_experiments`) and the "open to" line. The "open to"
 line is two fields: `open_to` is the sentence and `open_to_link_label` is the words in it that link to the
 contact page. The home page draws the line only when both hold text, so fill in both. The page makes the
-link itself, so it cannot break.
+link itself, so it cannot break. The date shown as "Updated" is when the entry last changed; there is no
+field for it. Saving an unpublished draft of the entry also moves it.
 
 **A reading path.** Open Reading paths. Each path has a title, a one-sentence description, a position from
 1 to 4 and one to five items. An item is a kind (post or project) and that entry's address (its slug), typed
@@ -260,7 +261,7 @@ so check the path after deleting or unpublishing a post or a project.
 
 **A career step.** Open Career steps. Each step has a role, an organization, a start and end month
 (`2021-03`, or `present` for the end), the scope, and optional lists of achievements, leadership items and
-awards (an award link must be an https address). Related posts are picked from the posts. The timeline puts
+awards (an award link must be an https address). A step has no reflection fields. Related posts are picked from the posts. The timeline puts
 the newest start first, and the newest is the current role.
 
 **Preview, then publish.** Use the admin's preview button before publishing. A preview has its own
@@ -275,8 +276,44 @@ now; they are Don's to keep when he edits:
 - There are at most four reading paths, at positions 1 to 4, and each item appears once.
 - There is one Now entry that matters: the newest published one is shown, so unpublish the old one if you
   add another.
-- `updated` is not in the future.
 - A step's end month is not before its start month.
+
+**Removing the E3 fields (Don only).** The site no longer reads twelve fields: on `projects` "Description" (`description`), "Share image" (`share_image`), "List image description" (`list_image_description`), "Replaced by (name)" (`replaced_by_name`) and "Replaced by (address)" (`replaced_by_url`); on `pages` `description` and `share_image`; on `career_steps` `decision`, `changed`, `wish` and `next_move`; on `now` `updated`. The first live reading (10 December 2026) showed every page and project already drew the site default share image and every list picture on `/projects/` an empty alt, so no value from these fields was drawn. Do the preview steps before approving the pull request and the production steps only after the second live reading has matched. No agent does these steps. Each `remove-field` run cannot be undone except by a restore, so take the undo point or backup first. Run everything from the repository root in your own shell, with your tokens exported there. The first command, every time, uses the `.nvmrc` Node:
+
+```sh
+source ~/.nvm/nvm.sh && nvm use
+```
+
+1. Look at the branch preview, `https://br-061-small-removals-dcc-web.drc-dev.workers.dev`: `/`, `/about/`, `/projects/`, a project story and `/contact/`. The Now block shows "Updated" with the entry's last-change date; the timeline shows scope and lists but no "Key decision", "What changed in how I worked", "What I wish I'd known" or "The skill that led to the next move"; pages and projects draw as before.
+2. Record the preview undo point (it prints a Time Travel bookmark) and get the Access headers for the preview.
+   ```sh
+   pnpm exec wrangler d1 time-travel info dcc-web-content-preview --env-file /dev/null
+   cloudflared access login https://br-061-small-removals-dcc-web.drc-dev.workers.dev
+   export EMDASH_HEADERS="cf-access-token: $(cloudflared access token -app=https://br-061-small-removals-dcc-web.drc-dev.workers.dev)"
+   ```
+3. Run the four preview removals, one collection per run.
+   ```sh
+   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-061-small-removals-dcc-web.drc-dev.workers.dev projects description share_image list_image_description replaced_by_name replaced_by_url
+   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-061-small-removals-dcc-web.drc-dev.workers.dev pages description share_image
+   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-061-small-removals-dcc-web.drc-dev.workers.dev career_steps decision changed wish next_move
+   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-061-small-removals-dcc-web.drc-dev.workers.dev now updated
+   ```
+4. Clear the four old patterns in the preview admin, `https://br-061-small-removals-dcc-web.drc-dev.workers.dev/_emdash/admin`: **Content Types**, then **Now**, then the pencil button **Edit Working on field**. Under **Validation**, empty the **Pattern (Regex)** box (leave **Maximum characters** at 200 and **Required** on), then press **Update Field**. Repeat for **Edit Reading field**, **Edit MBA research field** and **Edit AI experiments field**.
+5. Look at the branch preview pages again: nothing should change. In the preview admin, open a project, a page, a career step and the Now entry: the removed fields are gone, and a line break in "Working on" saves. If the old pattern survives, stop and report; there is no code workaround.
+6. In the production admin, `https://www.doncoleman.ca/_emdash/admin`, open Pages, then "Work with me" (the draft `/work-with-me/`), and check that its SEO panel **Description** holds the text the old Description field held.
+7. Approve the pull request. After it has merged and production has deployed, wait for the orchestrator to report that the second live reading matched the first. Only then back up production, get the production Access headers and run the four production removals. Each run asks for the database name: type `dcc-web-content`.
+   ```sh
+   bash scripts/operations/backup-content.sh
+   cloudflared access login https://www.doncoleman.ca/_emdash/admin
+   export EMDASH_HEADERS="cf-access-token: $(cloudflared access token -app=https://www.doncoleman.ca/_emdash/admin)"
+   node scripts/operations/model-change.ts remove-field --to production projects description share_image list_image_description replaced_by_name replaced_by_url
+   node scripts/operations/model-change.ts remove-field --to production pages description share_image
+   node scripts/operations/model-change.ts remove-field --to production career_steps decision changed wish next_move
+   node scripts/operations/model-change.ts remove-field --to production now updated
+   ```
+8. Clear the same four patterns in `https://www.doncoleman.ca/_emdash/admin` with the labels of step 4, then look at `/`, `/about/`, `/projects/` and a project story. Nothing should change.
+
+After a partial run (a command that stopped part-way), run it again with only the fields left; the log in `.cache/operations/` names each one removed. Optionally, as for E2, take a second backup and run `node scripts/operations/model-change.ts baseline ~/Backups/dcc-web/<the UTC stamp the backup printed>`, which should show no diff.
 
 **Where the first entries came from.** The seven career steps, two reading paths and the Now entry were
 moved in slice 11 by a one-off script, removed in slice 12; its record is in git history.
