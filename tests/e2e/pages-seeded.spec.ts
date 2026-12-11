@@ -214,19 +214,18 @@ test.describe("body blocks (T9, FR-007b)", () => {
 });
 
 test.describe("the home template (T11)", () => {
-  test("T11 draws the intro card with the stored name, tagline, bio, photo and two buttons, and no body", async ({ page }) => {
+  test("T11 draws the intro card with the page title, bio, photo and two buttons, and no body", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
     await expect(page.locator("main h1")).toHaveCount(1);
-    await expect(page.locator("main h1")).toHaveText("Fixture Name");
-    await expect(page.locator("main")).toContainText("A fixture tagline for the home page");
+    await expect(page.locator("main h1")).toHaveText("Home");
     await expect(page.locator("main")).toContainText("A short fixture biography that exists only in the test site.");
     await expect(page.locator('main img[alt="A plain fixture photograph"]')).toHaveAttribute("loading", "eager");
-    // The buttons come from the home-buttons menu: the first is the main action, the second follows it. The old intro-field buttons and the menu's unusable items are not drawn.
+    // The buttons come from the home-buttons menu: the first is the main action, the second follows it. The menu's unusable items are not drawn.
     const buttons = page.locator("main section").first().locator("a");
     await expect(buttons.filter({ hasText: "Work with me" })).toHaveAttribute("href", "/work-with-me/");
     await expect(buttons.filter({ hasText: "See the projects" })).toHaveAttribute("href", "/projects/");
-    for (const gone of ["Read the writing", "Get in touch", "Fixture draft button", "Protocol-relative button", "A third button"]) {
+    for (const gone of ["Fixture draft button", "Protocol-relative button", "A third button"]) {
       await expect(page.locator("main").getByRole("link", { name: gone, exact: true }), gone).toHaveCount(0);
     }
     // Then Now, Start here and Recent writing, in that order.
@@ -237,11 +236,10 @@ test.describe("the home template (T11)", () => {
     expect(order, "Now, Start here, Recent writing").toBe(true);
   });
 
-  test("T11 a button with a label and no address is left out, and the body shows only when it has text", async ({ page }) => {
+  test("T11 the body shows only when it has text", async ({ page }) => {
     await page.goto("/fixture-home-text/");
-    await expect(page.locator("main h1")).toHaveText("Fixture Name");
+    await expect(page.locator("main h1")).toHaveText("Home with text");
     await expect(page.locator("main")).toContainText("A fixture biography.");
-    await expect(page.locator('main a:has-text("A button with no address")')).toHaveCount(0);
     await expect(page.locator("main")).toContainText("A fixture body shown under the intro card.");
     // The body sits between the card and Now.
     const between = await page.evaluate(() => {
@@ -295,10 +293,9 @@ test.describe("the contact template (T13, T15)", () => {
     await expect(page.locator('[data-contact-privacy] a[href="/privacy-policy/"]').first()).toBeVisible();
   });
 
-  test("T13 a contact page with body text and a note field draws the body as the note, and not the note field", async ({ page }) => {
+  test("T13 a contact page draws its body as the note", async ({ page }) => {
     await page.goto("/contact-form/");
     await expect(page.locator("[data-contact-note-body]")).toContainText("This page holds the contact form on fixture content.");
-    await expect(page.locator("main")).not.toContainText("Fixture note for the layout tests");
     await expect(page.locator("main form")).toHaveCount(1);
   });
 

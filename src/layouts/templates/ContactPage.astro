@@ -1,5 +1,5 @@
 ---
-// The contact template: the title, the note (the page body when it has text, else the contact note as one escaped paragraph per line group), the
+// The contact template: the title, the note (the page body, drawn only when it has text), the
 // unchanged contact form, and the privacy sentence the template owns, linking /privacy-policy/ (slice 9,
 // contracts/page-rendering.md T13, T15). Any page with this template draws one form. The page policy asks for
 // the Turnstile sources here, before the layout writes the policy <meta> into the head
@@ -29,16 +29,12 @@ const noteBody =
 
 <PageLayout page={page} navigation={navigation}>
   {
-    bodyNote || page.contactNote.length > 0 ? (
+    bodyNote ? (
       <ContactForm>
         <div slot="note">
-          {bodyNote ? (
-            <div class={noteBody}>
-              <EntryBody content={page.content} />
-            </div>
-          ) : (
-            page.contactNote.map((paragraph) => <p>{paragraph}</p>)
-          )}
+          <div class={noteBody}>
+            <EntryBody content={page.content} />
+          </div>
         </div>
         <p>
           What you type here is emailed to me so I can reply. I keep it only as long as needed and delete it if you ask. The <a

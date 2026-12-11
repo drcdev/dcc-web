@@ -14,13 +14,7 @@ import { NAVIGATION, draw, pageView, paragraph, picture } from "./helpers.ts";
 
 const intro = {
   photo: picture("A plain fixture photograph") as never,
-  name: "Fixture Name",
-  tagline: "A fixture tagline",
   bio: "A fixture biography.",
-  links: [
-    { label: "Read the writing", href: "/writing/" },
-    { label: "Get in touch", href: "/contact/" },
-  ],
 };
 
 let empty = "";
@@ -28,6 +22,8 @@ let withText = "";
 let noText = "";
 let withMenu = "";
 let emptyMenu = "";
+let unusable = "";
+let oldFields = "";
 
 beforeAll(async () => {
   const base = pageView({ template: "home", title: "Home", intro });
@@ -45,31 +41,35 @@ beforeAll(async () => {
     "/",
   );
   emptyMenu = await draw(HomePage as never, { page: base, navigation: { ...NAVIGATION, homeButtons: [] } }, "/");
+  unusable = await draw(HomePage as never, { page: base, navigation: { ...NAVIGATION, homeButtons: [{ label: "", href: "/one/", external: false }, { label: "Bad", href: "http://x", external: false }] } }, "/");
+  // A page view that still carries the retired fields: the card ignores them.
+  const old = { ...intro, name: "Old name", links: [{ label: "Read the writing", href: "/writing/" }, { label: "Get in touch", href: "/contact/" }] } as never;
+  oldFields = await draw(HomePage as never, { page: { ...base, intro: old }, navigation: NAVIGATION }, "/");
 });
 
 describe("HomePage", () => {
-  it("draws the home-buttons menu in the card instead of intro.links when it has usable links", () => {
+  it("draws the home-buttons menu in the card", () => {
     const main = withMenu.slice(withMenu.indexOf("<main"), withMenu.indexOf("</main>"));
     const hrefs = byName(main, "a").map((a) => a.attrs.href);
     expect(hrefs).toEqual(expect.arrayContaining(["/one/", "/two/"]));
     expect(hrefs.indexOf("/one/")).toBeLessThan(hrefs.indexOf("/two/"));
-    expect(main).not.toContain("Read the writing");
-    expect(main).not.toContain("Get in touch");
   });
 
-  it("draws intro.links when homeButtons is absent or empty", () => {
-    for (const html of [empty, emptyMenu]) {
-      expect(html).toContain("Read the writing");
-      expect(html).toContain("Get in touch");
+  it("draws no card buttons when homeButtons is absent, empty or has no usable link, even if the page view carries old links", () => {
+    for (const html of [empty, emptyMenu, unusable, oldFields]) {
+      const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+      expect(main).not.toContain("Read the writing");
+      expect(main).not.toContain("Get in touch");
+      // Only the social links remain in the card's link list.
+      expect(byName(main, "a").filter((a) => ["/writing/", "/contact/"].includes(a.attrs.href ?? ""))).toHaveLength(0);
+      expect(byName(main, "a").filter((a) => a.attrs.href?.startsWith("https://")).map((a) => a.attrs.href)).toEqual(["https://github.com/drcdev", "https://www.linkedin.com/in/drcdev"]);
     }
   });
 
-  it("draws the intro name as the one h1, then the two buttons", () => {
-    expect(byName(empty, "h1")).toHaveLength(1);
-    expect(empty).toMatch(/<h1[^>]*>\s*Fixture Name\s*<\/h1>/);
-    // Only the card's buttons: the header menu also links /writing/.
-    const main = empty.slice(empty.indexOf("<main"), empty.indexOf("</main>"));
-    expect(byName(main, "a").filter((a) => ["/writing/", "/contact/"].includes(a.attrs.href ?? "")).map((a) => a.attrs.href)).toEqual(["/writing/", "/contact/"]);
+  it("draws the page title as the one h1, even if the page view carries an old name", () => {
+    expect(byName(oldFields, "h1")).toHaveLength(1);
+    expect(oldFields).toMatch(/<h1[^>]*>\s*Home\s*<\/h1>/);
+    expect(oldFields).not.toContain("Old name");
   });
 
   it("draws Now, Start here and Recent writing after the card, in that order", () => {

@@ -44,7 +44,7 @@ const POSTS = [
 ];
 const project = (slug: string) => ({ contentId: `id-${slug}`, slug, href: `/projects/${slug}/`, title: slug, problem: "A problem.", themes: [], minutesRead: 1 });
 const PROJECTS = ["every-part", "minimal"].map(project);
-const page = (path: string) => ({ id: `db${path}`, contentId: `id-${path}`, path, template: "default", title: path, description: "d", intro: { links: [] }, contactNote: [], content: [], contentAfter: [], isPreview: false });
+const page = (path: string) => ({ id: `db${path}`, contentId: `id-${path}`, path, template: "default", title: path, description: "d", intro: {}, content: [], contentAfter: [], isPreview: false });
 const PAGES = ["/", "/about/", "/contact/", "/work-with-me/", "/privacy/fixture-app/"].map(page);
 
 async function locations(origin = PRODUCTION): Promise<string[]> {

@@ -2,6 +2,7 @@
 // sections 1 and 3; contracts/page-rendering.md T5, T6, T14; contracts/public-routes.md G7). EmDash's two query
 // functions are replaced by counting fakes. Layer: unit (the mapping and the not-found bound are pure; what a
 // visitor sees is proved by the seeded specs).
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getEmDashCollection = vi.fn();
@@ -53,10 +54,10 @@ describe("toPageView", () => {
       title: "Title about-me",
       description: "Description about-me",
       isPreview: false,
-      contactNote: [],
       contentAfter: [],
-      intro: { links: [] },
+      intro: {},
     });
+    expect(view).not.toHaveProperty("contactNote");
     expect(view?.content).toHaveLength(1);
     expect(view?.featureImage).toMatchObject({ id: "m1", src: "/media/a.jpg" });
     expect(view?.shareImage).toMatchObject({ id: "s" });
@@ -70,38 +71,11 @@ describe("toPageView", () => {
     }
   });
 
-  it("keeps an intro link only as a complete label-plus-address pair, 0 to 2, in order (lost rule 7)", () => {
-    const links = (over: Record<string, unknown>) => toPageView(entry("home", { template: "home", ...over }), { isPreview: false })?.intro.links;
-    expect(links({})).toEqual([]);
-    expect(links({ intro_link_label: "Read", intro_link_url: "/writing/", intro_second_link_label: "Hire", intro_second_link_url: "https://example.org/x" })).toEqual([
-      { label: "Read", href: "/writing/" },
-      { label: "Hire", href: "https://example.org/x" },
-    ]);
-    // A label with no address, or an address with no label, draws no button; the other one still does.
-    expect(links({ intro_link_label: "Read", intro_second_link_label: "Hire", intro_second_link_url: "/contact/" })).toEqual([{ label: "Hire", href: "/contact/" }]);
-    expect(links({ intro_link_url: "/writing/", intro_second_link_label: "Hire", intro_second_link_url: "/contact/" })).toEqual([{ label: "Hire", href: "/contact/" }]);
-    expect(links({ intro_link_label: "  ", intro_link_url: "/writing/" })).toEqual([]);
-  });
-
   it("carries each filled intro field and leaves an empty one out (lost rule 7)", () => {
-    const full = toPageView(
-      entry("home", { template: "home", intro_name: "A Name", intro_tagline: "A tagline", intro_bio: "A bio.", intro_photo: picture({ id: "p" }) }),
-      { isPreview: false },
-    );
-    expect(full?.intro).toMatchObject({ name: "A Name", tagline: "A tagline", bio: "A bio.", photo: { id: "p" } });
-    const sparse = toPageView(entry("home", { template: "home", intro_name: "A Name", intro_tagline: "" }), { isPreview: false });
-    expect(sparse?.intro.name).toBe("A Name");
-    expect(sparse?.intro).not.toHaveProperty("tagline");
-    expect(sparse?.intro).not.toHaveProperty("bio");
-    expect(sparse?.intro).not.toHaveProperty("photo");
-  });
-
-  it("splits contact_note on blank lines into plain-text paragraphs; markup stays text (T13)", () => {
-    const note = (value: unknown) => toPageView(entry("c", { template: "contact", contact_note: value }), { isPreview: false })?.contactNote;
-    expect(note("First paragraph.\n\nSecond <b>paragraph</b>.")).toEqual(["First paragraph.", "Second <b>paragraph</b>."]);
-    expect(note("One\nstill one\n\n\n  \n\nTwo")).toEqual(["One\nstill one", "Two"]);
-    expect(note("")).toEqual([]);
-    expect(note(undefined)).toEqual([]);
+    const full = toPageView(entry("home", { template: "home", intro_bio: "A bio.", intro_photo: picture({ id: "p" }) }), { isPreview: false });
+    expect(full?.intro).toEqual({ photo: expect.objectContaining({ id: "p" }), bio: "A bio." });
+    const sparse = toPageView(entry("home", { template: "home", intro_bio: "" }), { isPreview: false });
+    expect(sparse?.intro).toEqual({});
   });
 
   it("T5: a picture with no alt text is decorative (alt is the empty string)", () => {
@@ -125,6 +99,26 @@ describe("toPageView", () => {
   it("leaves out an entry with no title or no path", () => {
     expect(toPageView(entry("p", { title: "" }), { isPreview: false })).toBeUndefined();
     expect(toPageView(entry("p", { path: "" }), { isPreview: false })).toBeUndefined();
+  });
+
+  it("reads no entry field that the baseline's pages collection does not list", () => {
+    const seed = JSON.parse(readFileSync(new URL("../../../seed/seed.json", import.meta.url), "utf-8")) as {
+      collections: Array<{ slug: string; fields: Array<{ slug: string }> }>;
+    };
+    const listed = new Set(seed.collections.find((collection) => collection.slug === "pages")?.fields.map((field) => field.slug));
+    // Non-field keys the reader needs: `id` (EmDash's own id) and `seo` (read by toSeoPanel through getContentSeo).
+    const allowed = new Set([...listed, "id", "seo"]);
+    const read: string[] = [];
+    const base = entry("home", { template: "home", intro_bio: "A bio." });
+    const data = new Proxy(base.data, {
+      get(target, key, receiver) {
+        if (typeof key === "string") read.push(key);
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    toPageView({ id: base.id, data }, { isPreview: false });
+    expect(read.length).toBeGreaterThan(0);
+    expect(read.filter((key) => !allowed.has(key))).toEqual([]);
   });
 });
 

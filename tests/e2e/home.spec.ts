@@ -254,14 +254,13 @@ test("home Recent writing names the series and links to both (US5)", async ({ pa
 // 028a, 051). The old rows read the real home file's button addresses; these read the fixture home page's two
 // addresses from the seed (templates.ts), and the card's name is the fixture home page's.
 test.describe("home introduction card (FR-016 to FR-019, FR-028a)", () => {
-  test("shows the card with one h1 equal to the name and no Subscribe", async ({ page }) => {
+  test("shows the card with one h1 equal to the page title and no Subscribe", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("h1")).toHaveText("Fixture Name");
+    await expect(page.locator("h1")).toHaveText("Home");
     const card = page.locator("main section").first();
     await expect(card.locator("img")).toBeVisible();
     await expect(card.locator("img")).toHaveAttribute("alt", /\S{3,}/);
-    await expect(card.locator("p.italic")).toBeVisible();
     await expect(card.getByRole("link", { name: "GitHub" })).toBeVisible();
     await expect(card.getByRole("link", { name: "LinkedIn" })).toBeVisible();
     await expect(page.getByText(/subscribe/i)).toHaveCount(0);

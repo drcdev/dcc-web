@@ -104,22 +104,14 @@ one route, with the layout its `template` names, and is cached at the edge.
 | `share_image` | The picture shown when the page is shared. Still read as the fallback for the SEO panel's image until the values are moved. | The site's default share picture. | Optional. Not checked on save: alt text required. |
 | `feature_image` | A large picture at the top of the page. | No picture. | Optional. Not checked on save: alt text required. |
 | `intro_photo` | The photo on the home page's introduction card. | The card leaves it out. | Optional. Not checked on save: alt text required. |
-| `intro_name` | The name on the introduction card. | The card leaves it out. | Optional. Read only as the fallback until stage 3; the card then uses the page title. |
-| `intro_tagline` | The line under the name. | Left out. | Optional. Read only as the fallback until stage 3; the wording moves to the bio (`intro_bio`). |
 | `intro_bio` | The short paragraph on the card. | Left out. | Optional. |
-| `intro_link_label` | The words on the card's first button. | The button is left out. | Optional. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
-| `intro_link_url` | Where the first button goes: an address on this site or an https address. | The button is left out. | Optional. Must start with one slash or with `https://`. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
-| `intro_second_link_label` | The words on the second button. | Left out. | Optional. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
-| `intro_second_link_url` | Where the second button goes. | Left out. | Optional. Same rule as the first button. Read only as the fallback until stage 3; the buttons move to the `home-buttons` menu. |
-| `contact_note` | A note beside the contact form. | No note. | Optional. Read only as the fallback until stage 3; the note moves into the contact page's body (`content`). |
 | `content` | The page text. | An empty page. | Built-in blocks only. |
 | `content_after` | On the About page only: the text that follows the career timeline. | Nothing after the timeline. | Built-in blocks only. |
 
 - Each template uses some fields and ignores the rest. `default` uses the title,
-  feature picture and body. `home` also uses the intro fields and the `home-buttons` menu. `about` also uses `content_after`.
-  `contact` draws the body (headings of level 3 or none; a body of only pictures counts as empty) and falls back to `contact_note` when the body is empty.
-- The intro fields are all optional. Today the introduction is all or nothing, and that rule is
-  not checked on save. The home page draws the card with whatever is filled in, and leaves out a button that has only one of its label and address.
+  feature picture and body. `home` uses the title as the card name, `intro_photo`, `intro_bio` and the `home-buttons` menu only. `about` also uses `content_after`.
+  `contact` draws the body as the note (headings of level 3 or none; a body of only pictures counts as empty) and draws nothing when it is empty. Until Don's `remove-field` run (see "Removing the old home and contact fields" in `docs/writing.md`), seven old fields ("Introduction name" (`intro_name`) and its six siblings) may still show in the admin but are not read.
+- The card's fields are all optional. The home page draws the card with whatever is filled in. A button comes from the `home-buttons` menu: a link needs a label and an address starting with one slash or `https://`, and the first two usable links show.
 - Menus replace the page settings that put a page in the header or footer. See "Menus".
 - The home page must always be published. Nothing checks it. With no published page at `/`,
   the home address answers the not-found page and the rest of the site works.

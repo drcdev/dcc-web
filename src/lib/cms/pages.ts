@@ -24,9 +24,7 @@ export interface PageView {
   description: string;
   shareImage?: ImageValue;
   featureImage?: ImageValue;
-  intro: { photo?: ImageValue; name?: string; tagline?: string; bio?: string; links: Array<{ label: string; href: string }> };
-  /** The contact note's paragraphs: plain text, empty when unset. */
-  contactNote: string[];
+  intro: { photo?: ImageValue; bio?: string };
   /** Portable Text blocks. */
   content: unknown[];
   contentAfter: unknown[];
@@ -62,21 +60,6 @@ function toImage(value: unknown): ImageValue | undefined {
   return usable ? ({ ...image, alt: text(image.alt) } as unknown as ImageValue) : undefined;
 }
 
-/** `{ label, href }` only when both halves hold text. */
-function toLink(label: unknown, href: unknown): { label: string; href: string } | undefined {
-  const name = text(label).trim();
-  const address = text(href).trim();
-  return name !== "" && address !== "" ? { label: name, href: address } : undefined;
-}
-
-/** Plain-text paragraphs, split on blank lines; markup stays text. */
-function paragraphs(value: unknown): string[] {
-  return text(value)
-    .split(/\n[^\S\n]*\n(?:[^\S\n]*\n)*/)
-    .map((part) => part.trim())
-    .filter((part) => part !== "");
-}
-
 const blocks = (value: unknown): unknown[] => (Array.isArray(value) ? (value as unknown[]) : []);
 
 /** One `pages` entry as the templates need it, or undefined when it has no usable path or title. */
@@ -90,10 +73,7 @@ export function toPageView(entry: unknown, options: { isPreview: boolean }): Pag
   const shareImage = toImage(data.share_image);
   const featureImage = toImage(data.feature_image);
   const photo = toImage(data.intro_photo);
-  const name = text(data.intro_name);
-  const tagline = text(data.intro_tagline);
   const bio = text(data.intro_bio);
-  const links = [toLink(data.intro_link_label, data.intro_link_url), toLink(data.intro_second_link_label, data.intro_second_link_url)].flatMap((link) => link ?? []);
   return {
     id: text(data.id) || slug,
     contentId: text(data.id) || slug,
@@ -105,12 +85,8 @@ export function toPageView(entry: unknown, options: { isPreview: boolean }): Pag
     ...(featureImage ? { featureImage } : {}),
     intro: {
       ...(photo ? { photo } : {}),
-      ...(name.trim() ? { name } : {}),
-      ...(tagline.trim() ? { tagline } : {}),
       ...(bio.trim() ? { bio } : {}),
-      links,
     },
-    contactNote: paragraphs(data.contact_note),
     content: blocks(data.content),
     contentAfter: blocks(data.content_after),
     isPreview: options.isPreview,
