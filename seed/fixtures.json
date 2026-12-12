@@ -5,6 +5,14 @@
     "name": "Exported Seed",
     "description": "Exported from existing EmDash database"
   },
+  "settings": {
+    "title": "dcc-web fixtures",
+    "tagline": "Fixture tagline: the default description of the fixture site.",
+    "social": {
+      "github": "@dcc-fixtures",
+      "linkedin": "https://www.linkedin.com/in/dcc-fixtures-li/"
+    }
+  },
   "blockTypes": [],
   "collections": [
     {

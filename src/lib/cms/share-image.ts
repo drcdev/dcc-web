@@ -6,7 +6,7 @@
 import { getImage } from "astro:assets";
 import { MediaRepository } from "emdash";
 import { getDb } from "emdash/runtime";
-import { pixels } from "./media.ts";
+import { pixels, shareImageTransform } from "./media.ts";
 
 const MEDIA_ROUTE = "/_emdash/api/media/file/";
 
@@ -31,6 +31,6 @@ export async function readPanelImage(
   const height = pixels(item?.height);
   if (!item || !width || !height) return undefined;
   const source = new URL(`${MEDIA_ROUTE}${encodeURIComponent(item.storageKey)}`, context.origin).href;
-  const sized = await getImage({ src: source, width: 1200, height: Math.round((1200 * height) / width), format: "jpeg" });
+  const sized = await getImage(shareImageTransform(source, width, height));
   return { src: sized.src, alt: item.alt?.trim() || context.title };
 }

@@ -36,3 +36,8 @@ export function cappedWidths(widths: readonly number[], sourceWidth: number): nu
   const kept = widths.filter((width) => width <= sourceWidth);
   return widths.some((width) => width > sourceWidth) && !kept.includes(sourceWidth) ? [...kept, sourceWidth] : kept;
 }
+
+/** The `getImage` options for a share image: a 1200 px wide JPEG, the height from the stored ratio (spec 066, plan Decision 5). */
+export function shareImageTransform(source: string, width: number, height: number) {
+  return { src: source, width: 1200, height: Math.round((1200 * height) / width), format: "jpeg" as const };
+}
