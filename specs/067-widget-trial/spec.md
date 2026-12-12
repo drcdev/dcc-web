@@ -45,6 +45,9 @@ Part 1 (starter sections) merged as PR #296 and part 2 stage 1 (site settings fr
   widget replace the intro? → A: Yes. Once the widget exists its fixed text shows and no longer follows the series
   terms; Don edits the widget when a series is renamed or removed; the later stage removes the automatic sentence from
   code.
+- 2026-12-12: FR-014 is superseded by plan Decision 6. The three areas are not added to `seed/seed.json`, because
+  nothing applies the seed to a live database and a missing area falls back exactly as an empty one does; Don's first
+  `baseline` run after he creates the areas brings them in.
 
 ## What the tree shows today
 
