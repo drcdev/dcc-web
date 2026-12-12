@@ -86,7 +86,8 @@ Worker answers every address that has no static file (`wrangler.jsonc` has no `n
 - **Seed.** `seed/fixtures.json` (the content model plus fixture content) is copied into the fixture build as
   `.emdash/seed.json`, the first place EmDash looks for a project's seed. The production build bundles
   `seed/seed.json` instead and never applies fixtures. The `fixture-seed` project
-  (`tests/e2e/fixture-seed.setup.ts`) posts to `/_emdash/api/setup` until `seedComplete` is true (two calls). A
+  (`tests/e2e/fixture-seed.setup.ts`) posts to `/_emdash/api/setup` until `seedComplete` is true (two calls). The
+  call sends the title and tagline from the seed's `settings`, because setup writes both from its body. A
   second setup call answers 409, which the project accepts only when `/built-in-blocks/` answers 200.
 - **Seed images.** The seed holds no `$media` entries. Its pictures are PNGs under `tests/fixtures/seed/media/`,
   copied into the site's `public/fixture-media/`. One body block in `fixture-post-11` names a media record,
@@ -102,6 +103,9 @@ Worker answers every address that has no static file (`wrangler.jsonc` has no `n
 - **What the server holds.** `seed/fixtures.json` holds every post, page, project, career step, reading path, Now
   entry and menu the tests need, and nothing real. The header menu holds Home, Work with me, Writing, Projects,
   About, Contact and a link to a draft page; the footer holds Privacy policy, Terms of use and Technology; the home-buttons menu holds the two home buttons.
+  Its `settings` hold a fixture site title, tagline and GitHub and LinkedIn values that differ from the values in
+  code, so a seeded spec can tell a CMS value from the fallback. The values the specs expect are the literals in
+  `tests/helpers/fixture-settings.ts`. No default share image is seeded.
 - **Changing the seed.** `seed/fixtures.json` is maintained by hand. Edit the JSON, then run
   `tests/unit/content-model/fixture-seed.test.ts`, which runs `validateSeed`, checks the content against the
   fields and checks that everything except content and terms equals `seed/seed.json`. The model parts of `seed/fixtures.json`

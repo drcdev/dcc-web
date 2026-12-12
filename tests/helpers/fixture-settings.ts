@@ -1,16 +1,9 @@
-// The fixture site's settings as the seeded specs expect them to draw (spec 066, FR-011). Name and description are
-// read from seed/fixtures.json; the two social addresses are literals so the specs check the reader's result, not
-// the reader itself.
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-
-const seed = JSON.parse(readFileSync(fileURLToPath(new URL("../../seed/fixtures.json", import.meta.url)), "utf-8")) as {
-  settings: { title: string; tagline: string };
-};
-
+// The fixture site's settings as the seeded specs expect them to draw (spec 066, FR-011). These are fixed
+// literals, not values computed from seed/fixtures.json, so the specs check the reader's result and not the
+// reader itself. The seed holds the GitHub value as "@dcc-fixtures" and the LinkedIn value as a full address.
 export const FIXTURE_SITE = {
-  name: seed.settings.title,
-  description: seed.settings.tagline,
+  name: "dcc-web fixtures",
+  description: "Fixture tagline: the default description of the fixture site.",
   github: "https://github.com/dcc-fixtures",
   linkedin: "https://www.linkedin.com/in/dcc-fixtures-li/",
 } as const;

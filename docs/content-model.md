@@ -308,7 +308,7 @@ flat after its parent. Saving a menu clears its cache tag, so the change shows o
 ## Site settings
 
 Four site settings are read from the admin and replace the code values on every page. They are not a collection: they
-live in EmDash's settings, and the seed does not hold them.
+live in EmDash's settings, and `seed/seed.json` does not hold them (`seed/fixtures.json` holds test values).
 
 | Setting | Admin screen and field | What it does |
 |---|---|---|
