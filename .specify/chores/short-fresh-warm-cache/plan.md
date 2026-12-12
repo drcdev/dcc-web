@@ -110,7 +110,7 @@ an uncached draw can take up to 1.6 s; have the three seeded specs read `CACHE_L
 
 ### W2: Warm-up module, test first
 
-- [ ] Write `tests/unit/site/deploy-warm.test.ts` first (primary layer unit, stubbed `fetch`, no network), see
+- [x] Write `tests/unit/site/deploy-warm.test.ts` first (primary layer unit, stubbed `fetch`, no network), see
   it fail, then write `scripts/deploy/warm.ts`. The module exports:
   - `sitemapAddresses(xml: string, origin: string): string[]`: every `<loc>` value, `&amp;` unescaped, kept only
     when its origin equals `origin` (https, same host), with `origin + "/"` added, de-duplicated, in sitemap
