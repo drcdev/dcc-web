@@ -69,8 +69,12 @@ twice, at most one series, spelling check.
 How the pages cope with the rules that are not checked on live posts:
 
 - A post's topics come from its Categories only; its Tags are ignored. A Category with an entry in
-  `src/config/topics.ts` takes that entry's name, colour, description and series flag. Any other Category
-  is a free-form topic, shown with the site's neutral pill colour and the label saved in the admin. A
+  `src/config/topics.ts` takes that entry's colour and series flag from code. Its name and description are the
+  Category's label and description, as edited in the admin; until the label is edited (it is still the
+  automatic title-cased words made from the address) or the description is empty, the site keeps the
+  entry's name or description from code. Any other Category is a free-form topic, shown with the site's
+  neutral pill colour and its label (the sentence-case words made from the address while the label is
+  still the automatic one). `docs/writing.md`, "Editing a topic's name and description", has the rule. A
   Category whose address is `drift` or `convergence` is that series, and its old topic address
   forwards to the series page.
 - A post with no Category shows no topic pill. The same Category twice is shown once. Two series on one
@@ -270,7 +274,7 @@ start with no terms, so they are added in the admin.
 
 | Name | Used by | What it is |
 |---|---|---|
-| `category` | posts, projects | Categories. A post's topics go here. Each term's address is the topic's address. Colour, description and series flag stay in `src/config/topics.ts`. |
+| `category` | posts, projects | Categories. A post's topics go here. Each term's address is the topic's address, and its label and description are the topic's name and description on the site. Colour and series flag stay in `src/config/topics.ts`. |
 | `tag` | posts, projects | Tags. A project's themes go here. One term per theme, with one spelling and one address. |
 
 - Both lists are on both collections, so the CMS does not stop a post having a tag or a project
@@ -351,7 +355,8 @@ The four answers that settled this:
 ## What stays in code
 
 - The self-assessment definition: `src/data/assessments/wayfinder.ts`. Its statement-set version is unchanged, so a result link made earlier still opens.
-- Topic colours, descriptions and series flags (`src/config/topics.ts`), and the series images.
+- Topic colours and series flags (`src/config/topics.ts`), the series images, and the fallback names and
+  descriptions used until a Category's label or description is edited.
 - Blog settings (`src/config/`).
 - The title of the writing and projects landing pages. The code routes own their headings. The menu
   label comes from the menu link.
