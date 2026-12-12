@@ -35,3 +35,24 @@ test.describe("the views note (FR-005, FR-007)", () => {
     expect(tagsOf(response!.headers())).toContain("emdash:widget-area:views-note");
   });
 });
+
+test.describe("the Recent writing intro (FR-006, FR-007, FR-009)", () => {
+  test("the home page draws the widget text with bold and the safe link, leaves out the unsafe link and list item, and tags the area", async ({ page }) => {
+    const response = await page.goto("/");
+    expect(response?.status()).toBe(200);
+    const intro = page.locator("[data-recent-writing] [data-recent-writing-intro]");
+    await expect(intro).toHaveCount(1);
+    await expect(intro).toHaveText(FIXTURE_WIDGETS.recentWritingIntro.text);
+    await expect(intro.locator("strong")).toHaveText(FIXTURE_WIDGETS.recentWritingIntro.bold);
+    await expect(intro.getByRole("link", { name: FIXTURE_WIDGETS.recentWritingIntro.link })).toHaveAttribute("href", "/writing/drift/");
+    await expect(intro.locator("a")).toHaveCount(1);
+    await expect(intro).toContainText(FIXTURE_WIDGETS.recentWritingIntro.unsafe);
+    await expect(intro).not.toContainText(FIXTURE_WIDGETS.recentWritingIntro.leftOut);
+    expect(tagsOf(response!.headers())).toContain("emdash:widget-area:recent-writing-intro");
+  });
+
+  test("About is not tagged with the intro area", async ({ page }) => {
+    const response = await page.goto("/about/");
+    expect(tagsOf(response!.headers())).not.toContain("emdash:widget-area:recent-writing-intro");
+  });
+});

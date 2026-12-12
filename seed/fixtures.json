@@ -809,6 +809,46 @@
           ]
         }
       ]
+    },
+    {
+      "name": "recent-writing-intro",
+      "label": "Recent writing intro",
+      "description": "The note under the Recent writing heading on the home page.",
+      "widgets": [
+        {
+          "type": "content",
+          "title": "Recent writing intro",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "rw1",
+              "style": "normal",
+              "markDefs": [
+                { "_type": "link", "_key": "rwl1", "href": "/writing/drift/" },
+                { "_type": "link", "_key": "rwl2", "href": "javascript:alert(1)" }
+              ],
+              "children": [
+                { "_type": "span", "_key": "rw1a", "text": "Fixture intro with ", "marks": [] },
+                { "_type": "span", "_key": "rw1b", "text": "bold words", "marks": ["strong"] },
+                { "_type": "span", "_key": "rw1c", "text": ", a ", "marks": [] },
+                { "_type": "span", "_key": "rw1d", "text": "Drift link", "marks": ["rwl1"] },
+                { "_type": "span", "_key": "rw1e", "text": " and ", "marks": [] },
+                { "_type": "span", "_key": "rw1f", "text": "this unsafe link", "marks": ["rwl2"] },
+                { "_type": "span", "_key": "rw1g", "text": ".", "marks": [] }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "rw2",
+              "style": "normal",
+              "listItem": "bullet",
+              "level": 1,
+              "markDefs": [],
+              "children": [{ "_type": "span", "_key": "rw2a", "text": "Left-out intro list item", "marks": [] }]
+            }
+          ]
+        }
+      ]
     }
   ],
   "sections": [

@@ -1,5 +1,7 @@
 ---
-// Stands in for the RecentWriting section in the template tests: only its place on the page matters there.
+// Stands in for the RecentWriting section in the template tests: only its place on the page matters there,
+// and whether the intro prop reached it.
+const { intro } = Astro.props;
 ---
 
-<section data-recent-writing></section>
+<section data-recent-writing data-recent-intro={intro ? "given" : "none"}></section>

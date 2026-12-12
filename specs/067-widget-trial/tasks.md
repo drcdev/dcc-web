@@ -141,29 +141,29 @@ widget text whatever the terms, `/about/` is untouched; a failed read answers 50
 `tests/component/cms/home-page-failure.test.ts`, `tests/unit/content-model/fixture-seed.test.ts`. Playwright: only
 `tests/e2e/widgets-seeded.spec.ts`, `tests/e2e/home.spec.ts` and `tests/e2e/blog-seeded.spec.ts`.
 
-- [ ] T022 [P] [US2] [layer: component] Add rows to `tests/component/sections/RecentWriting.test.ts` (with `intro`:
+- [x] T022 [P] [US2] [layer: component] Add rows to `tests/component/sections/RecentWriting.test.ts` (with `intro`:
   widget text replaces the sentence, with or without terms; still nothing with no posts; the existing term rules at
   lines about 38, 62, 78, 87, 93 stay as they are) and `tests/component/templates/HomePage.test.ts` (`recentIntro`
   reaches RecentWriting). See them fail.
-- [ ] T023 [US4] [layer: component] In `tests/component/cms/home-page-failure.test.ts`, mock
+- [x] T023 [US4] [layer: component] In `tests/component/cms/home-page-failure.test.ts`, mock
   `src/lib/cms/widget-text.ts` (no text, its tag) for the existing rows, and add a row where the intro read throws and
   the route answers 500 (FR-007). See it fail for the right reason.
-- [ ] T024 [US2] [layer: unit] Extend the fixture-seed FR-013 row for `recent-writing-intro` (one paragraph with a bold
+- [x] T024 [US2] [layer: unit] Extend the fixture-seed FR-013 row for `recent-writing-intro` (one paragraph with a bold
   span, a `/writing/drift/` link, a `javascript:` link, then a list item) and see it fail.
-- [ ] T025 [US2] [layer: e2e, seeded] Extend `tests/e2e/widgets-seeded.spec.ts` for the intro: bold text and the
+- [x] T025 [US2] [layer: e2e, seeded] Extend `tests/e2e/widgets-seeded.spec.ts` for the intro: bold text and the
   `/writing/drift/` link drawn, "this unsafe link" as text with no `a`, the list item left out, the
   `emdash:widget-area:recent-writing-intro` tag on the home page and not on `/about/`. Add the `recentWritingIntro` key
   to `FIXTURE_WIDGETS`.
-- [ ] T026 [US2] Make the changes: `src/pages/[...slug].astro` (home branch only: read, push the hint into `hints`, set
+- [x] T026 [US2] Make the changes: `src/pages/[...slug].astro` (home branch only: read, push the hint into `hints`, set
   `sections.recentIntro`), `src/layouts/templates/HomePage.astro` (`recentIntro`),
   `src/components/sections/RecentWriting.astro` (`intro` prop and the `data-recent-writing-intro` wrapper).
-- [ ] T027 [US2] Add the `recent-writing-intro` area to `seed/fixtures.json` (Decision 5).
-- [ ] T028 [US2] [layer: e2e] Rewrite `tests/e2e/home.spec.ts` line about 243 (US5) to assert the widget's `/writing/drift/`
+- [x] T027 [US2] Add the `recent-writing-intro` area to `seed/fixtures.json` (Decision 5).
+- [x] T028 [US2] [layer: e2e] Rewrite `tests/e2e/home.spec.ts` line about 243 (US5) to assert the widget's `/writing/drift/`
   link and bold text from `FIXTURE_WIDGETS`. Remove `tests/e2e/blog-seeded.spec.ts` line about 509 (the home intro
   names Convergence with the term's label); its coverage stays in `RecentWriting.test.ts` line about 62 (term naming)
   and in the "home page's Recent writing shows markers" test at line about 439 (wiring of terms); check the removed
   title is the only test gone.
-- [ ] T029 Run the targeted checks above; confirm all pass.
+- [x] T029 Run the targeted checks above; confirm all pass.
 
 ---
 

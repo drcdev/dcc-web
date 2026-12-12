@@ -24,6 +24,7 @@ let withMenu = "";
 let emptyMenu = "";
 let unusable = "";
 let oldFields = "";
+let withIntro = "";
 
 beforeAll(async () => {
   const base = pageView({ template: "home", title: "Home", intro });
@@ -45,6 +46,7 @@ beforeAll(async () => {
   // A page view that still carries the retired fields: the card ignores them.
   const old = { ...intro, name: "Old name", links: [{ label: "Read the writing", href: "/writing/" }, { label: "Get in touch", href: "/contact/" }] } as never;
   oldFields = await draw(HomePage as never, { page: { ...base, intro: old }, navigation: NAVIGATION }, "/");
+  withIntro = await draw(HomePage as never, { page: base, navigation: NAVIGATION, recentIntro: [paragraph("Widget intro.")] as never }, "/");
 });
 
 describe("HomePage", () => {
@@ -92,5 +94,10 @@ describe("HomePage", () => {
       expect(between).not.toContain("<p>A body");
       expect(between.replace(/^[^>]*>/, "")).not.toMatch(/prose/);
     }
+  });
+
+  it("passes the Recent writing intro to the section, and passes none when there is none (spec 067)", () => {
+    expect(withIntro).toContain('data-recent-intro="given"');
+    expect(empty).toContain('data-recent-intro="none"');
   });
 });

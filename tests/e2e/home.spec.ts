@@ -4,6 +4,7 @@
 // introduction card and its buttons (spec 051) at the end.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { setTheme } from "./color-theme.ts";
+import { FIXTURE_WIDGETS } from "../helpers/fixture-settings.ts";
 import { FIXTURE_HOME_BUTTON, FIXTURE_HOME_SECOND_BUTTON } from "./templates.ts";
 
 const noHorizontalScroll = async (page: Page) => {
@@ -240,14 +241,11 @@ test.describe("Recent writing", () => {
 // Moved from pages.spec.ts, which ran on the retired empty server, whose database held no posts (slice 8, FR-028).
 // The case "Recent writing comes after the body content" there repeated "sits after the intro and before
 // Start here" above and was removed.
-test("home Recent writing names the series and links to both (US5)", async ({ page }) => {
+test("home Recent writing draws the widget intro with bold text and its link (US5)", async ({ page }) => {
   await page.goto("/");
-  const recent = page.locator("[data-recent-writing]");
-  await expect(recent.getByRole("link", { name: "Convergence notes", exact: true })).toHaveAttribute(
-    "href",
-    "/writing/convergence/",
-  );
-  await expect(recent.getByRole("link", { name: "Drift", exact: true })).toHaveAttribute("href", "/writing/drift/");
+  const intro = page.locator("[data-recent-writing] [data-recent-writing-intro]");
+  await expect(intro.locator("strong")).toHaveText(FIXTURE_WIDGETS.recentWritingIntro.bold);
+  await expect(intro.getByRole("link", { name: FIXTURE_WIDGETS.recentWritingIntro.link, exact: true })).toHaveAttribute("href", "/writing/drift/");
 });
 
 // Ported from pages.spec.ts (slice 9, T053, FR-024): the home introduction card and its buttons (spec 016 to 019,

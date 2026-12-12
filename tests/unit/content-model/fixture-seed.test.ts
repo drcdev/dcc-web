@@ -122,6 +122,22 @@ describe("seed/fixtures.json", () => {
     expect(blocks[1]?.children.map((span) => span.text).join("")).toBeTruthy();
   });
 
+  it("holds the recent-writing-intro widget area: bold, a safe link, an unsafe link and a list item (spec 067, FR-013)", () => {
+    type Block = { style: string; listItem?: string; markDefs: Array<{ _key: string; href: string }>; children: Array<{ text: string; marks: string[] }> };
+    const areas = (fixtures as unknown as { widgetAreas?: Array<{ name: string; widgets: Array<{ type: string; content?: Block[] }> }> }).widgetAreas ?? [];
+    const area = areas.find((a) => a.name === "recent-writing-intro");
+    expect(area?.widgets).toHaveLength(1);
+    expect(area?.widgets[0]?.type).toBe("content");
+    const blocks = area?.widgets[0]?.content ?? [];
+    const first = blocks[0];
+    expect(first?.style).toBe("normal");
+    expect(first?.children.some((span) => span.marks.includes("strong"))).toBe(true);
+    const hrefs = first?.markDefs.map((def) => def.href) ?? [];
+    expect(hrefs).toContain("/writing/drift/");
+    expect(hrefs.some((href) => href.startsWith("javascript:"))).toBe(true);
+    expect(blocks.some((block) => block.listItem !== undefined)).toBe(true);
+  });
+
   it("holds at least one entry in each of the six collections, and no other collection", () => {
     expect(Object.keys(content).sort()).toEqual([...COLLECTIONS].sort());
     for (const name of COLLECTIONS) expect(content[name]?.length, name).toBeGreaterThan(0);

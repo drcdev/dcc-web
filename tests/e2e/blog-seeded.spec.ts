@@ -506,11 +506,6 @@ test.describe("topic wording from the Category terms (spec 062)", () => {
     await expect(page.locator('[data-series-banner="drift"]').getByRole("link", { name: `Read ${label}` })).toHaveAttribute("href", "/writing/convergence/");
   });
 
-  test("the home Recent writing names the series with the term's name", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.locator("[data-recent-writing]").getByRole("link", { name: termOf("convergence").label, exact: true })).toHaveAttribute("href", "/writing/convergence/");
-  });
-
   test("a post's series marker and More in link read the Drift term (unedited here, so the label equals today's name; this checks wiring only)", async ({ page }) => {
     await page.goto(POST);
     await expect(page.locator("[data-series-marker]").first()).toHaveText(`Series: ${termOf("drift").label}`);
