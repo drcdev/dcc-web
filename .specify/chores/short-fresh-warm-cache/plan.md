@@ -149,7 +149,7 @@ an uncached draw can take up to 1.6 s; have the three seeded specs read `CACHE_L
 
 ### W4: Docs say 5 minutes and the warm-up
 
-- [ ] Rewrite each sentence PR #295 changed (`git diff fed31fc1 39678fdc -- docs`) to the 5-minute period:
+- [x] Rewrite each sentence PR #295 changed (`git diff fed31fc1 39678fdc -- docs`) to the 5-minute period:
   - `docs/architecture.md` 46-48: cached at the edge for 5 minutes, plus 30 days of stale-while-revalidate:
     after the 5 minutes the stored copy is served at once while a fresh one is drawn in the background. Add:
     after each production deploy, the deploy script requests every sitemap address once, so the new version's

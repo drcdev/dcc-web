@@ -133,6 +133,13 @@ Settings, Builds, the build command is `pnpm run build`, the production deploy c
 `pnpm run deploy:production`, and the preview command is `pnpm run deploy:preview`. Preview builds are on.
 `PUBLIC_TURNSTILE_SITE_KEY` is a build variable, set for production and for previews.
 
+Once Wrangler's deploy has returned, `deploy:production` waits 30 seconds and then warms the cache. It reads
+`/sitemap.xml` on `https://www.doncoleman.ca` and requests each address on that host, plus `/`, once (GET, 4 at a
+time, 15 seconds each, user agent `cache-warm/1`; `scripts/deploy/warm.ts`). It logs one line,
+`Cache warm-up: N addresses, M stored, K failed.`, or `Cache warm-up skipped: the sitemap did not load.`, and
+never changes the deploy's exit code. A failed deploy step means no warm-up, and preview deploys warm nothing. A
+failed warm-up costs only a slower first visit. Pages a publish purges stay uncached until their first visit.
+
 `deploy:preview` derives an alias from the branch name, applies the preview migrations and runs
 `wrangler preview`. It refuses to run on `main`. The preview address is
 `https://<alias>-dcc-web.<subdomain>.workers.dev`. The Workers Builds API token may need the Workers AI
@@ -444,8 +451,8 @@ What the routine settled, found in E0 of `docs/complexity-review.md`:
 
 ## After a publish
 
-Posts are drawn on request and cached at Cloudflare's edge for 7 days, with a further 30 days
-during which the stored copy is served at once while a fresh one is drawn in the background (`src/config/cache.ts`). Every
+Posts are drawn on request and cached at Cloudflare's edge: a stored copy is fresh for 5 minutes, then served at once for up to 30 more days
+while a fresh one is drawn in the background (`src/config/cache.ts`). Every
 page that shows posts carries the `posts` tag, and a post page and its question source also carry the
 entry's own id. When a post is published, edited or unpublished, EmDash purges the `posts` tag and the
 entry's id, so the post page, the listings, the home page, About, the feed and the sitemap draw the
@@ -468,20 +475,20 @@ purges `career_steps`. The home page carries `now` and `reading_paths`, and Abou
 the change shows on the next request. Nothing is purged by hand.
 
 - A change that purges nothing still shows: a picture's alt text or caption edited in the media library
-  shows after the 7-day lifetime ends, on the request after the background redraw (the first request after it still gets the stored copy and starts the redraw); a purge or a deploy shows it sooner. So does renaming a
+  shows on the request after the background redraw that the first visit after 5 minutes starts (that first visit still gets the stored copy); a purge or a deploy shows it sooner. So does renaming a
   Tag's label in the admin: it purges only EmDash's `emdash:taxonomy:tag` tag, which no page carries, so
-  the pills and the Projects filter show the new label only when the 7 days end, or after a deploy. (Assigning a Tag to an entry or
+  the pills and the Projects filter show the new label after the background redraw that the first visit after 5 minutes starts, or after a deploy. (Assigning a Tag to an entry or
   removing it does purge the `projects` tag.)
 - A change in code or files (topic settings, templates)
-  arrives with a deploy, and a deploy starts with an empty cache (Cloudflare keys the Worker cache per Worker version, so a copy from an older version is never served), so it shows once the deploy is live.
+  arrives with a deploy, and a deploy starts with an empty cache (Cloudflare keys the Worker cache per Worker version, so a copy from an older version is never served), so it shows once the deploy is live. The deploy then warms the cache: it requests the sitemap's pages once (see Workers Builds).
 - Restoring a revision purges nothing, and neither does changing media (see the first item above for alt text).
-  Such a page may stay stale until its 7-day cache lifetime ends or the next deploy.
+  Such a page may stay stale until the first visit after 5 minutes has drawn a fresh copy, or the next deploy.
 - A purge can be refused for rate. On Cloudflare's Free plan (the zone's plan) Cloudflare allows 5 purge requests a
   minute for the account, with a burst of 25. Workers Paid does not change this; Pro and higher zone plans allow more
   (https://developers.cloudflare.com/cache/how-to/purge-cache/). Cloudflare's page does not say what a refused
   purge returns. The earlier build notes found that EmDash does not retry one and no error shows, so a page can
-  stay stale until its cache lifetime ends. Publish several entries in a row slowly, and if a page looks stale,
-  publish it again (a missed purge is not self-correcting for up to 7 days: no visit corrects it inside that time).
+  stay stale until the first visit after 5 minutes. Publish several entries in a row slowly, and if a page looks stale,
+  publish it again (a missed purge corrects itself on the first visit after 5 minutes, and that visit still sees the old copy; publishing again makes it show at once).
 - A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
 - Worker Previews are never cached, so on a preview address every change shows on the next request.
 
