@@ -97,15 +97,11 @@ instead of a literal, so a future change edits one test; not done here to keep t
 - Files: none.
 - Test: `no behaviour: n/a (live check; needs the edge cache, which no local or CI run has)`.
 
-[NEEDS DECISION] Where the UPDATING check runs. `docs/operations.md` (lines 37 and 486) says Worker
-Previews on `workers.dev` are never edge-cached, so the preview cannot return UPDATING or HIT at all.
-Options:
-1. (Recommended) Check the header value on the preview before approval, and the UPDATING behaviour on
-   production after the merge (W3 as written). The change is harmless if Cloudflare does not honour the
-   window for Worker responses (a request after 5 minutes waits for a draw, as today), so a post-merge
-   check costs nothing to fail.
-2. Check UPDATING on the preview as originally asked, accepting it will show no cache status and prove
-   nothing.
+Where the check runs (Don's decision, 2026-12-11: production after merge). `docs/operations.md` (lines 37
+and 486) says Worker Previews on `workers.dev` are never edge-cached, so the preview cannot return UPDATING
+or HIT. Before approval, the preview check only confirms the header reads `stale-while-revalidate=2592000`.
+The UPDATING check runs on production after the merge. The change is harmless if Cloudflare does not honour
+the window for Worker responses (a request after 5 minutes waits for a draw, as today).
 
 ## Risks
 
@@ -129,3 +125,5 @@ Options:
 - `docs/complexity-review.md` row F3 and `specs/` are historical and left alone; `docs/testing.md` has no
   pin of the value.
 - Three work items: value with tests and comment, docs, live check.
+- Don chose on 2026-12-11 to run the UPDATING check on production after the merge; the preview check
+  confirms only the header value.
