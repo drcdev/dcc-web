@@ -278,42 +278,7 @@ now; they are Don's to keep when he edits:
   add another.
 - A step's end month is not before its start month.
 
-**Removing the E3 fields (Don only).** The site no longer reads twelve fields: on `projects` "Description" (`description`), "Share image" (`share_image`), "List image description" (`list_image_description`), "Replaced by (name)" (`replaced_by_name`) and "Replaced by (address)" (`replaced_by_url`); on `pages` `description` and `share_image`; on `career_steps` `decision`, `changed`, `wish` and `next_move`; on `now` `updated`. The first live reading (10 December 2026) showed every page and project already drew the site default share image and every list picture on `/projects/` an empty alt, so no value from these fields was drawn. Do the preview steps before approving the pull request and the production steps only after the second live reading has matched. No agent does these steps. Each `remove-field` run cannot be undone except by a restore, so take the undo point or backup first. Run everything from the repository root in your own shell, with your tokens exported there. The first command, every time, uses the `.nvmrc` Node:
-
-```sh
-source ~/.nvm/nvm.sh && nvm use
-```
-
-1. Look at the branch preview, `https://br-061-small-removals-dcc-web.drc-dev.workers.dev`: `/`, `/about/`, `/projects/`, a project story and `/contact/`. The Now block shows "Updated" with the entry's last-change date; the timeline shows scope and lists but no "Key decision", "What changed in how I worked", "What I wish I'd known" or "The skill that led to the next move"; pages and projects draw as before.
-2. Record the preview undo point (it prints a Time Travel bookmark) and get the Access headers for the preview.
-   ```sh
-   pnpm exec wrangler d1 time-travel info dcc-web-content-preview --env-file /dev/null
-   cloudflared access login https://br-061-small-removals-dcc-web.drc-dev.workers.dev
-   export EMDASH_HEADERS="cf-access-token: $(cloudflared access token -app=https://br-061-small-removals-dcc-web.drc-dev.workers.dev)"
-   ```
-3. Run the four preview removals, one collection per run.
-   ```sh
-   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-061-small-removals-dcc-web.drc-dev.workers.dev projects description share_image list_image_description replaced_by_name replaced_by_url
-   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-061-small-removals-dcc-web.drc-dev.workers.dev pages description share_image
-   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-061-small-removals-dcc-web.drc-dev.workers.dev career_steps decision changed wish next_move
-   node scripts/operations/model-change.ts remove-field --to preview --preview-url https://br-061-small-removals-dcc-web.drc-dev.workers.dev now updated
-   ```
-4. Clear the four old patterns in the preview admin, `https://br-061-small-removals-dcc-web.drc-dev.workers.dev/_emdash/admin`: **Content Types**, then **Now**, then the pencil button **Edit Working on field**. Under **Validation**, empty the **Pattern (Regex)** box (leave **Maximum characters** at 200 and **Required** on), then press **Update Field**. Repeat for **Edit Reading field**, **Edit MBA research field** and **Edit AI experiments field**.
-5. Look at the branch preview pages again: nothing should change. In the preview admin, open a project, a page, a career step and the Now entry: the removed fields are gone, and a line break in "Working on" saves. If the old pattern survives, stop and report; there is no code workaround.
-6. In the production admin, `https://www.doncoleman.ca/_emdash/admin`, open Pages, then "Work with me" (the draft `/work-with-me/`), and check that its SEO panel **Description** holds the text the old Description field held.
-7. Approve the pull request. After it has merged and production has deployed, wait for the orchestrator to report that the second live reading matched the first. Only then back up production, get the production Access headers and run the four production removals. Each run asks for the database name: type `dcc-web-content`.
-   ```sh
-   bash scripts/operations/backup-content.sh
-   cloudflared access login https://www.doncoleman.ca/_emdash/admin
-   export EMDASH_HEADERS="cf-access-token: $(cloudflared access token -app=https://www.doncoleman.ca/_emdash/admin)"
-   node scripts/operations/model-change.ts remove-field --to production projects description share_image list_image_description replaced_by_name replaced_by_url
-   node scripts/operations/model-change.ts remove-field --to production pages description share_image
-   node scripts/operations/model-change.ts remove-field --to production career_steps decision changed wish next_move
-   node scripts/operations/model-change.ts remove-field --to production now updated
-   ```
-8. Clear the same four patterns in `https://www.doncoleman.ca/_emdash/admin` with the labels of step 4, then look at `/`, `/about/`, `/projects/` and a project story. Nothing should change.
-
-After a partial run (a command that stopped part-way), run it again with only the fields left; the log in `.cache/operations/` names each one removed. Optionally, as for E2, take a second backup and run `node scripts/operations/model-change.ts baseline ~/Backups/dcc-web/<the UTC stamp the backup printed>`, which should show no diff.
+**Where the E3 fields went.** The twelve fields the site no longer reads (on `projects` `description`, `share_image`, `list_image_description`, `replaced_by_name` and `replaced_by_url`; on `pages` `description` and `share_image`; on `career_steps` `decision`, `changed`, `wish` and `next_move`; on `now` `updated`) were removed from the preview and production databases on 11 December 2026 with `model-change.ts remove-field`, and Don cleared the four old patterns on the Now one-line fields in both admins. The procedure is in git history (#290).
 
 **Where the first entries came from.** The seven career steps, two reading paths and the Now entry were
 moved in slice 11 by a one-off script, removed in slice 12; its record is in git history.

@@ -103,7 +103,7 @@ passages still describe the runs as to come; this chore marks E1 and E3 done and
 
 ### W1: Mark E1 and E3 done and retire the pending E3 steps
 
-- [ ] Edit rows E1 and E3 in `docs/complexity-review.md`, shrink the E3 steps in `docs/writing.md`
+- [x] Edit rows E1 and E3 in `docs/complexity-review.md`, shrink the E3 steps in `docs/writing.md`
   (lines 281–316) to a past-tense note, and make the "Fields removed in E3" bullet of
   `docs/content-model.md` past tense, per acceptance 1–6. State only the facts in Goal, with the
   dates and times as given; do not claim the `baseline` check ran.
