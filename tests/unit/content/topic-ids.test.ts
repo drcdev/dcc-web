@@ -1,7 +1,7 @@
 // Pure helpers for topic ids (data-model.md "Free-form topic" and "Post";
 // FR-011, FR-012). No framework needed.
 import { describe, expect, it } from "vitest";
-import { mainTopic, orderTopics } from "../../../src/lib/content/topic-ids.ts";
+import { orderTopics } from "../../../src/lib/content/topic-ids.ts";
 
 describe("orderTopics", () => {
   it("puts the series first and keeps the others in written order", () => {
@@ -14,17 +14,5 @@ describe("orderTopics", () => {
     const input = ["agentic-ai", "convergence"];
     orderTopics(input);
     expect(input).toEqual(["agentic-ai", "convergence"]);
-  });
-});
-
-describe("mainTopic", () => {
-  it("is the series id when there is one", () => {
-    expect(mainTopic(["agentic-ai", "convergence"])).toBe("convergence");
-  });
-  it("is the first controlled id when there is no series", () => {
-    expect(mainTopic(["cloud-cost", "agentic-ai", "compliant-data"])).toBe("agentic-ai");
-  });
-  it("is undefined when every topic is free-form", () => {
-    expect(mainTopic(["cloud-cost", "security"])).toBeUndefined();
   });
 });

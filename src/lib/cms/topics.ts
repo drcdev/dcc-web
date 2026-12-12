@@ -1,6 +1,6 @@
 // Topic pills from an EmDash entry's Categories (FR-012; data-model.md "TopicRef"). Pure: the
 // settings list is passed in, so this runs without the CMS or Astro. Tags are ignored on posts.
-import type { Palette, Topic } from "../../config/topics.ts";
+import type { Topic } from "../../config/topics.ts";
 import { topics as defaultTopics } from "../../config/topics.ts";
 
 /** What the templates read from one category term of an entry. */
@@ -15,12 +15,8 @@ export type TermsByTaxonomy = Partial<Record<string, readonly TermLike[]>>;
 export interface TopicRef {
   /** The term's slug, which is the topic's address segment. */
   id: string;
-  /** Present only when the topic has a settings entry. */
-  colour?: Palette;
   /** True for the two series. */
   series: boolean;
-  /** True when the topic has no settings entry. */
-  freeForm: boolean;
 }
 
 /**
@@ -36,29 +32,11 @@ export function topicsFromTerms(terms: TermsByTaxonomy | undefined, topics: read
     seen.add(term.slug);
     const setting = topics.find((topic) => topic.id === term.slug);
     refs.push(
-      setting
-        ? { id: setting.id, colour: setting.colour, series: setting.series === true, freeForm: false }
-        : { id: term.slug, series: false, freeForm: true },
+      { id: term.slug, series: setting !== undefined },
     );
   }
   const firstSeries = topics.find((topic) => topic.series === true && seen.has(topic.id))?.id;
   return refs.filter((ref) => !ref.series || ref.id === firstSeries);
-}
-
-/**
- * The ids that have a topic page at `/writing/topics/<id>/`: every non-series topic in the settings that has
- * a Category term (a topic with no posts still has its page), then each other category a post uses that has
- * a term, sorted. An address with no term is not a topic. A series has its own address and is never listed here.
- */
-export function topicPageIds(
-  posts: readonly { topics: readonly string[]; categories?: readonly string[] }[],
-  settings: readonly Topic[],
-  terms: readonly TopicTerm[] | undefined,
-): string[] {
-  const controlled = settings.filter((topic) => topic.series !== true && hasTopicTerm(topic.id, terms)).map((topic) => topic.id);
-  const known = new Set(settings.map((topic) => topic.id));
-  const freeForm = [...new Set(posts.flatMap((post) => post.categories ?? post.topics))].filter((id) => !known.has(id) && hasTopicTerm(id, terms)).sort();
-  return [...controlled, ...freeForm];
 }
 
 /**
@@ -70,7 +48,7 @@ export function pillRowIds(
   terms: readonly TopicTerm[] | undefined,
   settings: readonly Topic[] = defaultTopics,
 ): string[] {
-  const rows = plainTopicPageIds(terms, settings).flatMap((id) => {
+  const rows = topicPageIds(terms, settings).flatMap((id) => {
     const count = posts.filter((post) => isInTopic(post, id)).length;
     return count > 0 ? [{ id, count, name: shownTopic(id, terms, settings)?.name ?? id }] : [];
   });
@@ -80,7 +58,7 @@ export function pillRowIds(
 }
 
 /** Every non-series term's slug, once each, sorted A to Z: the ids that have a topic page at `/writing/topics/<id>/`. */
-export function plainTopicPageIds(terms: readonly TopicTerm[] | undefined, settings: readonly Topic[] = defaultTopics): string[] {
+export function topicPageIds(terms: readonly TopicTerm[] | undefined, settings: readonly Topic[] = defaultTopics): string[] {
   const series = new Set(settings.filter((topic) => topic.series === true).map((topic) => topic.id));
   return [...new Set((terms ?? []).map((term) => term.slug))].filter((slug) => !series.has(slug)).sort();
 }
@@ -117,15 +95,13 @@ export interface ShownTopic {
   id: string;
   name: string;
   description: string | undefined;
-  colour: Palette | undefined;
   series: boolean;
-  freeForm: boolean;
 }
 
 /**
  * The name and description a topic shows, exactly as the Category term stores them: the label (the address when
  * the label is blank) and the description (`undefined` when blank). `undefined` when the address has no term.
- * Colour, series and free-form come from settings only.
+ * Series comes from settings only.
  */
 export function shownTopic(id: string, terms: readonly TopicTerm[] | undefined, settings: readonly Topic[] = defaultTopics): ShownTopic | undefined {
   const term = (terms ?? []).find((candidate) => candidate.slug === id);
@@ -135,8 +111,6 @@ export function shownTopic(id: string, terms: readonly TopicTerm[] | undefined, 
     id,
     name: typeof term.label === "string" && term.label.trim() !== "" ? term.label : term.slug,
     description: typeof term.description === "string" && term.description.trim() !== "" ? term.description : undefined,
-    colour: setting?.colour,
     series: setting?.series === true,
-    freeForm: setting === undefined,
   };
 }

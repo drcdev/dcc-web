@@ -8,11 +8,11 @@ export const prerender = false;
 // all posts (the markup is in components/post/TopicPage.astro).
 import TopicPage from "../../../../components/post/TopicPage.astro";
 import { readPostListing } from "../../../../lib/cms/post-listing.ts";
-import { isInTopic, plainTopicPageIds } from "../../../../lib/cms/topics.ts";
+import { isInTopic, topicPageIds } from "../../../../lib/cms/topics.ts";
 
 const id = Astro.params.topic ?? "";
 const listing = await readPostListing(Astro, (posts, terms) =>
-  plainTopicPageIds(terms).includes(id) ? posts.filter((post) => isInTopic(post, id)) : undefined,
+  topicPageIds(terms).includes(id) ? posts.filter((post) => isInTopic(post, id)) : undefined,
 );
 if (listing instanceof Response) return listing;
 ---
