@@ -83,11 +83,11 @@ whole seeded Playwright suite.
 
 ### Tests first (seen to fail)
 
-- [ ] T016 [P] [US1] [layer: component] Add cases to `tests/component/BaseLayout.test.ts`: header name, footer name and copyright, document title (home alone, suffix elsewhere), share title, `og:site_name`, meta and `og:description` from the tagline, footer social links with fixed names, from a settings view; no `site` draws today's values (FR-003 to FR-005, FR-012, FR-013)
-- [ ] T017 [P] [US3] [layer: component] In the same file: a view with a usable media image gives `og:image` = the sized `/_image` address and `og:image:alt` = the picture's alt; a page that passes its own `image`/`imageAlt` keeps it (FR-006, FR-007)
-- [ ] T018 [P] [US4] [layer: component] Add a case to `tests/component/ServerError.test.ts`: the 500 page with a rejected settings read draws "Don Coleman", the `drcdev` links and the code description, and answers 500 (FR-010)
-- [ ] T019 [P] [US1] [layer: e2e (seeded 4321; a real EmDash is the only place the real `getSiteSettingsWithCacheHint` shape and the setup call's effect show)] In `tests/e2e/chrome-seeded.spec.ts` add a "site settings" describe: header and footer name, a title suffix, `og:site_name`, the tagline as default description, the two social addresses in the footer, home card and contact page, and `og:image` still `og-default.png` (FR-003 to FR-006, SC-002); add `emdash:settings` to the "menu cache tags (GC2)" loop's list (FR-008, SC-003)
-- [ ] T020 [US1] [layer: e2e (seeded 4321)] Move the expected values to `FIXTURE_SITE` from `tests/helpers/fixture-settings.ts`; each assertion keeps its element and comparison, and only the expected value changes:
+- [x] T016 [P] [US1] [layer: component] Add cases to `tests/component/BaseLayout.test.ts`: header name, footer name and copyright, document title (home alone, suffix elsewhere), share title, `og:site_name`, meta and `og:description` from the tagline, footer social links with fixed names, from a settings view; no `site` draws today's values (FR-003 to FR-005, FR-012, FR-013)
+- [x] T017 [P] [US3] [layer: component] In the same file: a view with a usable media image gives `og:image` = the sized `/_image` address and `og:image:alt` = the picture's alt; a page that passes its own `image`/`imageAlt` keeps it (FR-006, FR-007)
+- [x] T018 [P] [US4] [layer: component] Add a case to `tests/component/ServerError.test.ts`: the 500 page with a rejected settings read draws "Don Coleman", the `drcdev` links and the code description, and answers 500 (FR-010)
+- [x] T019 [P] [US1] [layer: e2e (seeded 4321; a real EmDash is the only place the real `getSiteSettingsWithCacheHint` shape and the setup call's effect show)] In `tests/e2e/chrome-seeded.spec.ts` add a "site settings" describe: header and footer name, a title suffix, `og:site_name`, the tagline as default description, the two social addresses in the footer, home card and contact page, and `og:image` still `og-default.png` (FR-003 to FR-006, SC-002); add `emdash:settings` to the "menu cache tags (GC2)" loop's list (FR-008, SC-003)
+- [x] T020 [US1] [layer: e2e (seeded 4321)] Move the expected values to `FIXTURE_SITE` from `tests/helpers/fixture-settings.ts`; each assertion keeps its element and comparison, and only the expected value changes:
   - `tests/e2e/shell.spec.ts`: `siteName` (l. 55), name link focus (l. 157), social table (l. 221 to 222), copyright line (l. 261), LinkedIn tab stop (l. 325, 327)
   - `tests/e2e/seo-seeded.spec.ts`: `og:site_name` (l. 72, 111)
   - `tests/e2e/pages-seeded.spec.ts`: meta and `og:description` of the page with no description (l. 84, 86) expect the fixture tagline (FR-004); the `og-default.png` check (l. 88) stays as is
@@ -99,9 +99,9 @@ whole seeded Playwright suite.
 
 ### Implementation
 
-- [ ] T021 [US1] Edit `src/layouts/BaseLayout.astro`: resolve `navigation.site` (or `codeSiteSettings`), pass name, description and social to Seo, SiteHeader and SiteFooter; when the page passed no `image`, use `defaultShareImage` and pass `image` and `imageAlt` as a pair (plan Decisions 5, 6)
-- [ ] T022 [P] [US1] Edit `src/layouts/PageLayout.astro` to pass `navigation.site?.social` to `HomeIntro`, and `src/layouts/templates/ContactPage.astro` to pass it to `ContactForm`
-- [ ] T023 [US4] Edit `src/pages/500.astro`: the catch sets `{ header: [], footer: [], site: codeSiteSettings }`; comment that stage 2 must keep `codeSiteSettings` and this catch (plan Decision 7)
+- [x] T021 [US1] Edit `src/layouts/BaseLayout.astro`: resolve `navigation.site` (or `codeSiteSettings`), pass name, description and social to Seo, SiteHeader and SiteFooter; when the page passed no `image`, use `defaultShareImage` and pass `image` and `imageAlt` as a pair (plan Decisions 5, 6)
+- [x] T022 [P] [US1] Edit `src/layouts/PageLayout.astro` to pass `navigation.site?.social` to `HomeIntro`, and `src/layouts/templates/ContactPage.astro` to pass it to `ContactForm`
+- [x] T023 [US4] Edit `src/pages/500.astro`: the catch sets `{ header: [], footer: [], site: codeSiteSettings }`; comment that stage 2 must keep `codeSiteSettings` and this catch (plan Decision 7)
 
 **Checkpoint**: component and targeted seeded specs green; every moved assertion passes against the fixture values.
 

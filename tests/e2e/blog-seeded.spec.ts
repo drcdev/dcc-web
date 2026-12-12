@@ -13,6 +13,7 @@
 // seed/fixtures.json.
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 
 const POST = "/writing/every-part/";
 const POST_TITLE = "Every part of a post";
@@ -151,7 +152,7 @@ test.describe("landing page", () => {
   test("advertises the feed in the head, and has its own title, description and canonical address", async ({ page }) => {
     await page.goto(LANDING);
     await expect(page.locator('head link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute("href", /\/writing\/rss\.xml$/);
-    expect(await page.title()).toBe("Writing · Don Coleman");
+    expect(await page.title()).toBe(`Writing · ${SETTINGS.name}`);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /compliant data/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/writing\/$/);
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "website");
@@ -187,7 +188,7 @@ test.describe("all posts page", () => {
     await expect(page.locator("main h1")).toHaveText("All posts");
     await expect(page.locator("main").getByRole("navigation", { name: "Topics" })).toBeVisible();
     await expect(page.locator('head link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute("href", /\/writing\/rss\.xml$/);
-    expect(await page.title()).toBe("All posts · Don Coleman");
+    expect(await page.title()).toBe(`All posts · ${SETTINGS.name}`);
     await expect(page.locator('#primary-nav-list a[href="/writing/"]')).toHaveAttribute("aria-current", "true");
   });
 
@@ -219,7 +220,7 @@ test.describe("topic page", () => {
     await expect(main.locator("h1")).toHaveText(TOPIC_NAME);
     await expect(main.getByRole("navigation", { name: "Topics" })).toHaveCount(0);
     await expect(main.locator("[data-post-card]").first()).toBeVisible();
-    expect(await page.title()).toBe(`${TOPIC_NAME} · Don Coleman`);
+    expect(await page.title()).toBe(`${TOPIC_NAME} · ${SETTINGS.name}`);
   });
 });
 
@@ -405,7 +406,7 @@ test.describe("series pages", () => {
       await expect(main.locator(`[data-series-banner="${series.id}"]`)).toBeVisible();
       await expect(main.locator("h1")).toHaveText(series.name);
       await expect(main.getByRole("navigation", { name: "Topics" })).toHaveCount(0);
-      expect(await page.title()).toBe(`${series.name} · Don Coleman`);
+      expect(await page.title()).toBe(`${series.name} · ${SETTINGS.name}`);
       await expect(page.locator("link[rel=canonical]")).toHaveAttribute("href", new RegExp(`${path}$`));
     });
 
@@ -490,7 +491,7 @@ test.describe("topic wording from the Category terms (spec 062)", () => {
     const { label, description } = termOf("convergence");
     await page.goto("/writing/convergence/");
     await expect(page.locator("main h1")).toHaveText(label);
-    expect(await page.title()).toBe(`${label} · Don Coleman`);
+    expect(await page.title()).toBe(`${label} · ${SETTINGS.name}`);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", description!);
   });
 
@@ -520,7 +521,7 @@ test.describe("topic wording from the Category terms (spec 062)", () => {
     const { label, description } = termOf("compliant-data");
     await page.goto("/writing/topics/compliant-data/");
     await expect(page.locator("main h1")).toHaveText(label);
-    expect(await page.title()).toBe(`${label} · Don Coleman`);
+    expect(await page.title()).toBe(`${label} · ${SETTINGS.name}`);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", description!);
     await expect(page.locator("main [data-topic-banner]")).toContainText(description!);
     await page.goto(POST);

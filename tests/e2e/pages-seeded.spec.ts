@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test, expect, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
-import { site } from "../../src/config/site.ts";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 import { headerRules } from "../helpers/headers";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
 
@@ -81,9 +81,9 @@ test.describe("every page (T1 to T4, T8)", () => {
   test("T3 the title comes from the page, the description and image fall to the site defaults, and the sharing tags are present", async ({ page }) => {
     await page.goto("/work-with-me/");
     await expect(page).toHaveTitle(/^Work with me\b/);
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", site.defaultDescription);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", SETTINGS.description);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Work with me/);
-    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", site.defaultDescription);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", SETTINGS.description);
     // No panel image set: the site default.
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /og-default\.png$/);
   });

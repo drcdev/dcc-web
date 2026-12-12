@@ -4,6 +4,7 @@
 // "Footer").
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { FIXTURE_HOME_BUTTON, FIXTURE_HOME_SECOND_BUTTON, FIXTURE_SITE, MENU_BUTTON, NAV_LIST, PRIMARY, SHELL_TEMPLATES } from "./templates.ts";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 
 // Slice 9 (T029): the shell is checked on the seeded fixture pages (4321), whose header and footer come from
 // EmDash's menus and whose home page is the seeded `pages` entry. `/` below is the fixture home page.
@@ -52,7 +53,7 @@ test.describe("header on the representative templates", () => {
       await page.goto(template.path);
       const snapshot = await headerSnapshot(page);
       expect(snapshot).toEqual({
-        siteName: "Don Coleman",
+        siteName: SETTINGS.name,
         siteHref: "/",
         links: PRIMARY.map((p) => [...p]),
       });
@@ -154,7 +155,7 @@ test.describe("activation", () => {
     // would otherwise resolve before Enter's navigation actually happens,
     // leaving it in flight to collide with the next iteration's `page.goto`.
     await page.goto("/?before-header-name");
-    await page.getByRole("link", { name: "Don Coleman", exact: true }).first().focus();
+    await page.getByRole("link", { name: SETTINGS.name, exact: true }).first().focus();
     await Promise.all([
       page.waitForURL((url) => url.pathname === "/" && url.search === ""),
       page.keyboard.press("Enter"),
@@ -218,8 +219,8 @@ const FOOTER_LINKS = [
 ] as const;
 
 const SOCIAL_LINKS = [
-  ["GitHub", "https://github.com/drcdev"],
-  ["LinkedIn", "https://www.linkedin.com/in/drcdev"],
+  ["GitHub", SETTINGS.github],
+  ["LinkedIn", SETTINGS.linkedin],
 ] as const;
 
 /** Footer focus stops in visual order: site name, site links, theme switch, social links. */
@@ -258,7 +259,7 @@ test.describe("footer on the representative templates", () => {
       for (const [name, href] of [...FOOTER_LINKS, ...SOCIAL_LINKS]) {
         await expect(footer.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
       }
-      await expect(footer).toContainText(`© ${new Date().getFullYear()} Don Coleman. All rights reserved.`);
+      await expect(footer).toContainText(`© ${new Date().getFullYear()} ${SETTINGS.name}. All rights reserved.`);
       await expect(footer.getByRole("button", { name: /^Theme: / })).toBeVisible();
     });
 
@@ -322,9 +323,9 @@ test.describe("footer on the representative templates", () => {
       await page.keyboard.press("Tab");
       const stop = await footerStop(page);
       seen.push(stop);
-      if (stop === "https://www.linkedin.com/in/drcdev") break;
+      if (stop === SETTINGS.linkedin) break;
     }
-    expect(seen.at(-1)).toBe("https://www.linkedin.com/in/drcdev");
+    expect(seen.at(-1)).toBe(SETTINGS.linkedin);
     // Each stop is visited once on the way down (the header and footer each link "/" twice or once).
     // The home card's buttons repeat header links (their addresses come from the seeded home-buttons menu),
     // so those stops may repeat too. The Now section's "open to" line links /contact/, which the header also

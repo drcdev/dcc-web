@@ -18,6 +18,7 @@ import { FIXTURE_SITE, SHELL_TEMPLATES, TEMPLATES } from "./templates.ts";
 import { expectThemeClass, setTheme, type Theme } from "./color-theme.ts";
 import { recordCspViolations, cspViolations } from "./csp-violations.ts";
 import { stubQuestionsApi, type StubResponse } from "./questions-stub.ts";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },
@@ -554,7 +555,7 @@ test.describe("portfolio states", () => {
 // tests read structure, sizes, durations, borders and alt text, which no theme changes, so each runs once, in the default
 // theme; colour and contrast per theme are axe's, in the sitemap scan (issue #261).
 test.describe("blog templates (FR-019, FR-047 to FR-054)", () => {
-  const SUFFIX = " · Don Coleman";
+  const SUFFIX = ` · ${SETTINGS.name}`;
 
   const noSidewaysScroll = async (page: Page) => {
     const { scrollWidth, clientWidth } = await page.evaluate(() => ({
@@ -927,7 +928,7 @@ test.describe("blog templates (FR-019, FR-047 to FR-054)", () => {
 //       the real routes. The probe's states are not in the sitemap and the empty-menu variant has no menu to open, so
 //       its whole describe is kept.
 test.describe("blog states the default views do not show", () => {
-  const SUFFIX = " · Don Coleman";
+  const SUFFIX = ` · ${SETTINGS.name}`;
   const stripScripts = (html: string) => html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
   const SIZES = WIDTHS;
 

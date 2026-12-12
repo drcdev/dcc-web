@@ -61,7 +61,7 @@ const featureCaption = (feature as { caption?: string } | undefined)?.caption;
   <article class="mx-auto">
     {
       intro ? (
-        <HomeIntro intro={intro} />
+        <HomeIntro intro={intro} social={navigation.site?.social} />
       ) : (
         <section class="mx-auto mb-8 max-w-screen-lg">
           <h1 class="my-4 text-5xl font-bold break-words text-dusk-900 dark:text-white">{page.title}</h1>

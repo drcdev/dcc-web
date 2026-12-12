@@ -6,6 +6,7 @@
 // the beacon is blocked.
 import { test, expect, type Page } from "@playwright/test";
 import { cspViolations, recordCspViolations } from "./csp-violations.ts";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 
 const BEACON_ORIGIN = "https://static.cloudflareinsights.com";
 const BEACON_URL = `${BEACON_ORIGIN}/beacon.min.js`;
@@ -111,7 +112,7 @@ test("with the beacon blocked, pages, navigation and the theme switch still work
   await expect(page).toHaveURL(/\/writing\/$/);
   // The writing landing page exists since spec 008 (it was the not-found page before).
   await expect(page.getByRole("heading", { level: 1, name: "Writing" })).toBeVisible();
-  await page.getByRole("banner").getByRole("link", { name: "Don Coleman" }).click();
+  await page.getByRole("banner").getByRole("link", { name: SETTINGS.name }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(html).not.toHaveClass(/(^|\s)dark(\s|$)/);
 

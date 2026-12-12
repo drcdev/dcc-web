@@ -24,6 +24,7 @@
 // this server (the image endpoint refuses its host), so cards have no srcset to choose from; the widths the
 // card asks for are tests/component/post/PostCard.test.ts.
 import { test, expect, type Page } from "@playwright/test";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 
 const LANDING = "/writing/";
 const TEXT_ONLY = "/writing/text-only/";
@@ -110,7 +111,7 @@ test.describe("plain topic page on the fixture site", () => {
       .locator("[data-post-card] h2 a")
       .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
     expect(hrefs).toEqual(["/writing/fixture-post-13/"]);
-    expect(await page.title()).toBe("Cloud costs · Don Coleman");
+    expect(await page.title()).toBe(`Cloud costs · ${SETTINGS.name}`);
   });
 
   test("reaches the page from the pill on the post's card", async ({ page }) => {
