@@ -3,7 +3,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import TopicBanner from "../../../src/components/post/TopicBanner.astro";
-import { topics } from "../../../src/config/topics.ts";
+import { plainTopicStyle } from "../../../src/components/post/topic-styles.ts";
 import { todayTerm, topicLocals } from "../../helpers/topic-terms.ts";
 import { tags, textOf } from "../html.ts";
 
@@ -15,16 +15,20 @@ beforeAll(async () => {
 const cloudCost = { topicTerms: [{ slug: "cloud-cost", label: "Cloud cost" }] } as unknown as App.Locals;
 
 describe("TopicBanner", () => {
-  it.each(topics)("shows the h1 name and the description of $id, marked data-topic-banner", async (topic) => {
-    const html = await container.renderToString(TopicBanner, { props: { topic: topic.id }, locals: topicLocals as unknown as App.Locals });
+  const plainIds = ["compliant-data", "technology-teams", "agentic-ai", "healthtech-leadership"];
+
+  it.each(plainIds)("shows the h1 name and the description of %s, marked data-topic-banner, in mist", async (id) => {
+    const html = await container.renderToString(TopicBanner, { props: { topic: id }, locals: topicLocals as unknown as App.Locals });
+    expect(tags(html).filter((t) => "data-topic-banner" in t.attrs)[0]!.attrs.class).toContain(plainTopicStyle.banner);
     expect(tags(html).filter((t) => "data-topic-banner" in t.attrs)).toHaveLength(1);
     expect(tags(html).filter((t) => t.name === "h1")).toHaveLength(1);
-    expect(textOf(html, "h1")).toBe(todayTerm(topic.id).label);
-    expect(textOf(html.slice(html.indexOf("</h1>")), "p")).toBe(todayTerm(topic.id).description);
+    expect(textOf(html, "h1")).toBe(todayTerm(id).label);
+    expect(textOf(html.slice(html.indexOf("</h1>")), "p")).toBe(todayTerm(id).description);
   });
 
-  it("renders a free-form topic as a plain banner with a sentence-case label and the same headings", async () => {
+  it("renders an unknown address as a mist banner with the label as stored and the same headings", async () => {
     const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" }, locals: cloudCost });
+    expect(tags(html).filter((t) => "data-topic-banner" in t.attrs)[0]!.attrs.class).toContain(plainTopicStyle.banner);
     expect(tags(html).filter((t) => "data-topic-banner" in t.attrs)).toHaveLength(1);
     expect(tags(html).filter((t) => t.name === "h1")).toHaveLength(1);
     expect(textOf(html, "h1")).toBe("Cloud cost");
@@ -32,18 +36,18 @@ describe("TopicBanner", () => {
     expect(tags(html).filter((t) => t.name === "p")).toHaveLength(1);
   });
 
-  it("adds the page number to a free-form topic's name", async () => {
+  it("adds the page number to an unknown address's name", async () => {
     const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost", page: 2 }, locals: cloudCost });
     expect(textOf(html, "h1")).toBe("Cloud cost, page 2");
   });
 
-  it.each(topics)("has no image in the banner of $id (FR-004)", async (topic) => {
-    const html = await container.renderToString(TopicBanner, { props: { topic: topic.id }, locals: topicLocals as unknown as App.Locals });
+  it.each(plainIds)("has no image in the banner of %s (FR-004)", async (id) => {
+    const html = await container.renderToString(TopicBanner, { props: { topic: id }, locals: topicLocals as unknown as App.Locals });
     expect(html).not.toContain("<img");
     expect(html).not.toContain("data-series-image");
   });
 
-  it("has no image in the banner of a free-form topic", async () => {
+  it("has no image in the banner of an unknown address", async () => {
     const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" }, locals: cloudCost });
     expect(html).not.toContain("<img");
   });
@@ -63,7 +67,7 @@ describe("TopicBanner term wording (spec 062)", () => {
     expect(html).not.toContain("<b>");
   });
 
-  it("shows a description for a free-form topic only when the term has one", async () => {
+  it("shows a description for an unknown address only when the term has one", async () => {
     const withText = await container.renderToString(TopicBanner, {
       props: { topic: "cloud-cost" },
       locals: locals([{ slug: "cloud-cost", label: "Cloud spend", description: "Money." }]),

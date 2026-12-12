@@ -7,7 +7,7 @@ export const TODAY_TOPIC_TERMS: readonly TopicTerm[] = [
   { slug: "compliant-data", label: "High-compliance data and integration", description: "Moving and protecting data where the rules are strict: integration patterns, audit trails and the trade-offs that regulated systems force." },
   { slug: "technology-teams", label: "High-performing technology teams", description: "What makes a technology team effective over years, not sprints: how they decide, how they hand work over and how they keep learning." },
   { slug: "agentic-ai", label: "Agentic AI in legacy environments", description: "Putting AI agents to work next to systems that nobody wants to touch: where they help, where they get in the way and how to keep them safe." },
-  { slug: "healthcare-leadership", label: "Healthcare technology leadership", description: "Leading technology in healthcare: working with clinicians, earning trust and delivering change in organisations that cannot stop." },
+  { slug: "healthtech-leadership", label: "Healthcare technology leadership", description: "Leading technology in healthcare: working with clinicians, earning trust and delivering change in organisations that cannot stop." },
   { slug: "drift", label: "Drift", description: "Hands-on exploration of emerging technology: trying new tools, building real projects and writing up what worked and what didn't." },
   { slug: "convergence", label: "Convergence", description: "Systems leadership: how to create alignment, work through complexity and lead change when the path forward isn't clear." },
 ];

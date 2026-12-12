@@ -46,9 +46,9 @@ describe("TopicPillRow", () => {
 
 describe("TopicPillRow with no Category term (spec 063)", () => {
   it("leaves out the pill of a topic with no term, and its list item", async () => {
-    const html = await container.renderToString(TopicPillRow, { locals: topicLocalsWithout("healthcare-leadership") });
+    const html = await container.renderToString(TopicPillRow, { locals: topicLocalsWithout("healthtech-leadership") });
     const pills = byName(html, "a").filter((a) => "data-topic-pill" in a.attrs);
-    expect(pills.map((a) => a.attrs.href)).not.toContain("/writing/topics/healthcare-leadership/");
+    expect(pills.map((a) => a.attrs.href)).not.toContain("/writing/topics/healthtech-leadership/");
     expect(pills).toHaveLength(pillRowTopics.length - 1);
     expect(byName(html, "li")).toHaveLength(pillRowTopics.length - 1 + 1);
   });

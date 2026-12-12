@@ -102,7 +102,7 @@ describe("AuthorCard links", () => {
   });
 
   it("A8: a post in no series gets 'More of my writing' to /writing/, and no series link", async () => {
-    const found = links(await render(["agentic-ai", "healthcare-leadership"]));
+    const found = links(await render(["agentic-ai", "healthtech-leadership"]));
     expect(found[0]).toEqual({ href: "/writing/", text: "More of my writing" });
     expect(found.some((l) => l.text.startsWith("More in "))).toBe(false);
   });

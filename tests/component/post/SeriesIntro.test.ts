@@ -14,6 +14,13 @@ beforeAll(async () => {
   html = await container.renderToString(SeriesIntro, { locals: topicLocals as unknown as App.Locals });
 });
 
+describe("SeriesIntro palettes", () => {
+  it("draws the drift tile in lavender and the convergence tile in sage", () => {
+    expect(html).toContain("bg-lavender-100 text-lavender-950");
+    expect(html).toContain("bg-sage-100 text-sage-950");
+  });
+});
+
 describe("SeriesIntro", () => {
   it("is one section labelled by its h2 'Drift & Convergence'", () => {
     const sections = byName(html, "section");

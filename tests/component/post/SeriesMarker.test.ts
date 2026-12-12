@@ -27,6 +27,12 @@ describe("SeriesMarker", () => {
     },
   );
 
+  it.each([["drift", "lavender"], ["convergence", "sage"]])("draws %s in the %s palette", async (id, colour) => {
+    const html = await container.renderToString(SeriesMarker, { props: { series: id }, locals: topicLocals as unknown as App.Locals });
+    const classes = classList(byName(html, "a")[0]!);
+    expect(classes).toEqual(expect.arrayContaining([`border-${colour}-700`, `bg-${colour}-100`, `text-${colour}-900`]));
+  });
+
   it("has no transition or animation", async () => {
     const html = await container.renderToString(SeriesMarker, { props: { series: "drift" }, locals: topicLocals as unknown as App.Locals });
     const cls = classList(byName(html, "a")[0]!);

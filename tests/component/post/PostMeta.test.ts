@@ -39,10 +39,10 @@ describe("PostMeta", () => {
   });
 
   it("lists a pill for each topic, in order, linking to its topic page", async () => {
-    const html = await render({ topics: ["healthcare-leadership", "compliant-data"] });
+    const html = await render({ topics: ["healthtech-leadership", "compliant-data"] });
     const pills = byName(html, "a").filter((a) => "data-topic-pill" in a.attrs);
     expect(pills.map((p) => p.attrs.href)).toEqual([
-      "/writing/topics/healthcare-leadership/",
+      "/writing/topics/healthtech-leadership/",
       "/writing/topics/compliant-data/",
     ]);
     expect(byName(html, "ul").some((u) => u.attrs["aria-label"] === "Topics")).toBe(true);
@@ -73,7 +73,7 @@ describe("PostMeta with no Category term (spec 063)", () => {
     container.renderToString(PostMeta, { props: { post: summary("one", { topics }) }, locals });
 
   it("leaves out the pill and the list item of a topic with no term", async () => {
-    const html = await draw(["agentic-ai", "healthcare-leadership"], topicLocalsWithout("healthcare-leadership"));
+    const html = await draw(["agentic-ai", "healthtech-leadership"], topicLocalsWithout("healthtech-leadership"));
     expect(byName(html, "a").map((a) => a.attrs.href)).toEqual(["/writing/topics/agentic-ai/"]);
     expect(byName(html, "li")).toHaveLength(1);
   });
