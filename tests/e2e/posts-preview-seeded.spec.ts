@@ -183,8 +183,8 @@ test.describe("cache headers for a visitor (C2 to C4, C8, C9)", () => {
       expect(response.status()).toBe(200);
       const headers = response.headers();
       const cdn = headers["cloudflare-cdn-cache-control"] ?? "";
-      expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=300");
-      expect(cdn, "cloudflare-cdn-cache-control").toContain("stale-while-revalidate=60");
+      expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=604800");
+      expect(cdn, "cloudflare-cdn-cache-control").toContain("stale-while-revalidate=2592000");
       const tags = (headers["cache-tag"] ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);
       expect(tags, "cache-tag").toContain("posts");
       // C3: a post and its question source also carry the entry's id tag.

@@ -184,8 +184,8 @@ test.describe("home: Now and Start here from EmDash (HN1, HN2, HS1 to HS4)", () 
 test.describe("SC1 SC2 SC4 caching and drafts on the new content", () => {
   const lifetime = (headers: Record<string, string>) => {
     const cdn = headers["cloudflare-cdn-cache-control"] ?? "";
-    expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=300");
-    expect(cdn, "cloudflare-cdn-cache-control").toContain("stale-while-revalidate=60");
+    expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=604800");
+    expect(cdn, "cloudflare-cdn-cache-control").toContain("stale-while-revalidate=2592000");
     expect(headers["set-cookie"], "set-cookie").toBeUndefined();
   };
   const tagsOf = (headers: Record<string, string>) => (headers["cache-tag"] ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);

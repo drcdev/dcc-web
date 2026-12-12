@@ -1,13 +1,14 @@
 // The edge cache's one lifetime and the routes it covers (slice 8, contracts/public-routes.md C1,
 // research R2). Every public page that shows a post is drawn on request and served from Cloudflare's
-// cache for 5 minutes, then for one more minute while a fresh copy is drawn in the background
-// (docs.astro.build/en/guides/caching/). EmDash purges the `posts` tag and the entry's id on every
-// publish, edit and unpublish, so a change shows at once and the lifetime only bounds what a missed
-// purge can cost. The series routes come from src/config/topics.ts (plain data), so the Astro config and the tests read the same list.
+// cache for 7 days, then for up to 30 more days the stored copy is served at once while a fresh one is drawn
+// in the background (docs.astro.build/en/guides/caching/). EmDash purges the `posts` tag and the entry's id
+// on every publish, edit and unpublish, so a change shows at once, and the lifetime bounds what a missed
+// purge can cost at 7 days. The series routes come from src/config/topics.ts (plain data), so the Astro
+// config and the tests read the same list.
 import { seriesIds, seriesRoutePattern } from "./topics.ts";
 
 /** Seconds a copy is fresh, and seconds it may still be served stale while a new one is drawn. */
-export const CACHE_LIFETIME = { maxAge: 300, swr: 60 } as const;
+export const CACHE_LIFETIME = { maxAge: 604800, swr: 2592000 } as const;
 
 /**
  * Astro route patterns (the same `[param]` and `[...rest]` syntax as file-based routing) of the
