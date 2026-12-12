@@ -69,8 +69,6 @@ const mediaUrls = (value: unknown): string[] => {
   return found;
 };
 
-const TERMLESS_TOPIC = "healthcare-leadership";
-
 describe("seed/fixtures.json", () => {
   it("passes EmDash's own validator with no errors and no warnings", () => {
     const result = validateSeed(fixtures);
@@ -213,8 +211,7 @@ describe("seed/fixtures.json", () => {
       for (const entry of entries) {
         for (const [taxonomy, slugs] of Object.entries(entry.taxonomies ?? {})) {
           expect(fixtures.taxonomies.find((t) => t.name === taxonomy)?.collections, `${name}/${entry.slug}`).toContain(name);
-          // `healthcare-leadership` is the one controlled topic the fixture leaves without a term (spec 062 FR-006); EmDash skips the assignment.
-          for (const slug of slugs.filter((slug) => !(taxonomy === "category" && slug === TERMLESS_TOPIC))) expect(defined.get(taxonomy)?.has(slug), `${name}/${entry.slug} ${taxonomy} ${slug}`).toBe(true);
+          for (const slug of slugs) expect(defined.get(taxonomy)?.has(slug), `${name}/${entry.slug} ${taxonomy} ${slug}`).toBe(true);
         }
       }
     }

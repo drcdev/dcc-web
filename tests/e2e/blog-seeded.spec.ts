@@ -495,7 +495,7 @@ test.describe("topic wording from the Category terms (spec 062)", () => {
     await expect(page.locator("[data-recent-writing]").getByRole("link", { name: termOf("convergence").label, exact: true })).toHaveAttribute("href", "/writing/convergence/");
   });
 
-  test("a post's series marker and More in link use the Drift term's wording", async ({ page }) => {
+  test("a post's series marker and More in link read the Drift term (unedited here, so the label equals today's name; this checks wiring only)", async ({ page }) => {
     await page.goto(POST);
     await expect(page.locator("[data-series-marker]").first()).toHaveText(`Series: ${termOf("drift").label}`);
     await expect(page.getByRole("link", { name: `More in ${termOf("drift").label}` })).toBeVisible();

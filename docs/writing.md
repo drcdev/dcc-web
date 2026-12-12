@@ -146,8 +146,9 @@ step".
 ## Editing a topic's name and description
 
 A topic is a Category term. Its name and description are the term's label and description, edited on the
-Categories screen of the admin. The site shows them on the pills, the topic and series pages and the series
-banner, and a saved edit shows on a cached topic page at once, with no deploy.
+Categories screen of the admin. The site shows them on the pills, the topic and series pages, the series
+banner, the series marker and the "More in" link on a post, the landing page's series cards and the home
+page's Recent writing links, and a saved edit shows on a cached topic page at once, with no deploy.
 
 - **The rule.** The site takes a topic's name from the term's label, except while the label is still the
   automatic one: the title-cased words made from the address when the term was created (for example
@@ -169,13 +170,16 @@ banner, and a saved edit shows on a cached topic page at once, with no deploy.
 **Setting each topic's name and description (Don).** Do the preview first, look at the result, then do
 production. Nothing else has to happen first, and a topic you have not edited keeps its present wording.
 
-1. Open the preview admin and sign in. Go to Categories.
+1. Open the preview admin at `https://<alias>-dcc-web.drc-dev.workers.dev/_emdash/admin`, where `<alias>` is
+   this branch's preview alias, and sign in. Go to Categories.
 2. For each row below, open the term whose address (slug) matches, set Label to the name and Description to
    the description, and save. Do not touch the address.
-3. Reload `/writing/` and the topic page (`/writing/topics/compliant-data/`, or `/writing/drift/` for a
-   series). The new wording shows at once. Check a post page's pill too.
+3. Reload `https://<alias>-dcc-web.drc-dev.workers.dev/writing/` and the topic page
+   (`https://<alias>-dcc-web.drc-dev.workers.dev/writing/topics/compliant-data/`, or
+   `https://<alias>-dcc-web.drc-dev.workers.dev/writing/drift/` for a series). The new wording shows at once. Check a post page's pill too.
 4. When the preview looks right, do the same in the production admin
-   (`https://www.doncoleman.ca/_emdash/admin`).
+   (`https://www.doncoleman.ca/_emdash/admin`), then reload `https://www.doncoleman.ca/writing/` and
+   `https://www.doncoleman.ca/writing/topics/compliant-data/` to see it live.
 
 | Address | Name | Description |
 |---|---|---|

@@ -1872,7 +1872,6 @@
           "category": [
             "drift",
             "compliant-data",
-            "healthcare-leadership",
             "fixture-cards"
           ]
         }
@@ -2071,8 +2070,7 @@
         },
         "taxonomies": {
           "category": [
-            "agentic-ai",
-            "healthcare-leadership"
+            "agentic-ai"
           ]
         }
       },
@@ -2268,8 +2266,7 @@
         },
         "taxonomies": {
           "category": [
-            "agentic-ai",
-            "healthcare-leadership"
+            "agentic-ai"
           ]
         }
       },
@@ -2465,8 +2462,7 @@
         },
         "taxonomies": {
           "category": [
-            "agentic-ai",
-            "healthcare-leadership"
+            "agentic-ai"
           ]
         }
       },
@@ -2878,7 +2874,6 @@
         },
         "taxonomies": {
           "category": [
-            "healthcare-leadership",
             "technology-teams",
             "fixture-cards"
           ]

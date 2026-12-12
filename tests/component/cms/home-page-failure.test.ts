@@ -9,7 +9,8 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import ServerError from "../../../src/pages/500.astro";
 
-const { getPublishedPosts, getPublishedProjects, getNow, getReadingPaths, getCareerTimeline, pageTemplate } = vi.hoisted(() => ({
+const { readTopicTerms, getPublishedPosts, getPublishedProjects, getNow, getReadingPaths, getCareerTimeline, pageTemplate } = vi.hoisted(() => ({
+  readTopicTerms: vi.fn(),
   getPublishedPosts: vi.fn(),
   getPublishedProjects: vi.fn(),
   getNow: vi.fn(),
@@ -22,7 +23,7 @@ vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
 vi.mock("../../../src/lib/cms/topic-terms.ts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  readTopicTerms: async () => ({ terms: [], cacheHint: { tags: [] } }),
+  readTopicTerms,
 }));
 vi.mock("../../../src/lib/cms/now.ts", () => ({ getNow }));
 vi.mock("../../../src/lib/cms/reading-paths.ts", () => ({ getReadingPaths }));
@@ -62,10 +63,11 @@ const ok = {
 };
 
 /** Draws the catch-all route for the home page or About with every reader healthy except the one the case breaks. */
-async function draw(template: "home" | "about", broken: "projects" | "now" | "reading_paths" | "career_steps") {
+async function draw(template: "home" | "about", broken: "projects" | "now" | "reading_paths" | "career_steps" | "topic_terms") {
   pageTemplate.current = template;
   getPublishedPosts.mockReset().mockResolvedValue({ posts: [], cacheHint: { tags: ["posts"] } });
   getPublishedProjects.mockReset().mockResolvedValue({ projects: [], cacheHint: { tags: ["projects"] } });
+  readTopicTerms.mockReset().mockResolvedValue({ terms: [], cacheHint: { tags: [] } });
   getNow.mockReset().mockResolvedValue(ok.now);
   getReadingPaths.mockReset().mockResolvedValue(ok.paths);
   getCareerTimeline.mockReset().mockResolvedValue(ok.career);
@@ -75,6 +77,7 @@ async function draw(template: "home" | "about", broken: "projects" | "now" | "re
     getPublishedProjects.mockRejectedValue(failure);
     getReadingPaths.mockImplementation(() => getPublishedProjects().then(() => ok.paths));
   }
+  if (broken === "topic_terms") readTopicTerms.mockRejectedValue(failure);
   if (broken === "now") getNow.mockRejectedValue(failure);
   if (broken === "reading_paths") getReadingPaths.mockRejectedValue(failure);
   if (broken === "career_steps") getCareerTimeline.mockRejectedValue(failure);
@@ -93,6 +96,7 @@ describe.each([
   ["the home page when the project read fails", "home", "projects", "data-start-here"],
   ["the home page when the Now read fails (SC3)", "home", "now", "data-now"],
   ["the home page when the reading path read fails (SC3)", "home", "reading_paths", "data-start-here"],
+  ["the home page when the topic term read fails (FR-009)", "home", "topic_terms", "data-recent-writing"],
   ["About when the career step read fails (SC3)", "about", "career_steps", "data-career"],
 ] as const)("%s", (_title, template, broken, marker) => {
   let response: Response;
