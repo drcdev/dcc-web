@@ -332,3 +332,24 @@ describe("ContactForm without a note slot", () => {
     expect(html).not.toContain("data-contact-privacy");
   });
 });
+
+// Spec 066 (FR-005, FR-012): the social links of the note come in as a prop; omitted, the code links draw.
+describe("ContactForm social prop", () => {
+  const note = { note: "<p>Note</p>" };
+  const social = [
+    { label: "GitHub", href: "https://github.com/other", kind: "social" as const },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/other/", kind: "social" as const },
+  ];
+  const hrefs = (out: string) => byName(out, "a").map((a) => a.attrs.href).filter((h) => h?.startsWith("https://"));
+
+  it("draws the given social links in the note", async () => {
+    const out = await render(ContactForm, { social }, undefined, undefined, note);
+    expect(hrefs(out)).toEqual(expect.arrayContaining(["https://github.com/other", "https://www.linkedin.com/in/other/"]));
+    expect(out).not.toContain("drcdev");
+  });
+
+  it("draws the code links when the prop is omitted", async () => {
+    const out = await render(ContactForm, {}, undefined, undefined, note);
+    expect(hrefs(out)).toEqual(expect.arrayContaining(["https://github.com/drcdev", "https://www.linkedin.com/in/drcdev"]));
+  });
+});

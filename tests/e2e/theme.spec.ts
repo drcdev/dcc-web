@@ -6,6 +6,7 @@
 // script runs. The inline pre-paint script sits in <head>, so by then the class
 // must already match the stored choice.
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 
 const KEY = "color-theme";
 const LOADS = 5;
@@ -93,7 +94,7 @@ test.describe("first paint uses the stored choice (SC-003)", () => {
         for (let i = 0; i < LOADS; i += 1) {
           await Promise.all([
             page.waitForURL((url) => url.pathname === "/" && url.search === ""),
-            page.getByRole("banner").getByRole("link", { name: "Don Coleman" }).click(),
+            page.getByRole("banner").getByRole("link", { name: SETTINGS.name }).click(),
           ]);
           await expectTheme(page);
           await page.goto(`/?again=${i}`);

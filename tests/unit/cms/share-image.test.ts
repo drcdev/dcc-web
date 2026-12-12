@@ -11,6 +11,7 @@ vi.mock("emdash/runtime", () => ({ getDb: async () => ({}) }));
 vi.mock("astro:assets", () => ({ getImage }));
 
 const { readPanelImage } = await import("../../../src/lib/cms/share-image.ts");
+const { shareImageTransform } = await import("../../../src/lib/cms/media.ts");
 
 const ORIGIN = "https://www.doncoleman.ca";
 const record = { id: "01ABC", storageKey: "k1.png", width: 2400, height: 1200, alt: "A record alt" };
@@ -70,5 +71,12 @@ describe("readPanelImage", () => {
   it("throws on a read error", async () => {
     findById.mockRejectedValue(new Error("db down"));
     await expect(readPanelImage("01ABC", { origin: ORIGIN, title: "E" })).rejects.toThrow("db down");
+  });
+});
+
+describe("shareImageTransform", () => {
+  it("gives a 1200 px wide JPEG with the height at the stored ratio", () => {
+    expect(shareImageTransform("https://x.test/a.png", 2400, 1200)).toEqual({ src: "https://x.test/a.png", width: 1200, height: 600, format: "jpeg" });
+    expect(shareImageTransform("https://x.test/a.png", 1000, 333).height).toBe(Math.round((1200 * 333) / 1000));
   });
 });

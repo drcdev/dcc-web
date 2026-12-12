@@ -78,6 +78,21 @@ describe("500 page", () => {
   });
 });
 
+describe("500 page with the menus and settings unreadable (spec 066, FR-010)", () => {
+  it("draws the code name, the code social links and the code description, and never throws", async () => {
+    getSiteNavigation.mockRejectedValue(new Error("settings read failed"));
+    const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
+    const page = await container.renderToString(ServerError, { request: new Request(`${ORIGIN}/writing/one/`) });
+    getSiteNavigation.mockResolvedValue(MENUS);
+    expect(page).toContain("Don Coleman");
+    const hrefs = byName(page, "a").map((a) => a.attrs.href);
+    expect(hrefs).toContain("https://github.com/drcdev");
+    expect(hrefs).toContain("https://www.linkedin.com/in/drcdev");
+    expect(meta(page, "name", "description")[0]?.attrs.content).toBe("This page could not be shown just now. Try again in a moment.");
+    expect(meta(page, "property", "og:site_name")[0]?.attrs.content).toBe("Don Coleman");
+  });
+});
+
 describe("the shared failure path", () => {
   const context = () => ({
     request: new Request(`${ORIGIN}/writing/one/`),

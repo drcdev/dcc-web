@@ -10,7 +10,8 @@ const assetsFetch = vi.fn(async () => new Response("<html>built 404</html>", { s
 vi.mock("cloudflare:workers", () => ({ env: { ASSETS: { fetch: assetsFetch } } }));
 const getMenuWithCacheHint = vi.fn();
 const getEmDashCollection = vi.fn();
-vi.mock("emdash", () => ({ getMenuWithCacheHint, getEmDashCollection, getEmDashEntry: vi.fn() }));
+const getSiteSettingsWithCacheHint = vi.fn(async () => ({ data: { title: "x" }, cacheHint: { tags: ["emdash:settings"] } }));
+vi.mock("emdash", () => ({ getMenuWithCacheHint, getEmDashCollection, getEmDashEntry: vi.fn(), getSiteSettingsWithCacheHint }));
 const postReaders = vi.hoisted(() => ({ getPublishedPosts: vi.fn(), getPublishedProjects: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts: postReaders.getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects: postReaders.getPublishedProjects }));

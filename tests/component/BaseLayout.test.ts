@@ -5,7 +5,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import BaseLayout from "../../src/layouts/BaseLayout.astro";
-import { byName, classList, focusable, tags } from "./html.ts";
+import { resolveSiteSettings } from "../../src/lib/cms/site-settings.ts";
+import { byName, classList, focusable, meta as metaTags, tags, textOf } from "./html.ts";
+import { site } from "../../src/config/site.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK } from "../../src/lib/fonts/charset.ts";
 
 const themeInitSource = readFileSync(
@@ -16,6 +18,10 @@ const themeInitSource = readFileSync(
 // The default robots meta follows SITE_ENVIRONMENT, read per request from `cloudflare:workers` (slice 9, FR-019, GI1).
 // This file renders a preview, so the page asks not to be indexed; tests/component/Seo.test.ts holds production.
 vi.mock("cloudflare:workers", () => ({ env: { SITE_ENVIRONMENT: "preview" } }));
+
+// The default share image is sized through `getImage` (spec 066, FR-006); the rest of astro:assets (the Font component) stays real.
+const { getImage } = vi.hoisted(() => ({ getImage: vi.fn() }));
+vi.mock("astro:assets", async () => ({ ...(await vi.importActual<Record<string, unknown>>("astro:assets")), getImage }));
 
 let html = "";
 
@@ -321,5 +327,90 @@ describe("fonts", () => {
   it("preloads only the two Inter upright files, nothing mono (M04)", () => {
     const preloads = byName(head(), "link").filter((l) => l.attrs.rel === "preload" && l.attrs.as === "font");
     expect(preloads).toHaveLength(2);
+  });
+});
+
+// Spec 066 (FR-003 to FR-007, FR-012, FR-013): the shell draws the site settings it is given, and today's code values without them.
+describe("BaseLayout site settings", () => {
+  const menus = { header: [{ label: "Alpha", href: "/alpha/", external: false }], footer: [{ label: "Gamma", href: "/gamma/", external: false }] };
+  const view = resolveSiteSettings({
+    title: "Settings Name",
+    tagline: "A tagline from the settings.",
+    social: { github: "settings-gh", linkedin: "https://www.linkedin.com/in/settings-li/" },
+  });
+
+  async function draw(props: Record<string, unknown>, path = "/test-page/") {
+    const container = await AstroContainer.create({ astroConfig: { site: "https://example.test" } });
+    return container.renderToString(BaseLayout, {
+      partial: false,
+      props: { navigation: menus, ...props },
+      request: new Request(`https://example.test${path}`),
+      slots: { default: "<h1>Body</h1>" },
+    });
+  }
+  const content = (page: string, key: "name" | "property", value: string) => metaTags(page, key, value)[0]?.attrs.content;
+
+  it("draws the name in the header, the footer and its copyright, and the social links with fixed names", async () => {
+    const page = await draw({ title: "Test page", navigation: { ...menus, site: view } });
+    const header = /<header[\s\S]*?<\/header>/.exec(page)?.[0] ?? "";
+    const footer = /<footer[\s\S]*<\/footer>/.exec(page)?.[0] ?? "";
+    expect(header).toContain("Settings Name");
+    expect(header).not.toContain("Don Coleman");
+    expect(footer).toContain("Settings Name");
+    expect(footer).toContain(`© ${new Date().getFullYear()} Settings Name. All rights reserved.`);
+    expect(footer).not.toContain("Don Coleman");
+    const social = byName(footer, "a").filter((a) => a.attrs.href?.startsWith("https://"));
+    expect(social.map((a) => a.attrs.href)).toEqual(["https://github.com/settings-gh", "https://www.linkedin.com/in/settings-li/"]);
+    expect(footer).toContain("GitHub");
+    expect(footer).toContain("LinkedIn");
+  });
+
+  it("uses the name alone as the home title, and as the suffix elsewhere; share title and og:site_name follow", async () => {
+    const home = await draw({ navigation: { ...menus, site: view } }, "/");
+    expect(textOf(home, "title")).toBe("Settings Name");
+    expect(content(home, "property", "og:title")).toBe("Settings Name");
+    expect(content(home, "property", "og:site_name")).toBe("Settings Name");
+    const inner = await draw({ title: "Test page", navigation: { ...menus, site: view } });
+    expect(textOf(inner, "title")).toBe("Test page · Settings Name");
+    expect(content(inner, "property", "og:title")).toBe("Test page");
+  });
+
+  it("uses the tagline as the description of a page with none, and a page's own description wins", async () => {
+    const bare = await draw({ title: "Test page", navigation: { ...menus, site: view } });
+    expect(content(bare, "name", "description")).toBe("A tagline from the settings.");
+    expect(content(bare, "property", "og:description")).toBe("A tagline from the settings.");
+    const own = await draw({ title: "Test page", description: "Its own.", navigation: { ...menus, site: view } });
+    expect(content(own, "name", "description")).toBe("Its own.");
+  });
+
+  it("without `site` draws today's code values", async () => {
+    const page = await draw({ title: "Test page" });
+    expect(textOf(page, "title")).toBe("Test page · Don Coleman");
+    expect(content(page, "property", "og:site_name")).toBe("Don Coleman");
+    expect(content(page, "name", "description")).toBe(site.defaultDescription);
+    expect(content(page, "property", "og:image")).toBe("https://example.test/og-default.png");
+    const footer = /<footer[\s\S]*<\/footer>/.exec(page)?.[0] ?? "";
+    expect(footer).toContain('href="https://github.com/drcdev"');
+    expect(footer).toContain('href="https://www.linkedin.com/in/drcdev"');
+  });
+
+  it("draws the CMS default image, sized, with its alt, when the page passes none; a page's own image wins", async () => {
+    getImage.mockResolvedValue({ src: "/_image?href=sized.jpg&w=1200&h=630" });
+    const withImage = { ...view, shareImage: { source: "/_emdash/api/media/file/key.png", width: 2400, height: 1260, alt: "The CMS picture" } };
+    const page = await draw({ title: "Test page", navigation: { ...menus, site: withImage } });
+    expect(getImage).toHaveBeenCalledTimes(1);
+    expect(content(page, "property", "og:image")).toBe("https://example.test/_image?href=sized.jpg&w=1200&h=630");
+    expect(content(page, "property", "og:image:alt")).toBe("The CMS picture");
+    getImage.mockClear();
+    const own = await draw({ title: "Test page", image: "/own.png", imageAlt: "Its own alt", navigation: { ...menus, site: withImage } });
+    expect(content(own, "property", "og:image")).toBe("https://example.test/own.png");
+    expect(content(own, "property", "og:image:alt")).toBe("Its own alt");
+    expect(getImage).not.toHaveBeenCalled();
+  });
+
+  it("falls back to og-default.png when the settings hold no usable image", async () => {
+    const page = await draw({ title: "Test page", navigation: { ...menus, site: view } });
+    expect(content(page, "property", "og:image")).toBe("https://example.test/og-default.png");
+    expect(content(page, "property", "og:image:alt")).toBe("Don Coleman");
   });
 });

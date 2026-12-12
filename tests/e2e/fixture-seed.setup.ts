@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test as setup, type APIRequestContext } from "@playwright/test";
 
 // Loads seed/fixtures.json (bundled into the fixture build) into the fixture server's empty local
@@ -6,6 +7,8 @@ import { expect, test as setup, type APIRequestContext } from "@playwright/test"
 const SETUP_URL = "http://localhost:4321/_emdash/api/setup";
 const BLOCKS_URL = "http://localhost:4321/built-in-blocks/";
 const MAX_CALLS = 30;
+// The setup call overwrites the seed's settings title and tagline from its body, so post the seed's own (spec 066).
+const { title, tagline } = (JSON.parse(readFileSync("seed/fixtures.json", "utf-8")) as { settings: { title: string; tagline: string } }).settings;
 
 // The one media record fixture-post-11's unsized picture names; the seed cannot make it (issue #244).
 const MEDIA_RECORD_URL = "http://localhost:4321/media-record/";
@@ -19,7 +22,7 @@ setup("seed the fixture server", async ({ request }) => {
   let last = "";
   for (let call = 1; call <= MAX_CALLS; call++) {
     const response = await request.post(SETUP_URL, {
-      data: { title: "dcc-web fixtures", includeContent: true },
+      data: { title, tagline, includeContent: true },
       timeout: 120_000,
     });
     const body = await response.text();

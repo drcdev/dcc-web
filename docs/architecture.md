@@ -24,7 +24,9 @@ Worker.
 Every file under `src/pages` exports `prerender = false`, so the Worker draws each public page on
 request (`tests/unit/site/prerender.test.ts` checks it). By role:
 
-- Pages: the catch-all `src/pages/[...slug].astro`, `src/pages/404.astro` and `src/pages/500.astro`.
+- Pages: the catch-all `src/pages/[...slug].astro`, `src/pages/404.astro` and `src/pages/500.astro`. Every shell page carries the
+  `emdash:settings` cache tag with the menu tags, so a settings save purges it; the 500 page draws the code values when the
+  settings read fails.
 - Projects: `src/pages/projects/index.astro` and `src/pages/projects/[slug].astro`.
 - Writing: `src/pages/writing/index.astro`, `src/pages/writing/[slug].astro` and the listings under
   `src/pages/writing/all` and `src/pages/writing/topics`, and the series pages from

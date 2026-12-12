@@ -4,6 +4,7 @@
 // focus.
 import { test, expect, type Page } from "@playwright/test";
 import { FIXTURE_SITE, MENU_BUTTON, NAV_LIST } from "./templates.ts";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 
 // Slice 9 (T029): the mobile menu is checked on the seeded fixture home page (4321), whose menu comes from EmDash.
 test.use({ baseURL: FIXTURE_SITE, viewport: { width: 390, height: 844 } });
@@ -111,7 +112,7 @@ test("Shift+Tab out of the navigation closes it and focus moves to the previous 
   await openWithKeyboard(page);
   await page.keyboard.press("Shift+Tab");
   await expectClosed(page);
-  await expect(page.getByRole("link", { name: "Don Coleman", exact: true }).first()).toBeFocused();
+  await expect(page.getByRole("link", { name: SETTINGS.name, exact: true }).first()).toBeFocused();
 });
 
 test("widening to 48rem resets to closed, shows the desktop list and moves focus off the hidden button", async ({

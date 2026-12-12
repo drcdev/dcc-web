@@ -5,6 +5,7 @@
 // labels are EmDash's; target, title and class settings are ignored (GM6). Any read that fails throws, so the
 // route answers the error page and never a shell with a missing menu (GM5).
 import { getEmDashCollection, getMenuWithCacheHint } from "emdash";
+import { readSiteSettings, type SiteSettingsView } from "./site-settings.ts";
 
 export interface MenuLink {
   label: string;
@@ -17,6 +18,8 @@ export interface SiteNavigation {
   footer: MenuLink[];
   /** The `home-buttons` menu; present only when the caller asked for it (the home template). */
   homeButtons?: MenuLink[];
+  /** The site settings (name, description, social links, share image), resolved with per-setting code fallbacks. */
+  site?: SiteSettingsView;
 }
 
 export interface NavigationRead {
@@ -52,11 +55,12 @@ function linksOf(items: readonly MenuItemLike[], pathBySlug: ReadonlyMap<string,
 
 /** Header and footer, ready to draw, with the cache hint naming what they read. The home template also asks for `home-buttons`. */
 export async function getSiteNavigation(options: { homeButtons?: boolean } = {}): Promise<NavigationRead> {
-  const [header, footer, home, list] = await Promise.all([
+  const [header, footer, home, list, settings] = await Promise.all([
     getMenuWithCacheHint("header"),
     getMenuWithCacheHint("footer"),
     options.homeButtons ? getMenuWithCacheHint("home-buttons") : Promise.resolve(undefined),
     getEmDashCollection("pages", { status: "published" }),
+    readSiteSettings(),
   ]);
   if (list.error) throw list.error;
   const pathBySlug = new Map<string, string>();
@@ -65,8 +69,8 @@ export async function getSiteNavigation(options: { homeButtons?: boolean } = {})
     if (typeof path === "string" && path !== "") pathBySlug.set(entry.id, path);
   }
   const items = (menu: typeof header) => ((menu.data?.items ?? []) as unknown as MenuItemLike[]);
-  const navigation: SiteNavigation = { header: linksOf(items(header), pathBySlug), footer: linksOf(items(footer), pathBySlug) };
-  const tags = ["emdash:menu:header", "emdash:menu:footer", "pages", ...(header.cacheHint.tags ?? []), ...(footer.cacheHint.tags ?? [])];
+  const navigation: SiteNavigation = { header: linksOf(items(header), pathBySlug), footer: linksOf(items(footer), pathBySlug), site: settings.settings };
+  const tags = ["emdash:menu:header", "emdash:menu:footer", "pages", ...settings.cacheHint.tags, ...(header.cacheHint.tags ?? []), ...(footer.cacheHint.tags ?? [])];
   if (home) {
     navigation.homeButtons = linksOf(items(home), pathBySlug);
     tags.push("emdash:menu:home-buttons", ...(home.cacheHint.tags ?? []));

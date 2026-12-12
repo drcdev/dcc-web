@@ -81,9 +81,22 @@ describe("seed/fixtures.json", () => {
 
   it("holds the content model of seed/seed.json unchanged, so the model has one source", () => {
     // The fixture seed fills the menus (data-model.md section 5); the model's menus stay empty, so compare names and labels.
-    const withoutTerms = (seed: Seed) => ({ ...seed, content: undefined, redirects: undefined, menus: (seed.menus as Array<{ name: string; label: string }>).map((m) => ({ name: m.name, label: m.label })), taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
+    const withoutTerms = (seed: Seed) => ({ ...seed, settings: undefined, content: undefined, redirects: undefined, menus: (seed.menus as Array<{ name: string; label: string }>).map((m) => ({ name: m.name, label: m.label })), taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
     expect(fixtures.collections.length).toBeGreaterThan(0);
     expect(withoutTerms(fixtures)).toEqual(withoutTerms(model));
+  });
+
+  it("holds site settings that differ from the code values, and the model seed holds none (FR-011)", () => {
+    const settings = (fixtures as unknown as { settings?: { title?: string; tagline?: string; social?: { github?: string; linkedin?: string } } }).settings;
+    expect(settings?.title).toBeTruthy();
+    expect(settings?.title).not.toBe("Don Coleman");
+    expect(settings?.tagline).toBeTruthy();
+    expect(settings?.tagline).not.toBe("Writing, projects and consulting from Don Coleman.");
+    expect(settings?.social?.github).toBeTruthy();
+    expect(settings?.social?.github).not.toMatch(/drcdev/);
+    expect(settings?.social?.linkedin).toBeTruthy();
+    expect(settings?.social?.linkedin).not.toMatch(/drcdev/);
+    expect(model).not.toHaveProperty("settings");
   });
 
   it("holds at least one entry in each of the six collections, and no other collection", () => {

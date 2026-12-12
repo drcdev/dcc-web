@@ -258,3 +258,21 @@ describe("SiteHeader navigation prop (FR-025, FR-025b)", () => {
     expect(links.filter((a) => a.attrs["aria-current"] === "page").map((a) => a.attrs.href)).toEqual(["/alpha/beta/"]);
   });
 });
+
+// Spec 066 (FR-003): the site name comes in as a prop; omitted, the code value draws.
+describe("SiteHeader site name prop", () => {
+  it("draws the given site name in the home link", async () => {
+    const out = await container.renderToString(SiteHeader, {
+      props: { navigation: NAVIGATION, siteName: "Another Name" },
+      request: new Request("https://example.test/"),
+    });
+    const home = byName(out, "a")[0]!;
+    expect(home.attrs.href).toBe("/");
+    expect(innerText(out, home)).toBe("Another Name");
+  });
+
+  it("draws the code name when the prop is omitted", async () => {
+    const out = await render("/");
+    expect(innerText(out, byName(out, "a")[0]!)).toBe("Don Coleman");
+  });
+});

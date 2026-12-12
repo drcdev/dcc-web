@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getMenuWithCacheHint = vi.fn();
 const getEmDashCollection = vi.fn();
-vi.mock("emdash", () => ({ getMenuWithCacheHint, getEmDashCollection, getEmDashEntry: vi.fn() }));
+const getSiteSettingsWithCacheHint = vi.fn();
+vi.mock("emdash", () => ({ getMenuWithCacheHint, getEmDashCollection, getEmDashEntry: vi.fn(), getSiteSettingsWithCacheHint }));
 
 const { getSiteNavigation } = await import("../../../src/lib/cms/navigation.ts");
 
@@ -30,6 +31,8 @@ function menus(header: Item[], footer: Item[]) {
 beforeEach(() => {
   getMenuWithCacheHint.mockReset();
   getEmDashCollection.mockReset();
+  getSiteSettingsWithCacheHint.mockReset();
+  getSiteSettingsWithCacheHint.mockResolvedValue({ data: { title: "Nav Name" }, cacheHint: { tags: ["emdash:settings"] } });
   getEmDashCollection.mockResolvedValue({
     entries: [page("home", "/"), page("about", "/about/"), page("privacy-policy", "/privacy-policy/"), page("privacy-tempo", "/privacy/tempo/")],
     cacheHint: { tags: ["pages"] },
@@ -88,13 +91,27 @@ describe("getSiteNavigation", () => {
   it("GM4: an empty or missing menu is an empty list", async () => {
     getMenuWithCacheHint.mockImplementation(async (name: string) => (name === "header" ? menu(name, []) : { data: null, cacheHint: { tags: ["emdash:menu:footer"] } }));
     const { navigation } = await getSiteNavigation();
-    expect(navigation).toEqual({ header: [], footer: [] });
+    expect({ header: navigation.header, footer: navigation.footer }).toEqual({ header: [], footer: [] });
   });
 
   it("returns the cache hint with both menu tags and the pages tag (GC2)", async () => {
     menus([], []);
     const { cacheHint } = await getSiteNavigation();
-    expect([...cacheHint.tags].sort()).toEqual(["emdash:menu:footer", "emdash:menu:header", "pages"]);
+    expect([...cacheHint.tags].sort()).toEqual(["emdash:menu:footer", "emdash:menu:header", "emdash:settings", "pages"]);
+  });
+
+  it("FR-001, FR-008, FR-014: returns navigation.site, tags emdash:settings and reads the settings once", async () => {
+    menus([], []);
+    const { navigation, cacheHint } = await getSiteNavigation();
+    expect(navigation.site?.name).toBe("Nav Name");
+    expect(cacheHint.tags).toContain("emdash:settings");
+    expect(getSiteSettingsWithCacheHint).toHaveBeenCalledTimes(1);
+  });
+
+  it("FR-009: throws when the settings read fails", async () => {
+    menus([], []);
+    getSiteSettingsWithCacheHint.mockRejectedValue(new Error("settings read failed"));
+    await expect(getSiteNavigation()).rejects.toThrow("settings read failed");
   });
 
   it("FR-006: makes one page-list read whatever the number of links", async () => {
@@ -132,7 +149,7 @@ describe("getSiteNavigation", () => {
       const { navigation, cacheHint } = await getSiteNavigation();
       expect(getMenuWithCacheHint.mock.calls.map((call) => call[0]).sort()).toEqual(["footer", "header"]);
       expect(navigation.homeButtons).toBeUndefined();
-      expect([...cacheHint.tags].sort()).toEqual(["emdash:menu:footer", "emdash:menu:header", "pages"]);
+      expect([...cacheHint.tags].sort()).toEqual(["emdash:menu:footer", "emdash:menu:header", "emdash:settings", "pages"]);
     });
 
     it("returns resolved links and adds the tag", async () => {

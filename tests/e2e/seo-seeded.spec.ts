@@ -12,6 +12,7 @@
 // resized address is a component test (tests/component/post/PostLayout.test.ts) and a production check.
 import { test, expect, type Page } from "@playwright/test";
 import { PANEL_LEFT_OUT, PANEL_NOINDEX, PANEL_OTHER_CANONICAL } from "./addresses.ts";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
 
@@ -69,7 +70,7 @@ test("every address in /sitemap.xml has complete, consistent metadata", async ({
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /\S/);
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", description!);
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", isPostPath(path) ? "article" : "website");
-    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Don Coleman");
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", SETTINGS.name);
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", /\S/);
     await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "en_CA");
@@ -108,7 +109,7 @@ test("an entry the sitemap leaves out keeps complete metadata", async ({ page })
     await expect(page.locator('meta[property="og:title"]'), path).toHaveAttribute("content", /\S/);
     await expect(page.locator('meta[property="og:description"]'), path).toHaveAttribute("content", description!);
     await expect(page.locator('meta[property="og:type"]'), path).toHaveAttribute("content", isPostPath(path) ? "article" : "website");
-    await expect(page.locator('meta[property="og:site_name"]'), path).toHaveAttribute("content", "Don Coleman");
+    await expect(page.locator('meta[property="og:site_name"]'), path).toHaveAttribute("content", SETTINGS.name);
     await expect(page.locator('meta[name="twitter:card"]'), path).toHaveAttribute("content", "summary_large_image");
     await expect(page.locator('meta[property="og:image:alt"]'), path).toHaveAttribute("content", /\S/);
     await expect(page.locator('meta[property="og:locale"]'), path).toHaveAttribute("content", "en_CA");

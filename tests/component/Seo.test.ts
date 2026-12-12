@@ -209,3 +209,29 @@ describe("Seo robots meta follows the environment", () => {
     expect(content(await renderIn({}, { noindex: true }), "name", "robots")).toBe("noindex");
   });
 });
+
+// Spec 066 (FR-003, FR-004): the site name and the default description come in as props.
+describe("settings props", () => {
+  it("uses the given site name in the title suffix, the home title and og:site_name", async () => {
+    const page = await render({ title: "About", siteName: "Another Name" });
+    expect(textOf(page, "title")).toBe("About · Another Name");
+    expect(content(page, "property", "og:site_name")).toBe("Another Name");
+    const home = await render({ siteName: "Another Name" }, "/");
+    expect(textOf(home, "title")).toBe("Another Name");
+    expect(content(home, "property", "og:title")).toBe("Another Name");
+  });
+
+  it("uses the given default description when the page has none, and the page's own when it has", async () => {
+    const page = await render({ defaultDescription: "A tagline." });
+    expect(content(page, "name", "description")).toBe("A tagline.");
+    expect(content(page, "property", "og:description")).toBe("A tagline.");
+    const own = await render({ defaultDescription: "A tagline.", description: "Its own." });
+    expect(content(own, "name", "description")).toBe("Its own.");
+  });
+
+  it("draws the code values when the props are omitted", async () => {
+    const page = await render({ title: "About" });
+    expect(textOf(page, "title")).toBe(`About · ${site.name}`);
+    expect(content(page, "name", "description")).toBe(site.defaultDescription);
+  });
+});

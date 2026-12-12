@@ -20,6 +20,7 @@ import { REDIRECT_LINES } from "../fixtures/redirect-lines.ts";
 import { expectThemeClass, setTheme } from "./color-theme.ts";
 import { PRIMARY } from "./templates.ts";
 import { PANEL_LEFT_OUT } from "./addresses.ts";
+import { FIXTURE_SITE as SETTINGS } from "../helpers/fixture-settings.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
 const LOCAL = "http://localhost:4321";
@@ -114,10 +115,44 @@ test.describe("menu cache tags (GC2)", () => {
       const response = await request.get(address);
       expect(response.status()).toBe(200);
       const tags = tagsOf(response);
-      for (const tag of ["pages", "emdash:menu:header", "emdash:menu:footer"]) expect(tags, tag).toContain(tag);
+      for (const tag of ["pages", "emdash:menu:header", "emdash:menu:footer", "emdash:settings"]) expect(tags, tag).toContain(tag);
       if (address.startsWith("/writing/") || address.startsWith("/projects/")) {
         expect(tags.some((tag) => tag === "posts" || tag === "projects"), "its own collection tag").toBe(true);
       }
+    });
+  }
+});
+
+// Spec 066 (FR-003 to FR-006, SC-002): the site settings the seed holds (seed/fixtures.json, read through
+// tests/helpers/fixture-settings.ts) reach the shell on a real EmDash. The Default Social Image is not seeded (the
+// fixture's media are not records the settings can point at), so the share image is still the code fallback.
+test.describe("site settings (spec 066)", () => {
+  test("the header and footer name, the title suffix and og:site_name are the Site Title", async ({ page }) => {
+    await page.goto("/work-with-me/");
+    await expect(page.getByRole("banner").getByRole("link", { name: SETTINGS.name, exact: true })).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toContainText(`© ${new Date().getFullYear()} ${SETTINGS.name}. All rights reserved.`);
+    await expect(page).toHaveTitle(new RegExp(` · ${SETTINGS.name}$`));
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", SETTINGS.name);
+  });
+
+  test("the tagline is the default description of a page with none, and og:image is still og-default.png", async ({ page }) => {
+    await page.goto("/work-with-me/");
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", SETTINGS.description);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", SETTINGS.description);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /og-default\.png$/);
+  });
+
+  for (const [where, path, area] of [
+    ["the footer", "/work-with-me/", "contentinfo"],
+    ["the home card", "/", "main"],
+    ["the contact page", "/contact/", "main"],
+  ] as const) {
+    test(`${where} links the two social addresses from the settings`, async ({ page }) => {
+      await page.goto(path);
+      const scope = page.getByRole(area);
+      await expect(scope.locator(`a[href="${SETTINGS.github}"]`)).toHaveCount(1);
+      await expect(scope.locator(`a[href="${SETTINGS.linkedin}"]`)).toHaveCount(1);
+      await expect(page.locator('a[href="https://github.com/drcdev"]')).toHaveCount(0);
     });
   }
 });

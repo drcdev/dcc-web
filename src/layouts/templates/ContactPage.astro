@@ -30,7 +30,7 @@ const noteBody =
 <PageLayout page={page} navigation={navigation}>
   {
     bodyNote ? (
-      <ContactForm>
+      <ContactForm social={navigation.site?.social}>
         <div slot="note">
           <div class={noteBody}>
             <EntryBody content={page.content} />
@@ -45,7 +45,7 @@ const noteBody =
         </p>
       </ContactForm>
     ) : (
-      <ContactForm>
+      <ContactForm social={navigation.site?.social}>
         <p>
           What you type here is emailed to me so I can reply. I keep it only as long as needed and delete it if you ask. The <a
             href="/privacy-policy/"
