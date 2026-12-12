@@ -34,6 +34,7 @@ export type WidgetText = readonly WidgetParagraph[];
 
 const SAFE_ABSOLUTE = /^(https:\/\/|http:\/\/|mailto:)/i;
 const SAFE_PATH = /^\/(?![/\\])/;
+const UNSAFE_CHARACTER = /[\s\u0000-\u001f\u007f-\u009f]/;
 const KEPT_MARKS = new Set(["strong", "em"]);
 
 const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
@@ -41,6 +42,9 @@ const record = (value: unknown): value is Record<string, unknown> => typeof valu
 function safeHref(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const href = value.trim();
+  // Browsers drop tabs and newlines inside an address, so `/\t/evil` would read as `//evil`: refuse any control
+  // character or whitespace anywhere in it (EmDash's own link component did the same check).
+  if (UNSAFE_CHARACTER.test(href)) return undefined;
   return SAFE_ABSOLUTE.test(href) || SAFE_PATH.test(href) ? href : undefined;
 }
 

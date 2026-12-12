@@ -48,6 +48,11 @@ Part 1 (starter sections) merged as PR #296 and part 2 stage 1 (site settings fr
 - 2026-12-12: FR-014 is superseded by plan Decision 6. The three areas are not added to `seed/seed.json`, because
   nothing applies the seed to a live database and a missing area falls back exactly as an empty one does; Don's first
   `baseline` run after he creates the areas brings them in.
+- 2026-12-12: Plan Decision 3's renderer choice (EmDash's `PortableText`) is superseded. EmDash's `PortableText`
+  brings a bare `fs` import (postcss, through its sanitizer) into every page's server chunk and trips the
+  production-build guard, which allows it only in the post body renderer. `WidgetText.astro` draws the
+  already-filtered paragraphs itself with plain markup (`<p>`, `<strong>`, `<em>`, `<a href>`), and `widgetTextOf`
+  now also refuses an address holding any control character or whitespace.
 
 ## What the tree shows today
 

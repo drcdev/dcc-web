@@ -338,7 +338,9 @@ database, `seed/seed.json` does not hold them yet (see "Changing the content mod
 The rule for all three: the first Content Block widget in the area with drawable text wins. The widget's Title is never
 drawn. Only normal paragraphs are drawn, with bold, italic and links whose address starts with `https://`, `http://`,
 `mailto:` or a single `/`; links open in the same tab. A heading, list or image is left out, and a link with any other
-address is drawn as plain text. An empty or missing area falls back as the table says. A failed read gives the error
+address, or one holding a control character or whitespace, is drawn as plain text. The paragraphs are drawn by the
+site's own small component (`src/lib/cms/WidgetText.astro`) with plain markup, not EmDash's `PortableText`, which would
+bring a `fs` import into every page. An empty or missing area falls back as the table says. A failed read gives the error
 page, as a failed settings read does (the 500 page makes no widget read). A widget with fixed text does not follow the
 series terms, so when a series is renamed or removed, edit the intro widget too. Each page carries the tag
 `emdash:widget-area:<name>`, and every admin save of an area or widget purges its tag. Widgets have no drafts, so a

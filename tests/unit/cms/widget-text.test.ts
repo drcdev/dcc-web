@@ -94,7 +94,7 @@ describe("widgetTextOf: the link check", () => {
     },
   );
 
-  it.each(["javascript:alert(1)", "data:text/html,x", "#top", "tel:+1555", "page/one", "//evil.example", "/\\evil.example", "", "   ", 5, undefined])(
+  it.each(["javascript:alert(1)", "data:text/html,x", "#top", "tel:+1555", "page/one", "//evil.example", "/\\evil.example", "", "   ", 5, undefined, "/\t/evil.example", "/\n/evil.example", "java\nscript:alert(1)", "\u0001javascript:alert(1)", "https://exa\tmple.com", "https://example.com/a b", "/\u2028/evil.example", "\u0000/about/"])(
     "refuses %s and keeps the text",
     (href) => {
       expect(link(href)).toEqual([]);

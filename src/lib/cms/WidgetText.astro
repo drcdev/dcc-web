@@ -1,9 +1,9 @@
 ---
-// A widget's short text drawn by EmDash's <PortableText> (spec 067, plan Decision 3). The caller supplies the wrapper
-// of its place, so this draws only the paragraphs. It lives in src/lib/cms/ because that is the one place that may
-// import EmDash. The text was filtered by `widgetTextOf`, so it holds only plain paragraphs, bold, italic and safe links.
-import { PortableText } from "emdash/ui";
-import type { ComponentProps } from "astro/types";
+// A widget's short text, drawn here with plain markup (spec 067; Clarifications 2026-12-12 supersede plan Decision 3).
+// EmDash's <PortableText> pulls a bare `fs` import (postcss, through its sanitizer) into every page's server chunk,
+// which the production-build guard forbids, so this draws the paragraphs itself. The caller supplies the wrapper of its
+// place. The text was filtered by `widgetTextOf`: only normal paragraphs, bold, italic and links whose address passed
+// its check. Astro escapes every string; there is no raw HTML path. It lives in src/lib/cms/ beside the filter.
 import type { WidgetText } from "./widget-text.ts";
 
 export interface Props {
@@ -13,4 +13,19 @@ export interface Props {
 const { text } = Astro.props;
 ---
 
-<PortableText value={text as unknown as ComponentProps<typeof PortableText>["value"]} />
+{
+  text.map((paragraph) => {
+    const hrefOf = new Map(paragraph.markDefs.map((def) => [def._key, def.href]));
+    return (
+      <p>
+        {paragraph.children.map((span) => {
+          const href = span.marks.map((mark) => hrefOf.get(mark)).find((value) => value !== undefined);
+          const bold = span.marks.includes("strong");
+          const italic = span.marks.includes("em");
+          const inner = bold ? <strong>{italic ? <em>{span.text}</em> : span.text}</strong> : italic ? <em>{span.text}</em> : span.text;
+          return href ? <a href={href}>{inner}</a> : inner;
+        })}
+      </p>
+    );
+  })
+}
