@@ -19,6 +19,16 @@ in to the admin or edit content; any admin step is Don's (preview first, then pr
 is Don's, with `scripts/operations/model-change.ts` (preview first). Those steps are separable stages, and the
 code merged in this pull request works before and after them.
 
+## Clarifications
+
+### Session 2026-12-11
+
+- Q: When the site takes each topic's name from its Category, how does it tell a label Don wrote from the
+  automatic one the migration made (such as "Agentic Ai")? → A: A label exactly equal to the automatic
+  title-cased label made from the address counts as not yet edited, and the site keeps today's name from
+  code until Don changes it; nothing visible changes on deploy and his edits can happen before or after
+  the merge. A label deliberately set identical to the automatic one keeps the old name until stage 3.
+
 ## Context and fixed decisions
 
 These are constraints, not open questions.
@@ -217,13 +227,10 @@ correct.
 - **FR-003**: The name MUST be the term's label, unless the term is missing, the label is blank, or the
   label is still the default the migration made (the address title-cased word by word, e.g. "Agentic Ai");
   in those cases it MUST be the code name for a controlled topic, else today's address-made label for a
-  free-form topic. [NEEDS CLARIFICATION: Is "a label equal to the title-cased address counts as not yet
-  edited" the right switch? Options: (A, recommended) as stated: no visible change on deploy and no
-  ordering with Don's edits; a deliberate label equal to the title-cased address shows the code name until
-  stage 3. (B) Use the term's label only once the term has a description, so writing a description is what
-  moves a topic over: also timing-free, but a label edit alone does nothing until a description is added.
-  (C) Always use a non-blank label: simplest, but the deploy shows "Agentic Ai"-style labels until Don edits
-  them, so his stage 2 must be done on production before this pull request merges.]
+  free-form topic. The match against the default is exact (case and spacing as the migration wrote it). A
+  label edit alone switches a topic's name over; no description is needed. Known limit: a label Don
+  deliberately sets identical to the default (for example "Drift" for `drift`) keeps showing the code name
+  until stage 3; the docs (FR-013) say so.
 - **FR-004**: Colour, the series flag (which topics are series), the series picture and the order of the
   series MUST stay in code. A term edit MUST NOT change any of them.
 - **FR-005**: Every page that shows a topic or series name or description MUST carry EmDash's cache tag for
@@ -305,7 +312,7 @@ correct.
   (Principle IV). No new cost (Principle VIII).
 - **Default-label test**: "title-cased from the address" means each hyphen-separated word of the address
   with its first letter upper-cased and the rest unchanged, joined by spaces, matching what the migration
-  wrote (spec 054). If clarify chooses option B or C in FR-003, this assumption goes.
+  wrote (spec 054). FR-003 relies on it (clarified 2026-12-11).
 - **Visible change**: none on deploy. Wording changes only when Don edits a term, which is content, not a
   code change (Principle I). The accessibility expectation for the pages that show term wording is WCAG 2.2
   AA (FR-012).
