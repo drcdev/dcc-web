@@ -4,32 +4,22 @@
 // when there are no visible posts. The posts come from the page's one read of the published
 // posts (src/lib/cms/request-posts.ts), which leaves out what a visitor may not see. A `posts` prop replaces the
 // lookup, which is how the component tests feed it. With the recent-writing-intro widget text (spec 067) the intro
-// is that text, in the same place with the same look; without it, the sentence built from the series terms.
+// is that text; without it nothing is drawn under the heading.
 import PostCard from "../post/PostCard.astro";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
 import { selectRecent } from "../../lib/content/post-order.ts";
-import { shownTopic } from "../../lib/cms/topics.ts";
 import { postsForRequest } from "../../lib/cms/request-posts.ts";
 import WidgetText from "../../lib/cms/WidgetText.astro";
 import type { WidgetText as WidgetTextValue } from "../../lib/cms/widget-text.ts";
 
 export interface Props {
   posts?: readonly PostSummary[];
-  /** The recent-writing-intro widget text; the term-built sentence is drawn when omitted. */
+  /** The recent-writing-intro widget text; nothing is drawn under the heading when omitted. */
   intro?: WidgetTextValue;
 }
 
 const { intro } = Astro.props;
 
-// A series with no Category term is left out, with its clause; the fixed wording stays.
-const series = [
-  { id: "convergence", clause: "for leading through complexity" },
-  { id: "drift", clause: "for following curiosity" },
-]
-  .flatMap((item) => {
-    const shown = shownTopic(item.id, Astro.locals.topicTerms);
-    return shown ? [{ ...item, name: shown.name }] : [];
-  });
 const recent = selectRecent(Astro.props.posts ?? (await postsForRequest(Astro.request)).posts);
 ---
 
@@ -44,19 +34,6 @@ const recent = selectRecent(Astro.props.posts ?? (await postsForRequest(Astro.re
           <div data-recent-writing-intro class="mb-4 mt-0 [&_p]:m-0 [&_p+p]:mt-2 [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-rust-700 dark:hover:[&_a]:text-rust-400">
             <WidgetText text={intro} />
           </div>
-        )
-      }
-      {
-        !intro && series.length > 0 && (
-          <p class="mb-4 mt-0">
-            This is <strong>Drift &amp; Convergence</strong>, in {series.length === 2 ? "two series" : "one series"}:{" "}
-            {series.map((item, index) => (
-              <>
-                {index > 0 && " and "}
-                <a href={`/writing/${item.id}/`} class="underline underline-offset-4 hover:text-rust-700 dark:hover:text-rust-400">{item.name}</a> {item.clause}{index === series.length - 1 && "."}
-              </>
-            ))}
-          </p>
         )
       }
       <ul class="m-0 grid list-none gap-6 p-0 sm:grid-cols-2 md:grid-cols-3">

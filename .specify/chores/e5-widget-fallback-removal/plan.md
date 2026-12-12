@@ -125,7 +125,7 @@ scope is the two widgets plus `copyrightName`; an empty or missing widget draws 
 
 ### W2: Recent writing intro draws nothing without a widget `[PREVIEW-CHECK]`
 
-- [ ] Write the failing test, then remove the term-built sentence.
+- [x] Write the failing test, then remove the term-built sentence.
   - Files:
     - `src/components/sections/RecentWriting.astro`: remove the `series` list, the `shownTopic` import and the
       `!intro && series.length > 0` paragraph; keep the `intro &&` wrapper exactly. Rewrite the header comment and
