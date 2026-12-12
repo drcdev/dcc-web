@@ -37,7 +37,6 @@ describe("site config defaults", () => {
     expect(site.defaultImage).toBe("/og-default.png");
     expect(site.defaultImageAlt).toBe("Don Coleman");
     expect(site.locale).toBe("en_CA");
-    expect(site.copyrightName).toBe("Don Coleman");
   });
 });
 

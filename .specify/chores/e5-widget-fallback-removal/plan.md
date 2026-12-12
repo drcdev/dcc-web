@@ -162,7 +162,7 @@ scope is the two widgets plus `copyrightName`; an empty or missing widget draws 
 
 ### W3: Delete `copyrightName` and update the docs
 
-- [ ] Delete the unused field, then bring the docs in line.
+- [x] Delete the unused field, then bring the docs in line.
   - Files:
     - `src/config/site.ts`: delete `copyrightName` from `SiteConfig` (with its comment) and from `site`. Grep on
       2026-12-12: nothing in `src` reads it; the only reader is the test below. Old records under `specs/` stay as
