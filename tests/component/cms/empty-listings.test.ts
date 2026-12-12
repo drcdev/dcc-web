@@ -16,6 +16,11 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 const { getPublishedPosts } = vi.hoisted(() => ({ getPublishedPosts: vi.fn() }));
 vi.mock("emdash/runtime", () => ({ getDb: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
+// No Category terms are set here, so every topic shows its code wording as before.
+vi.mock("../../../src/lib/cms/topic-terms.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  readTopicTerms: async () => ({ terms: [], cacheHint: { tags: [] } }),
+}));
 vi.mock("../../../src/lib/cms/navigation.ts", () => ({
   getSiteNavigation: async () => ({
     navigation: { header: [{ label: "Writing", href: "/writing/", external: false }], footer: [] },

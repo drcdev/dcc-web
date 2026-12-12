@@ -122,6 +122,25 @@ test.describe("menu cache tags (GC2)", () => {
   }
 });
 
+test.describe("category term cache tag (spec 062 FR-005)", () => {
+  const TOPIC_PAGES = [
+    ["a series page", "/writing/drift/"],
+    ["a controlled topic page", "/writing/topics/compliant-data/"],
+    ["a free-form topic page", "/writing/topics/cloud-cost/"],
+    ["the writing landing", "/writing/"],
+    ["a post", "/writing/every-part/"],
+    ["the home page", "/"],
+  ] as const;
+  for (const [kind, address] of TOPIC_PAGES) {
+    test(`${kind} carries emdash:taxonomy:category beside its existing tags`, async ({ request }) => {
+      const response = await request.get(address);
+      expect(response.status()).toBe(200);
+      const tags = tagsOf(response);
+      for (const tag of ["emdash:taxonomy:category", "pages", "emdash:menu:header", "emdash:menu:footer"]) expect(tags, tag).toContain(tag);
+    });
+  }
+});
+
 test.describe("the sitemap (G9, G10, GC3)", () => {
   test("G9 /sitemap.xml holds one urlset with every expected address and no draft, 404, 500, preview or redirect source", async ({ request }) => {
     const response = await request.get("/sitemap.xml");

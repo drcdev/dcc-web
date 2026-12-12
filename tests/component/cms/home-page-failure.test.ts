@@ -20,6 +20,10 @@ const { getPublishedPosts, getPublishedProjects, getNow, getReadingPaths, getCar
 vi.mock("emdash/runtime", () => ({ getDb: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
+vi.mock("../../../src/lib/cms/topic-terms.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  readTopicTerms: async () => ({ terms: [], cacheHint: { tags: [] } }),
+}));
 vi.mock("../../../src/lib/cms/now.ts", () => ({ getNow }));
 vi.mock("../../../src/lib/cms/reading-paths.ts", () => ({ getReadingPaths }));
 vi.mock("../../../src/lib/cms/career.ts", () => ({ getCareerTimeline }));

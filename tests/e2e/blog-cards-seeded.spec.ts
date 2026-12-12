@@ -104,20 +104,20 @@ test.describe("free-form topic page on the fixture site", () => {
     await page.goto("/writing/topics/cloud-cost/");
     const main = page.locator("main");
     await expect(main.locator("[data-topic-banner]")).toBeVisible();
-    await expect(main.locator("h1")).toHaveText("Cloud cost");
+    await expect(main.locator("h1")).toHaveText("Cloud costs");
     await expect(main.getByRole("navigation", { name: "Topics" })).toHaveCount(0);
     const hrefs = await main
       .locator("[data-post-card] h2 a")
       .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
     expect(hrefs).toEqual(["/writing/fixture-post-13/"]);
-    expect(await page.title()).toBe("Cloud cost · Don Coleman");
+    expect(await page.title()).toBe("Cloud costs · Don Coleman");
   });
 
   test("reaches the page from the neutral pill on the post's card", async ({ page }) => {
     // fixture-post-13 is the 18th of the 19 listed posts, so it is on page 2 of 12.
     await page.goto("/writing/all/2/");
     const pill = page.locator("main [data-post-card] a[data-topic-pill][data-free-form]");
-    await expect(pill).toHaveText("Cloud cost");
+    await expect(pill).toHaveText("Cloud costs");
     await pill.click();
     await expect(page).toHaveURL(/\/writing\/topics\/cloud-cost\/$/);
   });
@@ -128,7 +128,7 @@ test.describe("series lead on the fixture site", () => {
   test("links both series", async ({ page }) => {
     await page.goto(LANDING);
     const lead = page.locator("[data-series-intro]");
-    await expect(lead.getByRole("link", { name: "Read Convergence" })).toHaveAttribute("href", "/writing/convergence/");
+    await expect(lead.getByRole("link", { name: "Read Convergence notes" })).toHaveAttribute("href", "/writing/convergence/");
     await expect(lead.getByRole("link", { name: "Read Drift" })).toHaveAttribute("href", "/writing/drift/");
   });
 });
@@ -165,7 +165,7 @@ test.describe("series tile images on the fixture site", () => {
         expect(fit.textTop).toBeGreaterThanOrEqual(fit.imageBottom - 1);
         expect(fit.textBottom).toBeLessThanOrEqual(fit.tileBottom + 1);
       }
-      for (const name of ["Read Convergence", "Read Drift"]) {
+      for (const name of ["Read Convergence notes", "Read Drift"]) {
         const link = page.getByRole("link", { name });
         await link.focus();
         const inside = await link.evaluate((el) => {
@@ -205,7 +205,7 @@ test.describe("series banner strip on the fixture site", () => {
         return { textBottom: last, headerBottom: header.bottom };
       });
       expect(fit.textBottom).toBeLessThanOrEqual(fit.headerBottom + 1);
-      for (const name of ["Read Convergence", "All writing"]) {
+      for (const name of ["Read Convergence notes", "All writing"]) {
         const link = page.locator(BANNER).getByRole("link", { name });
         await link.focus();
         const inside = await link.evaluate((el) => {

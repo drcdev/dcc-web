@@ -19,6 +19,7 @@ import HomePage from "../layouts/templates/HomePage.astro";
 import { cacheWithShell } from "../lib/cms/cache.ts";
 import { answerNotFound, answerReadFailure } from "../lib/cms/failure.ts";
 import { getSiteNavigation } from "../lib/cms/navigation.ts";
+import { readTopicTerms, useTopicTerms } from "../lib/cms/topic-terms.ts";
 import { getPageByPath, getPagePreview, type PageTemplate } from "../lib/cms/pages.ts";
 import { careerForRequest, nowForRequest, postsForRequest, projectsForRequest, readingPathsForRequest } from "../lib/cms/request-posts.ts";
 
@@ -46,14 +47,16 @@ const hints = [read.cacheHint];
 let sections: { now?: Awaited<ReturnType<typeof nowForRequest>>["now"]; paths?: Awaited<ReturnType<typeof readingPathsForRequest>>["paths"]; timeline?: Awaited<ReturnType<typeof careerForRequest>>["timeline"] } = {};
 try {
   if (page.template === "home") {
-    const [posts, projects, now, paths] = await Promise.all([
+    const [posts, projects, now, paths, terms] = await Promise.all([
       postsForRequest(Astro.request),
       projectsForRequest(Astro.request),
       nowForRequest(Astro.request),
       readingPathsForRequest(Astro.request),
+      readTopicTerms(),
     ]);
+    useTopicTerms(Astro.locals, terms);
     collections.push("posts", "projects", "now", "reading_paths");
-    hints.push(posts.cacheHint, projects.cacheHint, now.cacheHint, paths.cacheHint);
+    hints.push(posts.cacheHint, projects.cacheHint, now.cacheHint, paths.cacheHint, terms.cacheHint);
     sections = { now: now.now, paths: paths.paths };
   } else if (page.template === "about") {
     const [posts, career] = await Promise.all([postsForRequest(Astro.request), careerForRequest(Astro.request)]);

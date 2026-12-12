@@ -878,7 +878,7 @@ test.describe("blog templates (FR-019, FR-047 to FR-054)", () => {
       await page.goto(path);
       const marker = page.locator("[data-series-marker]").first();
       await expect(marker).toBeVisible();
-      await expect(marker).toHaveText(/^Series: (Drift|Convergence)$/);
+      await expect(marker).toHaveText(/^Series: (Drift|Convergence notes)$/);
       expect(await marker.getAttribute("aria-label")).toBeNull();
       const box = await marker.boundingBox();
       expect(box!.width).toBeGreaterThanOrEqual(24);
@@ -953,7 +953,7 @@ test.describe("blog states the default views do not show", () => {
     {
       name: "free-form topic page (fixture site)",
       url: "http://localhost:4321/writing/topics/cloud-cost/",
-      title: `Cloud cost${SUFFIX}`,
+      title: `Cloud costs${SUFFIX}`,
     },
   ];
 

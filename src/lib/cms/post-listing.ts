@@ -5,11 +5,13 @@
 import { cacheWithShell, type RouteCache } from "./cache.ts";
 import { answerNotFound, answerReadFailure, type AnswerContext } from "./failure.ts";
 import { getSiteNavigation, type SiteNavigation } from "./navigation.ts";
+import { readTopicTerms, useTopicTerms } from "./topic-terms.ts";
 import { pageNumber, paginate, type Page } from "./pagination.ts";
 import { getPublishedPosts, type CmsPostSummary } from "./posts.ts";
 
 /** What a listing route's `Astro` gives the helper. */
 export interface ListingContext extends AnswerContext {
+  locals: App.Locals;
   params: { page?: string | undefined };
   cache?: RouteCache | undefined;
 }
@@ -23,14 +25,17 @@ export async function readPostListing(
   if (number === undefined) return answerNotFound(context);
   let read: Awaited<ReturnType<typeof getPublishedPosts>>;
   let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
+  let termsRead: Awaited<ReturnType<typeof readTopicTerms>>;
   try {
-    [read, navigationRead] = await Promise.all([getPublishedPosts(), getSiteNavigation()]);
+    [read, navigationRead, termsRead] = await Promise.all([getPublishedPosts(), getSiteNavigation(), readTopicTerms()]);
   } catch (error) {
     return answerReadFailure(context, error);
   }
   const chosen = select(read.posts);
   const page = chosen && paginate(chosen, number);
   if (!page) return answerNotFound(context);
-  cacheWithShell(context.cache, read.cacheHint, ["posts"], navigationRead.cacheHint);
+  useTopicTerms(context.locals, termsRead);
+  // The term read adds `emdash:taxonomy:category`, so a rename of a topic purges the page (FR-005).
+  cacheWithShell(context.cache, read.cacheHint, ["posts"], { tags: [...navigationRead.cacheHint.tags, ...termsRead.cacheHint.tags] });
   return { page, navigation: navigationRead.navigation };
 }
