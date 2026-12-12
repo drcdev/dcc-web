@@ -19,6 +19,7 @@ import HomePage from "../layouts/templates/HomePage.astro";
 import { cacheWithShell } from "../lib/cms/cache.ts";
 import { answerNotFound, answerReadFailure } from "../lib/cms/failure.ts";
 import { getSiteNavigation } from "../lib/cms/navigation.ts";
+import { readWidgetText, widgetAreas, type WidgetText } from "../lib/cms/widget-text.ts";
 import { readTopicTerms, useTopicTerms } from "../lib/cms/topic-terms.ts";
 import { getPageByPath, getPagePreview, type PageTemplate } from "../lib/cms/pages.ts";
 import { careerForRequest, nowForRequest, postsForRequest, projectsForRequest, readingPathsForRequest } from "../lib/cms/request-posts.ts";
@@ -44,20 +45,21 @@ if (!page) return answerNotFound(Astro);
 // page's (GC2; slice 11 SC1 to SC3). The sections get the data as props.
 const collections = ["pages"];
 const hints = [read.cacheHint];
-let sections: { now?: Awaited<ReturnType<typeof nowForRequest>>["now"]; paths?: Awaited<ReturnType<typeof readingPathsForRequest>>["paths"]; timeline?: Awaited<ReturnType<typeof careerForRequest>>["timeline"] } = {};
+let sections: { now?: Awaited<ReturnType<typeof nowForRequest>>["now"]; paths?: Awaited<ReturnType<typeof readingPathsForRequest>>["paths"]; timeline?: Awaited<ReturnType<typeof careerForRequest>>["timeline"]; recentIntro?: WidgetText } = {};
 try {
   if (page.template === "home") {
-    const [posts, projects, now, paths, terms] = await Promise.all([
+    const [posts, projects, now, paths, terms, intro] = await Promise.all([
       postsForRequest(Astro.request),
       projectsForRequest(Astro.request),
       nowForRequest(Astro.request),
       readingPathsForRequest(Astro.request),
       readTopicTerms(),
+      readWidgetText(widgetAreas.recentWritingIntro),
     ]);
     useTopicTerms(Astro.locals, terms);
     collections.push("posts", "projects", "now", "reading_paths");
-    hints.push(posts.cacheHint, projects.cacheHint, now.cacheHint, paths.cacheHint, terms.cacheHint);
-    sections = { now: now.now, paths: paths.paths };
+    hints.push(posts.cacheHint, projects.cacheHint, now.cacheHint, paths.cacheHint, terms.cacheHint, intro.cacheHint);
+    sections = { now: now.now, paths: paths.paths, ...(intro.text ? { recentIntro: intro.text } : {}) };
   } else if (page.template === "about") {
     const [posts, career] = await Promise.all([postsForRequest(Astro.request), careerForRequest(Astro.request)]);
     collections.push("posts", "career_steps");

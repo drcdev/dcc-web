@@ -3,16 +3,23 @@
 // visible posts as PostCards, 3 across from `md`, with a link to /writing/. Renders nothing
 // when there are no visible posts. The posts come from the page's one read of the published
 // posts (src/lib/cms/request-posts.ts), which leaves out what a visitor may not see. A `posts` prop replaces the
-// lookup, which is how the component tests feed it.
+// lookup, which is how the component tests feed it. With the recent-writing-intro widget text (spec 067) the intro
+// is that text, in the same place with the same look; without it, the sentence built from the series terms.
 import PostCard from "../post/PostCard.astro";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
 import { selectRecent } from "../../lib/content/post-order.ts";
 import { shownTopic } from "../../lib/cms/topics.ts";
 import { postsForRequest } from "../../lib/cms/request-posts.ts";
+import WidgetText from "../../lib/cms/WidgetText.astro";
+import type { WidgetText as WidgetTextValue } from "../../lib/cms/widget-text.ts";
 
 export interface Props {
   posts?: readonly PostSummary[];
+  /** The recent-writing-intro widget text; the term-built sentence is drawn when omitted. */
+  intro?: WidgetTextValue;
 }
+
+const { intro } = Astro.props;
 
 // A series with no Category term is left out, with its clause; the fixed wording stays.
 const series = [
@@ -33,7 +40,14 @@ const recent = selectRecent(Astro.props.posts ?? (await postsForRequest(Astro.re
         Recent writing
       </h2>
       {
-        series.length > 0 && (
+        intro && (
+          <div data-recent-writing-intro class="mb-4 mt-0 [&_p]:m-0 [&_p+p]:mt-2 [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-rust-700 dark:hover:[&_a]:text-rust-400">
+            <WidgetText text={intro} />
+          </div>
+        )
+      }
+      {
+        !intro && series.length > 0 && (
           <p class="mb-4 mt-0">
             This is <strong>Drift &amp; Convergence</strong>, in {series.length === 2 ? "two series" : "one series"}:{" "}
             {series.map((item, index) => (

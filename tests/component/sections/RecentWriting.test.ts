@@ -97,3 +97,35 @@ describe("RecentWriting with no series term (spec 063)", () => {
     expect(byName(html, "article")).toHaveLength(3);
   });
 });
+
+describe("RecentWriting with the recent-writing-intro widget (spec 067, FR-006)", () => {
+  const intro = [
+    { _type: "block", _key: "i1", style: "normal", markDefs: [], children: [{ _type: "span", _key: "i1a", text: "Widget intro text.", marks: [] }] },
+  ];
+
+  it("draws the widget text in a marked wrapper in place of the term-built sentence, with the terms present", async () => {
+    const html = await render(RecentWriting, { posts: posts(3), intro }, undefined, topicLocals);
+    expect(html).toContain("Widget intro text.");
+    expect(byName(html, "div").some((d) => "data-recent-writing-intro" in d.attrs)).toBe(true);
+    expect(html).not.toContain("in two series");
+    expect(html).not.toContain('href="/writing/drift/"');
+    expect(html.indexOf("Widget intro text.")).toBeGreaterThan(html.indexOf("</h2>"));
+    expect(html.indexOf("Widget intro text.")).toBeLessThan(html.indexOf("<ul"));
+  });
+
+  it("draws the widget text whatever the terms, even with neither series term", async () => {
+    const html = await render(RecentWriting, { posts: posts(3), intro }, undefined, topicLocalsWithout("drift", "convergence") as unknown as Record<string, unknown>);
+    expect(html).toContain("Widget intro text.");
+  });
+
+  it("still draws nothing when there are no visible posts", async () => {
+    const html = await render(RecentWriting, { posts: [], intro }, undefined, topicLocals);
+    expect(html.trim()).toBe("");
+  });
+
+  it("draws the term-built sentence and no marked wrapper without a widget", async () => {
+    const html = await render(RecentWriting, { posts: posts(3) }, undefined, topicLocals);
+    expect(html).toContain("in two series");
+    expect(html).not.toContain("data-recent-writing-intro");
+  });
+});

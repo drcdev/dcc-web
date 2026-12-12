@@ -6,6 +6,7 @@
 // The last child of the post's <article>; Related posts follows outside it.
 import AuthorCard from "./AuthorCard.astro";
 import Share from "./Share.astro";
+import type { WidgetText } from "../../lib/cms/widget-text.ts";
 
 export interface Props {
   /** The post's topic ids; the author part reads the series from them. */
@@ -14,15 +15,17 @@ export interface Props {
   title: string;
   /** The post's address on this site, such as `/writing/one/`. */
   href: string;
+  /** The views-note widget text (spec 067); the code text is drawn when omitted. */
+  viewsNote?: WidgetText;
 }
 
-const { topics, title, href } = Astro.props;
+const { topics, title, href, viewsNote } = Astro.props;
 ---
 
 <div
   data-post-footer
   class="mt-10 rounded-xl border border-dusk-200 bg-white p-6 shadow-sm dark:border-dusk-700 dark:bg-dusk-800"
 >
-  <AuthorCard topics={topics} />
+  <AuthorCard topics={topics} viewsNote={viewsNote} />
   <Share title={title} href={href} />
 </div>

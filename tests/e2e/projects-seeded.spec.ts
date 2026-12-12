@@ -47,7 +47,7 @@ const tagsOf = (response: APIResponse) =>
 const idTagsOf = (response: APIResponse) =>
   tagsOf(response).filter(
     (tag) =>
-      !["projects", "posts", "pages", "emdash:settings"].includes(tag) && !tag.startsWith("emdash:menu:") && !/^astro-/.test(tag),
+      !["projects", "posts", "pages", "emdash:settings"].includes(tag) && !tag.startsWith("emdash:menu:") && !tag.startsWith("emdash:widget-area:") && !/^astro-/.test(tag),
   );
 
 const flat = (text: string) => text.replace(/\s+/g, " ").trim();

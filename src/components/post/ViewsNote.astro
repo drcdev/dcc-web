@@ -2,10 +2,32 @@
 // The "views are my own" note under every post (FR-027). The wording lives in
 // src/config/blog.ts, so it is identical on every post and changed in one place.
 // A small italic caption inside the author part of the post footer (specs/045): no rule or
-// alignment of its own, it inherits the card's. A plain paragraph: no role, not hidden.
+// alignment of its own, it inherits the card's. No role, not hidden.
+// With the views-note widget (spec 067) the note is a div holding the widget's paragraphs, with
+// the same look; without one it is today's single paragraph.
 import { blog } from "../../config/blog.ts";
+import WidgetText from "../../lib/cms/WidgetText.astro";
+import type { WidgetText as WidgetTextValue } from "../../lib/cms/widget-text.ts";
+
+export interface Props {
+  /** The views-note widget text; the code text is drawn when omitted. */
+  text?: WidgetTextValue;
+}
+
+const { text } = Astro.props;
 ---
 
-<p data-views-note class="m-0 mt-4 text-sm italic text-dusk-600 dark:text-dusk-300">
-  {blog.viewsNote}
-</p>
+{
+  text ? (
+    <div
+      data-views-note
+      class="mt-4 text-sm italic text-dusk-600 dark:text-dusk-300 [&_p]:m-0 [&_p+p]:mt-2 [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-rust-700 dark:hover:[&_a]:text-rust-400"
+    >
+      <WidgetText text={text} />
+    </div>
+  ) : (
+    <p data-views-note class="m-0 mt-4 text-sm italic text-dusk-600 dark:text-dusk-300">
+      {blog.viewsNote}
+    </p>
+  )
+}

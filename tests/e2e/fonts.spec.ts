@@ -60,7 +60,7 @@ const CASES: { label: string; query: string; face: string }[] = [
   { label: "emphasis", query: '//main//p/em[contains(., "emphasis")]', face: "Inter-Italic" },
   { label: "bold italic", query: "main p em strong, main p strong em", face: "Inter-BoldItalic" },
   { label: "a block quote", query: "main blockquote", face: "Inter-Italic" },
-  { label: "the views note", query: "[data-views-note]", face: "Inter-Italic" },
+  { label: "the views note", query: "[data-views-note] p", face: "Inter-Italic" },
   { label: "a font-medium header link", query: "header a.font-medium", face: "Inter-Regular" },
   { label: "a font-semibold heading", query: "header a.font-semibold", face: "Inter-Bold" },
   { label: "a section heading", query: "main h2", face: "Inter-Bold" },

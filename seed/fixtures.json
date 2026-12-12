@@ -758,7 +758,99 @@
       ]
     }
   ],
-  "widgetAreas": [],
+  "widgetAreas": [
+    {
+      "name": "footer-note",
+      "label": "Footer note",
+      "description": "A short note drawn at the foot of every page.",
+      "widgets": [
+        {
+          "type": "content",
+          "title": "Footer note",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "fn1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                { "_type": "span", "_key": "fn1a", "text": "Fixture footer note, drawn on ", "marks": [] },
+                { "_type": "span", "_key": "fn1b", "text": "every page", "marks": ["strong"] },
+                { "_type": "span", "_key": "fn1c", "text": ".", "marks": [] }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "views-note",
+      "label": "Views note",
+      "description": "The note under every post, in the author card.",
+      "widgets": [
+        {
+          "type": "content",
+          "title": "Views note",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "vn0",
+              "style": "h2",
+              "markDefs": [],
+              "children": [{ "_type": "span", "_key": "vn0a", "text": "Left-out views heading", "marks": [] }]
+            },
+            {
+              "_type": "block",
+              "_key": "vn1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [{ "_type": "span", "_key": "vn1a", "text": "Fixture views note, drawn under every post.", "marks": [] }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "recent-writing-intro",
+      "label": "Recent writing intro",
+      "description": "The note under the Recent writing heading on the home page.",
+      "widgets": [
+        {
+          "type": "content",
+          "title": "Recent writing intro",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "rw1",
+              "style": "normal",
+              "markDefs": [
+                { "_type": "link", "_key": "rwl1", "href": "/writing/drift/" },
+                { "_type": "link", "_key": "rwl2", "href": "javascript:alert(1)" }
+              ],
+              "children": [
+                { "_type": "span", "_key": "rw1a", "text": "Fixture intro with ", "marks": [] },
+                { "_type": "span", "_key": "rw1b", "text": "bold words", "marks": ["strong"] },
+                { "_type": "span", "_key": "rw1c", "text": ", a ", "marks": [] },
+                { "_type": "span", "_key": "rw1d", "text": "Drift link", "marks": ["rwl1"] },
+                { "_type": "span", "_key": "rw1e", "text": " and ", "marks": [] },
+                { "_type": "span", "_key": "rw1f", "text": "this unsafe link", "marks": ["rwl2"] },
+                { "_type": "span", "_key": "rw1g", "text": ".", "marks": [] }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "rw2",
+              "style": "normal",
+              "listItem": "bullet",
+              "level": 1,
+              "markDefs": [],
+              "children": [{ "_type": "span", "_key": "rw2a", "text": "Left-out intro list item", "marks": [] }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "sections": [
     {
       "slug": "comparison",

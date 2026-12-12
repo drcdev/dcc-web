@@ -14,6 +14,16 @@ const NAVIGATION: MenuLink[] = [
   { label: "Technology", href: "/technology/", external: false },
 ];
 
+const NOTE = [
+  {
+    _type: "block" as const,
+    _key: "n1",
+    style: "normal" as const,
+    markDefs: [],
+    children: [{ _type: "span" as const, _key: "n1s", text: "A note for the footer", marks: [] as string[] }],
+  },
+];
+
 let html = "";
 let emptyHtml = "";
 
@@ -194,5 +204,28 @@ describe("SiteFooter settings props", () => {
   it("draws the code values when the props are omitted", () => {
     expect(html).toContain("Don Coleman");
     expect(html).toContain("https://github.com/drcdev");
+  });
+});
+
+// Spec 067 (FR-003): the footer note is drawn after the copyright row, inside the footer, with no heading.
+describe("SiteFooter note", () => {
+  async function drawWith(props: Record<string, unknown>) {
+    const container = await AstroContainer.create();
+    return container.renderToString(SiteFooter, { props: { navigation: [], ...props }, request: new Request("https://example.test/") });
+  }
+
+  it("draws the note after the copyright line, inside the footer, with no heading", async () => {
+    const out = await drawWith({ note: NOTE });
+    const footer = /<footer[\s\S]*<\/footer>/.exec(out)?.[0] ?? "";
+    const note = byName(footer, "div").filter((d) => "data-footer-note" in d.attrs);
+    expect(note).toHaveLength(1);
+    expect(footer.indexOf("data-footer-note")).toBeGreaterThan(footer.indexOf("All rights reserved."));
+    expect(footer).toContain("A note for the footer");
+    expect(byName(footer, "h2")).toHaveLength(0);
+  });
+
+  it("draws no note element without one", () => {
+    expect(emptyHtml).not.toContain("data-footer-note");
+    expect(html).not.toContain("data-footer-note");
   });
 });

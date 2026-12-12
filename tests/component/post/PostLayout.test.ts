@@ -206,6 +206,32 @@ describe("PostLayout footer block (specs/045 rows F1 and F2)", () => {
   }
 });
 
+describe("PostLayout views note widget (spec 067, FR-005)", () => {
+  const viewsNote = [
+    {
+      _type: "block" as const,
+      _key: "v1",
+      style: "normal" as const,
+      markDefs: [],
+      children: [{ _type: "span" as const, _key: "v1a", text: "Widget views note text.", marks: [] as string[] }],
+    },
+  ];
+
+  it("passes the viewsNote prop through the footer to the author card's note", async () => {
+    const html = await render(cmsView("one"), { viewsNote });
+    const card = html.slice(html.indexOf("data-author-card"), html.indexOf("data-share "));
+    expect(card).toContain("Widget views note text.");
+    expect(html).not.toContain(blog.viewsNote);
+    expect(byName(html, "div").filter((d) => "data-views-note" in d.attrs)).toHaveLength(1);
+  });
+
+  it("draws the code text without a viewsNote prop", async () => {
+    const html = await render(cmsView("one"));
+    expect(html).toContain(blog.viewsNote);
+    expect(byName(html, "p").filter((p) => "data-views-note" in p.attrs)).toHaveLength(1);
+  });
+});
+
 describe("PostLayout draft (FR-032, FR-045)", () => {
   it("starts the title card with a Draft notice, before the eyebrow and the title", async () => {
     const html = await render(cmsView("d", { draft: true }));

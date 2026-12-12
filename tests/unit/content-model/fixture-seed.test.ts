@@ -81,7 +81,7 @@ describe("seed/fixtures.json", () => {
 
   it("holds the content model of seed/seed.json unchanged, so the model has one source", () => {
     // The fixture seed fills the menus (data-model.md section 5); the model's menus stay empty, so compare names and labels.
-    const withoutTerms = (seed: Seed) => ({ ...seed, settings: undefined, content: undefined, redirects: undefined, menus: (seed.menus as Array<{ name: string; label: string }>).map((m) => ({ name: m.name, label: m.label })), taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
+    const withoutTerms = (seed: Seed) => ({ ...seed, settings: undefined, widgetAreas: undefined, content: undefined, redirects: undefined, menus: (seed.menus as Array<{ name: string; label: string }>).map((m) => ({ name: m.name, label: m.label })), taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
     expect(fixtures.collections.length).toBeGreaterThan(0);
     expect(withoutTerms(fixtures)).toEqual(withoutTerms(model));
   });
@@ -97,6 +97,46 @@ describe("seed/fixtures.json", () => {
     expect(settings?.social?.linkedin).toBeTruthy();
     expect(settings?.social?.linkedin).not.toMatch(/drcdev/);
     expect(model).not.toHaveProperty("settings");
+  });
+
+  it("holds the footer-note widget area with text that differs from code, covering bold (spec 067, FR-013)", () => {
+    const areas = (fixtures as unknown as { widgetAreas?: Array<{ name: string; widgets: Array<{ type: string; content?: Array<{ _type: string; children?: Array<{ text: string; marks: string[] }> }> }> }> }).widgetAreas ?? [];
+    const area = areas.find((a) => a.name === "footer-note");
+    expect(area?.widgets).toHaveLength(1);
+    expect(area?.widgets[0]?.type).toBe("content");
+    const spans = (area?.widgets[0]?.content ?? []).flatMap((block) => block.children ?? []);
+    expect(spans.map((span) => span.text).join("")).toBeTruthy();
+    expect(spans.some((span) => span.marks.includes("strong"))).toBe(true);
+    expect(spans.some((span) => span.marks.includes("em"))).toBe(false);
+    expect(model).not.toHaveProperty("widgetAreas.0");
+  });
+
+  it("holds the views-note widget area with an h2 block then one normal paragraph and no link (spec 067, FR-013)", () => {
+    type Block = { style: string; markDefs: unknown[]; children: Array<{ text: string }> };
+    const areas = (fixtures as unknown as { widgetAreas?: Array<{ name: string; widgets: Array<{ type: string; content?: Block[] }> }> }).widgetAreas ?? [];
+    const area = areas.find((a) => a.name === "views-note");
+    expect(area?.widgets).toHaveLength(1);
+    expect(area?.widgets[0]?.type).toBe("content");
+    const blocks = area?.widgets[0]?.content ?? [];
+    expect(blocks.map((block) => block.style)).toEqual(["h2", "normal"]);
+    expect(blocks.flatMap((block) => block.markDefs)).toHaveLength(0);
+    expect(blocks[1]?.children.map((span) => span.text).join("")).toBeTruthy();
+  });
+
+  it("holds the recent-writing-intro widget area: bold, a safe link, an unsafe link and a list item (spec 067, FR-013)", () => {
+    type Block = { style: string; listItem?: string; markDefs: Array<{ _key: string; href: string }>; children: Array<{ text: string; marks: string[] }> };
+    const areas = (fixtures as unknown as { widgetAreas?: Array<{ name: string; widgets: Array<{ type: string; content?: Block[] }> }> }).widgetAreas ?? [];
+    const area = areas.find((a) => a.name === "recent-writing-intro");
+    expect(area?.widgets).toHaveLength(1);
+    expect(area?.widgets[0]?.type).toBe("content");
+    const blocks = area?.widgets[0]?.content ?? [];
+    const first = blocks[0];
+    expect(first?.style).toBe("normal");
+    expect(first?.children.some((span) => span.marks.includes("strong"))).toBe(true);
+    const hrefs = first?.markDefs.map((def) => def.href) ?? [];
+    expect(hrefs).toContain("/writing/drift/");
+    expect(hrefs.some((href) => href.startsWith("javascript:"))).toBe(true);
+    expect(blocks.some((block) => block.listItem !== undefined)).toBe(true);
   });
 
   it("holds at least one entry in each of the six collections, and no other collection", () => {

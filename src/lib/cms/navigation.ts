@@ -6,6 +6,7 @@
 // route answers the error page and never a shell with a missing menu (GM5).
 import { getEmDashCollection, getMenuWithCacheHint } from "emdash";
 import { readSiteSettings, type SiteSettingsView } from "./site-settings.ts";
+import { readWidgetText, widgetAreas, type WidgetText } from "./widget-text.ts";
 
 export interface MenuLink {
   label: string;
@@ -20,6 +21,8 @@ export interface SiteNavigation {
   homeButtons?: MenuLink[];
   /** The site settings (name, description, social links, share image), resolved with per-setting code fallbacks. */
   site?: SiteSettingsView;
+  /** The footer note widget (spec 067); absent when the area holds no usable text or the caller left it out. */
+  footerNote?: WidgetText;
 }
 
 export interface NavigationRead {
@@ -53,14 +56,15 @@ function linksOf(items: readonly MenuItemLike[], pathBySlug: ReadonlyMap<string,
   });
 }
 
-/** Header and footer, ready to draw, with the cache hint naming what they read. The home template also asks for `home-buttons`. */
-export async function getSiteNavigation(options: { homeButtons?: boolean } = {}): Promise<NavigationRead> {
-  const [header, footer, home, list, settings] = await Promise.all([
+/** Header and footer, ready to draw, with the cache hint naming what they read. The home template also asks for `home-buttons`; the error page passes `footerNote: false` so it reads no widget. */
+export async function getSiteNavigation(options: { homeButtons?: boolean; footerNote?: boolean } = {}): Promise<NavigationRead> {
+  const [header, footer, home, list, settings, note] = await Promise.all([
     getMenuWithCacheHint("header"),
     getMenuWithCacheHint("footer"),
     options.homeButtons ? getMenuWithCacheHint("home-buttons") : Promise.resolve(undefined),
     getEmDashCollection("pages", { status: "published" }),
     readSiteSettings(),
+    options.footerNote === false ? Promise.resolve(undefined) : readWidgetText(widgetAreas.footerNote),
   ]);
   if (list.error) throw list.error;
   const pathBySlug = new Map<string, string>();
@@ -71,6 +75,10 @@ export async function getSiteNavigation(options: { homeButtons?: boolean } = {})
   const items = (menu: typeof header) => ((menu.data?.items ?? []) as unknown as MenuItemLike[]);
   const navigation: SiteNavigation = { header: linksOf(items(header), pathBySlug), footer: linksOf(items(footer), pathBySlug), site: settings.settings };
   const tags = ["emdash:menu:header", "emdash:menu:footer", "pages", ...settings.cacheHint.tags, ...(header.cacheHint.tags ?? []), ...(footer.cacheHint.tags ?? [])];
+  if (note) {
+    navigation.footerNote = note.text;
+    tags.push(`emdash:widget-area:${widgetAreas.footerNote}`, ...note.cacheHint.tags);
+  }
   if (home) {
     navigation.homeButtons = linksOf(items(home), pathBySlug);
     tags.push("emdash:menu:home-buttons", ...(home.cacheHint.tags ?? []));

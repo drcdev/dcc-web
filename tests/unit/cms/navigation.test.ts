@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getMenuWithCacheHint = vi.fn();
 const getEmDashCollection = vi.fn();
 const getSiteSettingsWithCacheHint = vi.fn();
-vi.mock("emdash", () => ({ getMenuWithCacheHint, getEmDashCollection, getEmDashEntry: vi.fn(), getSiteSettingsWithCacheHint }));
+const getWidgetAreaWithCacheHint = vi.fn();
+vi.mock("emdash", () => ({ getMenuWithCacheHint, getEmDashCollection, getEmDashEntry: vi.fn(), getSiteSettingsWithCacheHint, getWidgetAreaWithCacheHint }));
 
 const { getSiteNavigation } = await import("../../../src/lib/cms/navigation.ts");
 
@@ -32,6 +33,8 @@ beforeEach(() => {
   getMenuWithCacheHint.mockReset();
   getEmDashCollection.mockReset();
   getSiteSettingsWithCacheHint.mockReset();
+  getWidgetAreaWithCacheHint.mockReset();
+  getWidgetAreaWithCacheHint.mockResolvedValue({ data: null, cacheHint: { tags: ["emdash:widget-area:footer-note"] } });
   getSiteSettingsWithCacheHint.mockResolvedValue({ data: { title: "Nav Name" }, cacheHint: { tags: ["emdash:settings"] } });
   getEmDashCollection.mockResolvedValue({
     entries: [page("home", "/"), page("about", "/about/"), page("privacy-policy", "/privacy-policy/"), page("privacy-tempo", "/privacy/tempo/")],
@@ -97,7 +100,7 @@ describe("getSiteNavigation", () => {
   it("returns the cache hint with both menu tags and the pages tag (GC2)", async () => {
     menus([], []);
     const { cacheHint } = await getSiteNavigation();
-    expect([...cacheHint.tags].sort()).toEqual(["emdash:menu:footer", "emdash:menu:header", "emdash:settings", "pages"]);
+    expect([...cacheHint.tags].sort()).toEqual(["emdash:menu:footer", "emdash:menu:header", "emdash:settings", "emdash:widget-area:footer-note", "pages"]);
   });
 
   it("FR-001, FR-008, FR-014: returns navigation.site, tags emdash:settings and reads the settings once", async () => {
@@ -125,6 +128,43 @@ describe("getSiteNavigation", () => {
     expect(getMenuWithCacheHint.mock.calls.map((call) => call[0]).sort()).toEqual(["footer", "header"]);
   });
 
+  describe("footerNote option (spec 067)", () => {
+    const area = {
+      name: "footer-note",
+      widgets: [{ type: "content", content: [{ _type: "block", _key: "b1", style: "normal", markDefs: [], children: [{ _type: "span", _key: "s1", text: "A note", marks: [] }] }] }],
+    };
+
+    it("returns the footer note and tags its area", async () => {
+      menus([], []);
+      getWidgetAreaWithCacheHint.mockResolvedValue({ data: area, cacheHint: { tags: ["emdash:widget-area:footer-note"] } });
+      const { navigation, cacheHint } = await getSiteNavigation();
+      expect(getWidgetAreaWithCacheHint).toHaveBeenCalledWith("footer-note");
+      expect(navigation.footerNote?.[0]?.children[0]?.text).toBe("A note");
+      expect(cacheHint.tags).toContain("emdash:widget-area:footer-note");
+    });
+
+    it("leaves the note out when the area is missing, and still tags it", async () => {
+      menus([], []);
+      const { navigation, cacheHint } = await getSiteNavigation();
+      expect(navigation.footerNote).toBeUndefined();
+      expect(cacheHint.tags).toContain("emdash:widget-area:footer-note");
+    });
+
+    it("makes no widget read and adds no tag with { footerNote: false }", async () => {
+      menus([], []);
+      const { navigation, cacheHint } = await getSiteNavigation({ footerNote: false });
+      expect(getWidgetAreaWithCacheHint).not.toHaveBeenCalled();
+      expect(navigation.footerNote).toBeUndefined();
+      expect(cacheHint.tags).not.toContain("emdash:widget-area:footer-note");
+    });
+
+    it("throws when the widget read fails", async () => {
+      menus([], []);
+      getWidgetAreaWithCacheHint.mockRejectedValue(new Error("widget read failed"));
+      await expect(getSiteNavigation()).rejects.toThrow("widget read failed");
+    });
+  });
+
   it("GM5: throws when a menu read fails", async () => {
     getMenuWithCacheHint.mockRejectedValue(new Error("menu read failed"));
     await expect(getSiteNavigation()).rejects.toThrow("menu read failed");
@@ -149,7 +189,7 @@ describe("getSiteNavigation", () => {
       const { navigation, cacheHint } = await getSiteNavigation();
       expect(getMenuWithCacheHint.mock.calls.map((call) => call[0]).sort()).toEqual(["footer", "header"]);
       expect(navigation.homeButtons).toBeUndefined();
-      expect([...cacheHint.tags].sort()).toEqual(["emdash:menu:footer", "emdash:menu:header", "emdash:settings", "pages"]);
+      expect([...cacheHint.tags].sort()).toEqual(["emdash:menu:footer", "emdash:menu:header", "emdash:settings", "emdash:widget-area:footer-note", "pages"]);
     });
 
     it("returns resolved links and adds the tag", async () => {

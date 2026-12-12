@@ -323,6 +323,31 @@ The share image is used only when the media item has a stored address and size; 
 Media item when the picture was picked, else the site name, so set the alt on the Media item before picking it. Saving
 settings purges the `emdash:settings` cache tag, which every shell page carries, so a save shows on the next visit.
 
+## Widget areas
+
+Three short notes are read from EmDash's widgets. They are not a collection: an area and its widgets live in the
+database, `seed/seed.json` does not hold them yet (see "Changing the content model on production" in
+`docs/operations.md`), and `seed/fixtures.json` holds test values.
+
+| Area name | Where it draws | With no usable widget |
+|---|---|---|
+| `footer-note` | A new line after the copyright row, on every shell page. | Nothing is drawn. |
+| `views-note` | Under every post, in place of the italic note about views. | The italic note from code. |
+| `recent-writing-intro` | The sentence above Recent writing on the home page. | The sentence built from the series terms. |
+
+The rule for all three: the first Content Block widget in the area with drawable text wins. The widget's Title is never
+drawn. Only normal paragraphs are drawn, with bold, italic and links whose address starts with `https://`, `http://`,
+`mailto:` or a single `/`; links open in the same tab. A heading, list or image is left out, and a link with any other
+address, or one holding a control character or whitespace, is drawn as plain text. The paragraphs are drawn by the
+site's own small component (`src/lib/cms/WidgetText.astro`) with plain markup, not EmDash's `PortableText`, which would
+bring a `fs` import into every page. An empty or missing area falls back as the table says. A failed read gives the error
+page, as a failed settings read does (the 500 page makes no widget read). A widget with fixed text does not follow the
+series terms, so when a series is renamed or removed, edit the intro widget too. Each page carries the tag
+`emdash:widget-area:<name>`, and every admin save of an area or widget purges its tag. Widgets have no drafts, so a
+save is live at once.
+
+Keep the `footer-note` text plain or bold: italic makes every page fetch the italic font file, which most pages never load.
+
 ## Relations
 
 Two links between entries, each set up in the seed and used by one field.

@@ -28,6 +28,7 @@ import EntryBody from "../lib/cms/EntryBody.astro";
 import type { CmsPostView } from "../lib/cms/posts.ts";
 import { proseClasses } from "../lib/prose.ts";
 import type { SiteNavigation } from "../lib/cms/navigation.ts";
+import type { WidgetText } from "../lib/cms/widget-text.ts";
 import type { PostSummary } from "../lib/content/post-summary.ts";
 
 export interface Props {
@@ -39,9 +40,11 @@ export interface Props {
   related?: readonly PostSummary[];
   /** The question source hash of this post version; the questions panel is left out without it (specs/022). */
   questionHash?: string;
+  /** The views-note widget text (spec 067); the code text is drawn when omitted. */
+  viewsNote?: WidgetText;
 }
 
-const { post, navigation, image, related = [], questionHash } = Astro.props;
+const { post, navigation, image, related = [], questionHash, viewsNote } = Astro.props;
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 const isDraft = post.draft || post.isPreview;
 // The sharing image: a 1200 px wide JPEG ("jpeg", not "jpg": EmDash's image endpoint accepts only webp, avif,
@@ -123,7 +126,7 @@ const panelHash = post.isPreview ? undefined : questionHash;
         <EntryBody content={post.content} />
       </div>
     </div>
-    <PostFooter topics={post.topics} title={post.title} href={post.href} />
+    <PostFooter topics={post.topics} title={post.title} href={post.href} viewsNote={viewsNote} />
   </article>
   <RelatedPosts posts={related} />
 </BaseLayout>

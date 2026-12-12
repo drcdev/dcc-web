@@ -9,7 +9,9 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import ServerError from "../../../src/pages/500.astro";
 
-const { readTopicTerms, getPublishedPosts, getPublishedProjects, getNow, getReadingPaths, getCareerTimeline, pageTemplate } = vi.hoisted(() => ({
+const { readWidgetText, cacheWithShell, readTopicTerms, getPublishedPosts, getPublishedProjects, getNow, getReadingPaths, getCareerTimeline, pageTemplate } = vi.hoisted(() => ({
+  readWidgetText: vi.fn(),
+  cacheWithShell: vi.fn(),
   readTopicTerms: vi.fn(),
   getPublishedPosts: vi.fn(),
   getPublishedProjects: vi.fn(),
@@ -19,6 +21,9 @@ const { readTopicTerms, getPublishedPosts, getPublishedProjects, getNow, getRead
   pageTemplate: { current: "home" as "home" | "about" },
 }));
 vi.mock("emdash/runtime", () => ({ getDb: vi.fn() }));
+vi.mock("../../../src/lib/cms/widget-text.ts", async (importOriginal) => ({ ...(await importOriginal<object>()), readWidgetText }));
+// The container has no route cache, so the tags the route hands to it are read from the stub.
+vi.mock("../../../src/lib/cms/cache.ts", async (importOriginal) => ({ ...(await importOriginal<object>()), cacheWithShell }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
 vi.mock("../../../src/lib/cms/topic-terms.ts", async (importOriginal) => ({
@@ -63,11 +68,13 @@ const ok = {
 };
 
 /** Draws the catch-all route for the home page or About with every reader healthy except the one the case breaks. */
-async function draw(template: "home" | "about", broken: "projects" | "now" | "reading_paths" | "career_steps" | "topic_terms") {
+async function draw(template: "home" | "about", broken: "projects" | "now" | "reading_paths" | "career_steps" | "topic_terms" | "intro" | "none") {
   pageTemplate.current = template;
   getPublishedPosts.mockReset().mockResolvedValue({ posts: [], cacheHint: { tags: ["posts"] } });
   getPublishedProjects.mockReset().mockResolvedValue({ projects: [], cacheHint: { tags: ["projects"] } });
   readTopicTerms.mockReset().mockResolvedValue({ terms: [], cacheHint: { tags: [] } });
+  readWidgetText.mockReset().mockResolvedValue({ text: undefined, cacheHint: { tags: ["emdash:widget-area:recent-writing-intro"] } });
+  cacheWithShell.mockReset();
   getNow.mockReset().mockResolvedValue(ok.now);
   getReadingPaths.mockReset().mockResolvedValue(ok.paths);
   getCareerTimeline.mockReset().mockResolvedValue(ok.career);
@@ -78,6 +85,7 @@ async function draw(template: "home" | "about", broken: "projects" | "now" | "re
     getReadingPaths.mockImplementation(() => getPublishedProjects().then(() => ok.paths));
   }
   if (broken === "topic_terms") readTopicTerms.mockRejectedValue(failure);
+  if (broken === "intro") readWidgetText.mockRejectedValue(failure);
   if (broken === "now") getNow.mockRejectedValue(failure);
   if (broken === "reading_paths") getReadingPaths.mockRejectedValue(failure);
   if (broken === "career_steps") getCareerTimeline.mockRejectedValue(failure);
@@ -97,6 +105,7 @@ describe.each([
   ["the home page when the Now read fails (SC3)", "home", "now", "data-now"],
   ["the home page when the reading path read fails (SC3)", "home", "reading_paths", "data-start-here"],
   ["the home page when the topic term read fails (FR-009)", "home", "topic_terms", "data-recent-writing"],
+  ["the home page when the Recent writing intro read fails (spec 067, FR-007)", "home", "intro", "data-recent-writing"],
   ["About when the career step read fails (SC3)", "about", "career_steps", "data-career"],
 ] as const)("%s", (_title, template, broken, marker) => {
   let response: Response;
@@ -118,5 +127,20 @@ describe.each([
 
   it("does not put the cause in the response", () => {
     expect(body + [...response.headers.values()].join("\n")).not.toContain("secret detail");
+  });
+});
+
+describe("the home page's Recent writing intro read (spec 067)", () => {
+  it("reads the intro area and tags the home page with it", async () => {
+    // The container cannot draw the whole shell (no image service), so only what the route handed to the cache is read.
+    await draw("home", "none");
+    expect(readWidgetText).toHaveBeenCalledWith("recent-writing-intro");
+    expect(cacheWithShell.mock.calls[0]![1].tags).toContain("emdash:widget-area:recent-writing-intro");
+  });
+
+  it("does not read the intro area for About", async () => {
+    await draw("about", "none");
+    expect(readWidgetText).not.toHaveBeenCalled();
+    expect(cacheWithShell.mock.calls[0]![1].tags).not.toContain("emdash:widget-area:recent-writing-intro");
   });
 });

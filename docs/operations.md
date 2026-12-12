@@ -433,6 +433,11 @@ description, keywords and content the seed entry has. The admin stores a section
 known line: `project-story`'s `source` going from `theme` to `user`. Do not commit that diff in an
 unrelated pull request.
 
+The three widget areas (`footer-note`, `views-note`, `recent-writing-intro`) are made by hand in the admin's Widgets
+screen, preview first and then production. The first `baseline` run after they exist brings them into `seed/seed.json`
+as an ordinary diff. That pull request also updates the guard in `tests/unit/content-model/fixture-seed.test.ts`
+that the production seed holds no widget area.
+
 What the routine settled, found in E0 of `docs/complexity-review.md`:
 
 - `emdash export-seed` does not reproduce the old hand-shaped `seed/seed.json` byte for byte. The

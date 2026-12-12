@@ -8,6 +8,7 @@ import EntryBody from "../../lib/cms/EntryBody.astro";
 import { hasBodyText, type PageView } from "../../lib/cms/pages.ts";
 import type { SiteNavigation } from "../../lib/cms/navigation.ts";
 import type { NowView } from "../../lib/cms/now.ts";
+import type { WidgetText } from "../../lib/cms/widget-text.ts";
 import type { ResolvedPath } from "../../lib/content/reading-path-view.ts";
 import Now from "../../components/sections/Now.astro";
 import RecentWriting from "../../components/sections/RecentWriting.astro";
@@ -18,14 +19,16 @@ export interface Props {
   navigation: SiteNavigation;
   now?: NowView | null;
   paths?: readonly ResolvedPath[];
+  /** The recent-writing-intro widget text (spec 067); the term-built sentence is drawn when omitted. */
+  recentIntro?: WidgetText;
 }
 
-const { page, navigation, now = null, paths = [] } = Astro.props;
+const { page, navigation, now = null, paths = [], recentIntro } = Astro.props;
 ---
 
 <PageLayout page={page} navigation={navigation}>
   {hasBodyText(page.content) && <EntryBody content={page.content} />}
   <Now now={now} />
   <StartHere paths={paths} />
-  <RecentWriting />
+  <RecentWriting intro={recentIntro} />
 </PageLayout>
