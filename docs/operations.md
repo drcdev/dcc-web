@@ -425,6 +425,27 @@ root. Its header lists the commands and what it guarantees.
    `seed/seed.json` by hand instead, run `node scripts/operations/model-change.ts types` to
    regenerate the types file from it.
 
+Starter sections (the entries in `sections` in `seed/seed.json`, now `project-story` and `comparison`)
+are added to a deployed site the same way, by Don, preview first. Seed changes do not reach a live
+database by themselves:
+
+1. Take a backup (see Backups).
+2. Check the preview, which only reads: put the Access headers in `EMDASH_HEADERS` (one `Name: value`
+   per line) and the preview token in `EMDASH_PREVIEW_TOKEN`, then run
+   `node scripts/operations/model-change.ts add-sections --to preview --preview-url https://<alias>-dcc-web.drc-dev.workers.dev --check`.
+   It prints one line per section (`comparison: missing`) and a `Checked:` summary.
+3. Run the same command without `--check`. It creates only what is missing and never updates or deletes,
+   so a section Don has edited is left alone and a re-run creates nothing. Lines read `created` or
+   `already present`, then a `Done:` summary and a `Next:` line.
+4. Take a backup, then do production with `EMDASH_TOKEN`:
+   `node scripts/operations/model-change.ts add-sections --to production --check`, then the same without
+   `--check`. A real production run asks for the database name, `dcc-web-content`, typed. The address
+   comes from `wrangler.jsonc`.
+5. Optionally take a backup and run `baseline` on it. The API stores a created section as `source: "user"`
+   (it cannot record `theme`), so `baseline` writes `user`. The first run also shows one known line:
+   `project-story`'s `source` going from `theme` to `user`. Do not commit that diff in an unrelated
+   pull request.
+
 What the routine settled, found in E0 of `docs/complexity-review.md`:
 
 - `emdash export-seed` does not reproduce the old hand-shaped `seed/seed.json` byte for byte. The
