@@ -65,34 +65,34 @@ note; the 500 page makes no widget read (FR-003, FR-004, FR-007, FR-010, FR-013 
 `tests/e2e/widgets-seeded.spec.ts`, `tests/e2e/projects-seeded.spec.ts`, `tests/e2e/shell.spec.ts` and
 `tests/e2e/chrome-seeded.spec.ts` (the specs the fixture note touches).
 
-- [ ] T005 [US1] [layer: unit] In `tests/unit/cms/navigation.test.ts`, add `getWidgetAreaWithCacheHint` to the
+- [X] T005 [US1] [layer: unit] In `tests/unit/cms/navigation.test.ts`, add `getWidgetAreaWithCacheHint` to the
   `emdash` mock (`{ data: null, cacheHint: { tags: ["emdash:widget-area:footer-note"] } }`); add `"emdash:widget-area:footer-note"`
   to the exact sorted tag lists at lines about 100 and 152 (same assertions otherwise); add rows: returns `footerNote`,
   adds its tag, makes no widget read with `{ footerNote: false }`, rejects when the widget read fails. See the new rows
   fail.
-- [ ] T006 [P] [US1] [layer: unit] In `tests/unit/cms/not-found.test.ts`, add the export to its `emdash` mock;
+- [X] T006 [P] [US1] [layer: unit] In `tests/unit/cms/not-found.test.ts`, add the export to its `emdash` mock;
   assertions unchanged.
-- [ ] T007 [P] [US2] [layer: component] Add rows to `tests/component/SiteFooter.test.ts` (with `note`:
+- [X] T007 [P] [US2] [layer: component] Add rows to `tests/component/SiteFooter.test.ts` (with `note`:
   `data-footer-note` after the copyright line, inside `<footer>`, no heading; without: no element),
   `tests/component/BaseLayout.test.ts` (passes `navigation.footerNote` to the footer) and
   `tests/component/ServerError.test.ts` (calls `getSiteNavigation({ footerNote: false })`, draws no footer note). See
   them fail.
-- [ ] T008 [US2] [layer: unit] Add the footer-note FR-013 row to `tests/unit/content-model/fixture-seed.test.ts`
+- [X] T008 [US2] [layer: unit] Add the footer-note FR-013 row to `tests/unit/content-model/fixture-seed.test.ts`
   (area `footer-note` with one content widget whose text differs from code, covering italic) and see it fail.
-- [ ] T009 [US2] [layer: e2e, seeded; second layer because only the running site shows a seeded read and its response
+- [X] T009 [US2] [layer: e2e, seeded; second layer because only the running site shows a seeded read and its response
   tags] Create `tests/e2e/widgets-seeded.spec.ts` with the footer-note part against `FIXTURE_WIDGETS.footerNote`:
   the note shows on a page and on the 404 page, and `emdash:widget-area:footer-note` is on a shell page. Add
   `FIXTURE_WIDGETS` (footer-note key, a literal, never computed from the seed) to `tests/helpers/fixture-settings.ts`.
-- [ ] T010 [US1] Make the changes: `src/lib/cms/navigation.ts` (`footerNote?: boolean` option default `true`, the
+- [X] T010 [US1] Make the changes: `src/lib/cms/navigation.ts` (`footerNote?: boolean` option default `true`, the
   `readWidgetText("footer-note")` in its `Promise.all`, `navigation.footerNote`, the tag), `src/layouts/BaseLayout.astro`
   (pass the note), `src/components/SiteFooter.astro` (`note` prop and the `data-footer-note` wrapper per Decision 3),
   `src/pages/500.astro` (`getSiteNavigation({ footerNote: false })`).
-- [ ] T011 [US2] Add the `footer-note` area to `seed/fixtures.json` (Decision 5: one paragraph, `Fixture footer note, drawn on `
+- [X] T011 [US2] Add the `footer-note` area to `seed/fixtures.json` (Decision 5: one paragraph, `Fixture footer note, drawn on `
   + italic `every page` + `.`, no link; canonical shape, tabs) and set `widgetAreas: undefined` in `withoutTerms` in
   `tests/unit/content-model/fixture-seed.test.ts` (Decision 6). Leave `seed/seed.json` unchanged.
-- [ ] T012 [US1] [layer: e2e] In `tests/e2e/projects-seeded.spec.ts` `idTagsOf`, add
+- [X] T012 [US1] [layer: e2e] In `tests/e2e/projects-seeded.spec.ts` `idTagsOf`, add
   `!tag.startsWith("emdash:widget-area:")` to the filter.
-- [ ] T013 Run the targeted checks above; confirm all pass (the fixture footer note has no link, so tab-stop walks in
+- [X] T013 Run the targeted checks above; confirm all pass (the fixture footer note has no link, so tab-stop walks in
   `shell.spec.ts` are unchanged; `toContainText` for the copyright line).
 
 ---

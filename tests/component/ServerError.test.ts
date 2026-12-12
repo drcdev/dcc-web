@@ -28,12 +28,20 @@ describe("500 page", () => {
   let html = "";
   // Vitest clears a mock's record before each test body runs, so the count is read here, straight after the render.
   let menuReads = 0;
+  let footerNoteOption: boolean | undefined;
   beforeAll(async () => {
     getSiteNavigation.mockResolvedValue(MENUS);
     const container = await AstroContainer.create({ astroConfig: { site: ORIGIN } });
     // A page still on the old menu reader throws here; report it as no markup so each case fails on what it expects.
     html = await container.renderToString(ServerError, { request: new Request(`${ORIGIN}/writing/one/`) }).catch(() => "");
     menuReads = getSiteNavigation.mock.calls.length;
+    footerNoteOption = (getSiteNavigation.mock.calls[0]?.[0] as { footerNote?: boolean } | undefined)?.footerNote;
+  });
+
+  // Spec 067 (FR-010): the error page asks for no footer note, so it makes no widget read.
+  it("asks for the navigation without the footer note and draws none", () => {
+    expect(footerNoteOption).toBe(false);
+    expect(html).not.toContain("data-footer-note");
   });
 
   it("draws the current menus from EmDash", () => {

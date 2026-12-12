@@ -53,6 +53,6 @@ const share = seo.image ? {} : await defaultShareImage(site, Astro.url.origin).t
         <slot />
       </main>
     </div>
-    <SiteFooter navigation={navigation.footer} siteName={site.name} social={site.social} />
+    <SiteFooter navigation={navigation.footer} siteName={site.name} social={site.social} note={navigation.footerNote} />
   </body>
 </html>

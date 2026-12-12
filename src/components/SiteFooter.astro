@@ -5,6 +5,8 @@
 import { site } from "../config/site";
 import { socialNavigation, type NavigationItem } from "../config/navigation";
 import type { MenuLink } from "../lib/cms/navigation.ts";
+import WidgetText from "../lib/cms/WidgetText.astro";
+import type { WidgetText as WidgetTextValue } from "../lib/cms/widget-text.ts";
 import ThemeToggle from "./ThemeToggle.astro";
 import GitHubIcon from "../icons/GitHubIcon.astro";
 import LinkedInIcon from "../icons/LinkedInIcon.astro";
@@ -17,8 +19,10 @@ export interface Props {
   siteName?: string;
   /** The social links from the CMS settings, GitHub then LinkedIn; the code links when omitted. */
   social?: readonly NavigationItem[];
+  /** The footer note widget text (spec 067); nothing is drawn when omitted. */
+  note?: WidgetTextValue;
 }
-const { navigation, siteName = site.name, social = socialNavigation } = Astro.props;
+const { navigation, siteName = site.name, social = socialNavigation, note } = Astro.props;
 
 const year = new Date().getFullYear();
 const icons = { GitHub: GitHubIcon, LinkedIn: LinkedInIcon } as const;
@@ -66,5 +70,15 @@ const icons = { GitHub: GitHubIcon, LinkedIn: LinkedInIcon } as const;
         }
       </div>
     </div>
+    {
+      note && (
+        <div
+          data-footer-note
+          class="mt-2 px-2 text-center text-sm text-mauve-600 sm:text-left dark:text-mauve-400 [&_p]:m-0 [&_p+p]:mt-1 [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-dusk-900 dark:hover:[&_a]:text-white"
+        >
+          <WidgetText text={note} />
+        </div>
+      )
+    }
   </div>
 </footer>

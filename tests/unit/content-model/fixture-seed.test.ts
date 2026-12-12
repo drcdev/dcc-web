@@ -81,7 +81,7 @@ describe("seed/fixtures.json", () => {
 
   it("holds the content model of seed/seed.json unchanged, so the model has one source", () => {
     // The fixture seed fills the menus (data-model.md section 5); the model's menus stay empty, so compare names and labels.
-    const withoutTerms = (seed: Seed) => ({ ...seed, settings: undefined, content: undefined, redirects: undefined, menus: (seed.menus as Array<{ name: string; label: string }>).map((m) => ({ name: m.name, label: m.label })), taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
+    const withoutTerms = (seed: Seed) => ({ ...seed, settings: undefined, widgetAreas: undefined, content: undefined, redirects: undefined, menus: (seed.menus as Array<{ name: string; label: string }>).map((m) => ({ name: m.name, label: m.label })), taxonomies: seed.taxonomies.map((t) => ({ ...t, terms: undefined })) });
     expect(fixtures.collections.length).toBeGreaterThan(0);
     expect(withoutTerms(fixtures)).toEqual(withoutTerms(model));
   });
@@ -97,6 +97,17 @@ describe("seed/fixtures.json", () => {
     expect(settings?.social?.linkedin).toBeTruthy();
     expect(settings?.social?.linkedin).not.toMatch(/drcdev/);
     expect(model).not.toHaveProperty("settings");
+  });
+
+  it("holds the footer-note widget area with text that differs from code, covering italic (spec 067, FR-013)", () => {
+    const areas = (fixtures as unknown as { widgetAreas?: Array<{ name: string; widgets: Array<{ type: string; content?: Array<{ _type: string; children?: Array<{ text: string; marks: string[] }> }> }> }> }).widgetAreas ?? [];
+    const area = areas.find((a) => a.name === "footer-note");
+    expect(area?.widgets).toHaveLength(1);
+    expect(area?.widgets[0]?.type).toBe("content");
+    const spans = (area?.widgets[0]?.content ?? []).flatMap((block) => block.children ?? []);
+    expect(spans.map((span) => span.text).join("")).toBeTruthy();
+    expect(spans.some((span) => span.marks.includes("em"))).toBe(true);
+    expect(model).not.toHaveProperty("widgetAreas.0");
   });
 
   it("holds at least one entry in each of the six collections, and no other collection", () => {

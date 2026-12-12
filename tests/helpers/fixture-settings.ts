@@ -7,3 +7,9 @@ export const FIXTURE_SITE = {
   github: "https://github.com/dcc-fixtures",
   linkedin: "https://www.linkedin.com/in/dcc-fixtures-li/",
 } as const;
+
+// The fixture widget text as the seeded specs expect it to draw (spec 067). Fixed literals, never computed from
+// seed/fixtures.json, and different from the code text of each place.
+export const FIXTURE_WIDGETS = {
+  footerNote: { text: "Fixture footer note, drawn on every page.", emphasis: "every page" },
+} as const;

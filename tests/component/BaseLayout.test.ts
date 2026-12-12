@@ -414,3 +414,29 @@ describe("BaseLayout site settings", () => {
     expect(content(page, "property", "og:image:alt")).toBe("Don Coleman");
   });
 });
+
+// Spec 067 (FR-003): the layout hands navigation.footerNote to the footer.
+describe("BaseLayout footer note", () => {
+  const menus = { header: [], footer: [] };
+  const draw = async (navigation: Record<string, unknown>) => {
+    const container = await AstroContainer.create({ astroConfig: { site: "https://example.test" } });
+    return container.renderToString(BaseLayout, {
+      partial: false,
+      props: { navigation },
+      request: new Request("https://example.test/test-page/"),
+      slots: { default: "<h1>Body</h1>" },
+    });
+  };
+
+  it("draws the note inside the footer when navigation carries one", async () => {
+    const footerNote = [{ _type: "block", _key: "n1", style: "normal", markDefs: [], children: [{ _type: "span", _key: "n1s", text: "Layout footer note", marks: [] }] }];
+    const page = await draw({ ...menus, footerNote });
+    const footer = /<footer[\s\S]*<\/footer>/.exec(page)?.[0] ?? "";
+    expect(footer).toContain("data-footer-note");
+    expect(footer).toContain("Layout footer note");
+  });
+
+  it("draws none when navigation has no note", async () => {
+    expect(await draw(menus)).not.toContain("data-footer-note");
+  });
+});

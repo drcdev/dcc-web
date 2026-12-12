@@ -11,7 +11,8 @@ vi.mock("cloudflare:workers", () => ({ env: { ASSETS: { fetch: assetsFetch } } }
 const getMenuWithCacheHint = vi.fn();
 const getEmDashCollection = vi.fn();
 const getSiteSettingsWithCacheHint = vi.fn(async () => ({ data: { title: "x" }, cacheHint: { tags: ["emdash:settings"] } }));
-vi.mock("emdash", () => ({ getMenuWithCacheHint, getEmDashCollection, getEmDashEntry: vi.fn(), getSiteSettingsWithCacheHint }));
+const getWidgetAreaWithCacheHint = vi.fn(async () => ({ data: null, cacheHint: { tags: ["emdash:widget-area:footer-note"] } }));
+vi.mock("emdash", () => ({ getMenuWithCacheHint, getEmDashCollection, getEmDashEntry: vi.fn(), getSiteSettingsWithCacheHint, getWidgetAreaWithCacheHint }));
 const postReaders = vi.hoisted(() => ({ getPublishedPosts: vi.fn(), getPublishedProjects: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts: postReaders.getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects: postReaders.getPublishedProjects }));
