@@ -133,13 +133,6 @@ Settings, Builds, the build command is `pnpm run build`, the production deploy c
 `pnpm run deploy:production`, and the preview command is `pnpm run deploy:preview`. Preview builds are on.
 `PUBLIC_TURNSTILE_SITE_KEY` is a build variable, set for production and for previews.
 
-Once Wrangler's deploy has returned, `deploy:production` waits 30 seconds and then warms the cache. It reads
-`/sitemap.xml` on `https://www.doncoleman.ca` and requests each address on that host, plus `/`, once (GET, 4 at a
-time, 15 seconds each, user agent `cache-warm/1`; `scripts/deploy/warm.ts`). It logs one line,
-`Cache warm-up: N addresses, M stored, K failed.`, or `Cache warm-up skipped: the sitemap did not load.`, and
-never changes the deploy's exit code. A failed deploy step means no warm-up, and preview deploys warm nothing. A
-failed warm-up costs only a slower first visit. Pages a publish purges stay uncached until their first visit.
-
 `deploy:preview` derives an alias from the branch name, applies the preview migrations and runs
 `wrangler preview`. It refuses to run on `main`. The preview address is
 `https://<alias>-dcc-web.<subdomain>.workers.dev`. The Workers Builds API token may need the Workers AI
@@ -480,7 +473,7 @@ the change shows on the next request. Nothing is purged by hand.
   the pills and the Projects filter show the new label after the background redraw that the first visit after 5 minutes starts, or after a deploy. (Assigning a Tag to an entry or
   removing it does purge the `projects` tag.)
 - A change in code or files (topic settings, templates)
-  arrives with a deploy, and a deploy starts with an empty cache (Cloudflare keys the Worker cache per Worker version, so a copy from an older version is never served), so it shows once the deploy is live. The deploy then warms the cache: it requests the sitemap's pages once (see Workers Builds).
+  arrives with a deploy, and a deploy starts with an empty cache (Cloudflare keys the Worker cache per Worker version, so a copy from an older version is never served), so it shows once the deploy is live. The first visit to each page after the deploy is a full draw.
 - Restoring a revision purges nothing, and neither does changing media (see the first item above for alt text).
   Such a page may stay stale until the first visit after 5 minutes has drawn a fresh copy, or the next deploy.
 - A purge can be refused for rate. On Cloudflare's Free plan (the zone's plan) Cloudflare allows 5 purge requests a

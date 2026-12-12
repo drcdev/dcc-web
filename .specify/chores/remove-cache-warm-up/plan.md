@@ -63,7 +63,7 @@ and `docs/operations.md` (lines 136-141 and 483). The only other hit is the "War
 
 ### W1: Remove the warm-up code, its tests and its docs
 
-- [ ] Delete the warm-up and restore the deploy script, then remove the warm-up wording from the docs.
+- [x] Delete the warm-up and restore the deploy script, then remove the warm-up wording from the docs.
   - Files:
     - delete `scripts/deploy/warm.ts` and `tests/unit/site/deploy-warm.test.ts`;
     - `git checkout 09475ffe^ -- scripts/deploy/production.ts tests/unit/site/deploy-production.test.ts`

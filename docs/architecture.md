@@ -45,8 +45,8 @@ binding) and EmDash's media route, `/_emdash/api/media/file/`.
 
 Pages with a rule in `src/config/cache.ts` are cached at the edge for 5 minutes, plus 30 days of
 stale-while-revalidate: after the 5 minutes the stored copy is served at once while a fresh one is drawn
-in the background. After each production deploy, the deploy script requests every address in the sitemap
-once, so the new version's empty cache is filled before visitors arrive (`scripts/deploy/warm.ts`). The 404 and 500 pages and the per-collection sitemap are not cached. The
+in the background. A deploy starts with an empty cache (Cloudflare keys the
+Worker cache per Worker version), so the first visit to each page after a deploy is a full draw. The 404 and 500 pages and the per-collection sitemap are not cached. The
 cache comment says EmDash purges the affected entries on every publish, edit and unpublish. Routes
 added by integrations are classified in `src/config/injected-routes.ts`; the series listing routes the `series-pages` integration injects are named there from `seriesIds`. Old addresses redirect
 through `src/config/redirects.ts`. Response headers come from `src/lib/header-contract.ts`, which
