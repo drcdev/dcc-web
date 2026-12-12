@@ -44,10 +44,8 @@ Fixture content for the Playwright server lives in `seed/fixtures.json`, never i
   comments, and has no timer to publish later.
 - **Fields removed in E3.** Twelve fields are gone from the stored model: on projects `description`,
   `share_image`, `list_image_description`, `replaced_by_name` and `replaced_by_url`; on pages `description` and
-  `share_image`; on career steps `decision`, `changed`, `wish` and `next_move`; on Now `updated`. Until Don's
-  `remove-field` runs on a database (see "Removing the E3 fields (Don only)" in `docs/writing.md`), the admin of
-  that database may still show them, but the site does not read them. The four one-line Now fields keep an old
-  pattern there until Don clears it, so a line break may be refused until then.
+  `share_image`; on career steps `decision`, `changed`, `wish` and `next_move`; on Now `updated`. They were removed from the preview
+  and production databases on 11 December 2026.
 - **Not checked on save** names a rule the admin cannot enforce. The template copes as the notes under each
   table say, or Don keeps to it.
 
