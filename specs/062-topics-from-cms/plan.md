@@ -178,7 +178,7 @@ stays for colour and the series check. `PostCard` and `LeadStory` only take colo
 | Edited series | `convergence`: label "Convergence notes", a description | Fewer hard-coded seeded assertions than `drift` (14 vs 18) |
 | Edited free-form | `cloud-cost`: label "Cloud costs", a description | US1 scenario 3 |
 | Default free-form | `fixture-cards`, `fixture-empty` unchanged | US2 scenario 3 |
-| Controlled topic with no term | remove the `healthcare-leadership` term | It is already the probe's "empty topic"; EmDash skips assignments to a missing term with a warning, so its posts lose that pill and its page is empty but present (FR-006) |
+| Controlled topic with no term | remove the `healthcare-leadership` term | It is already the probe's "empty topic". The `healthcare-leadership` assignments were removed from the fixture posts (review HIGH, to keep the fixture's term-reference check whole), so no post is in that topic and its page is empty but present (FR-006) |
 
 Exact wording is the implementer's; it must differ from both the code value and the default label. Seeded specs
 and component counts that depended on the changed labels or on `healthcare-leadership` posts are updated to the

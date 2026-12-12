@@ -21,9 +21,16 @@
 // `/_emdash/api/mcp`). An address under a prefix in RESERVED_PREFIXES that resolved to the catch-all therefore answers
 // the site's not-found page too, before EmDash's pipeline runs; every route EmDash serves there is left to EmDash and
 // to Access.
+import { seriesIds, seriesRoutePattern } from "./topics.ts";
+
 export type InjectedRouteClass = "served" | "not-found";
 
+// The `series-pages` integration (astro.config.mjs) injects src/routes/writing-series.astro once per series id, so the
+// public series listings are served routes named from the same list as the integration.
+const SERIES_ROUTES: Record<string, InjectedRouteClass> = Object.fromEntries(seriesIds.map((id) => [seriesRoutePattern(id), "served"]));
+
 export const INJECTED_ROUTES: Readonly<Record<string, InjectedRouteClass>> = {
+  ...SERIES_ROUTES,
   "/_image": "served",
   "/_server-islands/[name]": "not-found",
   "/.well-known/oauth-protected-resource": "not-found",

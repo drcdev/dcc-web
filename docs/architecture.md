@@ -42,7 +42,7 @@ binding) and EmDash's media route, `/_emdash/api/media/file/`.
 Pages with a rule in `src/config/cache.ts` are cached at the edge for 5 minutes, plus 1 minute of
 stale-while-revalidate. The 404 and 500 pages and the per-collection sitemap are not cached. The
 cache comment says EmDash purges the affected entries on every publish, edit and unpublish. Routes
-added by integrations are classified in `src/config/injected-routes.ts`. Old addresses redirect
+added by integrations are classified in `src/config/injected-routes.ts`; the series listing routes the `series-pages` integration injects are named there from `seriesIds`. Old addresses redirect
 through `src/config/redirects.ts`. Response headers come from `src/lib/header-contract.ts`, which
 `src/lib/header-middleware.ts` applies to every page and which a parity test holds equal to `public/_headers`, the file
 the asset layer applies to static files.

@@ -100,7 +100,7 @@ test.describe("post pages (R1)", () => {
     const pills = page.locator("[data-title-card] [data-topic-pill]");
     const hrefs = await pills.evaluateAll((els) => els.map((el) => el.getAttribute("href")));
     expect(hrefs).toEqual(expect.arrayContaining(["/writing/topics/compliant-data/", "/writing/topics/fixture-cards/"]));
-    // The fixture has no term for healthcare-leadership (spec 062 FR-006), so the post loses that pill.
+    // every-part is not in the healthcare-leadership topic in the fixture seed, so it has no pill for it.
     expect(hrefs).not.toContain("/writing/topics/healthcare-leadership/");
     // fixture-cards has no settings entry: a free-form pill.
     await expect(page.locator('[data-title-card] [data-topic-pill][data-free-form][href="/writing/topics/fixture-cards/"]')).toHaveCount(1);
