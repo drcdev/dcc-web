@@ -16,11 +16,18 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 const { getPublishedPosts } = vi.hoisted(() => ({ getPublishedPosts: vi.fn() }));
 vi.mock("emdash/runtime", () => ({ getDb: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
-// No Category terms are set here, so every topic shows its code wording as before.
-vi.mock("../../../src/lib/cms/topic-terms.ts", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  readTopicTerms: async () => ({ terms: [], cacheHint: { tags: [] } }),
-}));
+// Every topic and series here has its term (an address with no term is not a topic). `technology-teams`
+// has a blank description, as on the fixture site, so the banner without a description is drawn too.
+vi.mock("../../../src/lib/cms/topic-terms.ts", async (importOriginal) => {
+  const { TODAY_TOPIC_TERMS } = await import("../../helpers/topic-terms.ts");
+  return {
+    ...(await importOriginal<object>()),
+    readTopicTerms: async () => ({
+      terms: TODAY_TOPIC_TERMS.map((term) => (term.slug === "technology-teams" ? { slug: term.slug, label: term.label } : term)),
+      cacheHint: { tags: [] },
+    }),
+  };
+});
 vi.mock("../../../src/lib/cms/navigation.ts", () => ({
   getSiteNavigation: async () => ({
     navigation: { header: [{ label: "Writing", href: "/writing/", external: false }], footer: [] },
@@ -94,12 +101,12 @@ describe("an empty topic and an empty series page", () => {
   beforeAll(async () => {
     // One post, in one topic and in no series: every other configured topic, and both series, are empty.
     getPublishedPosts.mockResolvedValue({ posts: [summary("only-post", { topics: ["agentic-ai"] })], cacheHint: HINT });
-    topic = await draw(TopicPage, "/writing/topics/healthcare-leadership/", { topic: "healthcare-leadership" });
+    topic = await draw(TopicPage, "/writing/topics/technology-teams/", { topic: "technology-teams" });
     series = await draw(DriftPage, "/writing/drift/");
   });
 
   it("the topic page keeps its heading and structure, says there are no posts and links to all posts", () => {
-    expectAccessibleStructure(topic, /^Healthcare technology leadership/);
+    expectAccessibleStructure(topic, /^High-performing technology teams/);
     message(topic, "There are no posts on this topic yet.");
     expectLinkToAllPosts(topic);
   });
@@ -127,7 +134,7 @@ describe("the empty-listing probe draws what the real routes draw", () => {
   const mainOf = (html: string) => html.slice(html.indexOf("<main"), html.indexOf("</main>")).replace(/\s+/g, " ");
 
   it("draws the real topic page's main for ?listing=topic", async () => {
-    const real = await draw(TopicPage, "/writing/topics/healthcare-leadership/", { topic: "healthcare-leadership" });
+    const real = await draw(TopicPage, "/writing/topics/technology-teams/", { topic: "technology-teams" });
     const probe = await draw(Probe, "/empty-listing-probe/?listing=topic");
     expect(mainOf(probe)).toContain("There are no posts on this topic yet.");
     expect(mainOf(probe)).toBe(mainOf(real));

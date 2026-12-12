@@ -533,10 +533,9 @@ test.describe("topic wording from the Category terms (spec 062)", () => {
     });
   }
 
-  test("healthcare-leadership has no term: its page exists and shows the code wording", async ({ page }) => {
+  test("healthcare-leadership has no term: its address is not a topic and answers 404", async ({ page }) => {
     expect(FIXTURE_TERMS.has("healthcare-leadership")).toBe(false);
     const response = await page.goto("/writing/topics/healthcare-leadership/");
-    expect(response?.status()).toBe(200);
-    await expect(page.locator("main h1")).toHaveText(findTopic("healthcare-leadership")!.name);
+    expect(response?.status()).toBe(404);
   });
 });

@@ -3,17 +3,19 @@
 // sitemap-writing.test.ts, which called the route. Layer: unit; the readers are fakes, `cache` is a stub.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getPublishedPosts, getPublishedProjects, getPublishedPages, getTaxonomyTerms, readSitemapExclusions } = vi.hoisted(() => ({
+const { getPublishedPosts, getPublishedProjects, getPublishedPages, getTaxonomyTerms, readTopicTerms, readSitemapExclusions } = vi.hoisted(() => ({
   readSitemapExclusions: vi.fn(),
   getPublishedPosts: vi.fn(),
   getPublishedProjects: vi.fn(),
   getPublishedPages: vi.fn(),
   getTaxonomyTerms: vi.fn(),
+  readTopicTerms: vi.fn(),
 }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
 vi.mock("../../../src/lib/cms/pages.ts", () => ({ getPublishedPages }));
 vi.mock("../../../src/lib/cms/seo-panel.ts", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../src/lib/cms/seo-panel.ts")>()), readSitemapExclusions }));
+vi.mock("../../../src/lib/cms/topic-terms.ts", () => ({ readTopicTerms }));
 vi.mock("emdash", () => ({ getTaxonomyTerms, getEmDashCollection: vi.fn(), getEmDashEntry: vi.fn() }));
 
 const { GET } = await import("../../../src/pages/sitemap.xml.ts");
@@ -25,6 +27,7 @@ beforeEach(() => {
   getPublishedPosts.mockReset().mockResolvedValue({ posts: [], cacheHint: { tags: ["posts"] } });
   getPublishedProjects.mockReset().mockResolvedValue({ projects: [], cacheHint: { tags: ["projects"] } });
   getPublishedPages.mockReset().mockResolvedValue({ pages: [], cacheHint: { tags: ["pages"] } });
+  readTopicTerms.mockReset().mockResolvedValue({ terms: [], cacheHint: { tags: ["emdash:taxonomy:category"] } });
   getTaxonomyTerms.mockReset().mockResolvedValue([]);
   readSitemapExclusions.mockReset().mockResolvedValue([]);
   vi.spyOn(console, "error").mockImplementation(() => {});

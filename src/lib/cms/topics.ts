@@ -49,14 +49,18 @@ export function topicsFromTerms(terms: TermsByTaxonomy | undefined, topics: read
 }
 
 /**
- * The ids that have a topic page at `/writing/topics/<id>/`: every non-series topic in the settings
- * (a topic with no posts still has its page), then each other category a post uses, sorted. A series has
- * its own address and is never listed here.
+ * The ids that have a topic page at `/writing/topics/<id>/`: every non-series topic in the settings that has
+ * a Category term (a topic with no posts still has its page), then each other category a post uses that has
+ * a term, sorted. An address with no term is not a topic. A series has its own address and is never listed here.
  */
-export function topicPageIds(posts: readonly { topics: readonly string[]; categories?: readonly string[] }[], settings: readonly Topic[]): string[] {
-  const controlled = settings.filter((topic) => topic.series !== true).map((topic) => topic.id);
+export function topicPageIds(
+  posts: readonly { topics: readonly string[]; categories?: readonly string[] }[],
+  settings: readonly Topic[],
+  terms: readonly TopicTerm[] | undefined,
+): string[] {
+  const controlled = settings.filter((topic) => topic.series !== true && hasTopicTerm(topic.id, terms)).map((topic) => topic.id);
   const known = new Set(settings.map((topic) => topic.id));
-  const freeForm = [...new Set(posts.flatMap((post) => post.categories ?? post.topics))].filter((id) => !known.has(id)).sort();
+  const freeForm = [...new Set(posts.flatMap((post) => post.categories ?? post.topics))].filter((id) => !known.has(id) && hasTopicTerm(id, terms)).sort();
   return [...controlled, ...freeForm];
 }
 

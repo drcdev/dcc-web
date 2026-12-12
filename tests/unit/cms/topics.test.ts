@@ -47,17 +47,34 @@ describe("topicsFromTerms", () => {
 
 describe("topicPageIds", () => {
   const post = (...ids: string[]) => ({ topics: ids });
+  const termsFor = (...ids: string[]) => ids.map((id) => ({ slug: id, label: id }));
+  const ALL = termsFor("compliant-data", "technology-teams", "agentic-ai", "healthcare-leadership", "drift", "convergence", "apple", "zebra");
 
-  it("lists every non-series topic of the settings, then each free-form category in use, sorted", () => {
-    const ids = topicPageIds([post("agentic-ai", "zebra"), post("drift", "apple"), post("zebra")], topics);
+  it("lists every non-series topic of the settings, then each free-form category in use, sorted, when every address has a term", () => {
+    const ids = topicPageIds([post("agentic-ai", "zebra"), post("drift", "apple"), post("zebra")], topics, ALL);
     expect(ids).toEqual(["compliant-data", "technology-teams", "agentic-ai", "healthcare-leadership", "apple", "zebra"]);
   });
 
   it("never lists a series, which has its own address, or a category no post uses", () => {
-    const ids = topicPageIds([post("drift", "convergence")], topics);
+    const ids = topicPageIds([post("drift", "convergence")], topics, ALL);
     expect(ids).not.toContain("drift");
     expect(ids).not.toContain("convergence");
     expect(ids).toEqual(["compliant-data", "technology-teams", "agentic-ai", "healthcare-leadership"]);
+  });
+
+  it("leaves out a controlled topic with no term", () => {
+    const ids = topicPageIds([post("agentic-ai")], topics, ALL.filter((term) => term.slug !== "healthcare-leadership"));
+    expect(ids).toEqual(["compliant-data", "technology-teams", "agentic-ai"]);
+  });
+
+  it("leaves out a free-form category with no term", () => {
+    const ids = topicPageIds([post("apple", "zebra")], topics, ALL.filter((term) => term.slug !== "apple"));
+    expect(ids).toContain("zebra");
+    expect(ids).not.toContain("apple");
+  });
+
+  it("lists nothing when the terms are missing", () => {
+    expect(topicPageIds([post("zebra")], topics, undefined)).toEqual([]);
   });
 });
 

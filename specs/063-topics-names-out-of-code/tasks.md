@@ -52,18 +52,18 @@ User stories: US1 the term is the only place wording lives (P1), US2 production 
 
 ### Tests (written first)
 
-- [ ] T009 [P] [US3] [layer: unit] In `tests/unit/cms/topics.test.ts`: `topicPageIds(posts, settings, terms)` leaves out a termless controlled topic and a termless free-form category, and returns the unchanged expected lists when every address has a term. Coverage move: the old `topicPageIds` expected lists (no terms) become these same lists with all terms present, plus the termless cases; add before editing the old cases, then remove them.
-- [ ] T010 [P] [US3] [layer: unit] In `tests/unit/site/sitemap.test.ts`: `getSitemap` leaves out a termless series and controlled topic, lists them when they have terms, carries `emdash:taxonomy:category` in the hint, and throws when the term read rejects.
-- [ ] T011 [P] [US3] [layer: component] Update `tests/fixtures/server/empty-listing-probe.astro` to draw `TopicPage` for `technology-teams` and `tests/component/cms/empty-listings.test.ts` to follow it (same probe and comparison, blank-description banner now in the empty-state scan). Coverage move: replaces the `healthcare-leadership` probe; add the new probe before removing the old.
-- [ ] T012 [P] [US3] [layer: e2e seeded] In `tests/e2e/blog-seeded.spec.ts`: invert "healthcare-leadership has no term: its page exists and shows the code wording" to expect 404 for `/writing/topics/healthcare-leadership/`. In `tests/e2e/chrome-seeded.spec.ts` and `tests/e2e/posts-seeded.spec.ts` drop `/writing/topics/healthcare-leadership/` from the exact sitemap lists and add the `emdash:taxonomy:category` tag assertion (GC3). The pill and post-pill absence assertion is added in Phase 3.
+- [X] T009 [P] [US3] [layer: unit] In `tests/unit/cms/topics.test.ts`: `topicPageIds(posts, settings, terms)` leaves out a termless controlled topic and a termless free-form category, and returns the unchanged expected lists when every address has a term. Coverage move: the old `topicPageIds` expected lists (no terms) become these same lists with all terms present, plus the termless cases; add before editing the old cases, then remove them.
+- [X] T010 [P] [US3] [layer: unit] In `tests/unit/site/sitemap.test.ts`: `getSitemap` leaves out a termless series and controlled topic, lists them when they have terms, carries `emdash:taxonomy:category` in the hint, and throws when the term read rejects.
+- [X] T011 [P] [US3] [layer: component] Update `tests/fixtures/server/empty-listing-probe.astro` to draw `TopicPage` for `technology-teams` and `tests/component/cms/empty-listings.test.ts` to follow it (same probe and comparison, blank-description banner now in the empty-state scan). Coverage move: replaces the `healthcare-leadership` probe; add the new probe before removing the old.
+- [X] T012 [P] [US3] [layer: e2e seeded] In `tests/e2e/blog-seeded.spec.ts`: invert "healthcare-leadership has no term: its page exists and shows the code wording" to expect 404 for `/writing/topics/healthcare-leadership/`. In `tests/e2e/chrome-seeded.spec.ts` and `tests/e2e/posts-seeded.spec.ts` drop `/writing/topics/healthcare-leadership/` from the exact sitemap lists and add the `emdash:taxonomy:category` tag assertion (GC3). The pill and post-pill absence assertion is added in Phase 3.
 
 ### Implementation
 
-- [ ] T013 [US3] `src/lib/cms/topics.ts`: `topicPageIds(posts, settings, terms)` returns the non-series settings ids that have a term, then each other used category that has a term, sorted. Update the existing callers in the same task.
-- [ ] T014 [US3] `src/pages/writing/topics/[topic]/[...page].astro`: `readPostListing` select uses `topicPageIds(posts, topics, terms).includes(id)`; not-found otherwise.
-- [ ] T015 [US3] `src/routes/writing-series.astro`: `seriesPageIds(terms).includes(series)`; not-found otherwise.
-- [ ] T016 [US3] `src/lib/cms/sitemap.ts`: add `readTopicTerms()` to the existing `Promise.all`, take series addresses from `seriesPageIds(terms)` and topic addresses from `topicPageIds(posts, topics, terms)`, merge the term read's tags into the hint. `src/pages/sitemap.xml.ts` passes the hint through unchanged.
-- [ ] T017 Run T009 to T012 targeted files, then `bash scripts/run-guarded.sh 900 pnpm run verify:quick`; read `RUN_EXIT=`. Commit.
+- [X] T013 [US3] `src/lib/cms/topics.ts`: `topicPageIds(posts, settings, terms)` returns the non-series settings ids that have a term, then each other used category that has a term, sorted. Update the existing callers in the same task.
+- [X] T014 [US3] `src/pages/writing/topics/[topic]/[...page].astro`: `readPostListing` select uses `topicPageIds(posts, topics, terms).includes(id)`; not-found otherwise.
+- [X] T015 [US3] `src/routes/writing-series.astro`: `seriesPageIds(terms).includes(series)`; not-found otherwise.
+- [X] T016 [US3] `src/lib/cms/sitemap.ts`: add `readTopicTerms()` to the existing `Promise.all`, take series addresses from `seriesPageIds(terms)` and topic addresses from `topicPageIds(posts, topics, terms)`, merge the term read's tags into the hint. `src/pages/sitemap.xml.ts` passes the hint through unchanged.
+- [X] T017 Run T009 to T012 targeted files, then `bash scripts/run-guarded.sh 900 pnpm run verify:quick`; read `RUN_EXIT=`. Commit.
 
 **Checkpoint**: `healthcare-leadership` answers 404 and is out of the sitemap; nothing else changed.
 

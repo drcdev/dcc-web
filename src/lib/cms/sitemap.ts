@@ -5,7 +5,7 @@
 // owns and a page whose address is a redirect source: neither can be reached. Addresses only, no `lastmod`, one
 // `urlset`. A read that fails throws, so the route answers a 5xx that is never cached and never a short list.
 import { redirects } from "../../config/redirects.ts";
-import { seriesIds, topics } from "../../config/topics.ts";
+import { topics } from "../../config/topics.ts";
 import { PAGE_RESERVED_SEGMENTS } from "../content-model.ts";
 import { pageCount } from "./pagination.ts";
 import { getPublishedPages } from "./pages.ts";
@@ -14,7 +14,8 @@ import type { CmsCacheHint } from "./posts.ts";
 import { getPublishedProjects } from "./projects.ts";
 import { RESERVED_SLUGS } from "./reserved.ts";
 import { type SitemapExclusionRow, isOwnAddress, readSitemapExclusions, resolveCanonical } from "./seo-panel.ts";
-import { isInTopic, topicPageIds } from "./topics.ts";
+import { readTopicTerms } from "./topic-terms.ts";
+import { isInTopic, seriesPageIds, topicPageIds } from "./topics.ts";
 
 const escapeXml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -45,7 +46,7 @@ function leftOut(row: SitemapExclusionRow | undefined, ownPath: string, origin: 
 
 /** The sitemap's `urlset` for `origin`, with the cache hint naming the collections it reads. */
 export async function getSitemap(origin: string): Promise<{ xml: string; cacheHint: CmsCacheHint }> {
-  const [pageRead, postRead, projectRead, panelRows] = await Promise.all([getPublishedPages(), getPublishedPosts(), getPublishedProjects(), readSitemapExclusions()]);
+  const [pageRead, postRead, projectRead, panelRows, termRead] = await Promise.all([getPublishedPages(), getPublishedPosts(), getPublishedProjects(), readSitemapExclusions(), readTopicTerms()]);
   const panelOf = new Map(panelRows.map((row) => [`${row.collection}/${row.contentId}`, row]));
   const listed = (collection: string, contentId: string | undefined, ownPath: string) =>
     !leftOut(contentId === undefined ? undefined : panelOf.get(`${collection}/${contentId}`), ownPath, origin);
@@ -55,15 +56,15 @@ export async function getSitemap(origin: string): Promise<{ xml: string; cacheHi
     ...pageRead.pages.filter((page) => listed("pages", page.contentId, page.path)).map((page) => page.path).filter(isReachablePage),
     "/writing/",
     ...pagesOf("/writing/all/", posts.length),
-    ...(seriesIds as readonly string[]).flatMap((id) => pagesOf(`/writing/${id}/`, inTopic(id))),
-    ...topicPageIds(posts, topics).flatMap((id) => pagesOf(`/writing/topics/${id}/`, inTopic(id))),
+    ...seriesPageIds(termRead.terms).flatMap((id) => pagesOf(`/writing/${id}/`, inTopic(id))),
+    ...topicPageIds(posts, topics, termRead.terms).flatMap((id) => pagesOf(`/writing/topics/${id}/`, inTopic(id))),
     ...posts.filter((post) => listed("posts", post.contentId, post.href)).map((post) => post.href),
     "/projects/",
     ...projectRead.projects.filter((project) => listed("projects", project.contentId, project.href)).map((project) => project.href),
     "/interactive/wayfinder/",
   ];
   const body = [...new Set(addresses)].map((address) => `<url><loc>${escapeXml(new URL(address, origin).href)}</loc></url>`).join("");
-  const tags = [...new Set(["pages", "posts", "projects", ...(pageRead.cacheHint.tags ?? []), ...(postRead.cacheHint.tags ?? []), ...(projectRead.cacheHint.tags ?? [])])];
+  const tags = [...new Set(["pages", "posts", "projects", ...(pageRead.cacheHint.tags ?? []), ...(postRead.cacheHint.tags ?? []), ...(projectRead.cacheHint.tags ?? []), ...termRead.cacheHint.tags])];
   return {
     xml: `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`,
     cacheHint: { tags },

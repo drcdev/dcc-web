@@ -7,13 +7,12 @@
 // Cut into pages of `blog.pageSize` by src/lib/cms/pagination.ts (through readPostListing); the body is shared in
 // SeriesPage.astro. A page past the last, page 1 with a number and a non-number answer the not-found page.
 import SeriesPage from "../components/post/SeriesPage.astro";
-import { seriesIds } from "../config/topics.ts";
 import { readPostListing } from "../lib/cms/post-listing.ts";
-import { isInTopic } from "../lib/cms/topics.ts";
+import { isInTopic, seriesPageIds } from "../lib/cms/topics.ts";
 
 const series = Astro.url.pathname.split("/")[2] ?? "";
-const listing = await readPostListing(Astro, (posts) =>
-  (seriesIds as readonly string[]).includes(series) ? posts.filter((post) => isInTopic(post, series)) : undefined,
+const listing = await readPostListing(Astro, (posts, terms) =>
+  seriesPageIds(terms).includes(series) ? posts.filter((post) => isInTopic(post, series)) : undefined,
 );
 if (listing instanceof Response) return listing;
 ---
