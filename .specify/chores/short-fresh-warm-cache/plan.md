@@ -131,7 +131,7 @@ an uncached draw can take up to 1.6 s; have the three seeded specs read `CACHE_L
 
 ### W3: Run the warm-up after a production deploy, test first
 
-- [ ] In `tests/unit/site/deploy-production.test.ts`, add tests first for a new exported
+- [x] In `tests/unit/site/deploy-production.test.ts`, add tests first for a new exported
   `deployThenWarm(steps, deps): Promise<number>` in `scripts/deploy/production.ts`, where `deps` holds
   `runSteps`, `warm` (returns the counts), `wait(ms)` and `log`. See them fail, then write it and make `main`
   async and call it with the real `runSteps`, `warmCache({ origin: FALLBACK_ORIGIN })` (the production address
