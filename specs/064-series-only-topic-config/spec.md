@@ -32,7 +32,8 @@ Don's answers:
   redirect. The old address stays not found; no entry is added to `src/config/redirects.ts`.
 - Q: Which text-only post cards keep a topic-coloured border? (FR-004) → A: Series only. A series post's text-only
   card has a border (lavender for `drift`, sage for `convergence`); a card whose post has only plain topics has
-  none, so cards for the four formerly listed plain topics lose the border they have today.
+  no topic-coloured border and takes the thin neutral edge a text-only card with no topic has today (plan
+  decision), so cards for the four formerly listed plain topics lose the coloured border they have today.
 
 Decisions made in clarify (orchestrator defaults, not Don's words):
 
