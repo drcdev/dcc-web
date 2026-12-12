@@ -1,0 +1,21 @@
+---
+// Drawn on request: the integration passes `prerender: false` (a `prerender` export is only valid under src/pages).
+// A series, /writing/{series}/ and /writing/{series}/{n}/, drawn on request from the published posts EmDash holds
+// (slice 8, R4; spec 013 US4; contracts/writing-pages.md "Series page"). One entrypoint for every series: the
+// `series-pages` integration in astro.config.mjs injects it once per id in `seriesIds`
+// (src/config/topics.ts), and the cache rules come from the same list. The series id is the second path segment.
+// Cut into pages of `blog.pageSize` by src/lib/cms/pagination.ts (through readPostListing); the body is shared in
+// SeriesPage.astro. A page past the last, page 1 with a number and a non-number answer the not-found page.
+import SeriesPage from "../components/post/SeriesPage.astro";
+import { seriesIds } from "../config/topics.ts";
+import { readPostListing } from "../lib/cms/post-listing.ts";
+import { isInTopic } from "../lib/cms/topics.ts";
+
+const series = Astro.url.pathname.split("/")[2] ?? "";
+const listing = await readPostListing(Astro, (posts) =>
+  (seriesIds as readonly string[]).includes(series) ? posts.filter((post) => isInTopic(post, series)) : undefined,
+);
+if (listing instanceof Response) return listing;
+---
+
+<SeriesPage series={series} page={listing.page} navigation={listing.navigation} />

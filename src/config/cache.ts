@@ -3,7 +3,8 @@
 // cache for 5 minutes, then for one more minute while a fresh copy is drawn in the background
 // (docs.astro.build/en/guides/caching/). EmDash purges the `posts` tag and the entry's id on every
 // publish, edit and unpublish, so a change shows at once and the lifetime only bounds what a missed
-// purge can cost. Plain data with no imports, so the Astro config and the tests read the same list.
+// purge can cost. The series routes come from src/config/topics.ts (plain data), so the Astro config and the tests read the same list.
+import { seriesIds, seriesRoutePattern } from "./topics.ts";
 
 /** Seconds a copy is fresh, and seconds it may still be served stale while a new one is drawn. */
 export const CACHE_LIFETIME = { maxAge: 300, swr: 60 } as const;
@@ -23,8 +24,7 @@ export const CACHE_ROUTES: readonly string[] = [
   "/writing/[slug]",
   "/writing/[slug]/question-source.json",
   "/writing/all/[...page]",
-  "/writing/drift/[...page]",
-  "/writing/convergence/[...page]",
+  ...seriesIds.map(seriesRoutePattern),
   "/writing/topics/[topic]/[...page]",
   "/writing/rss.xml",
   "/sitemap.xml",

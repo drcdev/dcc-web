@@ -90,17 +90,17 @@ description: "Task list for Topics from the CMS (item E4)"
 
 ### Tests (written first, seen to fail)
 
-- [ ] T019 [P] [US3] [layer: unit] Tests for `seriesRoutePattern(id)` (returns `/writing/<id>/[...page]`) in `tests/unit/content/topics.test.ts`; the cache route list keeps the same rule content with one source line for series, and the config injects one route per id in `seriesIds` with entrypoint `./src/routes/writing-series.astro` and `prerender: false`, in `tests/unit/site/astro-config.test.ts` (and the existing cache config test if it pins the two entries).
-- [ ] T020 [P] [US3] [layer: component] Switch the empty-series case in `tests/component/cms/empty-listings.test.ts` from the `DriftPage` import to the new entrypoint's rendering (the same assertions).
-- [ ] T021 [P] [US3] [layer: e2e seeded] In `tests/e2e/blog-seeded.spec.ts` confirm the existing series cases cover `/writing/drift/`, `/writing/convergence/`, a numbered page, `/writing/drift/1/`, past the last page, `/writing/drift/x/`, `/writing/<word>/2/`, a post and its `question-source.json`; add any missing not-found case.
+- [X] T019 [P] [US3] [layer: unit] Tests for `seriesRoutePattern(id)` (returns `/writing/<id>/[...page]`) in `tests/unit/content/topics.test.ts`; the cache route list keeps the same rule content with one source line for series, and the config injects one route per id in `seriesIds` with entrypoint `./src/routes/writing-series.astro` and `prerender: false`, in `tests/unit/site/astro-config.test.ts` (and the existing cache config test if it pins the two entries).
+- [X] T020 [P] [US3] [layer: component] Switch the empty-series case in `tests/component/cms/empty-listings.test.ts` from the `DriftPage` import to the new entrypoint's rendering (the same assertions).
+- [X] T021 [P] [US3] [layer: e2e seeded] In `tests/e2e/blog-seeded.spec.ts` confirm the existing series cases cover `/writing/drift/`, `/writing/convergence/`, a numbered page, `/writing/drift/1/`, past the last page, `/writing/drift/x/`, `/writing/<word>/2/`, a post and its `question-source.json`; add any missing not-found case.
 
 ### Implementation
 
-- [ ] T022 [US3] Add `seriesRoutePattern(id)` to `src/config/topics.ts`; replace the two series entries in `src/config/cache.ts` with `...seriesIds.map(seriesRoutePattern)` and fix its header comment about imports (T019 passes for the cache part).
-- [ ] T023 [US3] Create `src/routes/writing-series.astro`: reads the series id from the second path segment of `Astro.url.pathname`, answers not-found when it is not in `seriesIds`, then does what the two files do today (`readPostListing` with `isInTopic(post, id)`, then `SeriesPage`), carrying Phase 3's term reading.
-- [ ] T024 [US3] Add the inline `series-pages` integration to `astro.config.mjs`: `astro:config:setup` calls `injectRoute({ pattern: seriesRoutePattern(id), entrypoint: "./src/routes/writing-series.astro", prerender: false })` for each id in `seriesIds` (T019 passes). Use the Astro Docs MCP if the API shape is in doubt.
-- [ ] T025 [US3] Delete `src/pages/writing/drift/[...page].astro` and `src/pages/writing/convergence/[...page].astro`; leave the legacy forwards under `src/pages/writing/topics/` and `RESERVED_SLUGS` unchanged. If the adapter build refuses one entrypoint at two patterns, stop and report; do not work around it.
-- [ ] T026 Run the targeted unit, component and seeded series specs under the guard, then `pnpm run verify:quick` (it runs the real `astro build`); commit with event `after_implement`.
+- [X] T022 [US3] Add `seriesRoutePattern(id)` to `src/config/topics.ts`; replace the two series entries in `src/config/cache.ts` with `...seriesIds.map(seriesRoutePattern)` and fix its header comment about imports (T019 passes for the cache part).
+- [X] T023 [US3] Create `src/routes/writing-series.astro`: reads the series id from the second path segment of `Astro.url.pathname`, answers not-found when it is not in `seriesIds`, then does what the two files do today (`readPostListing` with `isInTopic(post, id)`, then `SeriesPage`), carrying Phase 3's term reading.
+- [X] T024 [US3] Add the inline `series-pages` integration to `astro.config.mjs`: `astro:config:setup` calls `injectRoute({ pattern: seriesRoutePattern(id), entrypoint: "./src/routes/writing-series.astro", prerender: false })` for each id in `seriesIds` (T019 passes). Use the Astro Docs MCP if the API shape is in doubt.
+- [X] T025 [US3] Delete `src/pages/writing/drift/[...page].astro` and `src/pages/writing/convergence/[...page].astro`; leave the legacy forwards under `src/pages/writing/topics/` and `RESERVED_SLUGS` unchanged. If the adapter build refuses one entrypoint at two patterns, stop and report; do not work around it.
+- [X] T026 Run the targeted unit, component and seeded series specs under the guard, then `pnpm run verify:quick` (it runs the real `astro build`); commit with event `after_implement`.
 
 **Checkpoint**: US3 done; series addresses unchanged.
 

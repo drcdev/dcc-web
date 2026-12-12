@@ -405,8 +405,8 @@ test.describe("series pages", () => {
     });
   }
 
-  test("page 1 and a page past the last answer the not-found page with status 404", async ({ page }) => {
-    for (const path of ["/writing/drift/1/", "/writing/drift/99/"]) {
+  test("page 1, a page past the last, a non-number and a word that is no series answer the not-found page with status 404", async ({ page }) => {
+    for (const path of ["/writing/drift/1/", "/writing/drift/99/", "/writing/drift/x/", "/writing/convergence/1/", "/writing/nonsense/2/"]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(404);
     }

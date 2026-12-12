@@ -14,6 +14,7 @@ import { cacheRouteRules } from "./src/config/cache.ts";
 import { redirects } from "./src/config/redirects.ts";
 import { emdashOptions } from "./src/lib/emdash-options.ts";
 import { INTER_UNICODE_RANGE, MONO_FALLBACK_STACK, SYSTEM_FONT_STACK } from "./src/lib/fonts/charset.ts";
+import { seriesIds, seriesRoutePattern } from "./src/config/topics.ts";
 import { resolveSiteOrigin } from "./src/lib/site-origin.ts";
 
 // Astro evaluates this file before loading .env files, so the build's own
@@ -181,6 +182,18 @@ export default defineConfig({
     // The admin is a React app; EmDash's islands need the renderer
     // (docs.astro.build/en/guides/integrations-guide/react/).
     react(),
+    // One entrypoint serves every series page, registered once per series id (docs.astro.build/en/reference/integrations-reference/#injectroute-option;
+    // specs/062-topics-from-cms, src/routes/writing-series.astro).
+    {
+      name: "series-pages",
+      hooks: {
+        "astro:config:setup": ({ injectRoute }) => {
+          for (const id of seriesIds) {
+            injectRoute({ pattern: seriesRoutePattern(id), entrypoint: "./src/routes/writing-series.astro", prerender: false });
+          }
+        },
+      },
+    },
     emdash(emdashOptions(setupConfig.accessTeamDomain)),
   ],
 });

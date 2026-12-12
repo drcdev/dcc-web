@@ -31,7 +31,7 @@ vi.mock("../../../src/lib/cms/navigation.ts", () => ({
 import Landing from "../../../src/pages/writing/index.astro";
 import AllPosts from "../../../src/pages/writing/all/[...page].astro";
 import TopicPage from "../../../src/pages/writing/topics/[topic]/[...page].astro";
-import DriftPage from "../../../src/pages/writing/drift/[...page].astro";
+import DriftPage from "../../../src/routes/writing-series.astro";
 import { byName, tags, textOf } from "../html.ts";
 import { summary } from "../post/fixtures.ts";
 
