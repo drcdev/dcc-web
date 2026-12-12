@@ -86,6 +86,18 @@ export const topicStyles: Partial<Record<Palette, TopicStyle>> = {
   },
 };
 
+/** The two series' styles: the lavender and sage entries above, all five members. */
+export const seriesStyles: Record<"lavender" | "sage", TopicStyle> = {
+  lavender: topicStyles.lavender!,
+  sage: topicStyles.sage!,
+};
+
+/** Every plain (non-series) topic: the mist pill and banner. */
+export const plainTopicStyle: { pill: string; banner: string } = {
+  pill: topicStyles.mist!.pill,
+  banner: topicStyles.mist!.banner,
+};
+
 /**
  * The edge of a card or lead story that has an image: 1px dusk-200 in light, 1px dusk-500 in dark
  * (3.16:1 against the page, dusk-BASE; the old dusk-700 was 1.64:1). Series outlines use shade 300

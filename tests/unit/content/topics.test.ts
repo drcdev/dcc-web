@@ -15,7 +15,7 @@ import {
   topics,
 } from "../../../src/config/topics.ts";
 import { TODAY_TOPIC_TERMS } from "../../helpers/topic-terms.ts";
-import { cardEdge, draftLabel, featuredMark, topicStyles } from "../../../src/components/post/topic-styles.ts";
+import { cardEdge, draftLabel, featuredMark, plainTopicStyle, seriesStyles, topicStyles } from "../../../src/components/post/topic-styles.ts";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf-8");
 const css = read("src/styles/global.css");
@@ -317,5 +317,36 @@ describe("seriesRoutePattern", () => {
   it("names the numbered-page route of a series id", () => {
     expect(seriesRoutePattern("drift")).toBe("/writing/drift/[...page]");
     expect(seriesIds.map(seriesRoutePattern)).toEqual(["/writing/drift/[...page]", "/writing/convergence/[...page]"]);
+  });
+});
+
+describe("series-only styles (064)", () => {
+  it("seriesStyles has exactly the lavender and sage keys, and plainTopicStyle exactly pill and banner", () => {
+    expect(Object.keys(seriesStyles).sort()).toEqual(["lavender", "sage"]);
+    expect(Object.keys(plainTopicStyle).sort()).toEqual(["banner", "pill"]);
+  });
+
+  it.each([
+    ["plain (mist) pill", plainTopicStyle.pill],
+    ["plain (mist) banner", plainTopicStyle.banner],
+  ])("%s has at least 4.5:1 in light and dark", (_name, classes) => {
+    expect(pairs(classes).map((p) => p.theme)).toEqual(["light", "dark"]);
+    for (const { theme, bg, text } of pairs(classes)) {
+      expect(contrast(bg, text), `${theme}: ${text} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each([
+    ["lavender-500", "white"],
+    ["sage-600", "white"],
+    ["lavender-400", "dusk-BASE"],
+    ["sage-400", "dusk-BASE"],
+  ])("series text-only border %s has at least 3:1 against %s", (token, surface) => {
+    expect(contrast(token, surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("series text-only borders use those tokens", () => {
+    expect(seriesStyles.lavender.border).toBe("border-lavender-500 dark:border-lavender-400");
+    expect(seriesStyles.sage.border).toBe("border-sage-600 dark:border-sage-400");
   });
 });

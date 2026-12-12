@@ -1,6 +1,6 @@
 // Topic pills from EmDash Categories (FR-012; data-model.md "TopicRef"). Pure: no CMS needed.
 import { describe, expect, it } from "vitest";
-import { categoryIds, hasTopicTerm, isInTopic, seriesPageIds, shownTopic, topicPageIds, topicsFromTerms } from "../../../src/lib/cms/topics.ts";
+import { categoryIds, hasTopicTerm, isInTopic, pillRowIds, plainTopicPageIds, seriesPageIds, shownTopic, topicPageIds, topicsFromTerms } from "../../../src/lib/cms/topics.ts";
 import { topics } from "../../../src/config/topics.ts";
 
 const term = (slug: string, label = slug) => ({ slug, label });
@@ -74,6 +74,59 @@ describe("topicPageIds", () => {
 
   it("lists nothing when the terms are missing", () => {
     expect(topicPageIds([post("zebra")], topics, undefined)).toEqual([]);
+  });
+});
+
+describe("pillRowIds", () => {
+  const posts = (...rows: string[][]) => rows.map((ids) => ({ topics: ids }));
+  const termsOf = (...pairs: [string, string][]) => pairs.map(([slug, label]) => ({ slug, label }));
+  const SERIES = termsOf(["drift", "Drift"], ["convergence", "Convergence"]);
+  const NAMED = termsOf(["agentic-ai", "Agentic AI"], ["healthtech-leadership", "Healthtech leadership"], ["cloud-cost", "Cloud cost"], ...SERIES.map((t) => [t.slug, t.label] as [string, string]));
+
+  it("counts posts per plain Category, most first, ties by label, series never listed", () => {
+    const rows = posts(
+      ["agentic-ai", "drift"], ["agentic-ai", "healthtech-leadership"], ["agentic-ai", "healthtech-leadership", "convergence"],
+      ["healthtech-leadership"], ["cloud-cost"],
+    );
+    expect(pillRowIds(rows, NAMED, topics)).toEqual(["agentic-ai", "healthtech-leadership", "cloud-cost"]);
+  });
+
+  it("breaks a count tie by label A to Z ignoring case, then by slug", () => {
+    const terms = termsOf(["z-slug", "apple"], ["a-slug", "Banana"], ["b-slug", "banana"]);
+    const rows = posts(["z-slug"], ["a-slug"], ["b-slug"]);
+    expect(pillRowIds(rows, terms, topics)).toEqual(["z-slug", "a-slug", "b-slug"]);
+  });
+
+  it("leaves out a term with no listed post and a category with no term", () => {
+    const terms = termsOf(["agentic-ai", "Agentic AI"], ["cloud-cost", "Cloud cost"]);
+    expect(pillRowIds(posts(["agentic-ai", "no-term"]), terms, topics)).toEqual(["agentic-ai"]);
+  });
+
+  it("lists whichever of healthcare-leadership and healthtech-leadership has a term and posts", () => {
+    const rows = posts(["healthcare-leadership"], ["healthtech-leadership"]);
+    expect(pillRowIds(rows, termsOf(["healthcare-leadership", "H"]), topics)).toEqual(["healthcare-leadership"]);
+    expect(pillRowIds(rows, termsOf(["healthtech-leadership", "H"]), topics)).toEqual(["healthtech-leadership"]);
+    expect(pillRowIds(rows, termsOf(["healthcare-leadership", "H"], ["healthtech-leadership", "H"]), topics)).toEqual(["healthcare-leadership", "healthtech-leadership"]);
+    expect(pillRowIds(rows, termsOf(["other", "O"]), topics)).toEqual([]);
+  });
+
+  it("gives nothing when there are no terms", () => {
+    expect(pillRowIds(posts(["agentic-ai"]), undefined, topics)).toEqual([]);
+    expect(pillRowIds(posts(["agentic-ai"]), [], topics)).toEqual([]);
+  });
+});
+
+describe("plainTopicPageIds", () => {
+  const terms = [{ slug: "zebra", label: "Z" }, { slug: "drift", label: "Drift" }, { slug: "apple", label: "A" }, { slug: "convergence", label: "C" }, { slug: "apple", label: "A again" }];
+
+  it("lists every non-series term once, sorted, with or without posts", () => {
+    expect(plainTopicPageIds(terms, topics)).toEqual(["apple", "zebra"]);
+  });
+
+  it("does not list an address with no term, and gives nothing for no terms", () => {
+    expect(plainTopicPageIds([{ slug: "apple", label: "A" }], topics)).not.toContain("no-term");
+    expect(plainTopicPageIds(undefined, topics)).toEqual([]);
+    expect(plainTopicPageIds([], topics)).toEqual([]);
   });
 });
 

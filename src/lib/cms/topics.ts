@@ -61,6 +61,30 @@ export function topicPageIds(
   return [...controlled, ...freeForm];
 }
 
+/**
+ * The plain topics shown in the pill row: every non-series term with at least one post in `posts`, most posts
+ * first, then label A to Z (case-insensitive), then slug. A series is never listed; an address with no term is not a topic.
+ */
+export function pillRowIds(
+  posts: readonly { topics: readonly string[]; categories?: readonly string[] }[],
+  terms: readonly TopicTerm[] | undefined,
+  settings: readonly Topic[] = defaultTopics,
+): string[] {
+  const rows = plainTopicPageIds(terms, settings).flatMap((id) => {
+    const count = posts.filter((post) => isInTopic(post, id)).length;
+    return count > 0 ? [{ id, count, name: shownTopic(id, terms, settings)?.name ?? id }] : [];
+  });
+  return rows
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map((row) => row.id);
+}
+
+/** Every non-series term's slug, once each, sorted A to Z: the ids that have a topic page at `/writing/topics/<id>/`. */
+export function plainTopicPageIds(terms: readonly TopicTerm[] | undefined, settings: readonly Topic[] = defaultTopics): string[] {
+  const series = new Set(settings.filter((topic) => topic.series === true).map((topic) => topic.id));
+  return [...new Set((terms ?? []).map((term) => term.slug))].filter((slug) => !series.has(slug)).sort();
+}
+
 /** Every category slug of an entry, once each, in term order. Lists read this (see `PostSummary.categories`). */
 export function categoryIds(terms: TermsByTaxonomy | undefined): string[] {
   const slugs = (terms?.category ?? []).flatMap((term) => (term && typeof term.slug === "string" && term.slug !== "" ? [term.slug] : []));
