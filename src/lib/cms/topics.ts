@@ -1,6 +1,8 @@
 // Topic pills from an EmDash entry's Categories (FR-012; data-model.md "TopicRef"). Pure: the
 // settings list is passed in, so this runs without the CMS or Astro. Tags are ignored on posts.
 import type { Palette, Topic } from "../../config/topics.ts";
+import { topics as defaultTopics } from "../../config/topics.ts";
+import { topicLabel } from "../content/topic-ids.ts";
 
 /** What the templates read from one category term of an entry. */
 export interface TermLike {
@@ -67,4 +69,48 @@ export function categoryIds(terms: TermsByTaxonomy | undefined): string[] {
 /** Whether a post is listed under a topic or series: any of its categories, not only the ones its pills show. */
 export function isInTopic(post: { topics: readonly string[]; categories?: readonly string[] }, id: string): boolean {
   return (post.categories ?? post.topics).includes(id);
+}
+
+/** A Category term as the topic wording reads it. */
+export interface TopicTerm {
+  slug: string;
+  label: string;
+  description?: string;
+}
+
+/** The label EmDash gives a term made from a slug: each hyphenated word capitalised ("agentic-ai" gives "Agentic Ai"). */
+export function defaultTermLabel(slug: string): string {
+  return slug
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+export interface ShownTopic {
+  id: string;
+  name: string;
+  description: string | undefined;
+  colour: Palette | undefined;
+  series: boolean;
+  freeForm: boolean;
+}
+
+/**
+ * The name and description a topic shows: the Category term's when Don edited them, else the code's
+ * (controlled) or the generated label (free-form). Colour, series and free-form come from settings only.
+ */
+export function shownTopic(id: string, terms: readonly TopicTerm[] | undefined, settings: readonly Topic[] = defaultTopics): ShownTopic {
+  const term = (terms ?? []).find((candidate) => candidate.slug === id);
+  const setting = settings.find((topic) => topic.id === id);
+  const label = typeof term?.label === "string" ? term.label.trim() : "";
+  const edited = label !== "" && label !== defaultTermLabel(id);
+  const text = typeof term?.description === "string" ? term.description.trim() : "";
+  return {
+    id,
+    name: edited ? label : (setting?.name ?? topicLabel(id)),
+    description: text !== "" ? text : setting?.description,
+    colour: setting?.colour,
+    series: setting?.series === true,
+    freeForm: setting === undefined,
+  };
 }

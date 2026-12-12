@@ -3,6 +3,8 @@
 declare namespace App {
   interface Locals {
     pageFile?: string;
+    /** The Category terms the topic wording reads (src/lib/cms/topic-terms.ts). */
+    topicTerms?: readonly import("./lib/cms/topics.ts").TopicTerm[];
   }
 }
 

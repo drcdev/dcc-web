@@ -24,15 +24,15 @@ description: "Task list for Topics from the CMS (item E4)"
 
 ### Tests (written first, seen to fail)
 
-- [ ] T001 [P] [US1] [layer: unit] Tests for `defaultTermLabel` and `shownTopic` in `tests/unit/cms/topics.test.ts`: edited label wins; label equal to the title-cased default ("Agentic Ai") keeps the code name; "Agentic AI" switches; blank and space-only label fall back; missing term; `terms` undefined; description edited, blank, missing; free-form with and without term (label lowercased in "Posts on ..." is the component's job, `description` is `undefined`); colour, series and freeForm never come from the term; first matching term wins; label and description trimmed.
-- [ ] T002 [P] [US1] [layer: unit] Tests for `readTopicTerms` and `useTopicTerms` in new `tests/unit/cms/topic-terms.test.ts` (mock EmDash as `tests/unit/cms/navigation.test.ts` does): asks `getTaxonomyTermsWithCacheHint("category", { includeCounts: false })`, flattens `children`, keeps `slug`, `label`, `description`, returns the hint's tags (`emdash:taxonomy:category`), rejects when the read rejects; `useTopicTerms` sets `locals.topicTerms`.
+- [x] T001 [P] [US1] [layer: unit] Tests for `defaultTermLabel` and `shownTopic` in `tests/unit/cms/topics.test.ts`: edited label wins; label equal to the title-cased default ("Agentic Ai") keeps the code name; "Agentic AI" switches; blank and space-only label fall back; missing term; `terms` undefined; description edited, blank, missing; free-form with and without term (label lowercased in "Posts on ..." is the component's job, `description` is `undefined`); colour, series and freeForm never come from the term; first matching term wins; label and description trimmed.
+- [x] T002 [P] [US1] [layer: unit] Tests for `readTopicTerms` and `useTopicTerms` in new `tests/unit/cms/topic-terms.test.ts` (mock EmDash as `tests/unit/cms/navigation.test.ts` does): asks `getTaxonomyTermsWithCacheHint("category", { includeCounts: false })`, flattens `children`, keeps `slug`, `label`, `description`, returns the hint's tags (`emdash:taxonomy:category`), rejects when the read rejects; `useTopicTerms` sets `locals.topicTerms`.
 
 ### Implementation
 
-- [ ] T003 [US1] Add `TopicTerm`, `defaultTermLabel(slug)` and `shownTopic(id, terms, settings = topics)` beside `topicsFromTerms` in `src/lib/cms/topics.ts` per plan "Resolution rule" (T001 passes).
-- [ ] T004 [US1] Create `src/lib/cms/topic-terms.ts` with `readTopicTerms()` and `useTopicTerms(locals, read)` (T002 passes).
-- [ ] T005 [P] [US1] Add `topicTerms?: readonly TopicTerm[]` to `App.Locals` in `src/env.d.ts`.
-- [ ] T006 Run the targeted unit files and `pnpm run verify:quick` under the guard; commit with event `after_implement`.
+- [x] T003 [US1] Add `TopicTerm`, `defaultTermLabel(slug)` and `shownTopic(id, terms, settings = topics)` beside `topicsFromTerms` in `src/lib/cms/topics.ts` per plan "Resolution rule" (T001 passes).
+- [x] T004 [US1] Create `src/lib/cms/topic-terms.ts` with `readTopicTerms()` and `useTopicTerms(locals, read)` (T002 passes).
+- [x] T005 [P] [US1] Add `topicTerms?: readonly TopicTerm[]` to `App.Locals` in `src/env.d.ts`.
+- [x] T006 Run the targeted unit files and `pnpm run verify:quick` under the guard; commit with event `after_implement`.
 
 **Checkpoint**: rule and reader proven at unit; site unchanged.
 
