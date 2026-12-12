@@ -74,6 +74,17 @@ Checked against `origin/main` at `00e6cd08` on 2026-12-12, with EmDash 1.7.0 ins
 - **The constitution** (6.1.0, Principle V) already lists "site settings" among authored content that lives in
   EmDash. No amendment is needed; decision 3's amendment is in force.
 
+## Clarifications
+
+### Session 2026-12-12
+
+- Q: Should the CMS Tagline become the site's default description (search results and link previews of pages with no
+  description of their own), or be drawn nowhere in this stage? → A: Default description, with the code value as the
+  fallback when the tagline is empty (FR-004).
+- Q: The production Site Title and Tagline are already set and their values are unknown to agents; should Don check them
+  against the code values before the pull request merges? → A: Yes, check before merge: Don confirms both on the
+  production admin before approving (Operator steps, step 0).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Don changes the site name and links in the admin (Priority: P1)
@@ -180,11 +191,8 @@ from code.
   name and copyright line, the document title (alone on the home page, as the suffix elsewhere), the share title
   fallback and `og:site_name`.
 - **FR-004**: The tagline MUST replace the code default description: it is the meta description and `og:description` of
-  every page that sets no description of its own. [NEEDS CLARIFICATION: Should the CMS tagline become the site's
-  default description (search results and link previews of pages with no description of their own), or should the
-  site not draw the tagline anywhere in this stage? Recommended: default description, which matches EmDash's own label
-  for the field, "A short description of your site". Note that the tagline Don set on production on 8 December then
-  shows as that description on deploy unless it reads the same as the code value.]
+  every page that sets no description of its own, with the code value from FR-002 as the fallback when the tagline is
+  not set or is empty after trimming. The tagline is drawn nowhere else.
 - **FR-005**: The GitHub and LinkedIn links MUST be built from the CMS values everywhere `socialNavigation` is drawn today
   (footer, home intro card, contact page): a username becomes `https://github.com/<username>` or
   `https://www.linkedin.com/in/<username>`; a value that is already an `https://` address is used as given; a leading
@@ -222,11 +230,16 @@ Agents never sign in to the admin. Don does each step on the preview admin, chec
 production. No command or script is involved. Each value below is today's value in code, so entering it changes nothing
 a visitor sees.
 
+0. **Before approving the pull request, on production**: open **Settings, General** (General Settings screen),
+   section **Site Identity**, in the production admin and confirm that **Site Title** reads `Don Coleman` and
+   **Tagline** reads the wording Don wants as the site's default description (the code value is
+   `Writing, projects and consulting from Don Coleman.`). Both were set on 8 December 2026, and once this deploys the
+   CMS values replace the code values, so correct them here first and save. This step is listed in the PR body under
+   its own heading, before the preview checks.
 1. **Settings, General** (General Settings screen), section **Site Identity**:
-   - **Site Title**: `Don Coleman`. On production this was set on 8 December 2026; check it reads exactly this.
-   - **Tagline**: `Writing, projects and consulting from Don Coleman.` (subject to the FR-004 clarification). On
-     production a tagline was set on 8 December 2026; replace it with this value, or with the wording Don wants as the
-     site's default description.
+   - **Site Title**: `Don Coleman`. On production this is already confirmed by step 0.
+   - **Tagline**: `Writing, projects and consulting from Don Coleman.`, or the wording Don wants as the site's default
+     description (FR-004). On production this is already confirmed by step 0.
    - Save.
 2. **Settings, Social Links** (Social Settings screen), section **Social Profiles**:
    - **GitHub**: `drcdev`
