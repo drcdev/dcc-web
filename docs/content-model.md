@@ -297,8 +297,8 @@ Order is the menu's own drag order. Two links cannot clash on a position.
 
 A link to a page follows the page's path, so a changed path needs no edit in the menu; a link to a page that is a draft or
 no longer exists is left out, an outside `https://` link and a custom address are kept as written, and a child link is drawn
-flat after its parent. Saving a menu clears its cache tag, so the change shows on every page within about a minute (six minutes
-at worst). An empty menu draws no list.
+flat after its parent. Saving a menu clears its cache tag, so the change shows on the next request; if a purge is missed it can
+take up to 7 days, so save the menu again. An empty menu draws no list.
 
 ## Relations
 

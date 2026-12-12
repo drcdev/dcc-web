@@ -311,13 +311,13 @@ describe("astro.config.mjs on-demand platform settings", () => {
     expect(config.cache?.provider?.entrypoint).toBe("@astrojs/cloudflare/cache/provider");
   });
 
-  it("C1: takes its route rules from src/config/cache.ts, one lifetime of 300 s with 60 s stale-while-revalidate", async () => {
+  it("C1: takes its route rules from src/config/cache.ts, one lifetime of 7 days with 30 days stale-while-revalidate", async () => {
     const { CACHE_LIFETIME, CACHE_ROUTES, cacheRouteRules } = await import("../../../src/config/cache.ts");
     const config = (await importFreshConfig()) as unknown as { routeRules?: Record<string, { maxAge?: number; swr?: number }> };
-    expect(CACHE_LIFETIME).toEqual({ maxAge: 300, swr: 60 });
+    expect(CACHE_LIFETIME).toEqual({ maxAge: 604800, swr: 2592000 });
     expect(config.routeRules).toEqual(cacheRouteRules());
     expect(Object.keys(config.routeRules ?? {}).sort()).toEqual([...CACHE_ROUTES].sort());
-    for (const rule of Object.values(config.routeRules ?? {})) expect(rule).toEqual({ maxAge: 300, swr: 60 });
+    for (const rule of Object.values(config.routeRules ?? {})) expect(rule).toEqual({ maxAge: 604800, swr: 2592000 });
   });
 
   // Slice 9 (GC1): the page catch-all, the assessment page, the sitemap and robots join; "/", "/about" and the

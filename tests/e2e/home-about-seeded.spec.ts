@@ -184,13 +184,13 @@ test.describe("home: Now and Start here from EmDash (HN1, HN2, HS1 to HS4)", () 
 test.describe("SC1 SC2 SC4 caching and drafts on the new content", () => {
   const lifetime = (headers: Record<string, string>) => {
     const cdn = headers["cloudflare-cdn-cache-control"] ?? "";
-    expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=300");
-    expect(cdn, "cloudflare-cdn-cache-control").toContain("stale-while-revalidate=60");
+    expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=604800");
+    expect(cdn, "cloudflare-cdn-cache-control").toContain("stale-while-revalidate=2592000");
     expect(headers["set-cookie"], "set-cookie").toBeUndefined();
   };
   const tagsOf = (headers: Record<string, string>) => (headers["cache-tag"] ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);
 
-  test("SC1 SC2 the home page is tagged with now and reading_paths beside posts, projects and pages, cacheable for 300 s with 60 s stale and no cookie", async ({ request }) => {
+  test("SC1 SC2 the home page is tagged with now and reading_paths beside posts, projects and pages, cacheable for 7 days with 30 days stale and no cookie", async ({ request }) => {
     const response = await request.get("/");
     expect(response.status()).toBe(200);
     const tags = tagsOf(response.headers());
@@ -199,7 +199,7 @@ test.describe("SC1 SC2 SC4 caching and drafts on the new content", () => {
     lifetime(response.headers());
   });
 
-  test("SC1 SC2 About is tagged with career_steps beside posts and pages, cacheable for 300 s with 60 s stale and no cookie", async ({ request }) => {
+  test("SC1 SC2 About is tagged with career_steps beside posts and pages, cacheable for 7 days with 30 days stale and no cookie", async ({ request }) => {
     const response = await request.get("/about/");
     expect(response.status()).toBe(200);
     const tags = tagsOf(response.headers());
