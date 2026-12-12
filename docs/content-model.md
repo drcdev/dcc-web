@@ -305,6 +305,24 @@ A link to a page follows the page's path, so a changed path needs no edit in the
 no longer exists is left out, an outside `https://` link and a custom address are kept as written, and a child link is drawn
 flat after its parent. Saving a menu clears its cache tag, so the change shows on the next request; if a purge is missed, the change shows on the first visit after 5 minutes (that visit still gets the old copy). An empty menu draws no list.
 
+## Site settings
+
+Four site settings are read from the admin and replace the code values on every page. They are not a collection: they
+live in EmDash's settings, and the seed does not hold them.
+
+| Setting | Admin screen and field | What it does |
+|---|---|---|
+| Site name | Settings, General, Site Identity: **Site Title** | The name in the header, the footer, the copyright line, page titles and `og:site_name`. |
+| Tagline | Settings, General, Site Identity: **Tagline** | The default description for a page with none of its own. It is shown nowhere else. |
+| Social links | Settings, Social Links, Social Profiles: **GitHub**, **LinkedIn** | The profile links in the footer, the home card and the contact page. Other networks are ignored. |
+| Default share image | Settings, SEO: **Default Social Image** | The share picture for a page with none of its own. |
+
+Each setting falls back on its own to the code value (`src/config`), so an empty or unusable value changes nothing for
+that setting. A social value is a username: one leading `@` is removed, and a full `https://` address is used as given.
+The share image is used only when the media item has a stored address and size; its alt text is the alt stored on the
+Media item when the picture was picked, else the site name, so set the alt on the Media item before picking it. Saving
+settings purges the `emdash:settings` cache tag, which every shell page carries, so a save shows on the next visit.
+
 ## Relations
 
 Two links between entries, each set up in the seed and used by one field.
@@ -363,6 +381,8 @@ The four answers that settled this:
 - The two series' colours and series flags (`src/config/topics.ts`), and the series images. No topic name or
   description is in code.
 - Blog settings (`src/config/`).
+- The code values behind each site setting, and the whole of the 500 page's, which draws them when the settings read fails.
+- The Open Graph locale, the contact email address and the contact form's consent wording.
 - The title of the writing and projects landing pages. The code routes own their headings. The menu
   label comes from the menu link.
 

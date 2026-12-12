@@ -112,10 +112,10 @@ whole seeded Playwright suite.
 **Purpose**: Document the settings. Files: `docs/content-model.md`, `docs/writing.md`, `docs/architecture.md`,
 `docs/complexity-review.md`. **Targeted checks**: `pnpm run lint:secrets` and `pnpm run test:unit` under the guard.
 
-- [ ] T024 [P] Add a "Site settings" section to `docs/content-model.md` (the four settings read, admin screen and field for each, per-setting code fallback, the username rule, the image rule with stored size and alt copied when picked, the `emdash:settings` purge); "What stays in code" names the 500 page fallback, Open Graph locale, contact email and consent wording
-- [ ] T025 [P] Add "Changing the site name, tagline, social links or share image" to `docs/writing.md` (screens, field labels, usernames with a full `https://` address also working and a leading `@` dropped, upload the picture with alt text before picking it, a save shows on the next visit)
-- [ ] T026 [P] Edit `docs/architecture.md` Pages paragraph: every shell page carries `emdash:settings` with the menu tags; the 500 page draws code values when the read fails
-- [ ] T027 [P] Edit the E5 row of `docs/complexity-review.md`: part 2 stage 1 done in this pull request (spec 066); open: stage 2 (remove the code fallbacks except the 500 page's, and `copyrightName`) and part 3, the widget trial
+- [x] T024 [P] Add a "Site settings" section to `docs/content-model.md` (the four settings read, admin screen and field for each, per-setting code fallback, the username rule, the image rule with stored size and alt copied when picked, the `emdash:settings` purge); "What stays in code" names the 500 page fallback, Open Graph locale, contact email and consent wording
+- [x] T025 [P] Add "Changing the site name, tagline, social links or share image" to `docs/writing.md` (screens, field labels, usernames with a full `https://` address also working and a leading `@` dropped, upload the picture with alt text before picking it, a save shows on the next visit)
+- [x] T026 [P] Edit `docs/architecture.md` Pages paragraph: every shell page carries `emdash:settings` with the menu tags; the 500 page draws code values when the read fails
+- [x] T027 [P] Edit the E5 row of `docs/complexity-review.md`: part 2 stage 1 done in this pull request (spec 066); open: stage 2 (remove the code fallbacks except the 500 page's, and `copyrightName`) and part 3, the widget trial
 
 ---
 

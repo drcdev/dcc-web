@@ -272,6 +272,22 @@ now part of the stored model.
 **Going back.** A bad edit is undone in the admin, or by restoring production with Time Travel (see
 "Restoring" in `docs/operations.md`). A restore is judged successful when the `pages` collection and both menus read back as they were.
 
+## Changing the site name, tagline, social links or share image
+
+These are settings in the EmDash admin, not entries. Make the change on the preview first, then on production.
+
+1. **Name and tagline.** Open Settings, then General. Under Site Identity, edit **Site Title** (the site name) and
+   **Tagline** (the default description for a page with none of its own), then click **Save Settings**.
+2. **Social links.** Open Settings, then Social Links. Under Social Profiles, type a username in **GitHub** and in
+   **LinkedIn** (for example `drcdev`); a leading `@` is dropped, and a full `https://` address also works. Leave
+   the other networks empty; the site ignores them. Click **Save Settings**.
+3. **Share image.** Open Media, click **Upload Files**, choose the picture (1200 by 630), open it and set **Alt text**,
+   then save. Do this before the next step: the settings screen copies the alt text when you pick the picture. Then open
+   Settings, then SEO, under Search Engine Optimization click **Select Image** beside **Default Social Image**, pick the
+   picture and click **Save Settings**. Leave **Title Separator** empty; the site does not read it.
+
+An empty field keeps the value from the code. A save shows on the next visit.
+
 ## Editing Now, a reading path or a career step
 
 These are entries in the EmDash admin, like posts, projects and pages: there is no file to
