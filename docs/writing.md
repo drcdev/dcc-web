@@ -154,16 +154,21 @@ cached page at once, with no deploy.
 - **Edit a topic.** Open Categories in the admin, open the term, change Label or Description and save.
   Nothing is shown in a different form from the one you saved. A label of only spaces shows the term's
   address instead. A blank description is left out, and the topic page's search description reads "Posts on" and the name in lower case.
-- **Add a topic.** Add a Category and give it a label and description. It shows at once in the neutral
-  colour, and a post can use it.
+- **Add a topic.** Add a Category and give it a label and description. No code is needed. Every Category
+  other than `drift` and `convergence` is a plain topic, drawn in mist. It joins the pill row on `/writing/`
+  and the all-posts pages once it has a published post. The row lists plain topics by number of posts, most
+  first, ties by label A to Z, and leaves out a Category with no published post. Its topic page and sitemap
+  entry exist at once, and with no posts the page shows the empty message.
 - **A topic exists only while its term does.** An address with no term gets no pill, series marker, card or
   link, its topic or series page shows the not-found page, and the sitemap leaves it out. Deleting a term
   removes the topic from the site.
-- **Never change a term's address.** The address is the topic's address (`/writing/topics/<address>/`, or
-  `/writing/<address>/` for a series) and the key for the colour and series settings in
-  `src/config/topics.ts`. Changing it breaks the topic page and loses those settings.
-- **What still needs code.** A topic's colour, whether it is a series, a series' picture, the order of the
-  series and a new series are in `src/config/` and need a code change.
+- **Renaming or re-addressing a plain topic needs no code.** Changing a plain Category's address changes its
+  page address (`/writing/topics/<address>/`), and nothing redirects the old address, so old links break
+  unless a redirect is added in code.
+- **Never change a series' address.** `drift` and `convergence` are the keys for the series settings in
+  `src/config/topics.ts`, and changing one breaks the series page and loses those settings.
+- **What still needs code.** A new series (its entry in `src/config/topics.ts` with its colour, its picture
+  in `src/config/series-images.ts` and its place in the order), and a series' colour, picture and order.
 
 ## Writing and publishing a project story
 
