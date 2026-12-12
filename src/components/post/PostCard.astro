@@ -10,6 +10,7 @@
 // (docs.astro.build/en/guides/images/#astro-components-for-images).
 import { findTopic } from "../../config/topics.ts";
 import { mainTopic as pickMainTopic, orderTopics } from "../../lib/content/topic-ids.ts";
+import { hasTopicTerm } from "../../lib/cms/topics.ts";
 import { formatDate, isoDate } from "../../lib/format-date.ts";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
 import PostPicture from "./PostPicture.astro";
@@ -89,7 +90,7 @@ const OUTLINE =
         <time datetime={isoDate(post.date)}>{formatDate(post.date)}</time> · {post.minutesRead} min read
       </p>
       <ul aria-label="Topics" class="m-0 mt-auto flex list-none flex-wrap gap-2 p-0">
-        {orderTopics(post.topics).map((topic) => <li class="relative"><TopicPill topic={topic} /></li>)}
+        {orderTopics(post.topics).filter((id) => hasTopicTerm(id, Astro.locals.topicTerms)).map((topic) => <li class="relative"><TopicPill topic={topic} /></li>)}
       </ul>
     </div>
   </article>

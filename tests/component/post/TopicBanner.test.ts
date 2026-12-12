@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import TopicBanner from "../../../src/components/post/TopicBanner.astro";
 import { topics } from "../../../src/config/topics.ts";
+import { topicLocals } from "../../helpers/topic-terms.ts";
 import { tags, textOf } from "../html.ts";
 
 let container: AstroContainer;
@@ -13,7 +14,7 @@ beforeAll(async () => {
 
 describe("TopicBanner", () => {
   it.each(topics)("shows the h1 name and the description of $id, marked data-topic-banner", async (topic) => {
-    const html = await container.renderToString(TopicBanner, { props: { topic: topic.id } });
+    const html = await container.renderToString(TopicBanner, { props: { topic: topic.id }, locals: topicLocals as unknown as App.Locals });
     expect(tags(html).filter((t) => "data-topic-banner" in t.attrs)).toHaveLength(1);
     expect(tags(html).filter((t) => t.name === "h1")).toHaveLength(1);
     expect(textOf(html, "h1")).toBe(topic.name);
@@ -35,7 +36,7 @@ describe("TopicBanner", () => {
   });
 
   it.each(topics)("has no image in the banner of $id (FR-004)", async (topic) => {
-    const html = await container.renderToString(TopicBanner, { props: { topic: topic.id } });
+    const html = await container.renderToString(TopicBanner, { props: { topic: topic.id }, locals: topicLocals as unknown as App.Locals });
     expect(html).not.toContain("<img");
     expect(html).not.toContain("data-series-image");
   });

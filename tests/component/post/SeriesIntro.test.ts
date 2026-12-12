@@ -5,13 +5,14 @@ import { beforeAll, describe, expect, it } from "vitest";
 import SeriesIntro from "../../../src/components/post/SeriesIntro.astro";
 import { blog } from "../../../src/config/blog.ts";
 import { findTopic } from "../../../src/config/topics.ts";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, tags, textOf } from "../html.ts";
 
 let container: AstroContainer;
 let html: string;
 beforeAll(async () => {
   container = await AstroContainer.create();
-  html = await container.renderToString(SeriesIntro);
+  html = await container.renderToString(SeriesIntro, { locals: topicLocals as unknown as App.Locals });
 });
 
 describe("SeriesIntro", () => {
@@ -95,7 +96,7 @@ describe("SeriesIntro term wording (spec 062)", () => {
   it("shows the term's heading, description and 'Read <name>', escaped", async () => {
     const out = await container.renderToString(SeriesIntro, {
       locals: {
-        topicTerms: [{ slug: "convergence", label: "Converge <&>", description: "Text <u> & more" }],
+        topicTerms: [{ slug: "convergence", label: "Converge <&>", description: "Text <u> & more" }, { slug: "drift", label: "Drift" }],
       } as unknown as App.Locals,
     });
     expect(textOf(out, "h3")).toBe("Converge <&>");
@@ -103,5 +104,19 @@ describe("SeriesIntro term wording (spec 062)", () => {
     expect(out).toContain("Read Converge &lt;&amp;&gt;");
     expect(out).not.toContain("<u>");
     expect(out).toContain(findTopic("drift")!.description.replaceAll("'", "&#39;"));
+  });
+});
+
+describe("SeriesIntro with no series term (spec 063)", () => {
+  it("leaves out the card of a series with no term", async () => {
+    const out = await container.renderToString(SeriesIntro, { locals: topicLocalsWithout("drift") });
+    expect(tags(out).filter((t) => "data-series-intro-item" in t.attrs).map((t) => t.attrs["data-series-intro-item"])).toEqual(["convergence"]);
+    expect(byName(out, "h3")).toHaveLength(1);
+    expect(out).not.toContain("/writing/drift/");
+  });
+
+  it("leaves out the whole section when neither series has a term", async () => {
+    const out = await container.renderToString(SeriesIntro, { locals: topicLocalsWithout("drift", "convergence") });
+    expect(out.trim()).toBe("");
   });
 });

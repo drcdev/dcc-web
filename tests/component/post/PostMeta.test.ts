@@ -3,6 +3,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import PostMeta from "../../../src/components/post/PostMeta.astro";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName } from "../html.ts";
 import { summary } from "./fixtures.ts";
 
@@ -10,8 +11,8 @@ let container: AstroContainer;
 beforeAll(async () => {
   container = await AstroContainer.create();
 });
-const render = (extra = {}) => container.renderToString(PostMeta, { props: { post: summary("one", extra) } });
-const renderPost = (post: ReturnType<typeof summary>) => container.renderToString(PostMeta, { props: { post } });
+const render = (extra = {}) => container.renderToString(PostMeta, { props: { post: summary("one", extra) }, locals: topicLocals as unknown as App.Locals });
+const renderPost = (post: ReturnType<typeof summary>) => container.renderToString(PostMeta, { props: { post }, locals: topicLocals as unknown as App.Locals });
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("PostMeta", () => {
@@ -48,7 +49,10 @@ describe("PostMeta", () => {
   });
 
   it("shows the series marker first, then the other topics in written order", async () => {
-    const html = await renderPost(summary("s", { topics: ["agentic-ai", "cloud-cost", "drift"] }));
+    const html = await container.renderToString(PostMeta, {
+      props: { post: summary("s", { topics: ["agentic-ai", "cloud-cost", "drift"] }) },
+      locals: { topicTerms: [...topicLocals.topicTerms, { slug: "cloud-cost", label: "Cloud Cost" }] } as unknown as App.Locals,
+    });
     const links = byName(html, "a").filter((a) => "data-topic-pill" in a.attrs || "data-series-marker" in a.attrs);
     expect(links.map((a) => a.attrs.href)).toEqual([
       "/writing/drift/",
@@ -61,5 +65,21 @@ describe("PostMeta", () => {
   it("shows no series marker for an untagged post", async () => {
     const html = await renderPost(summary("u", { topics: ["agentic-ai"] }));
     expect(html).not.toContain("data-series-marker");
+  });
+});
+
+describe("PostMeta with no Category term (spec 063)", () => {
+  const draw = (topics: string[], locals: App.Locals) =>
+    container.renderToString(PostMeta, { props: { post: summary("one", { topics }) }, locals });
+
+  it("leaves out the pill and the list item of a topic with no term", async () => {
+    const html = await draw(["agentic-ai", "healthcare-leadership"], topicLocalsWithout("healthcare-leadership"));
+    expect(byName(html, "a").map((a) => a.attrs.href)).toEqual(["/writing/topics/agentic-ai/"]);
+    expect(byName(html, "li")).toHaveLength(1);
+  });
+
+  it("draws no list item when none of its topics has a term", async () => {
+    const html = await draw(["agentic-ai"], topicLocalsWithout("agentic-ai"));
+    expect(byName(html, "li")).toHaveLength(0);
   });
 });

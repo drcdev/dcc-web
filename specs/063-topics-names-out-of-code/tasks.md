@@ -79,18 +79,18 @@ User stories: US1 the term is the only place wording lives (P1), US2 production 
 
 ### Tests (written first)
 
-- [ ] T018 [US3] Pass `topicLocals` in every component test that asserts a topic name or description, so the assertions stay as they are: `tests/component/post/{TopicPill,TopicPillRow,PostCard,LeadStory,PostMeta,SeriesMarker,AuthorCard,SeriesIntro,SeriesBanner,TopicBanner,TopicSeriesPage}.test.ts`, `tests/component/sections/RecentWriting.test.ts`, and the RelatedPosts, PostLayout and empty-listings tests. Coverage move: "component tests asserting code names with no locals" gain locals here; these pass before any source change.
-- [ ] T019 [P] [US3] [layer: component] Add a no-term case to each of `TopicPill` (draws nothing), `TopicPillRow`, `PostCard`, `LeadStory`, `PostMeta` (topic filtered before the `<li>`, no empty item), `SeriesMarker` (draws nothing), `AuthorCard` (series link falls back to "More of my writing"), `SeriesIntro` (card left out; whole section left out when neither series has a term), `RecentWriting` (link and fixed clause left out, "and" only between two, paragraph left out when neither) and `SeriesBanner` ("Read <other>" link left out). Each uses the container with `locals` lacking the term. See them fail.
-- [ ] T020 [P] [US3] [layer: e2e seeded] In `tests/e2e/blog-seeded.spec.ts`: `healthcare-leadership` is in no pill row and no post pill.
+- [X] T018 [US3] Pass `topicLocals` in every component test that asserts a topic name or description, so the assertions stay as they are: `tests/component/post/{TopicPill,TopicPillRow,PostCard,LeadStory,PostMeta,SeriesMarker,AuthorCard,SeriesIntro,SeriesBanner,TopicBanner,TopicSeriesPage}.test.ts`, `tests/component/sections/RecentWriting.test.ts`, and the RelatedPosts, PostLayout and empty-listings tests. Coverage move: "component tests asserting code names with no locals" gain locals here; these pass before any source change.
+- [X] T019 [P] [US3] [layer: component] Add a no-term case to each of `TopicPill` (draws nothing), `TopicPillRow`, `PostCard`, `LeadStory`, `PostMeta` (topic filtered before the `<li>`, no empty item), `SeriesMarker` (draws nothing), `AuthorCard` (series link falls back to "More of my writing"), `SeriesIntro` (card left out; whole section left out when neither series has a term), `RecentWriting` (link and fixed clause left out, "and" only between two, paragraph left out when neither) and `SeriesBanner` ("Read <other>" link left out). Each uses the container with `locals` lacking the term. See them fail.
+- [X] T020 [P] [US3] [layer: e2e seeded] In `tests/e2e/blog-seeded.spec.ts`: `healthcare-leadership` is in no pill row and no post pill.
 
 ### Implementation
 
-- [ ] T021 [P] [US3] `src/components/post/{TopicPill,SeriesMarker}.astro`: draw nothing when `hasTopicTerm` is false.
-- [ ] T022 [P] [US3] `src/components/post/{PostCard,LeadStory,PostMeta}.astro`: filter `orderTopics(post.topics)` by `hasTopicTerm` before the `<li>`.
-- [ ] T023 [P] [US3] `src/components/post/TopicPillRow.astro`: filter `pillRowTopics` by `hasTopicTerm`.
-- [ ] T024 [P] [US3] `src/components/post/AuthorCard.astro`: series link falls back to "More of my writing" when the series has no term.
-- [ ] T025 [P] [US3] `src/components/post/SeriesIntro.astro`, `src/components/sections/RecentWriting.astro` and the "Read <other>" link in `src/components/post/SeriesBanner.astro`: leave out a termless series as in the plan table; fixed wording stays.
-- [ ] T026 Run the changed component tests and `bash scripts/run-guarded.sh 1500 pnpm run test:e2e` limited to the seeded specs (blog, chrome, posts) if a seeded server can run; otherwise name that as left to CI. Then `bash scripts/run-guarded.sh 900 pnpm run verify:quick`; read `RUN_EXIT=`. Commit.
+- [X] T021 [P] [US3] `src/components/post/{TopicPill,SeriesMarker}.astro`: draw nothing when `hasTopicTerm` is false.
+- [X] T022 [P] [US3] `src/components/post/{PostCard,LeadStory,PostMeta}.astro`: filter `orderTopics(post.topics)` by `hasTopicTerm` before the `<li>`.
+- [X] T023 [P] [US3] `src/components/post/TopicPillRow.astro`: filter `pillRowTopics` by `hasTopicTerm`.
+- [X] T024 [P] [US3] `src/components/post/AuthorCard.astro`: series link falls back to "More of my writing" when the series has no term.
+- [X] T025 [P] [US3] `src/components/post/SeriesIntro.astro`, `src/components/sections/RecentWriting.astro` and the "Read <other>" link in `src/components/post/SeriesBanner.astro`: leave out a termless series as in the plan table; fixed wording stays.
+- [X] T026 Run the changed component tests and `bash scripts/run-guarded.sh 1500 pnpm run test:e2e` limited to the seeded specs (blog, chrome, posts) if a seeded server can run; otherwise name that as left to CI. Then `bash scripts/run-guarded.sh 900 pnpm run verify:quick`; read `RUN_EXIT=`. Commit.
 
 **Checkpoint**: termless addresses are drawn nowhere; wording still comes from code with terms overriding as before.
 

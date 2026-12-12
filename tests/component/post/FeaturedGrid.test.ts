@@ -5,6 +5,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import FeaturedGrid from "../../../src/components/post/FeaturedGrid.astro";
+import { topicLocals } from "../../helpers/topic-terms.ts";
 import { byName } from "../html.ts";
 import { cmsSummary, cmsWithImage } from "./fixtures.ts";
 
@@ -13,7 +14,7 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (posts: object[]) => container.renderToString(FeaturedGrid, { props: { posts } });
+const render = (posts: object[]) => container.renderToString(FeaturedGrid, { props: { posts }, locals: topicLocals as unknown as App.Locals });
 const featured = (slug: string) => cmsSummary(slug, { featured: true });
 
 describe("FeaturedGrid", () => {

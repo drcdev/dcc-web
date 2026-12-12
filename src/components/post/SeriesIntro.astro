@@ -7,10 +7,10 @@ import { Image } from "astro:assets";
 import { blog } from "../../config/blog.ts";
 import { seriesImage } from "../../config/series-images.ts";
 import { findTopic, topicHref } from "../../config/topics.ts";
-import { shownTopic } from "../../lib/cms/topics.ts";
+import { hasTopicTerm, shownTopic } from "../../lib/cms/topics.ts";
 import { topicStyle } from "./topic-styles.ts";
 
-const series = ["convergence", "drift"].map((id) => {
+const series = ["convergence", "drift"].filter((id) => hasTopicTerm(id, Astro.locals.topicTerms)).map((id) => {
   const topic = findTopic(id);
   if (!topic) throw new Error(`SeriesIntro: "${id}" is not in src/config/topics.ts.`);
   const shown = shownTopic(topic.id, Astro.locals.topicTerms);
@@ -20,7 +20,7 @@ const series = ["convergence", "drift"].map((id) => {
 const linkClass = "inline-block px-1 py-1 font-medium underline underline-offset-4 hover:no-underline";
 ---
 
-<section data-series-intro="" aria-labelledby="series-intro-heading" class="mb-8">
+{series.length > 0 && <section data-series-intro="" aria-labelledby="series-intro-heading" class="mb-8">
   <h2 id="series-intro-heading" class="mb-2 mt-0 text-2xl font-bold text-dusk-900 dark:text-white">
     {blog.sectionName}
   </h2>
@@ -57,4 +57,4 @@ const linkClass = "inline-block px-1 py-1 font-medium underline underline-offset
       ))
     }
   </div>
-</section>
+</section>}

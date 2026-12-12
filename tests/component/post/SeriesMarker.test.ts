@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import SeriesMarker from "../../../src/components/post/SeriesMarker.astro";
 import { findTopic, seriesIds } from "../../../src/config/topics.ts";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, classList } from "../html.ts";
 
 let container: AstroContainer;
@@ -15,7 +16,7 @@ describe("SeriesMarker", () => {
   it.each(seriesIds.map((id) => [id, findTopic(id)!.name] as const))(
     "renders %s as one link reading 'Series: name' to the short address",
     async (id, name) => {
-      const html = await container.renderToString(SeriesMarker, { props: { series: id } });
+      const html = await container.renderToString(SeriesMarker, { props: { series: id }, locals: topicLocals as unknown as App.Locals });
       const links = byName(html, "a");
       expect(links).toHaveLength(1);
       const link = links[0]!;
@@ -27,13 +28,13 @@ describe("SeriesMarker", () => {
   );
 
   it("has no transition or animation", async () => {
-    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" } });
+    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" }, locals: topicLocals as unknown as App.Locals });
     const cls = classList(byName(html, "a")[0]!);
     expect(cls.filter((c) => /transition|animate|duration/.test(c))).toEqual([]);
   });
 
   it("has a target of at least 24 by 24 CSS px (padding plus text-sm line height and a 2px border)", async () => {
-    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" } });
+    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" }, locals: topicLocals as unknown as App.Locals });
     const cls = classList(byName(html, "a")[0]!);
     expect(cls).toContain("inline-block");
     expect(cls).toContain("py-1");
@@ -52,7 +53,14 @@ describe("SeriesMarker term wording (spec 062)", () => {
   });
 
   it("shows today's name when no terms are set", async () => {
-    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" } });
+    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" }, locals: topicLocals as unknown as App.Locals });
     expect(html.replace(/<[^>]+>/g, "").trim()).toBe(`Series: ${findTopic("drift")!.name}`);
+  });
+});
+
+describe("SeriesMarker with no Category term (spec 063)", () => {
+  it("draws nothing for a series with no term", async () => {
+    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" }, locals: topicLocalsWithout("drift") });
+    expect(html.trim()).toBe("");
   });
 });

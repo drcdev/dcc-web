@@ -9,6 +9,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseTransformParams } from "emdash/media/image-endpoint";
 import PostLayout from "../../../src/layouts/PostLayout.astro";
 import { blog } from "../../../src/config/blog.ts";
+import { topicLocals } from "../../helpers/topic-terms.ts";
 import { byName, classList, meta, tags } from "../html.ts";
 import { cmsView, cmsWithImage, heading, paragraph, tableNode } from "./fixtures.ts";
 import type { CmsPostView } from "../../../src/lib/cms/posts.ts";
@@ -28,6 +29,7 @@ const render = (post: CmsPostView, extra: Record<string, unknown> = {}) =>
   container.renderToString(PostLayout, {
     partial: false,
     props: { post, navigation: { header: [{ label: "Writing", href: "/writing/", kind: "primary" }], footer: [] }, ...extra },
+    locals: topicLocals as unknown as App.Locals,
     request: new Request(`https://example.test${post.href}`),
   });
 
@@ -239,6 +241,7 @@ describe("PostLayout preview (P10, FR-015, FR-008a)", () => {
         questionHash: "ab".repeat(32),
         ...extra,
       },
+      locals: topicLocals as unknown as App.Locals,
       request: new Request("https://example.test/writing/d/?_preview=signed-token"),
     });
 

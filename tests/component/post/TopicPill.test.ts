@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import TopicPill from "../../../src/components/post/TopicPill.astro";
 import { seriesIds, topicHref, topics } from "../../../src/config/topics.ts";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName } from "../html.ts";
 
 let container: AstroContainer;
@@ -15,7 +16,7 @@ describe("TopicPill", () => {
   it.each(topics.filter((t) => !seriesIds.includes(t.id)).map((t) => [t.id, t.name] as const))(
     "links %s to its topic page with its name",
     async (id, name) => {
-      const html = await container.renderToString(TopicPill, { props: { topic: id } });
+      const html = await container.renderToString(TopicPill, { props: { topic: id }, locals: topicLocals as unknown as App.Locals });
       const links = byName(html, "a");
       expect(links).toHaveLength(1);
       expect(links[0]!.attrs.href).toBe(topicHref(id));
@@ -25,7 +26,7 @@ describe("TopicPill", () => {
   );
 
   it("renders a free-form id as a pill with a sentence-case label", async () => {
-    const html = await container.renderToString(TopicPill, { props: { topic: "cloud-cost" } });
+    const html = await container.renderToString(TopicPill, { props: { topic: "cloud-cost" }, locals: { topicTerms: [{ slug: "cloud-cost", label: "Cloud Cost" }] } as unknown as App.Locals });
     const links = byName(html, "a");
     expect(links).toHaveLength(1);
     expect(links[0]!.attrs.href).toBe("/writing/topics/cloud-cost/");
@@ -36,7 +37,7 @@ describe("TopicPill", () => {
 
   it("delegates a series id to the series marker", async () => {
     for (const id of seriesIds) {
-      const html = await container.renderToString(TopicPill, { props: { topic: id } });
+      const html = await container.renderToString(TopicPill, { props: { topic: id }, locals: topicLocals as unknown as App.Locals });
       const link = byName(html, "a")[0]!;
       expect("data-series-marker" in link.attrs).toBe(true);
       expect("data-topic-pill" in link.attrs).toBe(false);
@@ -52,7 +53,7 @@ describe("TopicPill term wording (spec 062)", () => {
     const html = await container.renderToString(TopicPill, { props: { topic: "agentic-ai" }, locals: { topicTerms } as unknown as App.Locals });
     expect(html).toContain("Agents &lt;&amp;&gt; Co");
     expect(html).not.toContain("<&>");
-    expect(byName(html, "a")[0]!.attrs.class).toBe(byName(await container.renderToString(TopicPill, { props: { topic: "agentic-ai" } }), "a")[0]!.attrs.class);
+    expect(byName(html, "a")[0]!.attrs.class).toBe(byName(await container.renderToString(TopicPill, { props: { topic: "agentic-ai" }, locals: topicLocals as unknown as App.Locals }), "a")[0]!.attrs.class);
   });
 
   it("shows the edited label of a free-form topic, and today's text when the label is the default", async () => {
@@ -66,5 +67,17 @@ describe("TopicPill term wording (spec 062)", () => {
       locals: { topicTerms: [{ slug: "cloud-cost", label: "Cloud Cost" }] } as unknown as App.Locals,
     });
     expect(plain.replace(/<[^>]+>/g, "").trim()).toBe("Cloud cost");
+  });
+});
+
+describe("TopicPill with no Category term (spec 063)", () => {
+  it.each(["agentic-ai", "cloud-cost", "drift"])("draws nothing for %s", async (id) => {
+    const html = await container.renderToString(TopicPill, { props: { topic: id }, locals: topicLocalsWithout(id) });
+    expect(html.trim()).toBe("");
+  });
+
+  it("draws nothing when there are no terms at all", async () => {
+    const html = await container.renderToString(TopicPill, { props: { topic: "agentic-ai" } });
+    expect(html.trim()).toBe("");
   });
 });

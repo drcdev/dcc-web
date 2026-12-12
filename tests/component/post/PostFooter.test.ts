@@ -3,6 +3,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import PostFooter from "../../../src/components/post/PostFooter.astro";
+import { topicLocals } from "../../helpers/topic-terms.ts";
 import { byName, tags } from "../html.ts";
 
 let container: AstroContainer;
@@ -11,7 +12,7 @@ beforeAll(async () => {
 });
 
 const render = () =>
-  container.renderToString(PostFooter, { props: { topics: ["agentic-ai"], title: "A post", href: "/writing/one/" } });
+  container.renderToString(PostFooter, { props: { topics: ["agentic-ai"], title: "A post", href: "/writing/one/" }, locals: topicLocals as unknown as App.Locals });
 
 describe("PostFooter", () => {
   it("F1/F3: is one div[data-post-footer] with no role or aria label", async () => {

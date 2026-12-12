@@ -4,6 +4,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import RelatedPosts from "../../../src/components/post/RelatedPosts.astro";
+import { topicLocals } from "../../helpers/topic-terms.ts";
 import { byName, tags, textOf } from "../html.ts";
 import { cmsWithImage, summary } from "./fixtures.ts";
 
@@ -12,7 +13,7 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (posts: object[]) => container.renderToString(RelatedPosts, { props: { posts } });
+const render = (posts: object[]) => container.renderToString(RelatedPosts, { props: { posts }, locals: topicLocals as unknown as App.Locals });
 
 describe("RelatedPosts", () => {
   it("is a data-related section with the h2 'Related posts' and cards with h3 titles in a list", async () => {

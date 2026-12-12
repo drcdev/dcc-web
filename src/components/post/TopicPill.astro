@@ -5,7 +5,7 @@
 // src/config/topics.ts is a free-form topic (spec 013 research R9): a neutral `dusk` pill with a
 // sentence-case label. A series id is shown as the series marker (SeriesMarker.astro; FR-010).
 import { findTopic, seriesIds, topicHref } from "../../config/topics.ts";
-import { shownTopic } from "../../lib/cms/topics.ts";
+import { hasTopicTerm, shownTopic } from "../../lib/cms/topics.ts";
 import SeriesMarker from "./SeriesMarker.astro";
 import { topicStyle } from "./topic-styles.ts";
 
@@ -18,10 +18,12 @@ const { topic: id } = Astro.props;
 const topic = findTopic(id);
 const shown = shownTopic(id, Astro.locals.topicTerms);
 const isSeries = (seriesIds as readonly string[]).includes(id);
+// An address with no Category term is not a topic: draw nothing.
+const hasTerm = hasTopicTerm(id, Astro.locals.topicTerms);
 ---
 
 {
-  isSeries ? (
+  !hasTerm ? null : isSeries ? (
     <SeriesMarker series={id} />
   ) : topic ? (
     <a href={topicHref(topic.id)} data-topic-pill class={topicStyle(topic.colour).pill}>

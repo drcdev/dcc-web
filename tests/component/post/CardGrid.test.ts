@@ -4,6 +4,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import CardGrid from "../../../src/components/post/CardGrid.astro";
+import { topicLocals } from "../../helpers/topic-terms.ts";
 import { byName } from "../html.ts";
 import { cmsWithImage, summary } from "./fixtures.ts";
 
@@ -12,7 +13,7 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (props: Record<string, unknown>) => container.renderToString(CardGrid, { props });
+const render = (props: Record<string, unknown>) => container.renderToString(CardGrid, { props, locals: topicLocals as unknown as App.Locals });
 
 describe("CardGrid", () => {
   it("renders one <ul> with a card per post, in the order given", async () => {

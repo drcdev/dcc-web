@@ -14,3 +14,8 @@ export const TODAY_TOPIC_TERMS: readonly TopicTerm[] = [
 
 /** A `locals` value for the Astro container's `locals` option. */
 export const topicLocals = { topicTerms: [...TODAY_TOPIC_TERMS] };
+
+/** A `locals` value with every today term except the named slugs, as a site where those terms do not exist. */
+export function topicLocalsWithout(...slugs: string[]): App.Locals {
+  return { topicTerms: TODAY_TOPIC_TERMS.filter((term) => !slugs.includes(term.slug)) } as unknown as App.Locals;
+}

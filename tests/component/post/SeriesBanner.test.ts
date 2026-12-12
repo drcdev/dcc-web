@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import SeriesBanner from "../../../src/components/post/SeriesBanner.astro";
 import { findTopic } from "../../../src/config/topics.ts";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, tags, textOf } from "../html.ts";
 
 let container: AstroContainer;
@@ -11,7 +12,7 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (props: { series: string; page?: number }) => container.renderToString(SeriesBanner, { props });
+const render = (props: { series: string; page?: number }) => container.renderToString(SeriesBanner, { props, locals: topicLocals as unknown as App.Locals });
 
 describe("SeriesBanner", () => {
   it.each([
@@ -117,5 +118,13 @@ describe("SeriesBanner term wording (spec 062)", () => {
   it("falls back to the code description when the term has none", async () => {
     const html = await container.renderToString(SeriesBanner, { props: { series: "convergence" }, locals });
     expect(html).toContain(findTopic("convergence")!.description.replaceAll("'", "&#39;"));
+  });
+});
+
+describe("SeriesBanner with no term for the other series (spec 063)", () => {
+  it("leaves out the 'Read <other>' link and keeps 'All writing'", async () => {
+    const html = await container.renderToString(SeriesBanner, { props: { series: "drift" }, locals: topicLocalsWithout("convergence") });
+    expect(byName(html, "a").map((a) => a.attrs.href)).toEqual(["/writing/"]);
+    expect(html).toContain("All writing");
   });
 });
