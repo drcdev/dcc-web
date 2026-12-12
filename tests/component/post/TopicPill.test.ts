@@ -25,14 +25,14 @@ describe("TopicPill", () => {
     },
   );
 
-  it("renders a free-form id as a pill with a sentence-case label", async () => {
+  it("renders a free-form id as a pill with its label as stored", async () => {
     const html = await container.renderToString(TopicPill, { props: { topic: "cloud-cost" }, locals: { topicTerms: [{ slug: "cloud-cost", label: "Cloud Cost" }] } as unknown as App.Locals });
     const links = byName(html, "a");
     expect(links).toHaveLength(1);
     expect(links[0]!.attrs.href).toBe("/writing/topics/cloud-cost/");
     expect("data-topic-pill" in links[0]!.attrs).toBe(true);
     expect("data-free-form" in links[0]!.attrs).toBe(true);
-    expect(html.replace(/<[^>]+>/g, "").trim()).toBe("Cloud cost");
+    expect(html.replace(/<[^>]+>/g, "").trim()).toBe("Cloud Cost");
   });
 
   it("delegates a series id to the series marker", async () => {
@@ -56,7 +56,7 @@ describe("TopicPill term wording (spec 062)", () => {
     expect(byName(html, "a")[0]!.attrs.class).toBe(byName(await container.renderToString(TopicPill, { props: { topic: "agentic-ai" }, locals: topicLocals as unknown as App.Locals }), "a")[0]!.attrs.class);
   });
 
-  it("shows the edited label of a free-form topic, and today's text when the label is the default", async () => {
+  it("shows the edited label of a free-form topic, and an automatic-looking label as stored", async () => {
     const edited = await container.renderToString(TopicPill, {
       props: { topic: "cloud-cost" },
       locals: { topicTerms: [{ slug: "cloud-cost", label: "Cloud spend" }] } as unknown as App.Locals,
@@ -66,7 +66,7 @@ describe("TopicPill term wording (spec 062)", () => {
       props: { topic: "cloud-cost" },
       locals: { topicTerms: [{ slug: "cloud-cost", label: "Cloud Cost" }] } as unknown as App.Locals,
     });
-    expect(plain.replace(/<[^>]+>/g, "").trim()).toBe("Cloud cost");
+    expect(plain.replace(/<[^>]+>/g, "").trim()).toBe("Cloud Cost");
   });
 });
 

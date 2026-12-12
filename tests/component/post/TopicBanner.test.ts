@@ -12,6 +12,8 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
+const cloudCost = { topicTerms: [{ slug: "cloud-cost", label: "Cloud cost" }] } as unknown as App.Locals;
+
 describe("TopicBanner", () => {
   it.each(topics)("shows the h1 name and the description of $id, marked data-topic-banner", async (topic) => {
     const html = await container.renderToString(TopicBanner, { props: { topic: topic.id }, locals: topicLocals as unknown as App.Locals });
@@ -22,7 +24,7 @@ describe("TopicBanner", () => {
   });
 
   it("renders a free-form topic as a plain banner with a sentence-case label and the same headings", async () => {
-    const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" } });
+    const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" }, locals: cloudCost });
     expect(tags(html).filter((t) => "data-topic-banner" in t.attrs)).toHaveLength(1);
     expect(tags(html).filter((t) => t.name === "h1")).toHaveLength(1);
     expect(textOf(html, "h1")).toBe("Cloud cost");
@@ -31,7 +33,7 @@ describe("TopicBanner", () => {
   });
 
   it("adds the page number to a free-form topic's name", async () => {
-    const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost", page: 2 } });
+    const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost", page: 2 }, locals: cloudCost });
     expect(textOf(html, "h1")).toBe("Cloud cost, page 2");
   });
 
@@ -42,7 +44,7 @@ describe("TopicBanner", () => {
   });
 
   it("has no image in the banner of a free-form topic", async () => {
-    const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" } });
+    const html = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" }, locals: cloudCost });
     expect(html).not.toContain("<img");
   });
 });
@@ -68,7 +70,28 @@ describe("TopicBanner term wording (spec 062)", () => {
     });
     expect(textOf(withText, "h1")).toBe("Cloud spend");
     expect(tags(withText).filter((t) => t.name === "p")).toHaveLength(2);
-    const without = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" } });
+    const without = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" }, locals: cloudCost });
     expect(tags(without).filter((t) => t.name === "p")).toHaveLength(1);
+  });
+});
+
+describe("TopicBanner as stored (spec 063)", () => {
+  const locals = (terms: unknown[]) => ({ topicTerms: terms }) as unknown as App.Locals;
+
+  it("leaves out the description paragraph when the description is blank or only spaces", async () => {
+    for (const description of ["", "   ", undefined]) {
+      const html = await container.renderToString(TopicBanner, { props: { topic: "technology-teams" }, locals: locals([{ slug: "technology-teams", label: "Technology Teams", description }]) });
+      expect(textOf(html, "h1")).toBe("Technology Teams");
+      expect(tags(html).filter((t) => t.name === "p")).toHaveLength(1);
+    }
+  });
+
+  it("shows the address when the label is only spaces", async () => {
+    const html = await container.renderToString(TopicBanner, { props: { topic: "technology-teams" }, locals: locals([{ slug: "technology-teams", label: "  " }]) });
+    expect(textOf(html, "h1")).toBe("technology-teams");
+  });
+
+  it("throws when the address has no term", async () => {
+    await expect(container.renderToString(TopicBanner, { props: { topic: "technology-teams" } })).rejects.toThrow(/technology-teams/);
   });
 });

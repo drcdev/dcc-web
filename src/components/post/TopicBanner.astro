@@ -19,6 +19,7 @@ export interface Props {
 const { topic: id, page = 1 } = Astro.props;
 const topic = findTopic(id);
 const shown = shownTopic(id, Astro.locals.topicTerms);
+if (!shown) throw new Error(`TopicBanner: "${id}" has no Category term.`);
 const name = shown.name;
 ---
 

@@ -7,7 +7,7 @@
 import PostCard from "../post/PostCard.astro";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
 import { selectRecent } from "../../lib/content/post-order.ts";
-import { hasTopicTerm, shownTopic } from "../../lib/cms/topics.ts";
+import { shownTopic } from "../../lib/cms/topics.ts";
 import { postsForRequest } from "../../lib/cms/request-posts.ts";
 
 export interface Props {
@@ -19,8 +19,10 @@ const series = [
   { id: "convergence", clause: "for leading through complexity" },
   { id: "drift", clause: "for following curiosity" },
 ]
-  .filter((item) => hasTopicTerm(item.id, Astro.locals.topicTerms))
-  .map((item) => ({ ...item, name: shownTopic(item.id, Astro.locals.topicTerms).name }));
+  .flatMap((item) => {
+    const shown = shownTopic(item.id, Astro.locals.topicTerms);
+    return shown ? [{ ...item, name: shown.name }] : [];
+  });
 const recent = selectRecent(Astro.props.posts ?? (await postsForRequest(Astro.request)).posts);
 ---
 

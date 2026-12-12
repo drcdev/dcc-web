@@ -115,9 +115,16 @@ describe("SeriesBanner term wording (spec 062)", () => {
     expect(html).toContain("Read Converge");
   });
 
-  it("falls back to the code description when the term has none", async () => {
+  it("leaves out the description paragraph, not an empty one, when the term has none", async () => {
     const html = await container.renderToString(SeriesBanner, { props: { series: "convergence" }, locals });
-    expect(html).toContain(findTopic("convergence")!.description.replaceAll("'", "&#39;"));
+    expect(textOf(html, "h1")).toBe("Converge");
+    expect(html).not.toContain(findTopic("convergence")!.description.replaceAll("'", "&#39;"));
+    expect(html).not.toMatch(/<p[^>]*max-w-prose[^>]*>\s*<\/p>/);
+    expect(byName(html, "p")).toHaveLength(2);
+  });
+
+  it("throws when the series has no term", async () => {
+    await expect(container.renderToString(SeriesBanner, { props: { series: "drift" }, locals: topicLocalsWithout("drift") })).rejects.toThrow(/drift/);
   });
 });
 

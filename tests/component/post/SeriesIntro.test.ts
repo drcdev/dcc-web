@@ -103,7 +103,15 @@ describe("SeriesIntro term wording (spec 062)", () => {
     expect(out).toContain("Text &lt;u&gt; &amp; more");
     expect(out).toContain("Read Converge &lt;&amp;&gt;");
     expect(out).not.toContain("<u>");
-    expect(out).toContain(findTopic("drift")!.description.replaceAll("'", "&#39;"));
+    expect(out).not.toContain(findTopic("drift")!.description.replaceAll("'", "&#39;"));
+  });
+
+  it("leaves out the description paragraph of a card whose description is blank", async () => {
+    const out = await container.renderToString(SeriesIntro, {
+      locals: { topicTerms: [{ slug: "convergence", label: "C", description: "  " }, { slug: "drift", label: "D", description: "Words." }] } as unknown as App.Locals,
+    });
+    expect(tags(out).filter((t) => t.name === "p" && t.attrs.class === "mb-2 mt-2")).toHaveLength(1);
+    expect(out).toContain('<p class="mb-2 mt-2">Words.</p>');
   });
 });
 

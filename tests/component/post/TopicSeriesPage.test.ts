@@ -36,9 +36,14 @@ describe("TopicPage head (spec 062)", () => {
     expect(description(html)).toBe("Posts on cloud spend.");
   });
 
-  it("keeps today's text with no terms", async () => {
-    const html = await draw(TopicPage, { topic: "cloud-cost" });
-    expect(description(html)).toBe("Posts on cloud cost.");
+  it("escapes an ampersand in the label", async () => {
+    const html = await draw(TopicPage, { topic: "compliant-data" }, [{ slug: "compliant-data", label: "Data & integration" }]);
+    expect(description(html)).toBe("Posts on data & integration.");
+    expect(html).toContain("Data &amp; integration");
+  });
+
+  it("throws with no term", async () => {
+    await expect(draw(TopicPage, { topic: "cloud-cost" })).rejects.toThrow(/cloud-cost/);
   });
 });
 
@@ -47,5 +52,16 @@ describe("SeriesPage head (spec 062)", () => {
     const html = await draw(SeriesPage, { series: "drift" }, [{ slug: "drift", label: "Wander", description: "Following curiosity." }]);
     expect(textOf(html, "title")).toContain("Wander");
     expect(description(html)).toBe("Following curiosity.");
+  });
+
+  it("has an empty description, plus the page suffix, when the term has none", async () => {
+    const terms = [{ slug: "drift", label: "Wander" }];
+    expect(description(await draw(SeriesPage, { series: "drift" }, terms))).toBe("");
+    const second = await draw(SeriesPage, { series: "drift", page: { items: [], page: 2, totalPages: 2, total: 0, pageSize: 12 } }, terms);
+    expect(description(second)).toBe(" (page 2)");
+  });
+
+  it("throws with no term", async () => {
+    await expect(draw(SeriesPage, { series: "drift" })).rejects.toThrow(/drift/);
   });
 });
