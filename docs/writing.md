@@ -114,6 +114,12 @@ tables, code blocks and pictures with a caption. Start headings at level 2, beca
 page's only level-1 heading. A code block can carry a file name, which the site shows above it. A table
 scrolls inside its own region.
 
+**The Comparison section.** For a post that weighs options, insert **Comparison** from the Sections
+library (the section button in the editor). It gives a lead paragraph, an empty table and a closing line on
+why the chosen option won. Put it under a level-2 heading. Fill the table by the cell convention in
+"Writing and publishing a project story" below. A section is copied into the entry on insert, so a later
+edit to the section in the library does not change any entry that already has it.
+
 **What the move to EmDash lost.** Three things: syntax highlighting and the copy button on code blocks,
 and heading anchors (the link icon beside a heading). Don accepted this and will revisit custom behaviour later. Nothing in the four migrated posts links to a heading.
 
@@ -181,7 +187,8 @@ label states the rule: one sentence, at most 140 characters, ending in a full st
 exclamation mark), the status, the date, the themes (they are Tags), the links, the
 list picture, and the invitation. The description for search results and share cards is the SEO panel's. The body is the story. Insert the reusable section
 **Project story** from the Sections library (the section button in the editor): it gives the four parts
-and an empty comparison table to fill in. Then write.
+and an empty comparison table to fill in, so it already includes what the Comparison section would add.
+Then write. The section is copied in, so editing it later does not touch a story.
 
 **Writing conventions.** These are conventions, not checks: nothing stops a story that breaks them.
 - Four parts at level 2, in this order: Problem, Options, Build, Lessons. The title is the page's only

@@ -425,6 +425,14 @@ root. Its header lists the commands and what it guarantees.
    `seed/seed.json` by hand instead, run `node scripts/operations/model-change.ts types` to
    regenerate the types file from it.
 
+Starter sections (the entries in `sections` in `seed/seed.json`, now `project-story` and `comparison`)
+do not reach a live database by themselves, and there is no command for them. Don creates a section
+in the admin's Sections screen, on the preview first and then on production, with the title, slug,
+description, keywords and content the seed entry has. The admin stores a section it creates as
+`source: "user"`, so a later `baseline` run writes `user` for it. The first such run also shows one
+known line: `project-story`'s `source` going from `theme` to `user`. Do not commit that diff in an
+unrelated pull request.
+
 What the routine settled, found in E0 of `docs/complexity-review.md`:
 
 - `emdash export-seed` does not reproduce the old hand-shaped `seed/seed.json` byte for byte. The

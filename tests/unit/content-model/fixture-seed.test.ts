@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { validateSeed } from "emdash/seed";
 import { PROJECT_FILTER_THRESHOLD } from "../../../src/config/projects.ts";
+import { expectComparisonSection } from "./comparison-section.ts";
 import { expectProjectStorySection } from "./project-story-section.ts";
 import { TODAY_TOPIC_TERMS } from "../../helpers/topic-terms.ts";
 
@@ -365,8 +366,10 @@ describe("seed/fixtures.json", () => {
       expect(problem.validation.maxLength).toBe(140);
     });
 
-    it("holds the project-story section", () => {
+    it("holds the project-story and comparison sections, the same as the seed", () => {
       expectProjectStorySection(fixtures);
+      expectComparisonSection(fixtures);
+      expect((fixtures as unknown as { sections: unknown }).sections).toEqual((model as { sections?: unknown }).sections);
     });
 
     it("every-part: an alt-text picture with no caption after Problem, and a captioned SVG diagram in Build, both sized", () => {

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { validateSeed } from "emdash/seed";
+import { expectComparisonSection } from "./comparison-section.ts";
 import { expectProjectStorySection } from "./project-story-section.ts";
 import {
   CAREER_ITEM_MAX,
@@ -68,11 +69,12 @@ describe("seed/seed.json", () => {
     expect(result.valid).toBe(true);
   });
 
-  it("holds the model only: no content, bylines, settings, redirects, taxonomy terms, menu items or widgets, and one section, project-story", () => {
+  it("holds the model only: no content, bylines, settings, redirects, taxonomy terms, menu items or widgets, and two sections, comparison and project-story", () => {
     for (const key of ["content", "bylines", "settings", "redirects"]) expect(seed, key).not.toHaveProperty(key);
     for (const area of (seed.widgetAreas ?? []) as { widgets?: unknown[] }[]) expect(area.widgets ?? []).toEqual([]);
     expectProjectStorySection(seed);
-    expect((seed.sections as unknown[]).length).toBe(1);
+    expectComparisonSection(seed);
+    expect((seed.sections as unknown[]).length).toBe(2);
     for (const taxonomy of seed.taxonomies) expect(taxonomy.terms ?? [], taxonomy.name).toEqual([]);
     for (const menu of seed.menus) expect(menu.items, menu.name).toEqual([]);
   });
