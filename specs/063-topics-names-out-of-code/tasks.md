@@ -148,10 +148,10 @@ User stories: US1 the term is the only place wording lives (P1), US2 production 
 
 **Green throughout: docs only, `no behaviour: n/a (docs)`, no test tasks.**
 
-- [ ] T041 [P] [US4] `docs/writing.md`, "Editing a topic's name and description": the term is the only source; label and description show as stored; whitespace-only label shows the address; blank description is left out and a topic page says "Posts on <name>."; an address with no term is not a topic (page not-found, no pill, not in sitemap or series lists), so deleting a term removes the topic; never change a term's address; what still needs code. Drop the automatic-label rule, known limit, stage 2 steps and the table; keep a short "how to edit a term now" (Categories screen, Label, Description, save; shows at once, no deploy).
-- [ ] T042 [P] [US4] `docs/content-model.md`: the post-topics bullet (about lines 71 to 79), the `category` row (about line 277) and "What stays in code" (about lines 358 to 359) state the same rule without fallback names or descriptions.
-- [ ] T043 [P] [US4] `docs/architecture.md`: the Writing bullet says the sitemap reads the Category terms and carries `emdash:taxonomy:category`.
-- [ ] T044 [P] [US4] `docs/complexity-review.md` row E4: record stage 2 (Don, 11 December 2026) and stage 3 (this change), mark done; keep the "Not done" list (hand-written series lists, two-series assumption) as outside E4.
+- [X] T041 [P] [US4] `docs/writing.md`, "Editing a topic's name and description": the term is the only source; label and description show as stored; whitespace-only label shows the address; blank description is left out and a topic page says "Posts on <name>."; an address with no term is not a topic (page not-found, no pill, not in sitemap or series lists), so deleting a term removes the topic; never change a term's address; what still needs code. Drop the automatic-label rule, known limit, stage 2 steps and the table; keep a short "how to edit a term now" (Categories screen, Label, Description, save; shows at once, no deploy).
+- [X] T042 [P] [US4] `docs/content-model.md`: the post-topics bullet (about lines 71 to 79), the `category` row (about line 277) and "What stays in code" (about lines 358 to 359) state the same rule without fallback names or descriptions.
+- [X] T043 [P] [US4] `docs/architecture.md`: the Writing bullet says the sitemap reads the Category terms and carries `emdash:taxonomy:category`.
+- [X] T044 [P] [US4] `docs/complexity-review.md` row E4: record stage 2 (Don, 11 December 2026) and stage 3 (this change), mark done; keep the "Not done" list (hand-written series lists, two-series assumption) as outside E4.
 - [ ] T045 Run the docs checks in `verify:quick` (`bash scripts/run-guarded.sh 900 pnpm run verify:quick`; read `RUN_EXIT=`). Commit.
 
 ---

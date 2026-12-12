@@ -68,15 +68,14 @@ twice, at most one series, spelling check.
 
 How the pages cope with the rules that are not checked on live posts:
 
-- A post's topics come from its Categories only; its Tags are ignored. A Category with an entry in
-  `src/config/topics.ts` takes that entry's colour and series flag from code. Its name and description are the
-  Category's label and description, as edited in the admin; until the label is edited (it is still the
-  automatic title-cased words made from the address) or the description is empty, the site keeps the
-  entry's name or description from code. Any other Category is a free-form topic, shown with the site's
-  neutral pill colour and its label (the sentence-case words made from the address while the label is
-  still the automatic one). `docs/writing.md`, "Editing a topic's name and description", has the rule. A
-  Category whose address is `drift` or `convergence` is that series, and its old topic address
-  forwards to the series page.
+- A post's topics come from its Categories only; its Tags are ignored. A topic exists only while its
+  Category term does: its name is the term's label and its description is the term's description, both as
+  stored (a label of only spaces shows the address; a blank description is left out). A Category with an
+  entry in `src/config/topics.ts` takes that entry's colour and series flag from code; any other Category
+  is a free-form topic in the site's neutral pill colour. An address with no term gets no pill, marker,
+  card or link, and its topic or series page shows the not-found page. `docs/writing.md`, "Editing a
+  topic's name and description", has the rule. A Category whose address is `drift` or `convergence` is
+  that series, and its old topic address forwards to the series page.
 - A post with no Category shows no topic pill. The same Category twice is shown once. Two series on one
   post show one series marker, the first in the order of `src/config/topics.ts`. None of these fails a page.
 - A feature picture with no alt text is drawn as decorative, so the page still passes the accessibility
@@ -355,8 +354,8 @@ The four answers that settled this:
 ## What stays in code
 
 - The self-assessment definition: `src/data/assessments/wayfinder.ts`. Its statement-set version is unchanged, so a result link made earlier still opens.
-- Topic colours and series flags (`src/config/topics.ts`), the series images, and the fallback names and
-  descriptions used until a Category's label or description is edited.
+- Topic colours and series flags (`src/config/topics.ts`), and the series images. No topic name or
+  description is in code.
 - Blog settings (`src/config/`).
 - The title of the writing and projects landing pages. The code routes own their headings. The menu
   label comes from the menu link.
