@@ -519,14 +519,14 @@ test.describe("caching and headers for a visitor (PC2 to PC5, PH1 to PH3)", () =
   ];
 
   for (const route of ROUTES) {
-    test(`${route.id} PC2 PC5 ${route.address} is cacheable for seven days, tagged ${route.tags.join(" and ")}, with no cookie and no Vary on a request header`, async ({
+    test(`${route.id} PC2 PC5 ${route.address} is cacheable for five minutes, tagged ${route.tags.join(" and ")}, with no cookie and no Vary on a request header`, async ({
       request,
     }) => {
       const response = await request.get(route.address, { headers: { cookie: "" } });
       expect(response.status()).toBe(200);
       const headers = response.headers();
       const cdn = headers["cloudflare-cdn-cache-control"] ?? "";
-      expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=604800");
+      expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=300");
       expect(cdn, "cloudflare-cdn-cache-control").toContain("stale-while-revalidate=2592000");
       for (const tag of route.tags) expect(tagsOf(response), "cache-tag").toContain(tag);
       if (route.entryTag) expect(idTagsOf(response), "the entry id tag").toHaveLength(1);
