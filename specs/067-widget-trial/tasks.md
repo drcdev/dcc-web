@@ -106,30 +106,30 @@ note; the 500 page makes no widget read (FR-003, FR-004, FR-007, FR-010, FR-013 
 `tests/e2e/widgets-seeded.spec.ts`, `tests/e2e/blog-seeded.spec.ts`, `tests/e2e/fonts.spec.ts`,
 `tests/e2e/posts-seeded.spec.ts` and `tests/e2e/blog-forced-colors.spec.ts`.
 
-- [ ] T014 [P] [US2] [layer: component] Add rows to `tests/component/post/ViewsNote.test.ts` (with text:
+- [X] T014 [P] [US2] [layer: component] Add rows to `tests/component/post/ViewsNote.test.ts` (with text:
   `div[data-views-note]` with the caption classes, paragraphs and link drawn, no heading; without: today's `p` and its
   italic classes) and `tests/component/post/PostLayout.test.ts` (`viewsNote` reaches the author card through
   PostFooter and AuthorCard). See them fail.
-- [ ] T015 [P] [US2] [layer: component; second layer is not needed, the seeded server cannot make its database fail]
+- [X] T015 [P] [US2] [layer: component; second layer is not needed, the seeded server cannot make its database fail]
   Create `tests/component/cms/post-route-failure.test.ts` mirroring `tests/component/cms/home-page-failure.test.ts`: a
   failed views-note read answers 500 and is not cached; a good read tags `emdash:widget-area:views-note`. See it fail.
-- [ ] T016 [US2] [layer: unit] Extend the fixture-seed FR-013 row in `tests/unit/content-model/fixture-seed.test.ts` for
+- [X] T016 [US2] [layer: unit] Extend the fixture-seed FR-013 row in `tests/unit/content-model/fixture-seed.test.ts` for
   `views-note` (an `h2` block then one normal paragraph, no link) and see it fail.
-- [ ] T017 [US2] [layer: e2e, seeded] Extend `tests/e2e/widgets-seeded.spec.ts` for the views note (a post draws
+- [X] T017 [US2] [layer: e2e, seeded] Extend `tests/e2e/widgets-seeded.spec.ts` for the views note (a post draws
   `FIXTURE_WIDGETS.viewsNote` and not the left-out heading; the tag `emdash:widget-area:views-note` is on the post) and
   add the `viewsNote` key to `FIXTURE_WIDGETS`.
-- [ ] T018 [US2] Make the changes: `src/pages/writing/[slug].astro` (read in the existing `Promise.all`, same
+- [X] T018 [US2] Make the changes: `src/pages/writing/[slug].astro` (read in the existing `Promise.all`, same
   `answerReadFailure`, tag into `cacheWithShell` only when not a preview), the `viewsNote` prop through
   `src/layouts/PostLayout.astro`, `src/components/post/PostFooter.astro`, `src/components/post/AuthorCard.astro`, and
   `src/components/post/ViewsNote.astro` (Decision 3 wrapper).
-- [ ] T019 [US2] Add the `views-note` area to `seed/fixtures.json` (Decision 5).
-- [ ] T020 [US2] [layer: e2e] Remap the assertions the fixture widget forces, each keeping its element and comparison
+- [X] T019 [US2] Add the `views-note` area to `seed/fixtures.json` (Decision 5).
+- [X] T020 [US2] [layer: e2e] Remap the assertions the fixture widget forces, each keeping its element and comparison
   except as stated: `tests/e2e/blog-seeded.spec.ts` line about 332 (F11) to
   `[data-author-card] p:not([data-views-note], [data-views-note] p)` still 2; `tests/e2e/fonts.spec.ts` line about 63
   queries `[data-views-note] p` (the fallback's italic class stays held by `ViewsNote.test.ts`);
   `tests/e2e/posts-seeded.spec.ts` line about 66 expects `FIXTURE_WIDGETS.viewsNote` (the code text stays held by
   `ViewsNote.test.ts`).
-- [ ] T021 Run the targeted checks above; confirm all pass (`blog-forced-colors.spec.ts` still expects 3 card links).
+- [X] T021 Run the targeted checks above; confirm all pass (`blog-forced-colors.spec.ts` still expects 3 card links).
 
 ---
 

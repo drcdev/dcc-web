@@ -16,6 +16,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PANEL_LEFT_OUT, PANEL_OTHER_CANONICAL } from "./addresses.ts";
 import { rssProblems } from "../helpers/rss-feed.ts";
+import { FIXTURE_WIDGETS } from "../helpers/fixture-settings.ts";
 
 const ORIGIN = "https://www.doncoleman.ca";
 const PAGE_SIZE = 12;
@@ -63,7 +64,7 @@ test.describe("post pages (R1)", () => {
     await expect(page.locator("[data-questions]")).toHaveCount(1);
     await expect(page.locator("[data-post-body]")).toContainText("This post exists only on the fixture site");
     await expect(page.locator("[data-post-footer]")).toHaveCount(1);
-    await expect(page.locator("[data-post-footer]")).toContainText("The views in this post are my own");
+    await expect(page.locator("[data-post-footer]")).toContainText(FIXTURE_WIDGETS.viewsNote.text);
     const order = await page.evaluate(() => {
       const mark = (selector: string) => document.querySelector(selector);
       const parts = ["[data-title-card]", "[data-questions]", "[data-post-body]", "[data-post-footer]", "[data-related]"].map(mark);

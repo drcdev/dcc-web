@@ -23,3 +23,15 @@ test.describe("the footer note (FR-003, FR-004, FR-007)", () => {
     await expect(page.locator("footer [data-footer-note]")).toHaveText(FIXTURE_WIDGETS.footerNote.text);
   });
 });
+
+test.describe("the views note (FR-005, FR-007)", () => {
+  test("a post draws the widget text in the note, not the left-out heading, and tags the area", async ({ page }) => {
+    const response = await page.goto("/writing/every-part/");
+    expect(response?.status()).toBe(200);
+    const note = page.locator("[data-author-card] div[data-views-note]");
+    await expect(note).toHaveCount(1);
+    await expect(note).toHaveText(FIXTURE_WIDGETS.viewsNote.text);
+    await expect(page.locator("[data-post-footer]")).not.toContainText(FIXTURE_WIDGETS.viewsNote.leftOutHeading);
+    expect(tagsOf(response!.headers())).toContain("emdash:widget-area:views-note");
+  });
+});

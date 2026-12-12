@@ -110,6 +110,18 @@ describe("seed/fixtures.json", () => {
     expect(model).not.toHaveProperty("widgetAreas.0");
   });
 
+  it("holds the views-note widget area with an h2 block then one normal paragraph and no link (spec 067, FR-013)", () => {
+    type Block = { style: string; markDefs: unknown[]; children: Array<{ text: string }> };
+    const areas = (fixtures as unknown as { widgetAreas?: Array<{ name: string; widgets: Array<{ type: string; content?: Block[] }> }> }).widgetAreas ?? [];
+    const area = areas.find((a) => a.name === "views-note");
+    expect(area?.widgets).toHaveLength(1);
+    expect(area?.widgets[0]?.type).toBe("content");
+    const blocks = area?.widgets[0]?.content ?? [];
+    expect(blocks.map((block) => block.style)).toEqual(["h2", "normal"]);
+    expect(blocks.flatMap((block) => block.markDefs)).toHaveLength(0);
+    expect(blocks[1]?.children.map((span) => span.text).join("")).toBeTruthy();
+  });
+
   it("holds at least one entry in each of the six collections, and no other collection", () => {
     expect(Object.keys(content).sort()).toEqual([...COLLECTIONS].sort());
     for (const name of COLLECTIONS) expect(content[name]?.length, name).toBeGreaterThan(0);

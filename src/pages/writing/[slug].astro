@@ -18,17 +18,20 @@ import { answerNotFound, answerReadFailure } from "../../lib/cms/failure.ts";
 import { getPostBySlug } from "../../lib/cms/posts.ts";
 import { readTopicTerms, useTopicTerms } from "../../lib/cms/topic-terms.ts";
 import { buildQuestionSource } from "../../lib/questions/source.ts";
+import { readWidgetText, widgetAreas } from "../../lib/cms/widget-text.ts";
 import { getSiteNavigation } from "../../lib/cms/navigation.ts";
 
 const slug = Astro.params.slug ?? "";
 let read: Awaited<ReturnType<typeof getPostBySlug>>;
 let navigationRead: Awaited<ReturnType<typeof getSiteNavigation>>;
 let termsRead: Awaited<ReturnType<typeof readTopicTerms>>;
+let viewsNoteRead: Awaited<ReturnType<typeof readWidgetText>>;
 try {
-  [read, navigationRead, termsRead] = await Promise.all([
+  [read, navigationRead, termsRead, viewsNoteRead] = await Promise.all([
     getPostBySlug(slug, { preview: Astro.url.searchParams.has("_preview") }),
     getSiteNavigation(),
     readTopicTerms(),
+    readWidgetText(widgetAreas.viewsNote),
   ]);
 } catch (error) {
   return answerReadFailure(Astro, error);
@@ -39,7 +42,7 @@ useTopicTerms(Astro.locals, termsRead);
 
 // A preview response is never tagged or stored (EmDash has already opted the route out of the cache).
 // Every other post carries the shell's tags too: the `pages` tag and both menus (slice 9, GC2).
-if (!isPreview) cacheWithShell(Astro.cache, cacheHint, ["posts"], { tags: [...navigationRead.cacheHint.tags, ...termsRead.cacheHint.tags] });
+if (!isPreview) cacheWithShell(Astro.cache, cacheHint, ["posts"], { tags: [...navigationRead.cacheHint.tags, ...termsRead.cacheHint.tags, ...viewsNoteRead.cacheHint.tags] });
 const navigation = navigationRead.navigation;
 // The hash of this version of the post, which the questions panel sends back so the Worker can tell a
 // changed post (specs/022).
@@ -49,4 +52,4 @@ const questionHash = isPreview
   : buildQuestionSource({ id: post.slug, data: { title: post.title, summary: post.summary, content: post.content } }).hash;
 ---
 
-<PostLayout post={post} navigation={navigation} related={post.relatedPosts} questionHash={questionHash} />
+<PostLayout post={post} navigation={navigation} related={post.relatedPosts} questionHash={questionHash} viewsNote={viewsNoteRead.text} />

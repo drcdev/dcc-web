@@ -329,7 +329,7 @@ test.describe("share", () => {
       await expect(footer.getByRole("heading", { level: 2, name: /^Written by / })).toBeVisible();
       await expect(footer.getByRole("heading", { level: 2, name: "Share this post" })).toBeVisible();
       await expect(footer.locator("img")).toHaveAttribute("alt", /.+/);
-      await expect(footer.locator("[data-author-card] p:not([data-views-note])")).toHaveCount(2);
+      await expect(footer.locator("[data-author-card] p:not([data-views-note], [data-views-note] p)")).toHaveCount(2);
       await expect(footer.locator("[data-author-card] ul a")).toHaveCount(3);
       await expect(footer.locator("[data-views-note]")).toBeVisible();
       await expect(footer.locator("[data-share] a")).toHaveCount(2);

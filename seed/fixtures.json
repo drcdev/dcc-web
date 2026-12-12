@@ -782,6 +782,33 @@
           ]
         }
       ]
+    },
+    {
+      "name": "views-note",
+      "label": "Views note",
+      "description": "The note under every post, in the author card.",
+      "widgets": [
+        {
+          "type": "content",
+          "title": "Views note",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "vn0",
+              "style": "h2",
+              "markDefs": [],
+              "children": [{ "_type": "span", "_key": "vn0a", "text": "Left-out views heading", "marks": [] }]
+            },
+            {
+              "_type": "block",
+              "_key": "vn1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [{ "_type": "span", "_key": "vn1a", "text": "Fixture views note, drawn under every post.", "marks": [] }]
+            }
+          ]
+        }
+      ]
     }
   ],
   "sections": [

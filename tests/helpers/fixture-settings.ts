@@ -12,4 +12,5 @@ export const FIXTURE_SITE = {
 // seed/fixtures.json, and different from the code text of each place.
 export const FIXTURE_WIDGETS = {
   footerNote: { text: "Fixture footer note, drawn on every page.", emphasis: "every page" },
+  viewsNote: { text: "Fixture views note, drawn under every post.", leftOutHeading: "Left-out views heading" },
 } as const;
