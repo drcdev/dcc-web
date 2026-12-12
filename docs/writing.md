@@ -299,7 +299,7 @@ draft: **Save** is live on the next visit.
 
 1. **Create the area (once).** Open Widgets in the admin and click **Add Widget Area**. Enter **Name** exactly
    `footer-note`, `views-note` or `recent-writing-intro`, then **Label** (for example "Footer note") and
-   **Description** (one line saying where it draws), and save.
+   **Description** (one line saying where it draws), and click **Create**.
 2. **Add the text.** In the area, drag **Content Block** in. Fill **Title** (for your own reference; it is never drawn)
    and **Content** (the note), then click **Save**.
 3. **Change it later.** Open the area, edit **Content** and click **Save**.

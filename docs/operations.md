@@ -435,7 +435,8 @@ unrelated pull request.
 
 The three widget areas (`footer-note`, `views-note`, `recent-writing-intro`) are made by hand in the admin's Widgets
 screen, preview first and then production. The first `baseline` run after they exist brings them into `seed/seed.json`
-as an ordinary diff.
+as an ordinary diff. That pull request also updates the guard in `tests/unit/content-model/fixture-seed.test.ts`
+that the production seed holds no widget area.
 
 What the routine settled, found in E0 of `docs/complexity-review.md`:
 
