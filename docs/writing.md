@@ -310,6 +310,9 @@ Headings, lists and images are left out. With no widget, or an empty one, the si
 footer note). If a series is renamed or removed, edit the `recent-writing-intro` widget as well, because its text is
 fixed.
 
+Keep the footer note plain or bold: italic makes every page fetch the italic font file, which is not otherwise loaded
+on most pages, and the footer text can move when it arrives.
+
 ## Editing Now, a reading path or a career step
 
 These are entries in the EmDash admin, like posts, projects and pages: there is no file to

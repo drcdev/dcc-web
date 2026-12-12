@@ -775,7 +775,7 @@
               "markDefs": [],
               "children": [
                 { "_type": "span", "_key": "fn1a", "text": "Fixture footer note, drawn on ", "marks": [] },
-                { "_type": "span", "_key": "fn1b", "text": "every page", "marks": ["em"] },
+                { "_type": "span", "_key": "fn1b", "text": "every page", "marks": ["strong"] },
                 { "_type": "span", "_key": "fn1c", "text": ".", "marks": [] }
               ]
             }

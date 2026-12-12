@@ -7,13 +7,13 @@ import { FIXTURE_WIDGETS } from "../helpers/fixture-settings.ts";
 const tagsOf = (headers: Record<string, string>) => (headers["cache-tag"] ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);
 
 test.describe("the footer note (FR-003, FR-004, FR-007)", () => {
-  test("a shell page draws the note in the footer, with its italic part, and tags the area", async ({ page }) => {
+  test("a shell page draws the note in the footer, with its bold part, and tags the area", async ({ page }) => {
     const response = await page.goto("/about/");
     expect(response?.status()).toBe(200);
     const note = page.locator("footer [data-footer-note]");
     await expect(note).toHaveCount(1);
     await expect(note).toHaveText(FIXTURE_WIDGETS.footerNote.text);
-    await expect(note.locator("em")).toHaveText(FIXTURE_WIDGETS.footerNote.emphasis);
+    await expect(note.locator("strong")).toHaveText(FIXTURE_WIDGETS.footerNote.emphasis);
     expect(tagsOf(response!.headers())).toContain("emdash:widget-area:footer-note");
   });
 

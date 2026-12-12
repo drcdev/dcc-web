@@ -346,6 +346,8 @@ series terms, so when a series is renamed or removed, edit the intro widget too.
 `emdash:widget-area:<name>`, and every admin save of an area or widget purges its tag. Widgets have no drafts, so a
 save is live at once.
 
+Keep the `footer-note` text plain or bold: italic makes every page fetch the italic font file, which most pages never load.
+
 ## Relations
 
 Two links between entries, each set up in the seed and used by one field.

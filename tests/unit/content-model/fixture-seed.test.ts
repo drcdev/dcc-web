@@ -99,14 +99,15 @@ describe("seed/fixtures.json", () => {
     expect(model).not.toHaveProperty("settings");
   });
 
-  it("holds the footer-note widget area with text that differs from code, covering italic (spec 067, FR-013)", () => {
+  it("holds the footer-note widget area with text that differs from code, covering bold (spec 067, FR-013)", () => {
     const areas = (fixtures as unknown as { widgetAreas?: Array<{ name: string; widgets: Array<{ type: string; content?: Array<{ _type: string; children?: Array<{ text: string; marks: string[] }> }> }> }> }).widgetAreas ?? [];
     const area = areas.find((a) => a.name === "footer-note");
     expect(area?.widgets).toHaveLength(1);
     expect(area?.widgets[0]?.type).toBe("content");
     const spans = (area?.widgets[0]?.content ?? []).flatMap((block) => block.children ?? []);
     expect(spans.map((span) => span.text).join("")).toBeTruthy();
-    expect(spans.some((span) => span.marks.includes("em"))).toBe(true);
+    expect(spans.some((span) => span.marks.includes("strong"))).toBe(true);
+    expect(spans.some((span) => span.marks.includes("em"))).toBe(false);
     expect(model).not.toHaveProperty("widgetAreas.0");
   });
 
