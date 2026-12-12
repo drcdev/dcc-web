@@ -165,3 +165,34 @@ describe("SiteFooter with no page links", () => {
     expect(hrefs).toContain("https://www.linkedin.com/in/drcdev");
   });
 });
+
+// Spec 066 (FR-003, FR-004, FR-005, FR-013): the site name and the social addresses come in as props; labels,
+// icons and order stay in code.
+describe("SiteFooter settings props", () => {
+  const social = [
+    { label: "GitHub", href: "https://github.com/other", kind: "social" as const },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/other/", kind: "social" as const },
+  ];
+
+  it("draws the given site name and social addresses, with the icons and order from code", async () => {
+    const container = await AstroContainer.create();
+    const out = await container.renderToString(SiteFooter, {
+      props: { navigation: [], siteName: "Another Name", social },
+      request: new Request("https://example.test/"),
+    });
+    expect(textOf(out, "footer")).toContain(`© ${new Date().getFullYear()} Another Name. All rights reserved.`);
+    const links = byName(out, "a").filter((a) => a.attrs.href?.startsWith("https://"));
+    expect(links.map((a) => a.attrs.href)).toEqual(["https://github.com/other", "https://www.linkedin.com/in/other/"]);
+    for (const a of links) {
+      const end = out.indexOf("</a>", a.index);
+      expect(byName(out, "svg").filter((s) => s.index > a.index && s.index < end)).toHaveLength(1);
+    }
+    expect(out).not.toContain("drcdev");
+    expect(out).not.toContain("Don Coleman");
+  });
+
+  it("draws the code values when the props are omitted", () => {
+    expect(html).toContain("Don Coleman");
+    expect(html).toContain("https://github.com/drcdev");
+  });
+});

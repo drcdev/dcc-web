@@ -196,3 +196,24 @@ describe("HomeIntro second link", () => {
     expect(html).not.toContain("/writing/");
   });
 });
+
+// Spec 066 (FR-005, FR-012): the social links come in as a prop; omitted, the code links draw.
+describe("HomeIntro social prop", () => {
+  const hrefs = (out: string) => byName(out, "a").map((a) => a.attrs.href).filter((h) => h?.startsWith("https://github") || h?.includes("linkedin"));
+
+  it("draws the given social links in the given order, with the icons from code", async () => {
+    const container = await AstroContainer.create();
+    const social = [
+      { label: "GitHub", href: "https://github.com/other", kind: "social" as const },
+      { label: "LinkedIn", href: "https://www.linkedin.com/in/other/", kind: "social" as const },
+    ];
+    const out = await container.renderToString(HomeIntro, { props: { intro, social } as never });
+    expect(hrefs(out)).toEqual(["https://github.com/other", "https://www.linkedin.com/in/other/"]);
+    expect(out).not.toContain("drcdev");
+    expect(byName(out, "svg")).toHaveLength(2);
+  });
+
+  it("draws the code links when the prop is omitted", () => {
+    expect(hrefs(html)).toEqual(["https://github.com/drcdev", "https://www.linkedin.com/in/drcdev"]);
+  });
+});

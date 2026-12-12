@@ -10,7 +10,7 @@ import { Image } from "astro:assets";
 import type { PageView } from "../../lib/cms/pages.ts";
 import type { HomeButton } from "../../lib/cms/home-buttons.ts";
 import { mediaSource, pixels } from "../../lib/cms/media.ts";
-import { socialNavigation } from "../../config/navigation";
+import { socialNavigation, type NavigationItem } from "../../config/navigation";
 import GitHubIcon from "../../icons/GitHubIcon.astro";
 import LinkedInIcon from "../../icons/LinkedInIcon.astro";
 
@@ -19,9 +19,11 @@ export type HomeCard = PageView["intro"] & { name: string; links: HomeButton[] }
 
 export interface Props {
   intro: HomeCard;
+  /** The social links from the CMS settings; the code links when omitted. */
+  social?: readonly NavigationItem[];
 }
 
-const { intro } = Astro.props;
+const { intro, social = socialNavigation } = Astro.props;
 const icons = { GitHub: GitHubIcon, LinkedIn: LinkedInIcon } as const;
 const [main, second] = intro.links;
 const photo = intro.photo;
@@ -62,7 +64,7 @@ const photoSizes = "(min-width: 768px) 256px, (min-width: 640px) 192px, 100vw";
         <div class="mt-4 flex w-full flex-col items-center gap-4 sm:items-start">
           <ul class="flex items-center justify-center gap-3 sm:justify-start">
             {
-              socialNavigation.map((item) => {
+              social.map((item) => {
                 const Icon = icons[item.label as keyof typeof icons];
                 return (
                   <li>

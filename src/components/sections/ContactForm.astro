@@ -6,7 +6,7 @@
 // Turnstile only after the first interaction, and shows accessible errors.
 import { PUBLIC_TURNSTILE_SITE_KEY } from "astro:env/client";
 import { EMAIL_MAX, MESSAGE_MAX, NAME_MAX, ORGANIZATION_MAX } from "../../../worker/src/contact/rules.ts";
-import { socialNavigation } from "../../config/navigation.ts";
+import { socialNavigation, type NavigationItem } from "../../config/navigation.ts";
 import { site } from "../../config/site.ts";
 import GitHubIcon from "../../icons/GitHubIcon.astro";
 import LinkedInIcon from "../../icons/LinkedInIcon.astro";
@@ -16,6 +16,12 @@ import { allowTurnstile } from "./contact-csp.ts";
 // The page policy gets the Turnstile script and frame sources on this page only
 // (docs.astro.build/en/reference/api-reference/#csp).
 allowTurnstile(Astro.csp);
+
+export interface Props {
+  /** The social links from the CMS settings; the code links when omitted. */
+  social?: readonly NavigationItem[];
+}
+const { social = socialNavigation } = Astro.props;
 
 // Field borders use dusk-500 (light) and dusk-400 (dark) so they meet 3:1
 // against their backgrounds; the focus ring is the site's accent outline.
@@ -34,7 +40,7 @@ const hasNote = Astro.slots.has("note");
 const hasPrivacy = Astro.slots.has("default");
 const noteIcons = { GitHub: GitHubIcon, LinkedIn: LinkedInIcon } as const;
 const noteLinks = [
-  ...socialNavigation.map((item) => ({
+  ...social.map((item) => ({
     href: item.href,
     text: item.label,
     Icon: noteIcons[item.label as keyof typeof noteIcons],

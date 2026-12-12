@@ -59,10 +59,10 @@ existing render is unchanged. Nothing passes the props yet. Files: `src/componen
 existing component test files that render Seo, SiteHeader and SiteFooter (find them with grep; run them unchanged),
 then `verify:quick`.
 
-- [ ] T012 [P] [US1] [layer: component] Add cases to `tests/component/HomeIntro.test.ts`: a `social` prop draws those links; omitted draws the code links (FR-005, FR-012)
-- [ ] T013 [P] [US1] [layer: component] Add cases to `tests/component/sections/ContactForm.test.ts`: a `social` prop draws those links; omitted draws the code links (FR-005, FR-012)
-- [ ] T014 [P] [US1] [layer: component] Add cases for `Seo`, `SiteHeader` and `SiteFooter` props (`siteName`, `defaultDescription`, `social`; fixed link names, icons and order) in their existing component test files, or a new `tests/component/SiteShellProps.test.ts` if none exists (FR-003, FR-004, FR-005, FR-013)
-- [ ] T015 [P] [US1] Implement the optional props with code defaults: `Seo.astro` (`siteName?`, `defaultDescription?`), `SiteHeader.astro` (`siteName?`), `SiteFooter.astro` (`siteName?`, `social?`), `HomeIntro.astro` (`social?`), `ContactForm.astro` (`social?`) per plan Decision 6; labels, icons and order stay in code
+- [x] T012 [P] [US1] [layer: component] Add cases to `tests/component/HomeIntro.test.ts`: a `social` prop draws those links; omitted draws the code links (FR-005, FR-012)
+- [x] T013 [P] [US1] [layer: component] Add cases to `tests/component/sections/ContactForm.test.ts`: a `social` prop draws those links; omitted draws the code links (FR-005, FR-012)
+- [x] T014 [P] [US1] [layer: component] Add cases for `Seo`, `SiteHeader` and `SiteFooter` props (`siteName`, `defaultDescription`, `social`; fixed link names, icons and order) in their existing component test files, or a new `tests/component/SiteShellProps.test.ts` if none exists (FR-003, FR-004, FR-005, FR-013)
+- [x] T015 [P] [US1] Implement the optional props with code defaults: `Seo.astro` (`siteName?`, `defaultDescription?`), `SiteHeader.astro` (`siteName?`), `SiteFooter.astro` (`siteName?`, `social?`), `HomeIntro.astro` (`social?`), `ContactForm.astro` (`social?`) per plan Decision 6; labels, icons and order stay in code
 
 **Checkpoint**: component tests green; HTML of every page unchanged.
 
