@@ -127,3 +127,14 @@ describe("AuthorCard links", () => {
     expect(/<h2\b[\s\S]*?<\/h2>/.exec(html)![0]).not.toContain("<a");
   });
 });
+
+describe("AuthorCard 'More in' term wording (spec 062)", () => {
+  it("reads the series name from the term, escaped", async () => {
+    const html = await container.renderToString(AuthorCard, {
+      props: { topics: ["agentic-ai", "drift"] },
+      locals: { topicTerms: [{ slug: "drift", label: "Drift <&>" }] } as unknown as App.Locals,
+    });
+    expect(html).toContain("More in Drift &lt;&amp;&gt;");
+    expect(html).not.toContain("<&>");
+  });
+});

@@ -10,7 +10,8 @@ import { Image } from "astro:assets";
 import portrait from "../../assets/don-coleman.jpg";
 import { blog } from "../../config/blog.ts";
 import ViewsNote from "./ViewsNote.astro";
-import { findTopic, seriesOf, topicHref } from "../../config/topics.ts";
+import { seriesOf, topicHref } from "../../config/topics.ts";
+import { shownTopic } from "../../lib/cms/topics.ts";
 
 export interface Props {
   /** The post's topic ids; the writing link reads the series from them. */
@@ -20,7 +21,7 @@ export interface Props {
 const { author } = blog;
 const series = seriesOf(Astro.props.topics);
 const writing = series
-  ? { href: topicHref(series), text: `More in ${findTopic(series)!.name}` }
+  ? { href: topicHref(series), text: `More in ${shownTopic(series, Astro.locals.topicTerms).name}` }
   : { href: "/writing/", text: "More of my writing" };
 const links = [writing, { href: "/about/", text: "More about me" }, { href: "/contact/", text: "Get in touch" }];
 const linkClass =

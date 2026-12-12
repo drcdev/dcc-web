@@ -54,3 +54,19 @@ describe("RecentWriting", () => {
     expect(html.trim()).toBe("");
   });
 });
+
+describe("RecentWriting term wording (spec 062)", () => {
+  const link = (html: string, href: string) => html.match(new RegExp(`<a [^>]*href="${href}"[^>]*>\\s*([^<]*?)\\s*</a>`))?.[1];
+
+  it("shows the two series names from the terms, escaped, and keeps the fixed words", async () => {
+    const terms = [
+      { slug: "convergence", label: "Converge <&>" },
+      { slug: "drift", label: "Wander" },
+    ];
+    const html = await render(RecentWriting, { posts: posts(3) }, undefined, { topicTerms: terms });
+    expect(link(html, "/writing/convergence/")).toBe("Converge &lt;&amp;&gt;");
+    expect(link(html, "/writing/drift/")).toBe("Wander");
+    expect(html).toContain("for leading through complexity and");
+    expect(html).toContain("Drift &amp; Convergence");
+  });
+});

@@ -346,6 +346,22 @@ describe("astro.config.mjs on-demand platform settings", () => {
     for (const route of CACHE_ROUTES) expect(route.startsWith("/_emdash"), route).toBe(false);
   });
 
+  it("injects one series route per series id from one entrypoint, not prerendered", async () => {
+    const { seriesIds, seriesRoutePattern } = await import("../../../src/config/topics.ts");
+    const { CACHE_ROUTES } = await import("../../../src/config/cache.ts");
+    const config = (await importFreshConfig()) as unknown as {
+      integrations: Array<{ name?: string; hooks?: { "astro:config:setup"?: (options: unknown) => unknown } }>;
+    };
+    const integration = config.integrations.flat().find((item) => item?.name === "series-pages");
+    expect(integration).toBeDefined();
+    const injected: unknown[] = [];
+    await integration!.hooks!["astro:config:setup"]!({ injectRoute: (route: unknown) => injected.push(route) });
+    expect(injected).toEqual(
+      seriesIds.map((id) => ({ pattern: seriesRoutePattern(id), entrypoint: "./src/routes/writing-series.astro", prerender: false })),
+    );
+    for (const id of seriesIds) expect(CACHE_ROUTES).toContain(seriesRoutePattern(id));
+  }, 60_000);
+
   it("FR-009: serves images on request through the IMAGES binding", () => {
     const source = readFileSync(fileURLToPath(new URL("../../../astro.config.mjs", import.meta.url)), "utf-8");
     expect(source).toMatch(/imageService:\s*"cloudflare-binding"/);

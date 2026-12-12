@@ -5,6 +5,7 @@
 // is the full visible text, so there is no aria-label (WCAG 2.5.3). Classes come from the static
 // map in topic-styles.ts. Hover adds an underline only; there is no transition or animation.
 import { findTopic, topicHref } from "../../config/topics.ts";
+import { shownTopic } from "../../lib/cms/topics.ts";
 import { topicStyle } from "./topic-styles.ts";
 
 export interface Props {
@@ -17,4 +18,4 @@ const topic = findTopic(series);
 if (!topic || !("series" in topic)) throw new Error(`SeriesMarker: "${series}" is not a series.`);
 ---
 
-<a href={topicHref(topic.id)} data-series-marker class={topicStyle(topic.colour).marker}>Series: {topic.name}</a>
+<a href={topicHref(topic.id)} data-series-marker class={topicStyle(topic.colour).marker}>Series: {shownTopic(topic.id, Astro.locals.topicTerms).name}</a>

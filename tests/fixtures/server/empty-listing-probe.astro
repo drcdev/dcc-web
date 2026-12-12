@@ -12,11 +12,13 @@ export const prerender = false;
 import SeriesPage from "../components/post/SeriesPage.astro";
 import TopicPage from "../components/post/TopicPage.astro";
 import { getSiteNavigation } from "../lib/cms/navigation.ts";
+import { readTopicTerms, useTopicTerms } from "../lib/cms/topic-terms.ts";
 import { paginate } from "../lib/cms/pagination.ts";
 
 const params = Astro.url.searchParams;
 const listing = params.get("listing") === "series" ? "series" : "topic";
 const navigation = params.get("menu") === "empty" ? { header: [], footer: [] } : (await getSiteNavigation()).navigation;
+useTopicTerms(Astro.locals, await readTopicTerms());
 const page = paginate([], 1)!;
 Astro.response.headers.set("X-Robots-Tag", "noindex");
 ---

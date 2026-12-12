@@ -27,8 +27,10 @@ request (`tests/unit/site/prerender.test.ts` checks it). By role:
 - Pages: the catch-all `src/pages/[...slug].astro`, `src/pages/404.astro` and `src/pages/500.astro`.
 - Projects: `src/pages/projects/index.astro` and `src/pages/projects/[slug].astro`.
 - Writing: `src/pages/writing/index.astro`, `src/pages/writing/[slug].astro` and the listings under
-  `src/pages/writing/all`, `src/pages/writing/drift`, `src/pages/writing/convergence` and
-  `src/pages/writing/topics`.
+  `src/pages/writing/all` and `src/pages/writing/topics`, and the series pages from
+  `src/routes/writing-series.astro`, registered once per series in `astro.config.mjs`. The pages that show
+  a topic read the Category terms (`src/lib/cms/topic-terms.ts`) for its name and description, and carry the
+  `emdash:taxonomy:category` cache tag, so a saved edit to a term shows at once.
 - Feed, sitemaps and robots: `src/pages/writing/rss.xml.ts`, `src/pages/sitemap.xml.ts`,
   `src/pages/sitemap-[collection].xml.ts` and `src/pages/robots.txt.ts`.
 - The assessment page: `src/pages/interactive/wayfinder.astro`.
@@ -40,7 +42,7 @@ binding) and EmDash's media route, `/_emdash/api/media/file/`.
 Pages with a rule in `src/config/cache.ts` are cached at the edge for 5 minutes, plus 1 minute of
 stale-while-revalidate. The 404 and 500 pages and the per-collection sitemap are not cached. The
 cache comment says EmDash purges the affected entries on every publish, edit and unpublish. Routes
-added by integrations are classified in `src/config/injected-routes.ts`. Old addresses redirect
+added by integrations are classified in `src/config/injected-routes.ts`; the series listing routes the `series-pages` integration injects are named there from `seriesIds`. Old addresses redirect
 through `src/config/redirects.ts`. Response headers come from `src/lib/header-contract.ts`, which
 `src/lib/header-middleware.ts` applies to every page and which a parity test holds equal to `public/_headers`, the file
 the asset layer applies to static files.

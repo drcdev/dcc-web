@@ -10,6 +10,7 @@ import Pagination from "./Pagination.astro";
 import SeriesBanner from "./SeriesBanner.astro";
 import { blog } from "../../config/blog.ts";
 import { findTopic } from "../../config/topics.ts";
+import { shownTopic } from "../../lib/cms/topics.ts";
 import type { SiteNavigation } from "../../lib/cms/navigation.ts";
 import type { Page } from "../../lib/cms/pagination.ts";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
@@ -26,13 +27,14 @@ export interface Props {
 const { series: id, page, navigation } = Astro.props;
 const series = findTopic(id);
 if (!series) throw new Error(`SeriesPage: no series "${id}" in src/config/topics.ts.`);
+const shown = shownTopic(id, Astro.locals.topicTerms);
 const suffix = page.page > 1 ? `, page ${page.page}` : "";
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 ---
 
 <BaseLayout
-  title={`${series.name}${suffix}`}
-  description={`${series.description}${suffix ? ` (page ${page.page})` : ""}`}
+  title={`${shown.name}${suffix}`}
+  description={`${shown.description ?? ""}${suffix ? ` (page ${page.page})` : ""}`}
   navigation={navigation}
 >
   <link slot="head" rel="alternate" type="application/rss+xml" title={blog.feedTitle} href={feedHref} />

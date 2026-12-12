@@ -45,3 +45,29 @@ describe("TopicBanner", () => {
     expect(html).not.toContain("<img");
   });
 });
+
+describe("TopicBanner term wording (spec 062)", () => {
+  const locals = (terms: unknown[]) => ({ topicTerms: terms }) as unknown as App.Locals;
+
+  it("shows the term's label and description, escaped", async () => {
+    const html = await container.renderToString(TopicBanner, {
+      props: { topic: "agentic-ai" },
+      locals: locals([{ slug: "agentic-ai", label: "Agents <&>", description: "About <b> & more" }]),
+    });
+    expect(textOf(html, "h1")).toBe("Agents <&>");
+    expect(html).toContain("Agents &lt;&amp;&gt;");
+    expect(html).toContain("About &lt;b&gt; &amp; more");
+    expect(html).not.toContain("<b>");
+  });
+
+  it("shows a description for a free-form topic only when the term has one", async () => {
+    const withText = await container.renderToString(TopicBanner, {
+      props: { topic: "cloud-cost" },
+      locals: locals([{ slug: "cloud-cost", label: "Cloud spend", description: "Money." }]),
+    });
+    expect(textOf(withText, "h1")).toBe("Cloud spend");
+    expect(tags(withText).filter((t) => t.name === "p")).toHaveLength(2);
+    const without = await container.renderToString(TopicBanner, { props: { topic: "cloud-cost" } });
+    expect(tags(without).filter((t) => t.name === "p")).toHaveLength(1);
+  });
+});

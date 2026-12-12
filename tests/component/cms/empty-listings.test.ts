@@ -16,6 +16,11 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 const { getPublishedPosts } = vi.hoisted(() => ({ getPublishedPosts: vi.fn() }));
 vi.mock("emdash/runtime", () => ({ getDb: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
+// No Category terms are set here, so every topic shows its code wording as before.
+vi.mock("../../../src/lib/cms/topic-terms.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  readTopicTerms: async () => ({ terms: [], cacheHint: { tags: [] } }),
+}));
 vi.mock("../../../src/lib/cms/navigation.ts", () => ({
   getSiteNavigation: async () => ({
     navigation: { header: [{ label: "Writing", href: "/writing/", external: false }], footer: [] },
@@ -26,7 +31,7 @@ vi.mock("../../../src/lib/cms/navigation.ts", () => ({
 import Landing from "../../../src/pages/writing/index.astro";
 import AllPosts from "../../../src/pages/writing/all/[...page].astro";
 import TopicPage from "../../../src/pages/writing/topics/[topic]/[...page].astro";
-import DriftPage from "../../../src/pages/writing/drift/[...page].astro";
+import DriftPage from "../../../src/routes/writing-series.astro";
 import { byName, tags, textOf } from "../html.ts";
 import { summary } from "../post/fixtures.ts";
 

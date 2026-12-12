@@ -75,6 +75,9 @@ export type TopicId = (typeof topics)[number]["id"];
 /** The ids of the topics that are series, in list order. */
 export const seriesIds = topics.filter((topic) => "series" in topic).map((topic) => topic.id) as readonly TopicId[];
 
+/** The route pattern of a series' pages, `/writing/{id}/[...page]`; injected once per series id (astro.config.mjs). */
+export const seriesRoutePattern = (id: string): string => `/writing/${id}/[...page]`;
+
 /** The controlled topics shown in the pill row: every one that is not a series (FR-006). */
 export const pillRowTopics = topics.filter((topic) => !("series" in topic));
 

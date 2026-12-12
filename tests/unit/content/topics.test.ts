@@ -10,6 +10,7 @@ import {
   otherSeries,
   pillRowTopics,
   seriesIds,
+  seriesRoutePattern,
   seriesOf,
   topicHref,
   topics,
@@ -307,5 +308,12 @@ describe("seriesOf (A8)", () => {
   it("ignores free-form topic ids", () => {
     expect(seriesOf(["some-free-form-topic"])).toBeUndefined();
     expect(seriesOf(["some-free-form-topic", seriesIds[0]!])).toBe(seriesIds[0]);
+  });
+});
+
+describe("seriesRoutePattern", () => {
+  it("names the numbered-page route of a series id", () => {
+    expect(seriesRoutePattern("drift")).toBe("/writing/drift/[...page]");
+    expect(seriesIds.map(seriesRoutePattern)).toEqual(["/writing/drift/[...page]", "/writing/convergence/[...page]"]);
   });
 });

@@ -574,11 +574,13 @@
         },
         {
           "slug": "cloud-cost",
-          "label": "Cloud Cost"
+          "label": "Cloud costs",
+          "description": "What running in the cloud costs, and how to see it."
         },
         {
           "slug": "compliant-data",
-          "label": "Compliant Data"
+          "label": "Compliant data & integration",
+          "description": "Moving data between systems while keeping it compliant."
         },
         {
           "slug": "drift",
@@ -589,16 +591,13 @@
           "label": "Fixture Cards"
         },
         {
-          "slug": "healthcare-leadership",
-          "label": "Healthcare Leadership"
-        },
-        {
           "slug": "technology-teams",
           "label": "Technology Teams"
         },
         {
           "slug": "convergence",
-          "label": "Convergence"
+          "label": "Convergence notes",
+          "description": "Notes on where the pieces come together."
         },
         {
           "slug": "fixture-empty",
@@ -1873,7 +1872,6 @@
           "category": [
             "drift",
             "compliant-data",
-            "healthcare-leadership",
             "fixture-cards"
           ]
         }
@@ -2072,8 +2070,7 @@
         },
         "taxonomies": {
           "category": [
-            "agentic-ai",
-            "healthcare-leadership"
+            "agentic-ai"
           ]
         }
       },
@@ -2269,8 +2266,7 @@
         },
         "taxonomies": {
           "category": [
-            "agentic-ai",
-            "healthcare-leadership"
+            "agentic-ai"
           ]
         }
       },
@@ -2466,8 +2462,7 @@
         },
         "taxonomies": {
           "category": [
-            "agentic-ai",
-            "healthcare-leadership"
+            "agentic-ai"
           ]
         }
       },
@@ -2879,7 +2874,6 @@
         },
         "taxonomies": {
           "category": [
-            "healthcare-leadership",
             "technology-teams",
             "fixture-cards"
           ]

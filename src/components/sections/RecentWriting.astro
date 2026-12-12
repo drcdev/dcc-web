@@ -7,12 +7,17 @@
 import PostCard from "../post/PostCard.astro";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
 import { selectRecent } from "../../lib/content/post-order.ts";
+import { shownTopic } from "../../lib/cms/topics.ts";
 import { postsForRequest } from "../../lib/cms/request-posts.ts";
 
 export interface Props {
   posts?: readonly PostSummary[];
 }
 
+const names = {
+  convergence: shownTopic("convergence", Astro.locals.topicTerms).name,
+  drift: shownTopic("drift", Astro.locals.topicTerms).name,
+};
 const recent = selectRecent(Astro.props.posts ?? (await postsForRequest(Astro.request)).posts);
 ---
 
@@ -24,9 +29,9 @@ const recent = selectRecent(Astro.props.posts ?? (await postsForRequest(Astro.re
       </h2>
       <p class="mb-4 mt-0">
         This is <strong>Drift &amp; Convergence</strong>, in two series:{" "}
-        <a href="/writing/convergence/" class="underline underline-offset-4 hover:text-rust-700 dark:hover:text-rust-400">Convergence</a>{" "}
+        <a href="/writing/convergence/" class="underline underline-offset-4 hover:text-rust-700 dark:hover:text-rust-400">{names.convergence}</a>{" "}
         for leading through complexity and{" "}
-        <a href="/writing/drift/" class="underline underline-offset-4 hover:text-rust-700 dark:hover:text-rust-400">Drift</a>{" "}
+        <a href="/writing/drift/" class="underline underline-offset-4 hover:text-rust-700 dark:hover:text-rust-400">{names.drift}</a>{" "}
         for following curiosity.
       </p>
       <ul class="m-0 grid list-none gap-6 p-0 sm:grid-cols-2 md:grid-cols-3">

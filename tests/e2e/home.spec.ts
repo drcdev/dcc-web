@@ -243,7 +243,7 @@ test.describe("Recent writing", () => {
 test("home Recent writing names the series and links to both (US5)", async ({ page }) => {
   await page.goto("/");
   const recent = page.locator("[data-recent-writing]");
-  await expect(recent.getByRole("link", { name: "Convergence", exact: true })).toHaveAttribute(
+  await expect(recent.getByRole("link", { name: "Convergence notes", exact: true })).toHaveAttribute(
     "href",
     "/writing/convergence/",
   );

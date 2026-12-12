@@ -99,7 +99,9 @@ test.describe("post pages (R1)", () => {
     await page.goto(path("every-part"));
     const pills = page.locator("[data-title-card] [data-topic-pill]");
     const hrefs = await pills.evaluateAll((els) => els.map((el) => el.getAttribute("href")));
-    expect(hrefs).toEqual(expect.arrayContaining(["/writing/topics/compliant-data/", "/writing/topics/healthcare-leadership/", "/writing/topics/fixture-cards/"]));
+    expect(hrefs).toEqual(expect.arrayContaining(["/writing/topics/compliant-data/", "/writing/topics/fixture-cards/"]));
+    // every-part is not in the healthcare-leadership topic in the fixture seed, so it has no pill for it.
+    expect(hrefs).not.toContain("/writing/topics/healthcare-leadership/");
     // fixture-cards has no settings entry: a free-form pill.
     await expect(page.locator('[data-title-card] [data-topic-pill][data-free-form][href="/writing/topics/fixture-cards/"]')).toHaveCount(1);
     await expect(page.locator('[data-title-card] [data-topic-pill][data-free-form][href="/writing/topics/compliant-data/"]')).toHaveCount(0);

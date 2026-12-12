@@ -45,3 +45,26 @@ describe("TopicPill", () => {
     }
   });
 });
+
+describe("TopicPill term wording (spec 062)", () => {
+  it("shows the Category term's label from locals, escaped, and keeps the colour", async () => {
+    const topicTerms = [{ slug: "agentic-ai", label: "Agents <&> Co" }];
+    const html = await container.renderToString(TopicPill, { props: { topic: "agentic-ai" }, locals: { topicTerms } as unknown as App.Locals });
+    expect(html).toContain("Agents &lt;&amp;&gt; Co");
+    expect(html).not.toContain("<&>");
+    expect(byName(html, "a")[0]!.attrs.class).toBe(byName(await container.renderToString(TopicPill, { props: { topic: "agentic-ai" } }), "a")[0]!.attrs.class);
+  });
+
+  it("shows the edited label of a free-form topic, and today's text when the label is the default", async () => {
+    const edited = await container.renderToString(TopicPill, {
+      props: { topic: "cloud-cost" },
+      locals: { topicTerms: [{ slug: "cloud-cost", label: "Cloud spend" }] } as unknown as App.Locals,
+    });
+    expect(edited.replace(/<[^>]+>/g, "").trim()).toBe("Cloud spend");
+    const plain = await container.renderToString(TopicPill, {
+      props: { topic: "cloud-cost" },
+      locals: { topicTerms: [{ slug: "cloud-cost", label: "Cloud Cost" }] } as unknown as App.Locals,
+    });
+    expect(plain.replace(/<[^>]+>/g, "").trim()).toBe("Cloud cost");
+  });
+});

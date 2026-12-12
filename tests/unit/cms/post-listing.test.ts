@@ -1,10 +1,11 @@
 // The shared preamble of the four listing routes (all posts, two series, a topic). Layer: unit.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getPublishedPosts, getSiteNavigation } = vi.hoisted(() => ({ getPublishedPosts: vi.fn(), getSiteNavigation: vi.fn() }));
+const { getPublishedPosts, getSiteNavigation, readTopicTerms } = vi.hoisted(() => ({ getPublishedPosts: vi.fn(), getSiteNavigation: vi.fn(), readTopicTerms: vi.fn() }));
 vi.mock("emdash/runtime", () => ({ getDb: vi.fn() }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("../../../src/lib/cms/navigation.ts", () => ({ getSiteNavigation }));
+vi.mock("../../../src/lib/cms/topic-terms.ts", async (importOriginal) => ({ ...(await importOriginal<object>()), readTopicTerms }));
 
 import { readPostListing } from "../../../src/lib/cms/post-listing.ts";
 
@@ -13,7 +14,8 @@ const NAVIGATION = { header: [], footer: [] };
 function context(page?: string) {
   const set = vi.fn();
   const rewrite = vi.fn(async (path: string) => new Response(path, { status: path === "/404" ? 200 : 500 }));
-  return { params: { page }, cache: { set }, rewrite, set };
+  const locals: { topicTerms?: unknown } = {};
+  return { params: { page }, cache: { set }, rewrite, set, locals };
 }
 
 const posts = (count: number) => Array.from({ length: count }, (_, i) => ({ slug: `p${i}` }));
@@ -21,6 +23,7 @@ const posts = (count: number) => Array.from({ length: count }, (_, i) => ({ slug
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   getPublishedPosts.mockReset().mockResolvedValue({ posts: posts(3), cacheHint: { tags: ["entry-1"] } });
+  readTopicTerms.mockReset().mockResolvedValue({ terms: [{ slug: "t", label: "T" }], cacheHint: { tags: ["emdash:taxonomy:category"] } });
   getSiteNavigation.mockReset().mockResolvedValue({ navigation: NAVIGATION, cacheHint: { tags: ["pages"] } });
 });
 
@@ -68,7 +71,17 @@ describe("readPostListing", () => {
     expect(navigation).toBe(NAVIGATION);
     expect(ctx.set).toHaveBeenCalledTimes(1);
     const { tags } = ctx.set.mock.calls[0]![0] as { tags: string[] };
-    expect([...tags].sort()).toEqual(["entry-1", "pages", "posts"]);
+    expect([...tags].sort()).toEqual(["emdash:taxonomy:category", "entry-1", "pages", "posts"]);
+    expect(ctx.locals.topicTerms).toEqual([{ slug: "t", label: "T" }]);
+  });
+
+  it("answers the read failure when the term read rejects (FR-009)", async () => {
+    readTopicTerms.mockRejectedValue(new Error("terms down"));
+    const ctx = context();
+    const result = (await readPostListing(ctx as never, (all) => all)) as Response;
+    expect(result.status).toBe(500);
+    expect(ctx.set).not.toHaveBeenCalled();
+    expect(ctx.locals.topicTerms).toBeUndefined();
   });
 
   it("gives select the posts the read returned", async () => {

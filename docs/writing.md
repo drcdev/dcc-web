@@ -143,6 +143,56 @@ sign-in with `cloudflared`. The preview and production sign-ins are separate: a 
 the other. A request sent without the headers its site needs fails at the sign-in page and changes nothing. The commands are written out in full under "Editing Now, a reading path or a career
 step".
 
+## Editing a topic's name and description
+
+A topic is a Category term. Its name and description are the term's label and description, edited on the
+Categories screen of the admin. The site shows them on the pills, the topic and series pages, the series
+banner, the series marker and the "More in" link on a post, the landing page's series cards and the home
+page's Recent writing links, and a saved edit shows on a cached topic page at once, with no deploy.
+
+- **The rule.** The site takes a topic's name from the term's label, except while the label is still the
+  automatic one: the title-cased words made from the address when the term was created (for example
+  `Agentic Ai` from `agentic-ai`). Until the label is edited, the site keeps the name written in
+  `src/config/topics.ts`. Editing the label to anything else switches the name. The description works the
+  same way: an empty term description keeps the one in `src/config/topics.ts`. A topic that is not in that
+  file shows the label, or, while the label is the automatic one, the sentence-case words made from the
+  address (`Fixture cards` from `fixture-cards`).
+- **The known limit.** A label set on purpose to the automatic words (`Agentic Ai`) cannot be told from an
+  unedited one, so the site keeps the name from code. Use different wording. That limit goes away when the
+  names leave `src/config/topics.ts` in a later change.
+- **Never change a term's address.** The address is the topic's address (`/writing/topics/<address>/`, or
+  `/writing/<address>/` for a series) and the key the code matches on. Changing it breaks the topic page and
+  the match with `src/config/topics.ts`.
+- **What still needs code.** A topic's colour, whether it is a series, a series' picture, the order of the
+  series and a new series are in `src/config/` and need a code change. A new plain topic needs only a new
+  Category, which shows in the neutral colour.
+
+**Setting each topic's name and description (Don).** Do the preview first, look at the result, then do
+production. Nothing else has to happen first, and a topic you have not edited keeps its present wording.
+
+1. Open the preview admin at `https://<alias>-dcc-web.drc-dev.workers.dev/_emdash/admin`, where `<alias>` is
+   this branch's preview alias, and sign in. Go to Categories.
+2. For each row below, open the term whose address (slug) matches, set Label to the name and Description to
+   the description, and save. Do not touch the address.
+3. Reload `https://<alias>-dcc-web.drc-dev.workers.dev/writing/` and the topic page
+   (`https://<alias>-dcc-web.drc-dev.workers.dev/writing/topics/compliant-data/`, or
+   `https://<alias>-dcc-web.drc-dev.workers.dev/writing/drift/` for a series). The new wording shows at once. Check a post page's pill too.
+4. When the preview looks right, do the same in the production admin
+   (`https://www.doncoleman.ca/_emdash/admin`), then reload `https://www.doncoleman.ca/writing/` and
+   `https://www.doncoleman.ca/writing/topics/compliant-data/` to see it live.
+
+| Address | Name | Description |
+|---|---|---|
+| `compliant-data` | High-compliance data and integration | Moving and protecting data where the rules are strict: integration patterns, audit trails and the trade-offs that regulated systems force. |
+| `technology-teams` | High-performing technology teams | What makes a technology team effective over years, not sprints: how they decide, how they hand work over and how they keep learning. |
+| `agentic-ai` | Agentic AI in legacy environments | Putting AI agents to work next to systems that nobody wants to touch: where they help, where they get in the way and how to keep them safe. |
+| `healthcare-leadership` | Healthcare technology leadership | Leading technology in healthcare: working with clinicians, earning trust and delivering change in organisations that cannot stop. |
+| `drift` | Drift | Hands-on exploration of emerging technology: trying new tools, building real projects and writing up what worked and what didn't. |
+| `convergence` | Convergence | Systems leadership: how to create alignment, work through complexity and lead change when the path forward isn't clear. |
+
+The names are today's wording, so setting them changes nothing you can see; change the wording you want
+changed.
+
 ## Writing and publishing a project story
 
 Project stories are entries in the EmDash admin, like posts: no pull request, no build and no agent in the

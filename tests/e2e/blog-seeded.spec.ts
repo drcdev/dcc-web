@@ -12,6 +12,7 @@
 // updated the next day) and `text-only` (no feature image, no series). Their titles and links are in
 // seed/fixtures.json.
 import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { findTopic } from "../../src/config/topics.ts";
 
 const POST = "/writing/every-part/";
@@ -20,6 +21,16 @@ const PLAIN_POST = "/writing/text-only/";
 const SERIES_NAME = "Drift";
 const TOPIC = "/writing/topics/technology-teams/";
 const TOPIC_NAME = findTopic("technology-teams")!.name;
+
+// The wording the fixture's Category terms give (seed/fixtures.json), read from the seed so the specs never repeat it.
+const FIXTURE_TERMS = new Map(
+  (JSON.parse(readFileSync(new URL("../../seed/fixtures.json", import.meta.url), "utf8")) as {
+    taxonomies: { name: string; terms?: { slug: string; label: string; description?: string }[] }[];
+  }).taxonomies
+    .find((taxonomy) => taxonomy.name === "category")!
+    .terms!.map((term) => [term.slug, term] as const),
+);
+const termOf = (slug: string) => FIXTURE_TERMS.get(slug)!;
 
 const noSidewaysScroll = async (page: Page) => {
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({
@@ -97,16 +108,16 @@ test.describe("landing page", () => {
     const intro = page.locator("main [data-series-intro]");
     await expect(intro).toHaveCount(1);
     await expect(intro.getByRole("heading", { level: 2, name: "Drift & Convergence" })).toBeVisible();
-    await expect(intro.getByRole("heading", { level: 3 })).toHaveText(["Convergence", "Drift"]);
+    await expect(intro.getByRole("heading", { level: 3 })).toHaveText(["Convergence notes", "Drift"]);
     const headings = await page.locator("main h1, main h2").evaluateAll((els) => els.map((el) => el.textContent?.trim()));
     expect(headings.slice(0, 3)).toEqual(["Writing", "Drift & Convergence", POST_TITLE]);
     // The pill row does not offer the series.
-    await expect(page.getByRole("navigation", { name: "Topics" }).getByRole("link", { name: /^(Drift|Convergence)$/ })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Topics" }).getByRole("link", { name: /^(Drift|Convergence notes)$/ })).toHaveCount(0);
   });
 
   test("reaches each series page from the lead", async ({ page }) => {
     for (const [name, path] of [
-      ["Convergence", "/writing/convergence/"],
+      ["Convergence notes", "/writing/convergence/"],
       ["Drift", "/writing/drift/"],
     ] as const) {
       await page.goto(LANDING);
@@ -367,8 +378,8 @@ test("reaches the newest post in 2 selections from Home (SC-001)", async ({ page
 
 test.describe("series pages", () => {
   const SERIES = [
-    { id: "drift", name: "Drift", other: "Convergence", otherPath: "/writing/convergence/" },
-    { id: "convergence", name: "Convergence", other: "Drift", otherPath: "/writing/drift/" },
+    { id: "drift", name: "Drift", other: "Convergence notes", otherPath: "/writing/convergence/" },
+    { id: "convergence", name: "Convergence notes", other: "Drift", otherPath: "/writing/drift/" },
   ] as const;
   for (const series of SERIES) {
     const path = `/writing/${series.id}/`;
@@ -394,8 +405,8 @@ test.describe("series pages", () => {
     });
   }
 
-  test("page 1 and a page past the last answer the not-found page with status 404", async ({ page }) => {
-    for (const path of ["/writing/drift/1/", "/writing/drift/99/"]) {
+  test("page 1, a page past the last, a non-number and a word that is no series answer the not-found page with status 404", async ({ page }) => {
+    for (const path of ["/writing/drift/1/", "/writing/drift/99/", "/writing/drift/x/", "/writing/convergence/1/", "/writing/nonsense/2/"]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(404);
     }
@@ -456,5 +467,76 @@ test.describe("series markers", () => {
       const tagged = href === POST || href === "/writing/fixture-both-series/";
       await expect(card.locator("[data-series-marker]")).toHaveCount(tagged ? 1 : 0);
     }
+  });
+});
+
+test.describe("topic wording from the Category terms (spec 062)", () => {
+  test("the Convergence series page draws the term's name and description in h1, title and meta description", async ({ page }) => {
+    const { label, description } = termOf("convergence");
+    await page.goto("/writing/convergence/");
+    await expect(page.locator("main h1")).toHaveText(label);
+    expect(await page.title()).toBe(`${label} · Don Coleman`);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", description!);
+  });
+
+  test("the writing landing draws the term's name in the series intro and the other series' banner link", async ({ page }) => {
+    const { label, description } = termOf("convergence");
+    await page.goto("/writing/");
+    const item = page.locator('[data-series-intro-item="convergence"]');
+    await expect(item.getByRole("heading", { level: 3 })).toHaveText(label);
+    await expect(item).toContainText(description!);
+    await expect(item.getByRole("link", { name: `Read ${label}` })).toHaveAttribute("href", "/writing/convergence/");
+    await page.goto("/writing/drift/");
+    await expect(page.locator('[data-series-banner="drift"]').getByRole("link", { name: `Read ${label}` })).toHaveAttribute("href", "/writing/convergence/");
+  });
+
+  test("the home Recent writing names the series with the term's name", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-recent-writing]").getByRole("link", { name: termOf("convergence").label, exact: true })).toHaveAttribute("href", "/writing/convergence/");
+  });
+
+  test("a post's series marker and More in link read the Drift term (unedited here, so the label equals today's name; this checks wiring only)", async ({ page }) => {
+    await page.goto(POST);
+    await expect(page.locator("[data-series-marker]").first()).toHaveText(`Series: ${termOf("drift").label}`);
+    await expect(page.getByRole("link", { name: `More in ${termOf("drift").label}` })).toBeVisible();
+  });
+
+  test("a controlled topic draws its edited name and description, with & escaped, on its page and as a post pill", async ({ page }) => {
+    const { label, description } = termOf("compliant-data");
+    await page.goto("/writing/topics/compliant-data/");
+    await expect(page.locator("main h1")).toHaveText(label);
+    expect(await page.title()).toBe(`${label} · Don Coleman`);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", description!);
+    await expect(page.locator("main [data-topic-banner]")).toContainText(description!);
+    await page.goto(POST);
+    await expect(page.locator('[data-title-card] [data-topic-pill][href="/writing/topics/compliant-data/"]')).toHaveText(label);
+    const html = await (await page.request.get("/writing/topics/compliant-data/")).text();
+    expect(html).toContain(label.replace(/&/g, "&amp;"));
+    expect(html).not.toContain(label);
+  });
+
+  test("a free-form topic with an edited term draws its name and description", async ({ page }) => {
+    const { label, description } = termOf("cloud-cost");
+    await page.goto("/writing/topics/cloud-cost/");
+    await expect(page.locator("main h1")).toHaveText(label);
+    await expect(page.locator("main [data-topic-banner]")).toContainText(description!);
+  });
+
+  for (const [slug, expected] of [
+    ["agentic-ai", findTopic("agentic-ai")!.name],
+    ["technology-teams", findTopic("technology-teams")!.name],
+    ["fixture-cards", "Fixture cards"],
+  ] as const) {
+    test(`${slug} keeps its default label and shows the code wording`, async ({ page }) => {
+      await page.goto(`/writing/topics/${slug}/`);
+      await expect(page.locator("main h1")).toHaveText(expected);
+    });
+  }
+
+  test("healthcare-leadership has no term: its page exists and shows the code wording", async ({ page }) => {
+    expect(FIXTURE_TERMS.has("healthcare-leadership")).toBe(false);
+    const response = await page.goto("/writing/topics/healthcare-leadership/");
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("main h1")).toHaveText(findTopic("healthcare-leadership")!.name);
   });
 });

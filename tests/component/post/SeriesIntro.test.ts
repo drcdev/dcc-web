@@ -90,3 +90,18 @@ describe("SeriesIntro", () => {
       expect(text).not.toContain(word);
   });
 });
+
+describe("SeriesIntro term wording (spec 062)", () => {
+  it("shows the term's heading, description and 'Read <name>', escaped", async () => {
+    const out = await container.renderToString(SeriesIntro, {
+      locals: {
+        topicTerms: [{ slug: "convergence", label: "Converge <&>", description: "Text <u> & more" }],
+      } as unknown as App.Locals,
+    });
+    expect(textOf(out, "h3")).toBe("Converge <&>");
+    expect(out).toContain("Text &lt;u&gt; &amp; more");
+    expect(out).toContain("Read Converge &lt;&amp;&gt;");
+    expect(out).not.toContain("<u>");
+    expect(out).toContain(findTopic("drift")!.description.replaceAll("'", "&#39;"));
+  });
+});

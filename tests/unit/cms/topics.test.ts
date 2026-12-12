@@ -1,6 +1,6 @@
 // Topic pills from EmDash Categories (FR-012; data-model.md "TopicRef"). Pure: no CMS needed.
 import { describe, expect, it } from "vitest";
-import { categoryIds, isInTopic, topicPageIds, topicsFromTerms } from "../../../src/lib/cms/topics.ts";
+import { categoryIds, defaultTermLabel, isInTopic, shownTopic, topicPageIds, topicsFromTerms } from "../../../src/lib/cms/topics.ts";
 import { topics } from "../../../src/config/topics.ts";
 
 const term = (slug: string, label = slug) => ({ slug, label });
@@ -72,5 +72,59 @@ describe("categoryIds and isInTopic", () => {
     expect(isInTopic(both, "convergence")).toBe(true);
     expect(isInTopic({ topics: ["drift"] }, "drift")).toBe(true);
     expect(isInTopic({ topics: ["drift"] }, "convergence")).toBe(false);
+  });
+});
+
+describe("defaultTermLabel", () => {
+  it("upper-cases the first letter of each hyphenated word and keeps the rest", () => {
+    expect(defaultTermLabel("agentic-ai")).toBe("Agentic Ai");
+    expect(defaultTermLabel("leadership")).toBe("Leadership");
+  });
+});
+
+describe("shownTopic", () => {
+  const withTerm = (slug: string, label: string, description?: string) => [{ slug, label, ...(description === undefined ? {} : { description }) }];
+  const agentic = topics.find((topic) => topic.id === "agentic-ai")!;
+
+  it("uses an edited label", () => {
+    expect(shownTopic("agentic-ai", withTerm("agentic-ai", "Agentic AI")).name).toBe("Agentic AI");
+    expect(shownTopic("agentic-ai", withTerm("agentic-ai", "  Agentic AI  ")).name).toBe("Agentic AI");
+  });
+
+  it("keeps the code name for the title-cased default label", () => {
+    expect(shownTopic("agentic-ai", withTerm("agentic-ai", "Agentic Ai")).name).toBe(agentic.name);
+  });
+
+  it("falls back to the code name for blank, space-only, missing term and undefined terms", () => {
+    expect(shownTopic("agentic-ai", withTerm("agentic-ai", "")).name).toBe(agentic.name);
+    expect(shownTopic("agentic-ai", withTerm("agentic-ai", "   ")).name).toBe(agentic.name);
+    expect(shownTopic("agentic-ai", []).name).toBe(agentic.name);
+    expect(shownTopic("agentic-ai", undefined).name).toBe(agentic.name);
+  });
+
+  it("uses an edited description, trimmed, else the code description", () => {
+    expect(shownTopic("agentic-ai", withTerm("agentic-ai", "x", "  Edited text.  ")).description).toBe("Edited text.");
+    expect(shownTopic("agentic-ai", withTerm("agentic-ai", "x", "")).description).toBe(agentic.description);
+    expect(shownTopic("agentic-ai", withTerm("agentic-ai", "x", "  ")).description).toBe(agentic.description);
+    expect(shownTopic("agentic-ai", withTerm("agentic-ai", "x")).description).toBe(agentic.description);
+    expect(shownTopic("agentic-ai", undefined).description).toBe(agentic.description);
+  });
+
+  it("free-form: term label wins when edited, else the sentence-case label; description undefined without a term text", () => {
+    const withText = shownTopic("some-thing", withTerm("some-thing", "Some thing!", "About it."));
+    expect(withText).toMatchObject({ name: "Some thing!", description: "About it.", freeForm: true, colour: undefined, series: false });
+    expect(shownTopic("some-thing", withTerm("some-thing", "Some Thing")).name).toBe("Some thing");
+    expect(shownTopic("some-thing", undefined)).toMatchObject({ name: "Some thing", description: undefined, freeForm: true });
+  });
+
+  it("takes colour, series and freeForm from settings only", () => {
+    const series = topics.find((topic) => "series" in topic)!;
+    const shown = shownTopic(series.id, withTerm(series.id, "Renamed"));
+    expect(shown).toMatchObject({ name: "Renamed", colour: series.colour, series: true, freeForm: false });
+  });
+
+  it("uses the first matching term", () => {
+    const terms = [...withTerm("agentic-ai", "First"), ...withTerm("agentic-ai", "Second")];
+    expect(shownTopic("agentic-ai", terms).name).toBe("First");
   });
 });
