@@ -77,7 +77,7 @@ instead of a literal, so a future change edits one test; not done here to keep t
 
 ### W2: Docs say the new window
 
-- [ ] `docs/architecture.md` line 46-47: "cached at the edge for 7 days, plus 30 days of
+- [x] `docs/architecture.md` line 46-47: "cached at the edge for 7 days, plus 30 days of
   stale-while-revalidate: after the 7 days the stored copy is served at once while a fresh one is drawn
   in the background". `docs/operations.md` "After a publish": replace "a further 1 minute during which a stale
   copy may be served" (447-448) with the 30-day window; replace "shows within 6 minutes (the 5-minute
