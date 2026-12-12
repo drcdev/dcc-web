@@ -90,7 +90,7 @@ an uncached draw can take up to 1.6 s; have the three seeded specs read `CACHE_L
 
 ### W1: Fresh period of 5 minutes, test first
 
-- [ ] Change C1 in `tests/unit/site/astro-config.test.ts` (title "one lifetime of 5 minutes with 30 days
+- [x] Change C1 in `tests/unit/site/astro-config.test.ts` (title "one lifetime of 5 minutes with 30 days
   stale-while-revalidate" and both `toEqual` values to `{ maxAge: 300, swr: 2592000 }`), run it under the
   guard and see it fail. Then set `maxAge: 300` in `src/config/cache.ts` and rewrite its top comment: a copy is
   fresh for 5 minutes, then for up to 30 more days it is served at once while a fresh one is drawn in the

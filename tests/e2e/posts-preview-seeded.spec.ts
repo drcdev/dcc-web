@@ -176,14 +176,14 @@ test.describe("a signed preview link (V2, V5, C5)", () => {
 
 test.describe("cache headers for a visitor (C2 to C4, C8, C9)", () => {
   for (const route of PUBLIC_ROUTES) {
-    test(`${route.id} C2 C4 C9 ${route.address} is cacheable for seven days, tagged posts, with no cookie and no Vary on a request header`, async ({
+    test(`${route.id} C2 C4 C9 ${route.address} is cacheable for five minutes, tagged posts, with no cookie and no Vary on a request header`, async ({
       request,
     }) => {
       const response = await request.get(route.address);
       expect(response.status()).toBe(200);
       const headers = response.headers();
       const cdn = headers["cloudflare-cdn-cache-control"] ?? "";
-      expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=604800");
+      expect(cdn, "cloudflare-cdn-cache-control").toContain("max-age=300");
       expect(cdn, "cloudflare-cdn-cache-control").toContain("stale-while-revalidate=2592000");
       const tags = (headers["cache-tag"] ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);
       expect(tags, "cache-tag").toContain("posts");
