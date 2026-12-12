@@ -3,12 +3,6 @@
 // them as category terms, so no file rule checks a topic id.
 import { findTopic, seriesIds } from "../../config/topics.ts";
 
-/** The display label of a free-form id: hyphens become spaces, first letter capitalised. */
-export function topicLabel(id: string): string {
-  const spaced = id.replace(/-+/g, " ");
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
-
 const isSeries = (id: string) => (seriesIds as readonly string[]).includes(id);
 
 /** The topics with the series first and the rest in written order. */

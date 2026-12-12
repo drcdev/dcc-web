@@ -130,15 +130,15 @@ User stories: US1 the term is the only place wording lives (P1), US2 production 
 
 ### Tests (written first)
 
-- [ ] T035 [US1] [layer: unit] In `tests/unit/content/topics.test.ts` add: a topic entry holds only `id`, `colour`, `series`; no string in `src/` equals one of the six names (other than "Drift" and "Convergence") or the descriptions in `TODAY_TOPIC_TERMS`. See it fail. Then remove "pins the series descriptions" and "gives every topic a name and a description". Coverage move: the wording is pinned by the `drift` fixture test (T002) and the seeded series page, and the new entry-shape test.
-- [ ] T036 [P] [US1] [layer: unit] In `tests/unit/content/topic-ids.test.ts` remove the `topicLabel` test. Coverage move: "Fixture Cards" as stored is asserted in T027 and the seeded `fixture-cards` page (T030), both already in place.
+- [X] T035 [US1] [layer: unit] In `tests/unit/content/topics.test.ts` add: a topic entry holds only `id`, `colour`, `series`; no string in `src/` equals one of the six names (other than "Drift" and "Convergence") or the descriptions in `TODAY_TOPIC_TERMS`. See it fail. Then remove "pins the series descriptions" and "gives every topic a name and a description". Coverage move: the wording is pinned by the `drift` fixture test (T002) and the seeded series page, and the new entry-shape test.
+- [X] T036 [P] [US1] [layer: unit] In `tests/unit/content/topic-ids.test.ts` remove the `topicLabel` test. Coverage move: "Fixture Cards" as stored is asserted in T027 and the seeded `fixture-cards` page (T030), both already in place.
 
 ### Implementation
 
-- [ ] T037 [US1] `src/config/topics.ts`: remove `name`, `description` and the six values from `Topic`; header comment says the wording lives on the Category term. Keep `id`, `colour`, `series?` and the helper signatures.
-- [ ] T038 [US1] Remove `topicLabel` from `src/lib/content/topic-ids.ts` and any import of it.
-- [ ] T039 [US1] `rg "healthcare-leadership" tests src` and fix any missed seeded list; confirm `src/config/series-images.ts`, `cache.ts`, `injected-routes.ts` and `seed/seed.json` are untouched.
-- [ ] T040 Run `bash scripts/run-guarded.sh 1500 pnpm run verify:quick` and the seeded specs (blog, chrome, posts, a11y, no-js); read `RUN_EXIT=`. Commit.
+- [X] T037 [US1] `src/config/topics.ts`: remove `name`, `description` and the six values from `Topic`; header comment says the wording lives on the Category term. Keep `id`, `colour`, `series?` and the helper signatures.
+- [X] T038 [US1] Remove `topicLabel` from `src/lib/content/topic-ids.ts` and any import of it.
+- [X] T039 [US1] `rg "healthcare-leadership" tests src` and fix any missed seeded list; confirm `src/config/series-images.ts`, `cache.ts`, `injected-routes.ts` and `seed/seed.json` are untouched.
+- [X] T040 Run `bash scripts/run-guarded.sh 1500 pnpm run verify:quick` and the seeded specs (blog, chrome, posts, a11y, no-js); read `RUN_EXIT=`. Commit.
 
 **Checkpoint**: SC-001 holds and every seeded page matches `origin/main` for addresses with terms (SC-002).
 

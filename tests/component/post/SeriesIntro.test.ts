@@ -4,8 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import SeriesIntro from "../../../src/components/post/SeriesIntro.astro";
 import { blog } from "../../../src/config/blog.ts";
-import { findTopic } from "../../../src/config/topics.ts";
-import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
+import { todayTerm, topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, tags, textOf } from "../html.ts";
 
 let container: AstroContainer;
@@ -31,10 +30,10 @@ describe("SeriesIntro", () => {
     const h3 = byName(html, "h3");
     expect(h3).toHaveLength(2);
     expect(textOf(html, "h3")).toBe("Convergence");
-    expect(html.indexOf(findTopic("convergence")!.description.replaceAll("'", "&#39;"))).toBeLessThan(
-      html.indexOf(findTopic("drift")!.description.replaceAll("'", "&#39;")),
+    expect(html.indexOf(todayTerm("convergence").description.replaceAll("'", "&#39;"))).toBeLessThan(
+      html.indexOf(todayTerm("drift").description.replaceAll("'", "&#39;")),
     );
-    for (const id of ["convergence", "drift"]) expect(html).toContain(findTopic(id)!.description.replaceAll("'", "&#39;"));
+    for (const id of ["convergence", "drift"]) expect(html).toContain(todayTerm(id).description.replaceAll("'", "&#39;"));
     expect(html).toContain(blog.seriesIntro);
   });
 
@@ -103,7 +102,7 @@ describe("SeriesIntro term wording (spec 062)", () => {
     expect(out).toContain("Text &lt;u&gt; &amp; more");
     expect(out).toContain("Read Converge &lt;&amp;&gt;");
     expect(out).not.toContain("<u>");
-    expect(out).not.toContain(findTopic("drift")!.description.replaceAll("'", "&#39;"));
+    expect(out).not.toContain(todayTerm("drift").description.replaceAll("'", "&#39;"));
   });
 
   it("leaves out the description paragraph of a card whose description is blank", async () => {

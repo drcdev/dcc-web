@@ -3,8 +3,8 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import SeriesMarker from "../../../src/components/post/SeriesMarker.astro";
-import { findTopic, seriesIds } from "../../../src/config/topics.ts";
-import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
+import { seriesIds } from "../../../src/config/topics.ts";
+import { todayTerm, topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, classList } from "../html.ts";
 
 let container: AstroContainer;
@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 
 describe("SeriesMarker", () => {
-  it.each(seriesIds.map((id) => [id, findTopic(id)!.name] as const))(
+  it.each(seriesIds.map((id) => [id, todayTerm(id).label] as const))(
     "renders %s as one link reading 'Series: name' to the short address",
     async (id, name) => {
       const html = await container.renderToString(SeriesMarker, { props: { series: id }, locals: topicLocals as unknown as App.Locals });
@@ -54,7 +54,7 @@ describe("SeriesMarker term wording (spec 062)", () => {
 
   it("shows today's name when no terms are set", async () => {
     const html = await container.renderToString(SeriesMarker, { props: { series: "drift" }, locals: topicLocals as unknown as App.Locals });
-    expect(html.replace(/<[^>]+>/g, "").trim()).toBe(`Series: ${findTopic("drift")!.name}`);
+    expect(html.replace(/<[^>]+>/g, "").trim()).toBe(`Series: ${todayTerm("drift").label}`);
   });
 });
 

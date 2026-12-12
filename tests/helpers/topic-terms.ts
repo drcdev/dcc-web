@@ -19,3 +19,10 @@ export const topicLocals = { topicTerms: [...TODAY_TOPIC_TERMS] };
 export function topicLocalsWithout(...slugs: string[]): App.Locals {
   return { topicTerms: TODAY_TOPIC_TERMS.filter((term) => !slugs.includes(term.slug)) } as unknown as App.Locals;
 }
+
+/** The term holding today's wording for a controlled id. */
+export function todayTerm(id: string): { label: string; description: string } {
+  const term = TODAY_TOPIC_TERMS.find((candidate) => candidate.slug === id);
+  if (!term?.label || !term.description) throw new Error(`No today term with wording for "${id}".`);
+  return { label: term.label, description: term.description };
+}

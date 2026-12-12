@@ -4,7 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import TopicBanner from "../../../src/components/post/TopicBanner.astro";
 import { topics } from "../../../src/config/topics.ts";
-import { topicLocals } from "../../helpers/topic-terms.ts";
+import { todayTerm, topicLocals } from "../../helpers/topic-terms.ts";
 import { tags, textOf } from "../html.ts";
 
 let container: AstroContainer;
@@ -19,8 +19,8 @@ describe("TopicBanner", () => {
     const html = await container.renderToString(TopicBanner, { props: { topic: topic.id }, locals: topicLocals as unknown as App.Locals });
     expect(tags(html).filter((t) => "data-topic-banner" in t.attrs)).toHaveLength(1);
     expect(tags(html).filter((t) => t.name === "h1")).toHaveLength(1);
-    expect(textOf(html, "h1")).toBe(topic.name);
-    expect(textOf(html.slice(html.indexOf("</h1>")), "p")).toBe(topic.description);
+    expect(textOf(html, "h1")).toBe(todayTerm(topic.id).label);
+    expect(textOf(html.slice(html.indexOf("</h1>")), "p")).toBe(todayTerm(topic.id).description);
   });
 
   it("renders a free-form topic as a plain banner with a sentence-case label and the same headings", async () => {

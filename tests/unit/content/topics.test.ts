@@ -2,11 +2,10 @@
 // FR-017) and the colour classes of the pills, banners and marks. Contrast is
 // computed from the palette tokens in src/styles/global.css, so the pairs axe
 // cannot measure (a class that only appears in some states) are still proven.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  findTopic,
   otherSeries,
   pillRowTopics,
   seriesIds,
@@ -15,6 +14,7 @@ import {
   topicHref,
   topics,
 } from "../../../src/config/topics.ts";
+import { TODAY_TOPIC_TERMS } from "../../helpers/topic-terms.ts";
 import { cardEdge, draftLabel, featuredMark, topicStyles } from "../../../src/components/post/topic-styles.ts";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf-8");
@@ -117,13 +117,22 @@ describe("topics", () => {
     ]);
   });
 
-  it("pins the series descriptions to the agreed copy (R8)", () => {
-    expect(findTopic("convergence")?.description).toBe(
-      "Systems leadership: how to create alignment, work through complexity and lead change when the path forward isn't clear.",
-    );
-    expect(findTopic("drift")?.description).toBe(
-      "Hands-on exploration of emerging technology: trying new tools, building real projects and writing up what worked and what didn't.",
-    );
+  it("holds only id, colour and series on a topic entry", () => {
+    for (const t of topics) {
+      expect(Object.keys(t).every((key) => ["id", "colour", "series"].includes(key)), t.id).toBe(true);
+    }
+  });
+
+  it("holds no topic or series wording in src (the Category term is the only place)", () => {
+    const files = (readdirSync(fileURLToPath(new URL("../../../src", import.meta.url)), { recursive: true }) as string[])
+      .filter((f) => /\.(ts|astro|mjs|js|md|mdx|json|css)$/.test(f))
+      .map((f) => [f, read(`src/${f}`)] as const);
+    const wording = TODAY_TOPIC_TERMS.flatMap((term) => [term.label, term.description])
+      .filter((text): text is string => !!text && text !== "Drift" && text !== "Convergence");
+    for (const text of wording) {
+      const holder = files.find(([, body]) => body.includes(text));
+      expect(holder?.[0], `src holds "${text}"`).toBeUndefined();
+    }
   });
 
   it("marks drift and convergence, and only those, as series", () => {
@@ -162,13 +171,6 @@ describe("topics", () => {
   it("has unique ids and unique colours", () => {
     expect(new Set(topics.map((t) => t.id)).size).toBe(topics.length);
     expect(new Set(topics.map((t) => t.colour)).size).toBe(topics.length);
-  });
-
-  it("gives every topic a name and a description", () => {
-    for (const t of topics) {
-      expect(t.name.trim()).not.toBe("");
-      expect(t.description.trim()).not.toBe("");
-    }
   });
 
   it("uses only colours that are existing palettes", () => {

@@ -4,7 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import TopicPill from "../../../src/components/post/TopicPill.astro";
 import { seriesIds, topicHref, topics } from "../../../src/config/topics.ts";
-import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
+import { todayTerm, topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName } from "../html.ts";
 
 let container: AstroContainer;
@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 
 describe("TopicPill", () => {
-  it.each(topics.filter((t) => !seriesIds.includes(t.id)).map((t) => [t.id, t.name] as const))(
+  it.each(topics.filter((t) => !seriesIds.includes(t.id)).map((t) => [t.id, todayTerm(t.id).label] as const))(
     "links %s to its topic page with its name",
     async (id, name) => {
       const html = await container.renderToString(TopicPill, { props: { topic: id }, locals: topicLocals as unknown as App.Locals });
