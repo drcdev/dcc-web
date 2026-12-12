@@ -194,7 +194,7 @@ from the entry, like a post.
   `!`). EmDash's refusal says only that the field does not match the format, so the rule is also written
   in the field's label.
 - The stored sections, both in the seed (so a new database has them) and in both live databases once
-  Don applies them with `add-sections` (`docs/operations.md`, "Changing the content model on production"):
+  Don creates them in the admin (`docs/operations.md`, "Changing the content model on production"):
   - `project-story` holds the four level-2 headings (Problem, Options, Build, Lessons) and an empty
     comparison table. Inserting it from the Sections library starts a new story.
   - `comparison` holds a lead paragraph, an empty comparison table and a closing line on why the chosen

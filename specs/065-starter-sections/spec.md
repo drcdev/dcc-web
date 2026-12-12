@@ -21,6 +21,13 @@ This is part 1 of 3 of item E5 in the simplification plan (`docs/complexity-revi
 
 ## Clarifications
 
+### Session 2026-12-12
+
+- Don, after the pull request was open: the `add-sections` command is too much machinery for one
+  section. It was removed with its tests (FR-005 to FR-007 and the operator steps that use it no longer
+  apply; `plan.md` and `tasks.md` phases 2 and 4 are superseded). The seed and fixture entry and the docs
+  stay. Don creates the section in the admin's Sections screen, on the preview and then on production.
+
 ### Session 2026-12-11
 
 - Q: Which new starter sections should be added to the editor's Sections library, next to the existing
