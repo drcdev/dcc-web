@@ -34,6 +34,18 @@ Part 1 (starter sections) merged as PR #296 and part 2 stage 1 (site settings fr
     "What the tree shows today").
   - The fallback-removal stage of part 2 (still open from PR #301).
 
+## Clarifications
+
+### Session 2026-12-12
+
+- Q: Which footer text is the "footer note": a new note line, or the copyright line itself? → A: A new short note
+  line below the copyright line. With no widget it draws nothing; the copyright line stays in code with its live year
+  and the settings' site name; Don creates the `footer-note` area empty until he has wording.
+- Q: The Recent writing intro is built today from the series Category terms; a widget holds fixed text. Should the
+  widget replace the intro? → A: Yes. Once the widget exists its fixed text shows and no longer follows the series
+  terms; Don edits the widget when a series is renamed or removed; the later stage removes the automatic sentence from
+  code.
+
 ## What the tree shows today
 
 Checked against `origin/main` at `04187436` on 2026-12-12, with EmDash 1.7.0 and `@emdash-cms/admin` 1.7.0 installed.
@@ -41,8 +53,8 @@ Checked against `origin/main` at `04187436` on 2026-12-12, with EmDash 1.7.0 and
 - **The footer note.** The site footer (`src/components/SiteFooter.astro`) holds no note today. Its text is the site
   name linked home, the footer menu links, one line `© {year} {site name}. All rights reserved.` (line 51; the year is
   the request year and the name comes from the site settings since PR #301), the theme switch and two social icon
-  links. Candidates for "the footer note" of decision 2: (a) a new short note line that does not exist yet, or (b) the
-  copyright line. See FR-003.
+  links. "The footer note" of decision 2 is a new short note line that does not exist yet, below the copyright line
+  (FR-003).
 - **The views note under posts.** `src/components/post/ViewsNote.astro` draws `blog.viewsNote` from
   `src/config/blog.ts` (line 27) as one italic caption paragraph marked `data-views-note`, inside the author card at the
   end of every post (`AuthorCard.astro`, drawn by `PostFooter.astro` in `PostLayout.astro`). Exact text, plain, no
@@ -167,8 +179,8 @@ there.
 **Acceptance Scenarios**:
 
 1. **Given** the CMS read fails, **When** the 500 page is drawn, **Then** it draws, with the code footer.
-2. **Given** a footer note widget exists, **When** the 500 page is drawn, **Then** its footer draws the code footer
-   note value, not the widget.
+2. **Given** a footer note widget exists, **When** the 500 page is drawn, **Then** its footer draws no footer note
+   (the code value), not the widget.
 
 ### Edge Cases
 
@@ -197,12 +209,10 @@ there.
   after the rule in FR-008, and MUST draw the code fallback when the area is missing, empty, or holds no such widget.
   Menu and component widgets and a widget's Title MUST NOT be drawn.
 - **FR-003**: The footer note MUST be drawn in the site footer of every public page drawn with the shell, except the
-  500 page. Its code fallback is: [NEEDS CLARIFICATION: Which footer text is "the footer note" of decision 2? (A,
-  recommended) a new short note line in the footer, below the copyright line; the code fallback is no note, so nothing
-  is drawn until Don adds a widget, and the copyright line stays in code with its live year. (B) the copyright line
-  itself becomes the widget, with today's line `© {year} {site name}. All rights reserved.` as the fallback; a widget
-  would hold a fixed year that goes stale each January, since a widget cannot hold the live year or the settings'
-  site name.]
+  500 page. It is a new short note line in the footer, below the copyright line. Its code fallback is no note: with
+  no drawable widget nothing is drawn (no empty element), so the footer is today's footer. The copyright line
+  `© {year} {site name}. All rights reserved.` stays in code, with the request year and the settings' site name, and
+  is not a widget.
 - **FR-004**: The footer note's read MUST be part of the shell's one read per request (the read that returns the menus
   and the site settings), and its tag `emdash:widget-area:footer-note` MUST be on every page that read tags.
 - **FR-005**: The views note MUST be drawn in the author card at the end of every post, in today's place and caption
@@ -210,8 +220,9 @@ there.
   read by the post route with the post's other reads, before anything is drawn, and every cached post page MUST carry
   the tag `emdash:widget-area:views-note`.
 - **FR-006**: The Recent writing intro MUST be drawn under the "Recent writing" heading on the home page in today's
-  place and paragraph style. With a widget, its text replaces the code intro whatever the series terms are; without
-  one, today's code intro and its rules stay as they are. Its area MUST be read by the page route with the home
+  place and paragraph style. With a widget, its fixed text replaces the code intro whatever the series terms are, and
+  no longer follows a renamed or removed series term (Don edits the widget then); without one, today's code intro and
+  its rules stay as they are. Its area MUST be read by the page route with the home
   template's other section reads, before anything is drawn, and the cached home page MUST carry the tag
   `emdash:widget-area:recent-writing-intro`. Other page templates MUST NOT read it.
 - **FR-007**: A failed read of any of the three areas MUST take the route's existing error path (the site's error
@@ -224,7 +235,7 @@ there.
   single `/` (a path on the site); any other address is drawn as its plain text. Links open in the same tab and look
   like the other links in that place.
 - **FR-010**: The 500 page MUST NOT draw a widget and MUST NOT depend on a widget read: its footer draws the code
-  footer note value, whether or not the shell read succeeds.
+  footer note value (no note), whether or not the shell read succeeds.
 - **FR-011**: A draft preview response MUST stay untagged and uncached, as today, and MAY draw the live widget text.
 - **FR-012**: Every public page that draws a widget MUST meet WCAG 2.2 AA (Principle IX): the drawn text keeps the
   place's contrast in light and dark themes, links are distinguishable from the surrounding text without colour alone
@@ -267,10 +278,9 @@ label for the admin only and is never drawn.
      and Drift for following curiosity.` Then select `Drift & Convergence` and choose **Bold** in the formatting menu;
      select `Convergence` (the series name) and choose **Add link**, address `/writing/convergence/`; select `Drift`
      (the series name) and choose **Add link**, address `/writing/drift/`. Press **Save**.
-4. **Footer note** area: depends on FR-003. Under option A, leave the area empty until Don has wording he wants; to add
-   one, drag **Content Block** in, **Title** `Footer note`, **Content** his wording (one short paragraph), **Save**.
-   Under option B, drag **Content Block** in, **Title** `Footer note`, **Content**
-   `© 2026 Don Coleman. All rights reserved.`, **Save**.
+4. **Footer note** area: leave it empty (FR-003); the footer draws no note until it holds a widget. When Don has
+   wording he wants, drag **Content Block** in, **Title** `Footer note`, **Content** his wording (one short
+   paragraph), **Save**.
 
 [PREVIEW-CHECK] After the steps on the preview: a post's author card, the home page's Recent writing intro and the
 footer read as they do on production today, and editing a widget's text and saving shows the new text on the next
@@ -313,12 +323,13 @@ visit to that page.
   read API and the renderer are EmDash's.
 - The bound in FR-008 (paragraphs with bold, italic and links) is a judgement call for this trial, not a question for
   Don: it covers every text the three places hold today.
-- The Recent writing intro widget is fixed text: when a series is renamed, Don edits the widget too. The code fallback
-  keeps today's term-driven sentence until stage 2.
+- The Recent writing intro widget is fixed text (Don's choice, Clarifications 2026-12-12): once it exists it no longer
+  follows the series terms, and when a series is renamed or removed Don edits the widget too. The code fallback keeps
+  today's term-driven sentence until stage 2 removes it.
 - The footer note read joins the shell read, so it adds one widget area read (cached by EmDash) to every uncached page
   draw and one tag to every page; the post and home reads add one each to those pages only. No new recurring cost
   (Principle VIII); the reads stay inside the Workers Free and D1 free allowances.
 - The production term names for the series are `Convergence` and `Drift`, as the home page shows today; Don copies the
   wording from the live home page if it differs.
-- Stage 2 (a later pull request) removes the code fallbacks for the views note and the Recent writing intro, and for
-  the footer note under option B, but keeps the 500 page's code values for good.
+- Stage 2 (a later pull request) removes the code fallbacks for the views note and the Recent writing intro (the
+  footer note's fallback is already no note), but keeps the 500 page's code values for good.
