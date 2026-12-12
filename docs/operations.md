@@ -468,7 +468,7 @@ purges `career_steps`. The home page carries `now` and `reading_paths`, and Abou
 the change shows on the next request. Nothing is purged by hand.
 
 - A change that purges nothing still shows: a picture's alt text or caption edited in the media library
-  shows only when the 7-day lifetime ends (the first request after it gets the stored copy and starts the redraw); a purge or a deploy shows it sooner. So does renaming a
+  shows after the 7-day lifetime ends, on the request after the background redraw (the first request after it still gets the stored copy and starts the redraw); a purge or a deploy shows it sooner. So does renaming a
   Tag's label in the admin: it purges only EmDash's `emdash:taxonomy:tag` tag, which no page carries, so
   the pills and the Projects filter show the new label only when the 7 days end, or after a deploy. (Assigning a Tag to an entry or
   removing it does purge the `projects` tag.)
@@ -480,7 +480,7 @@ the change shows on the next request. Nothing is purged by hand.
   minute for the account, with a burst of 25. Workers Paid does not change this; Pro and higher zone plans allow more
   (https://developers.cloudflare.com/cache/how-to/purge-cache/). Cloudflare's page does not say what a refused
   purge returns. The earlier build notes found that EmDash does not retry one and no error shows, so a page can
-  stay stale until its cache lifetime ends. Publish several entries in a row slowly, and if a page looks stale
+  stay stale until its cache lifetime ends. Publish several entries in a row slowly, and if a page looks stale,
   publish it again (a missed purge is not self-correcting for up to 7 days: no visit corrects it inside that time).
 - A signed preview link (`?_preview=`) is never stored and never reads a visitor's copy.
 - Worker Previews are never cached, so on a preview address every change shows on the next request.

@@ -176,7 +176,7 @@ test.describe("a signed preview link (V2, V5, C5)", () => {
 
 test.describe("cache headers for a visitor (C2 to C4, C8, C9)", () => {
   for (const route of PUBLIC_ROUTES) {
-    test(`${route.id} C2 C4 C9 ${route.address} is cacheable for five minutes, tagged posts, with no cookie and no Vary on a request header`, async ({
+    test(`${route.id} C2 C4 C9 ${route.address} is cacheable for seven days, tagged posts, with no cookie and no Vary on a request header`, async ({
       request,
     }) => {
       const response = await request.get(route.address);
