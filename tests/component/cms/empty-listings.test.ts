@@ -1,5 +1,5 @@
 // The empty listing states, checked on the markup the routes draw (slice 11, T052 gap from Phase 9; spec FR-001a,
-// FR-027). The seed holds posts for every configured topic and both series, so no seeded address draws an empty
+// FR-027). The seed holds posts for every topic but fixture-empty (a seeded empty topic) and both series, so no seeded address draws an empty
 // listing. Here the readers are stubbed with no posts (or with posts that miss one topic), the real routes are
 // rendered through the Container API, and the structure axe would check by rule is asserted directly: one `main`
 // landmark, one `h1` that names the page, no skipped heading level, a message paragraph, and a link with a text

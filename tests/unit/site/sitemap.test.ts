@@ -34,7 +34,7 @@ const post = (slug: string, topics: string[], date: string) => ({
   summary: slug,
   date: new Date(date),
   topics,
-  topicRefs: topics.map((id) => ({ id, label: id, series: id === "drift" || id === "convergence", freeForm: id === "cloud-cost" })),
+  topicRefs: topics.map((id) => ({ id, label: id, series: id === "drift" || id === "convergence" })),
   featured: false,
   draft: false,
   minutesRead: 1,
@@ -88,15 +88,23 @@ describe("getSitemap addresses (G9)", () => {
     for (const { slug } of POSTS) expect(found, slug).toContain(`/writing/${slug}/`);
   });
 
-  it("leaves out a series and a controlled topic that have no term, and lists them when they do", async () => {
+  it("leaves out a series and a plain topic that have no term, and lists them when they do", async () => {
     const without = (...slugs: string[]) => ({ terms: [...TODAY_TOPIC_TERMS, { slug: "cloud-cost", label: "Cloud cost" }].filter((term) => !slugs.includes(term.slug)), cacheHint: { tags: [] } });
-    readTopicTerms.mockResolvedValue(without("drift", "healthcare-leadership", "cloud-cost"));
+    readTopicTerms.mockResolvedValue(without("drift", "healthtech-leadership", "cloud-cost"));
     const found = await paths();
-    for (const address of ["/writing/drift/", "/writing/topics/healthcare-leadership/", "/writing/topics/cloud-cost/"]) expect(found, address).not.toContain(address);
+    for (const address of ["/writing/drift/", "/writing/topics/healthtech-leadership/", "/writing/topics/cloud-cost/"]) expect(found, address).not.toContain(address);
     expect(found).toContain("/writing/topics/agentic-ai/");
     readTopicTerms.mockResolvedValue(without());
     const listed = await paths();
-    for (const address of ["/writing/drift/", "/writing/topics/healthcare-leadership/", "/writing/topics/cloud-cost/"]) expect(listed, address).toContain(address);
+    for (const address of ["/writing/drift/", "/writing/topics/healthtech-leadership/", "/writing/topics/cloud-cost/"]) expect(listed, address).toContain(address);
+  });
+
+  it("lists a plain topic page for a term with no post, and none for a series' topic address", async () => {
+    readTopicTerms.mockResolvedValue({ terms: [...TODAY_TOPIC_TERMS, { slug: "fixture-empty", label: "Empty" }], cacheHint: { tags: [] } });
+    const found = await paths();
+    expect(found).toContain("/writing/topics/fixture-empty/");
+    expect(found).toContain("/writing/topics/healthtech-leadership/");
+    expect(found).not.toContain("/writing/topics/drift/");
   });
 
   it("carries the category term tag in its cache hint and throws when the term read rejects", async () => {

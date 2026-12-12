@@ -162,11 +162,9 @@ test.describe("landing page", () => {
   test("links each pill to its topic page and offers every topic, with All posts last", async ({ page }) => {
     await page.goto(LANDING);
     const links = page.locator('main nav[aria-label="Topics"] a');
-    // Four controlled topics, less healthcare-leadership (no term in the seed), plus All posts.
-    expect(await links.count()).toBe(4);
+    // Plain topics with a published post, most posts first then label A to Z, then All posts; fixture-empty has no post and healthcare-leadership no term.
     const hrefs = await links.evaluateAll((els) => els.map((a) => a.getAttribute("href")));
-    expect(hrefs.at(-1)).toBe("/writing/all/");
-    for (const href of hrefs.slice(0, -1)) expect(href).toMatch(/^\/writing\/topics\/[a-z-]+\/$/);
+    expect(hrefs).toEqual([...["agentic-ai", "compliant-data", "technology-teams", "fixture-cards", "cloud-cost"].map((id) => `/writing/topics/${id}/`), "/writing/all/"]);
     await Promise.all([page.waitForURL(`**${hrefs[0]}`), links.first().click()]);
   });
 
@@ -193,6 +191,12 @@ test.describe("all posts page", () => {
     await expect(page.locator('#primary-nav-list a[href="/writing/"]')).toHaveAttribute("aria-current", "true");
   });
 
+  test("offers the same pills, in the same order, as the landing page", async ({ page }) => {
+    await page.goto("/writing/all/");
+    const hrefs = await page.locator('main nav[aria-label="Topics"] a').evaluateAll((els) => els.map((a) => a.getAttribute("href")));
+    expect(hrefs).toEqual([...["agentic-ai", "compliant-data", "technology-teams", "fixture-cards", "cloud-cost"].map((id) => `/writing/topics/${id}/`), "/writing/all/"]);
+  });
+
   test("does not scroll sideways at 320 px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/writing/all/");
@@ -216,6 +220,16 @@ test.describe("topic page", () => {
     await expect(main.getByRole("navigation", { name: "Topics" })).toHaveCount(0);
     await expect(main.locator("[data-post-card]").first()).toBeVisible();
     expect(await page.title()).toBe(`${TOPIC_NAME} · Don Coleman`);
+  });
+});
+
+test.describe("a topic with a term and no posts", () => {
+  test("fixture-empty answers 200 with the empty message and is not in the pill row", async ({ page }) => {
+    const response = await page.goto("/writing/topics/fixture-empty/");
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("main")).toContainText("There are no posts on this topic yet.");
+    await page.goto("/writing/");
+    await expect(page.locator('main nav[aria-label="Topics"] a[href="/writing/topics/fixture-empty/"]')).toHaveCount(0);
   });
 });
 

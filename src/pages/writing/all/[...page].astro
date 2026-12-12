@@ -15,7 +15,7 @@ import { readPostListing } from "../../../lib/cms/post-listing.ts";
 
 const listing = await readPostListing(Astro, (posts) => posts);
 if (listing instanceof Response) return listing;
-const { page, navigation } = listing;
+const { page, navigation, posts } = listing;
 const suffix = page.page > 1 ? `, page ${page.page}` : "";
 const heading = `All posts${suffix}`;
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
@@ -32,7 +32,7 @@ const feedHref = new URL("/writing/rss.xml", Astro.site).href;
     </header>
 
     <div class="mb-8">
-      <TopicPillRow />
+      <TopicPillRow posts={posts} />
     </div>
 
     {

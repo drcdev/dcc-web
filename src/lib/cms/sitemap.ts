@@ -5,7 +5,6 @@
 // owns and a page whose address is a redirect source: neither can be reached. Addresses only, no `lastmod`, one
 // `urlset`. A read that fails throws, so the route answers a 5xx that is never cached and never a short list.
 import { redirects } from "../../config/redirects.ts";
-import { topics } from "../../config/topics.ts";
 import { PAGE_RESERVED_SEGMENTS } from "../content-model.ts";
 import { pageCount } from "./pagination.ts";
 import { getPublishedPages } from "./pages.ts";
@@ -15,7 +14,7 @@ import { getPublishedProjects } from "./projects.ts";
 import { RESERVED_SLUGS } from "./reserved.ts";
 import { type SitemapExclusionRow, isOwnAddress, readSitemapExclusions, resolveCanonical } from "./seo-panel.ts";
 import { readTopicTerms } from "./topic-terms.ts";
-import { isInTopic, seriesPageIds, topicPageIds } from "./topics.ts";
+import { isInTopic, seriesPageIds, plainTopicPageIds } from "./topics.ts";
 
 const escapeXml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -57,7 +56,7 @@ export async function getSitemap(origin: string): Promise<{ xml: string; cacheHi
     "/writing/",
     ...pagesOf("/writing/all/", posts.length),
     ...seriesPageIds(termRead.terms).flatMap((id) => pagesOf(`/writing/${id}/`, inTopic(id))),
-    ...topicPageIds(posts, topics, termRead.terms).flatMap((id) => pagesOf(`/writing/topics/${id}/`, inTopic(id))),
+    ...plainTopicPageIds(termRead.terms).flatMap((id) => pagesOf(`/writing/topics/${id}/`, inTopic(id))),
     ...posts.filter((post) => listed("posts", post.contentId, post.href)).map((post) => post.href),
     "/projects/",
     ...projectRead.projects.filter((project) => listed("projects", project.contentId, project.href)).map((project) => project.href),

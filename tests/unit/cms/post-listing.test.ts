@@ -54,6 +54,12 @@ describe("readPostListing", () => {
     expect(ctx.set).not.toHaveBeenCalled();
   });
 
+  it("returns every published post as posts, before select cuts the page", async () => {
+    const result = (await readPostListing(context() as never, (all) => all.slice(0, 1))) as { page: { items: unknown[] }; posts: unknown[] };
+    expect(result.page.items).toHaveLength(1);
+    expect(result.posts).toEqual(posts(3));
+  });
+
   it("answers not-found for a page past the last", async () => {
     const ctx = context("9");
     const result = (await readPostListing(ctx as never, (all) => all)) as Response;
