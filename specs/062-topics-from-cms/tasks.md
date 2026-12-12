@@ -46,14 +46,14 @@ description: "Task list for Topics from the CMS (item E4)"
 
 ### Tests (written first, seen to fail)
 
-- [ ] T007 [P] [US1] [layer: component] Add cases (term wording from locals, `<` and `&` escaped, today's text with no locals) to `tests/component/post/TopicPill.test.ts`, `tests/component/post/SeriesMarker.test.ts`, `tests/component/post/TopicBanner.test.ts` and `tests/component/post/AuthorCard.test.ts` ("More in").
-- [ ] T008 [P] [US1] [layer: component] Add the same cases to `tests/component/post/SeriesBanner.test.ts` (heading, description, "Read <other>"), `tests/component/post/SeriesIntro.test.ts` (heading, description, "Read <name>") and `tests/component/sections/RecentWriting.test.ts` (the two series links; fixed words stay). Add a SeriesPage and TopicPage head case (title and meta description, free-form "Posts on <label lowercased>." when the description is undefined) in the existing component test file for those pages, or a new one beside them if none exists.
+- [x] T007 [P] [US1] [layer: component] Add cases (term wording from locals, `<` and `&` escaped, today's text with no locals) to `tests/component/post/TopicPill.test.ts`, `tests/component/post/SeriesMarker.test.ts`, `tests/component/post/TopicBanner.test.ts` and `tests/component/post/AuthorCard.test.ts` ("More in").
+- [x] T008 [P] [US1] [layer: component] Add the same cases to `tests/component/post/SeriesBanner.test.ts` (heading, description, "Read <other>"), `tests/component/post/SeriesIntro.test.ts` (heading, description, "Read <name>") and `tests/component/sections/RecentWriting.test.ts` (the two series links; fixed words stay). Add a SeriesPage and TopicPage head case (title and meta description, free-form "Posts on <label lowercased>." when the description is undefined) in the existing component test file for those pages, or a new one beside them if none exists.
 
 ### Implementation
 
-- [ ] T009 [P] [US1] Use `shownTopic` for display in `src/components/post/TopicPill.astro`, `SeriesMarker.astro`, `TopicBanner.astro` and `AuthorCard.astro` (T007 passes). `findTopic` stays for colour and the series check.
-- [ ] T010 [P] [US1] Use `shownTopic` in `src/components/post/SeriesBanner.astro`, `SeriesIntro.astro`, `SeriesPage.astro`, `TopicPage.astro` and `src/components/sections/RecentWriting.astro` (T008 passes). `PostCard` and `LeadStory` stay unchanged.
-- [ ] T011 Run the targeted component files and `pnpm run verify:quick` under the guard; commit with event `after_implement`.
+- [x] T009 [P] [US1] Use `shownTopic` for display in `src/components/post/TopicPill.astro`, `SeriesMarker.astro`, `TopicBanner.astro` and `AuthorCard.astro` (T007 passes). `findTopic` stays for colour and the series check.
+- [x] T010 [P] [US1] Use `shownTopic` in `src/components/post/SeriesBanner.astro`, `SeriesIntro.astro`, `SeriesPage.astro`, `TopicPage.astro` and `src/components/sections/RecentWriting.astro` (T008 passes). `PostCard` and `LeadStory` stay unchanged.
+- [x] T011 Run the targeted component files and `pnpm run verify:quick` under the guard; commit with event `after_implement`.
 
 **Checkpoint**: components ready; with no locals set the site draws exactly what it drew before.
 

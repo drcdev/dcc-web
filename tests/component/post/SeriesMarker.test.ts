@@ -40,3 +40,19 @@ describe("SeriesMarker", () => {
     expect(cls).toContain("text-sm");
   });
 });
+
+describe("SeriesMarker term wording (spec 062)", () => {
+  it("reads 'Series: <term label>' from locals, escaped", async () => {
+    const html = await container.renderToString(SeriesMarker, {
+      props: { series: "drift" },
+      locals: { topicTerms: [{ slug: "drift", label: "Drift <&>" }] } as unknown as App.Locals,
+    });
+    expect(html).toContain("Series: Drift &lt;&amp;&gt;");
+    expect(html).not.toContain("<&>");
+  });
+
+  it("shows today's name when no terms are set", async () => {
+    const html = await container.renderToString(SeriesMarker, { props: { series: "drift" } });
+    expect(html.replace(/<[^>]+>/g, "").trim()).toBe(`Series: ${findTopic("drift")!.name}`);
+  });
+});

@@ -96,3 +96,26 @@ describe("SeriesBanner", () => {
     });
   });
 });
+
+describe("SeriesBanner term wording (spec 062)", () => {
+  const locals = {
+    topicTerms: [
+      { slug: "drift", label: "Drift <&>", description: "Words <i> & more" },
+      { slug: "convergence", label: "Converge" },
+    ],
+  } as unknown as App.Locals;
+
+  it("shows the term's heading, description and 'Read <other>', escaped", async () => {
+    const html = await container.renderToString(SeriesBanner, { props: { series: "drift" }, locals });
+    expect(textOf(html, "h1")).toBe("Drift <&>");
+    expect(html).toContain("Drift &lt;&amp;&gt;");
+    expect(html).toContain("Words &lt;i&gt; &amp; more");
+    expect(html).not.toContain("<i>");
+    expect(html).toContain("Read Converge");
+  });
+
+  it("falls back to the code description when the term has none", async () => {
+    const html = await container.renderToString(SeriesBanner, { props: { series: "convergence" }, locals });
+    expect(html).toContain(findTopic("convergence")!.description.replaceAll("'", "&#39;"));
+  });
+});

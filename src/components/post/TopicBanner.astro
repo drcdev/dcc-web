@@ -6,7 +6,7 @@
 // (an id not in src/config/topics.ts, spec 013 research R9) gets a plain `dusk` banner
 // with its sentence-case label and no description.
 import { findTopic } from "../../config/topics.ts";
-import { topicLabel } from "../../lib/content/topic-ids.ts";
+import { shownTopic } from "../../lib/cms/topics.ts";
 import { topicStyle } from "./topic-styles.ts";
 
 export interface Props {
@@ -18,11 +18,12 @@ export interface Props {
 
 const { topic: id, page = 1 } = Astro.props;
 const topic = findTopic(id);
-const name = topic?.name ?? topicLabel(id);
+const shown = shownTopic(id, Astro.locals.topicTerms);
+const name = shown.name;
 ---
 
 <header data-topic-banner class:list={["mb-8 rounded-xl p-6 md:p-8", topicStyle(topic?.colour ?? "dusk").banner]}>
   <p class="m-0 text-xs font-semibold uppercase tracking-wider">Topic</p>
   <h1 class="my-2 text-4xl font-bold break-words md:text-5xl">{name}{page > 1 && `, page ${page}`}</h1>
-  {topic && <p class="m-0 max-w-prose text-lg">{topic.description}</p>}
+  {shown.description && <p class="m-0 max-w-prose text-lg">{shown.description}</p>}
 </header>

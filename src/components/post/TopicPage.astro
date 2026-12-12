@@ -10,11 +10,10 @@ import CardGrid from "./CardGrid.astro";
 import Pagination from "./Pagination.astro";
 import TopicBanner from "./TopicBanner.astro";
 import { blog } from "../../config/blog.ts";
-import { findTopic } from "../../config/topics.ts";
 import type { SiteNavigation } from "../../lib/cms/navigation.ts";
 import type { Page } from "../../lib/cms/pagination.ts";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
-import { topicLabel } from "../../lib/content/topic-ids.ts";
+import { shownTopic } from "../../lib/cms/topics.ts";
 
 export interface Props {
   /** A topic id: a configured topic or a category a published post uses. */
@@ -26,15 +25,15 @@ export interface Props {
 }
 
 const { topic: id, page, navigation } = Astro.props;
-const topic = findTopic(id);
-const name = topic?.name ?? topicLabel(id);
+const shown = shownTopic(id, Astro.locals.topicTerms);
+const name = shown.name;
 const suffix = page.page > 1 ? `, page ${page.page}` : "";
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;
 ---
 
 <BaseLayout
   title={`${name}${suffix}`}
-  description={`${topic?.description ?? `Posts on ${name.toLowerCase()}.`}${suffix ? ` (page ${page.page})` : ""}`}
+  description={`${shown.description ?? `Posts on ${name.toLowerCase()}.`}${suffix ? ` (page ${page.page})` : ""}`}
   navigation={navigation}
 >
   <link slot="head" rel="alternate" type="application/rss+xml" title={blog.feedTitle} href={feedHref} />
