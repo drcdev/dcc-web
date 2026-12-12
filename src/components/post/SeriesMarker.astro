@@ -6,7 +6,7 @@
 // map in topic-styles.ts. Hover adds an underline only; there is no transition or animation.
 import { findTopic, topicHref } from "../../config/topics.ts";
 import { shownTopic } from "../../lib/cms/topics.ts";
-import { topicStyle } from "./topic-styles.ts";
+import { seriesStyles } from "./topic-styles.ts";
 
 export interface Props {
   /** A series id from src/config/topics.ts. */
@@ -19,4 +19,4 @@ if (!topic || !("series" in topic)) throw new Error(`SeriesMarker: "${series}" i
 const shown = shownTopic(topic.id, Astro.locals.topicTerms);
 ---
 
-{shown && <a href={topicHref(topic.id)} data-series-marker class={topicStyle(topic.colour).marker}>Series: {shown.name}</a>}
+{shown && <a href={topicHref(topic.id)} data-series-marker class={seriesStyles[topic.colour].marker}>Series: {shown.name}</a>}

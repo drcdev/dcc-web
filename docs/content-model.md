@@ -70,9 +70,10 @@ How the pages cope with the rules that are not checked on live posts:
 
 - A post's topics come from its Categories only; its Tags are ignored. A topic exists only while its
   Category term does: its name is the term's label and its description is the term's description, both as
-  stored (a label of only spaces shows the address; a blank description is left out). A Category with an
-  entry in `src/config/topics.ts` takes that entry's colour and series flag from code; any other Category
-  is a free-form topic in the site's neutral pill colour. An address with no term gets no pill, marker,
+  stored (a label of only spaces shows the address; a blank description is left out). The two series,
+  `drift` and `convergence`, are the only Categories with an entry in `src/config/topics.ts`, which gives
+  each its colour (lavender or sage) and series flag. Every other Category is a plain topic, drawn in mist,
+  and needs no code. An address with no term gets no pill, marker,
   card or link, and its topic or series page shows the not-found page. `docs/writing.md`, "Editing a
   topic's name and description", has the rule. A Category whose address is `drift` or `convergence` is
   that series, and its old topic address forwards to the series page.
@@ -273,7 +274,7 @@ start with no terms, so they are added in the admin.
 
 | Name | Used by | What it is |
 |---|---|---|
-| `category` | posts, projects | Categories. A post's topics go here. Each term's address is the topic's address, and its label and description are the topic's name and description on the site. Colour and series flag stay in `src/config/topics.ts`. |
+| `category` | posts, projects | Categories. A post's topics go here. Each term's address is the topic's address, and its label and description are the topic's name and description on the site. Only the two series have a colour and series flag, in `src/config/topics.ts`; every other term is a plain topic in mist. |
 | `tag` | posts, projects | Tags. A project's themes go here. One term per theme, with one spelling and one address. |
 
 - Both lists are on both collections, so the CMS does not stop a post having a tag or a project
@@ -354,7 +355,7 @@ The four answers that settled this:
 ## What stays in code
 
 - The self-assessment definition: `src/data/assessments/wayfinder.ts`. Its statement-set version is unchanged, so a result link made earlier still opens.
-- Topic colours and series flags (`src/config/topics.ts`), and the series images. No topic name or
+- The two series' colours and series flags (`src/config/topics.ts`), and the series images. No topic name or
   description is in code.
 - Blog settings (`src/config/`).
 - The title of the writing and projects landing pages. The code routes own their headings. The menu

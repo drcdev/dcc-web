@@ -125,8 +125,8 @@ test.describe("menu cache tags (GC2)", () => {
 test.describe("category term cache tag (spec 062 FR-005)", () => {
   const TOPIC_PAGES = [
     ["a series page", "/writing/drift/"],
-    ["a controlled topic page", "/writing/topics/compliant-data/"],
-    ["a free-form topic page", "/writing/topics/cloud-cost/"],
+    ["a plain topic page with a post", "/writing/topics/compliant-data/"],
+    ["a plain topic page", "/writing/topics/cloud-cost/"],
     ["the writing landing", "/writing/"],
     ["a post", "/writing/every-part/"],
     ["the home page", "/"],
@@ -164,7 +164,7 @@ test.describe("the sitemap (G9, G10, GC3)", () => {
       "/writing/", "/writing/all/", "/writing/all/2/", "/writing/drift/", "/writing/convergence/",
       "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/", "/writing/topics/compliant-data/",
       "/writing/topics/technology-teams/", "/writing/topics/cloud-cost/",
-      "/writing/topics/fixture-cards/",
+      "/writing/topics/fixture-cards/", "/writing/topics/fixture-empty/",
       "/projects/", ...["minimal", "every-part", "every-setting", "fixture-project-01", "fixture-project-02", "fixture-project-03", "fixture-project-04", "retired", "retired-named", "retired-to-draft", "fixture-empty"].map((slug) => `/projects/${slug}/`),
       "/interactive/wayfinder/",
       ...posts.map((slug) => `/writing/${slug}/`),

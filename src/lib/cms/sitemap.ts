@@ -5,7 +5,6 @@
 // owns and a page whose address is a redirect source: neither can be reached. Addresses only, no `lastmod`, one
 // `urlset`. A read that fails throws, so the route answers a 5xx that is never cached and never a short list.
 import { redirects } from "../../config/redirects.ts";
-import { topics } from "../../config/topics.ts";
 import { PAGE_RESERVED_SEGMENTS } from "../content-model.ts";
 import { pageCount } from "./pagination.ts";
 import { getPublishedPages } from "./pages.ts";
@@ -57,7 +56,7 @@ export async function getSitemap(origin: string): Promise<{ xml: string; cacheHi
     "/writing/",
     ...pagesOf("/writing/all/", posts.length),
     ...seriesPageIds(termRead.terms).flatMap((id) => pagesOf(`/writing/${id}/`, inTopic(id))),
-    ...topicPageIds(posts, topics, termRead.terms).flatMap((id) => pagesOf(`/writing/topics/${id}/`, inTopic(id))),
+    ...topicPageIds(termRead.terms).flatMap((id) => pagesOf(`/writing/topics/${id}/`, inTopic(id))),
     ...posts.filter((post) => listed("posts", post.contentId, post.href)).map((post) => post.href),
     "/projects/",
     ...projectRead.projects.filter((project) => listed("projects", project.contentId, project.href)).map((project) => project.href),

@@ -1,6 +1,6 @@
 // Topic pills from EmDash Categories (FR-012; data-model.md "TopicRef"). Pure: no CMS needed.
 import { describe, expect, it } from "vitest";
-import { categoryIds, hasTopicTerm, isInTopic, seriesPageIds, shownTopic, topicPageIds, topicsFromTerms } from "../../../src/lib/cms/topics.ts";
+import { categoryIds, hasTopicTerm, isInTopic, pillRowIds, seriesPageIds, shownTopic, topicPageIds, topicsFromTerms } from "../../../src/lib/cms/topics.ts";
 import { topics } from "../../../src/config/topics.ts";
 
 const term = (slug: string, label = slug) => ({ slug, label });
@@ -28,52 +28,67 @@ describe("topicsFromTerms", () => {
     expect(refs.map((ref) => ref.id)).toContain("agentic-ai");
   });
 
-  it("marks a series-id category as that series, with the settings presentation", () => {
+  it("marks a series-id category as that series", () => {
     const [ref] = topicsFromTerms({ category: [term("convergence", "ignored label")] }, topics);
-    expect(ref).toMatchObject({ id: "convergence", series: true, freeForm: false, colour: "sage" });
+    expect(ref).toEqual({ id: "convergence", series: true });
   });
 
-  it("maps a controlled topic to its settings name and colour", () => {
-    const [ref] = topicsFromTerms({ category: [term("agentic-ai", "Agentic")] }, topics);
-    expect(ref).toMatchObject({ id: "agentic-ai", series: false, freeForm: false, colour: "mauve" });
+  it("gives every other category, whatever its address, a plain ref", () => {
+    const refs = topicsFromTerms({ category: [term("agentic-ai", "Agentic"), term("cloud-cost", "Cloud cost")] }, topics);
+    expect(refs).toEqual([{ id: "agentic-ai", series: false }, { id: "cloud-cost", series: false }]);
+  });
+});
+
+describe("pillRowIds", () => {
+  const posts = (...rows: string[][]) => rows.map((ids) => ({ topics: ids }));
+  const termsOf = (...pairs: [string, string][]) => pairs.map(([slug, label]) => ({ slug, label }));
+  const SERIES = termsOf(["drift", "Drift"], ["convergence", "Convergence"]);
+  const NAMED = termsOf(["agentic-ai", "Agentic AI"], ["healthtech-leadership", "Healthtech leadership"], ["cloud-cost", "Cloud cost"], ...SERIES.map((t) => [t.slug, t.label] as [string, string]));
+
+  it("counts posts per plain Category, most first, ties by label, series never listed", () => {
+    const rows = posts(
+      ["agentic-ai", "drift"], ["agentic-ai", "healthtech-leadership"], ["agentic-ai", "healthtech-leadership", "convergence"],
+      ["healthtech-leadership"], ["cloud-cost"],
+    );
+    expect(pillRowIds(rows, NAMED, topics)).toEqual(["agentic-ai", "healthtech-leadership", "cloud-cost"]);
   });
 
-  it("treats a term with no settings entry as a free-form topic", () => {
-    const [ref] = topicsFromTerms({ category: [term("cloud-cost", "Cloud cost")] }, topics);
-    expect(ref).toEqual({ id: "cloud-cost", series: false, freeForm: true });
+  it("breaks a count tie by label A to Z ignoring case, then by slug", () => {
+    const terms = termsOf(["z-slug", "apple"], ["a-slug", "Banana"], ["b-slug", "banana"]);
+    const rows = posts(["z-slug"], ["a-slug"], ["b-slug"]);
+    expect(pillRowIds(rows, terms, topics)).toEqual(["z-slug", "a-slug", "b-slug"]);
+  });
+
+  it("leaves out a term with no listed post and a category with no term", () => {
+    const terms = termsOf(["agentic-ai", "Agentic AI"], ["cloud-cost", "Cloud cost"]);
+    expect(pillRowIds(posts(["agentic-ai", "no-term"]), terms, topics)).toEqual(["agentic-ai"]);
+  });
+
+  it("lists whichever of healthcare-leadership and healthtech-leadership has a term and posts", () => {
+    const rows = posts(["healthcare-leadership"], ["healthtech-leadership"]);
+    expect(pillRowIds(rows, termsOf(["healthcare-leadership", "H"]), topics)).toEqual(["healthcare-leadership"]);
+    expect(pillRowIds(rows, termsOf(["healthtech-leadership", "H"]), topics)).toEqual(["healthtech-leadership"]);
+    expect(pillRowIds(rows, termsOf(["healthcare-leadership", "H"], ["healthtech-leadership", "H"]), topics)).toEqual(["healthcare-leadership", "healthtech-leadership"]);
+    expect(pillRowIds(rows, termsOf(["other", "O"]), topics)).toEqual([]);
+  });
+
+  it("gives nothing when there are no terms", () => {
+    expect(pillRowIds(posts(["agentic-ai"]), undefined, topics)).toEqual([]);
+    expect(pillRowIds(posts(["agentic-ai"]), [], topics)).toEqual([]);
   });
 });
 
 describe("topicPageIds", () => {
-  const post = (...ids: string[]) => ({ topics: ids });
-  const termsFor = (...ids: string[]) => ids.map((id) => ({ slug: id, label: id }));
-  const ALL = termsFor("compliant-data", "technology-teams", "agentic-ai", "healthcare-leadership", "drift", "convergence", "apple", "zebra");
+  const terms = [{ slug: "zebra", label: "Z" }, { slug: "drift", label: "Drift" }, { slug: "apple", label: "A" }, { slug: "convergence", label: "C" }, { slug: "apple", label: "A again" }];
 
-  it("lists every non-series topic of the settings, then each free-form category in use, sorted, when every address has a term", () => {
-    const ids = topicPageIds([post("agentic-ai", "zebra"), post("drift", "apple"), post("zebra")], topics, ALL);
-    expect(ids).toEqual(["compliant-data", "technology-teams", "agentic-ai", "healthcare-leadership", "apple", "zebra"]);
+  it("lists every non-series term once, sorted, with or without posts", () => {
+    expect(topicPageIds(terms, topics)).toEqual(["apple", "zebra"]);
   });
 
-  it("never lists a series, which has its own address, or a category no post uses", () => {
-    const ids = topicPageIds([post("drift", "convergence")], topics, ALL);
-    expect(ids).not.toContain("drift");
-    expect(ids).not.toContain("convergence");
-    expect(ids).toEqual(["compliant-data", "technology-teams", "agentic-ai", "healthcare-leadership"]);
-  });
-
-  it("leaves out a controlled topic with no term", () => {
-    const ids = topicPageIds([post("agentic-ai")], topics, ALL.filter((term) => term.slug !== "healthcare-leadership"));
-    expect(ids).toEqual(["compliant-data", "technology-teams", "agentic-ai"]);
-  });
-
-  it("leaves out a free-form category with no term", () => {
-    const ids = topicPageIds([post("apple", "zebra")], topics, ALL.filter((term) => term.slug !== "apple"));
-    expect(ids).toContain("zebra");
-    expect(ids).not.toContain("apple");
-  });
-
-  it("lists nothing when the terms are missing", () => {
-    expect(topicPageIds([post("zebra")], topics, undefined)).toEqual([]);
+  it("does not list an address with no term, and gives nothing for no terms", () => {
+    expect(topicPageIds([{ slug: "apple", label: "A" }], topics)).not.toContain("no-term");
+    expect(topicPageIds(undefined, topics)).toEqual([]);
+    expect(topicPageIds([], topics)).toEqual([]);
   });
 });
 
@@ -119,10 +134,10 @@ describe("shownTopic as stored", () => {
     expect(shownTopic("agentic-ai", withTerm("agentic-ai", "x"))?.description).toBeUndefined();
   });
 
-  it("takes colour, series and freeForm from settings only", () => {
-    const series = topics.find((topic) => "series" in topic)!;
-    expect(shownTopic(series.id, withTerm(series.id, "Renamed"))).toMatchObject({ name: "Renamed", colour: series.colour, series: true, freeForm: false });
-    expect(shownTopic("some-thing", withTerm("some-thing", "Some thing!", "About it."))).toMatchObject({ name: "Some thing!", description: "About it.", freeForm: true, colour: undefined, series: false });
+  it("takes series from settings only", () => {
+    const series = topics[0];
+    expect(shownTopic(series.id, withTerm(series.id, "Renamed"))).toEqual({ id: series.id, name: "Renamed", description: undefined, series: true });
+    expect(shownTopic("some-thing", withTerm("some-thing", "Some thing!", "About it."))).toEqual({ id: "some-thing", name: "Some thing!", description: "About it.", series: false });
   });
 
   it("uses the first matching term", () => {
@@ -132,11 +147,11 @@ describe("shownTopic as stored", () => {
 });
 
 describe("topicsFromTerms carries no label", () => {
-  it("returns id, colour, series and freeForm only", () => {
-    const [controlled] = topicsFromTerms({ category: [term("agentic-ai", "Agentic")] }, topics);
-    expect(controlled).toEqual({ id: "agentic-ai", colour: "mauve", series: false, freeForm: false });
-    const [free] = topicsFromTerms({ category: [term("cloud-cost", "Cloud cost")] }, topics);
-    expect(free).toEqual({ id: "cloud-cost", series: false, freeForm: true });
+  it("returns id and series only", () => {
+    const [plain] = topicsFromTerms({ category: [term("agentic-ai", "Agentic")] }, topics);
+    expect(plain).toEqual({ id: "agentic-ai", series: false });
+    const [other] = topicsFromTerms({ category: [term("cloud-cost", "Cloud cost")] }, topics);
+    expect(other).toEqual({ id: "cloud-cost", series: false });
   });
 });
 

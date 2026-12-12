@@ -2,19 +2,17 @@
 export const prerender = false;
 // One topic, `/writing/topics/{topic}/` and `/writing/topics/{topic}/{n}/`, drawn on request from the published
 // posts EmDash holds (slice 8, R5; spec 008 US4; contracts/blog-pages.md "Topic"; FR-013, FR-014, FR-030,
-// FR-047, FR-048). A topic page exists for every non-series topic in src/config/topics.ts and for every other
-// category a published post uses, in both cases when it has a Category term (spec 013 research R9); any other id, a series id (which has its own address)
+// FR-047, FR-048). A topic page exists for every non-series Category term, with or without posts (spec 064); any other id, a series id (which has its own address)
 // and a page past the last answer the not-found page. It opens with the topic banner (its `h1`), then the
 // topic's posts, paged like all posts, and has no pill row. A topic with no posts gets a message and a link to
 // all posts (the markup is in components/post/TopicPage.astro).
 import TopicPage from "../../../../components/post/TopicPage.astro";
-import { topics } from "../../../../config/topics.ts";
 import { readPostListing } from "../../../../lib/cms/post-listing.ts";
 import { isInTopic, topicPageIds } from "../../../../lib/cms/topics.ts";
 
 const id = Astro.params.topic ?? "";
 const listing = await readPostListing(Astro, (posts, terms) =>
-  topicPageIds(posts, topics, terms).includes(id) ? posts.filter((post) => isInTopic(post, id)) : undefined,
+  topicPageIds(terms).includes(id) ? posts.filter((post) => isInTopic(post, id)) : undefined,
 );
 if (listing instanceof Response) return listing;
 ---

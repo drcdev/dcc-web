@@ -21,7 +21,7 @@ export interface ListingContext extends AnswerContext {
 export async function readPostListing(
   context: ListingContext,
   select: (posts: CmsPostSummary[], terms: TopicTerm[]) => CmsPostSummary[] | undefined,
-): Promise<Response | { page: Page<CmsPostSummary>; navigation: SiteNavigation }> {
+): Promise<Response | { page: Page<CmsPostSummary>; navigation: SiteNavigation; posts: CmsPostSummary[] }> {
   const number = pageNumber(context.params.page);
   if (number === undefined) return answerNotFound(context);
   let read: Awaited<ReturnType<typeof getPublishedPosts>>;
@@ -38,5 +38,5 @@ export async function readPostListing(
   useTopicTerms(context.locals, termsRead);
   // The term read adds `emdash:taxonomy:category`, so a rename of a topic purges the page (FR-005).
   cacheWithShell(context.cache, read.cacheHint, ["posts"], { tags: [...navigationRead.cacheHint.tags, ...termsRead.cacheHint.tags] });
-  return { page, navigation: navigationRead.navigation };
+  return { page, navigation: navigationRead.navigation, posts: read.posts };
 }

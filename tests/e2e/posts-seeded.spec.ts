@@ -93,7 +93,7 @@ test.describe("post pages (R1)", () => {
     }
   });
 
-  test("R1 FR-012 P9 draws topic pills from categories, a free-form category as a free-form pill, and none for a post with no category", async ({
+  test("R1 FR-012 P9 draws a mist pill for every category and none for a post with no category", async ({
     page,
   }) => {
     await page.goto(path("every-part"));
@@ -102,9 +102,10 @@ test.describe("post pages (R1)", () => {
     expect(hrefs).toEqual(expect.arrayContaining(["/writing/topics/compliant-data/", "/writing/topics/fixture-cards/"]));
     // every-part is not in the healthcare-leadership topic in the fixture seed, so it has no pill for it.
     expect(hrefs).not.toContain("/writing/topics/healthcare-leadership/");
-    // fixture-cards has no settings entry: a free-form pill.
-    await expect(page.locator('[data-title-card] [data-topic-pill][data-free-form][href="/writing/topics/fixture-cards/"]')).toHaveCount(1);
-    await expect(page.locator('[data-title-card] [data-topic-pill][data-free-form][href="/writing/topics/compliant-data/"]')).toHaveCount(0);
+    // Both categories draw the same mist pill, and nothing is marked free-form.
+    await expect(page.locator('[data-title-card] [data-topic-pill].bg-mist-200[href="/writing/topics/fixture-cards/"]')).toHaveCount(1);
+    await expect(page.locator('[data-title-card] [data-topic-pill].bg-mist-200[href="/writing/topics/compliant-data/"]')).toHaveCount(1);
+    await expect(page.locator("[data-free-form]")).toHaveCount(0);
     // A category appears once however many places name it.
     expect(new Set(hrefs).size).toBe(hrefs.length);
 

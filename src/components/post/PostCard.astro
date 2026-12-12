@@ -5,17 +5,17 @@
 // in a link, and the title link's `::after` stretches over the card so the whole card opens the post
 // (spec 049). Topic pills sit above it. Hover feedback is motion-safe and, in Tailwind 4, hover-only.
 // A post with no feature image is a text-only card with a border in
-// its main topic's colour, and no empty image box. Images go through
+// its series' colour (a post in no series has no coloured border), and no empty image box. Images go through
 // `<PostPicture>` (EmDash image value through Astro's image endpoint), which gives width, height and lazy loading
 // (docs.astro.build/en/guides/images/#astro-components-for-images).
-import { findTopic } from "../../config/topics.ts";
-import { mainTopic as pickMainTopic, orderTopics } from "../../lib/content/topic-ids.ts";
+import { findTopic, seriesOf } from "../../config/topics.ts";
+import { orderTopics } from "../../lib/content/topic-ids.ts";
 import { hasTopicTerm } from "../../lib/cms/topics.ts";
 import { formatDate, isoDate } from "../../lib/format-date.ts";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
 import PostPicture from "./PostPicture.astro";
 import TopicPill from "./TopicPill.astro";
-import { cardEdge, draftLabel, featuredMark, topicStyle } from "./topic-styles.ts";
+import { cardEdge, draftLabel, featuredMark, seriesStyles } from "./topic-styles.ts";
 
 export interface Props {
   post: PostSummary;
@@ -25,19 +25,19 @@ export interface Props {
 
 const { post, headingLevel = "h2" } = Astro.props;
 const Heading = headingLevel;
-const mainTopic = findTopic(pickMainTopic(post.topics) ?? "");
+const series = findTopic(seriesOf(post.topics) ?? "");
 const textOnly = !post.featureImage;
 const flags = {
   ...(post.featured ? { "data-featured": "" } : {}),
   ...(textOnly ? { "data-text-only": "" } : {}),
   ...(post.draft ? { "data-draft": "" } : {}),
 };
-// Text-only cards keep their old edges (spec 025 FR-013): the 2px topic border, or the neutral
+// Text-only cards keep their old edges (spec 025 FR-013): the 2px series border, or the neutral
 // edge when no topic gives a colour. Only a card with an image takes the shared `cardEdge`.
 const border = !textOnly
   ? cardEdge
-  : mainTopic
-    ? `border-2 ${topicStyle(mainTopic.colour).border}`
+  : series && "series" in series
+    ? `border-2 ${seriesStyles[series.colour].border}`
     : "border border-dusk-200 dark:border-dusk-700";
 const HOVER = "hover:z-1 hover:shadow-lg motion-safe:hover:-translate-y-1 motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out";
 const OUTLINE =

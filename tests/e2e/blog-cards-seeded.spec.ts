@@ -17,7 +17,7 @@
 // rewritten with fixed expectations and fixture slugs as literals (slice 8, T087, FR-028): the old file derived
 // its lists from the post files. The seed holds 19 listed posts: every-part (2099, featured, in Drift),
 // fixture-no-alt, fixture-both-series, long-title (a very long title with an unbroken word), text-only (no
-// feature picture), fixture-post-01 (featured) to -13 (all on agentic-ai; the last also on the free-form
+// feature picture), fixture-post-01 (featured) to -13 (all on agentic-ai; the last also on the plain
 // topic cloud-cost), and built-in-blocks. Which posts each listing holds is posts-seeded.spec.ts (R2 to R5) and
 // home-about-seeded.spec.ts (L3); this file keeps the layout and interaction cases.
 // Not here: the "card images at phone width pick the 400w file" case. The seeded pictures are not resized on
@@ -96,10 +96,10 @@ test.describe("very long title", () => {
   });
 });
 
-// The oldest generated post, fixture-post-13, also carries the free-form topic `cloud-cost`
+// The oldest generated post, fixture-post-13, also carries the plain topic `cloud-cost`
 // (seed/fixtures.json). The seed holds posts for both series, so the empty series page is not on this server; the
 // fixture-only probe page draws it for the browser scan (see "blog states the default views do not show" in a11y.spec.ts).
-test.describe("free-form topic page on the fixture site", () => {
+test.describe("plain topic page on the fixture site", () => {
   test("renders a plain banner and a listing of the posts that name the topic", async ({ page }) => {
     await page.goto("/writing/topics/cloud-cost/");
     const main = page.locator("main");
@@ -113,10 +113,10 @@ test.describe("free-form topic page on the fixture site", () => {
     expect(await page.title()).toBe("Cloud costs · Don Coleman");
   });
 
-  test("reaches the page from the neutral pill on the post's card", async ({ page }) => {
+  test("reaches the page from the pill on the post's card", async ({ page }) => {
     // fixture-post-13 is the 18th of the 19 listed posts, so it is on page 2 of 12.
     await page.goto("/writing/all/2/");
-    const pill = page.locator("main [data-post-card] a[data-topic-pill][data-free-form]");
+    const pill = page.locator('main [data-post-card] a[data-topic-pill][href="/writing/topics/cloud-cost/"]');
     await expect(pill).toHaveText("Cloud costs");
     await pill.click();
     await expect(page).toHaveURL(/\/writing\/topics\/cloud-cost\/$/);

@@ -1,4 +1,4 @@
-// The controlled topic list (data-model.md "Topic"; research R2; FR-016,
+// The series list (data-model.md "Topic"; research R2; FR-016,
 // FR-017) and the colour classes of the pills, banners and marks. Contrast is
 // computed from the palette tokens in src/styles/global.css, so the pairs axe
 // cannot measure (a class that only appears in some states) are still proven.
@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   otherSeries,
-  pillRowTopics,
   seriesIds,
   seriesRoutePattern,
   seriesOf,
@@ -15,7 +14,7 @@ import {
   topics,
 } from "../../../src/config/topics.ts";
 import { TODAY_TOPIC_TERMS } from "../../helpers/topic-terms.ts";
-import { cardEdge, draftLabel, featuredMark, topicStyles } from "../../../src/components/post/topic-styles.ts";
+import { cardEdge, draftLabel, featuredMark, plainTopicStyle, seriesStyles } from "../../../src/components/post/topic-styles.ts";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf-8");
 const css = read("src/styles/global.css");
@@ -106,20 +105,38 @@ function pairs(classes: string): { theme: string; bg: string; text: string }[] {
 }
 
 describe("topics", () => {
-  it("lists the six controlled topics in the FR-010a order, each with its colour", () => {
+  it("lists exactly the two series, each with its colour", () => {
     expect(topics.map((t) => [t.id, t.colour])).toEqual([
-      ["compliant-data", "rust"],
-      ["technology-teams", "sand"],
-      ["agentic-ai", "mauve"],
-      ["healthcare-leadership", "mist"],
       ["drift", "lavender"],
       ["convergence", "sage"],
     ]);
   });
 
-  it("holds only id, colour and series on a topic entry", () => {
+  it("holds only id, colour and series on a topic entry, and every entry is a series", () => {
     for (const t of topics) {
-      expect(Object.keys(t).every((key) => ["id", "colour", "series"].includes(key)), t.id).toBe(true);
+      expect(Object.keys(t).sort(), t.id).toEqual(["colour", "id", "series"]);
+      expect(t.series, t.id).toBe(true);
+    }
+  });
+
+  it("holds no plain topic address in src", () => {
+    const files = (readdirSync(fileURLToPath(new URL("../../../src", import.meta.url)), { recursive: true }) as string[])
+      .filter((f) => /\.(ts|astro|mjs|js|md|mdx|json|css)$/.test(f))
+      .map((f) => [f, read(`src/${f}`)] as const);
+    const plain = [...TODAY_TOPIC_TERMS.map((term) => term.slug).filter((slug) => !seriesIds.includes(slug as never)), "healthcare-leadership"];
+    for (const slug of plain) {
+      const holder = files.find(([, body]) => new RegExp(`["'\`]${slug}["'\`]`).test(body));
+      expect(holder?.[0], `src holds "${slug}"`).toBeUndefined();
+    }
+  });
+
+  it("holds no free-form marker or removed style in src", () => {
+    const files = (readdirSync(fileURLToPath(new URL("../../../src", import.meta.url)), { recursive: true }) as string[])
+      .filter((f) => /\.(ts|astro|mjs|js|md|mdx|json|css)$/.test(f))
+      .map((f) => [f, read(`src/${f}`)] as const);
+    for (const needle of ["data-free-form", "freeForm", "topicStyles.dusk"]) {
+      const holder = files.find(([, body]) => body.includes(needle));
+      expect(holder?.[0], `src holds ${needle}`).toBeUndefined();
     }
   });
 
@@ -138,15 +155,6 @@ describe("topics", () => {
   it("marks drift and convergence, and only those, as series", () => {
     expect(topics.filter((t) => "series" in t && t.series).map((t) => t.id)).toEqual(["drift", "convergence"]);
     expect([...seriesIds]).toEqual(["drift", "convergence"]);
-  });
-
-  it("leaves series out of the pill row", () => {
-    expect(pillRowTopics.map((t) => t.id)).toEqual([
-      "compliant-data",
-      "technology-teams",
-      "agentic-ai",
-      "healthcare-leadership",
-    ]);
   });
 
   it("addresses a series at /writing/{id}/ and any other topic at /writing/topics/{id}/", () => {
@@ -172,34 +180,16 @@ describe("topics", () => {
     expect(new Set(topics.map((t) => t.id)).size).toBe(topics.length);
     expect(new Set(topics.map((t) => t.colour)).size).toBe(topics.length);
   });
-
-  it("uses only colours that are existing palettes", () => {
-    for (const t of topics) expect(PALETTES, t.id).toContain(t.colour);
-  });
-
-  it("has a style entry for every topic colour", () => {
-    for (const t of topics) {
-      const style = topicStyles[t.colour];
-      expect(style, `topic-styles.ts has no entry for ${t.colour}`).toBeDefined();
-      expect(style!.pill).toBeTruthy();
-      expect(style!.border).toBeTruthy();
-      expect(style!.banner).toBeTruthy();
-    }
-  });
 });
 
 describe("colour contrast of the topic classes (FR-017, FR-010, FR-016c)", () => {
   const draftNotice = /class="([^"]*)"/.exec(read("src/components/page/DraftNotice.astro"))?.[1] ?? "";
   const cases: [string, string][] = [
     ...topics.flatMap((t) => [
-      [`${t.id} pill`, topicStyles[t.colour]!.pill] as [string, string],
-      [`${t.id} banner`, topicStyles[t.colour]!.banner] as [string, string],
+      [`${t.id} pill`, seriesStyles[t.colour].pill] as [string, string],
+      [`${t.id} banner`, seriesStyles[t.colour].banner] as [string, string],
+      [`${t.id} series marker`, seriesStyles[t.colour].marker] as [string, string],
     ]),
-    ...topics
-      .filter((t) => "series" in t && t.series)
-      .map((t) => [`${t.id} series marker`, topicStyles[t.colour]!.marker] as [string, string]),
-    ["free-form (dusk) pill", topicStyles.dusk!.pill],
-    ["plain (dusk) banner", topicStyles.dusk!.banner],
     ["Featured mark", featuredMark],
     ["Draft label", draftLabel],
     ["Draft notice", draftNotice],
@@ -217,10 +207,10 @@ describe("colour contrast of the topic classes (FR-017, FR-010, FR-016c)", () =>
 });
 
 describe("series marker outline (FR-016c)", () => {
-  const series = topics.filter((t) => "series" in t && t.series);
+  const series = topics;
 
   it.each(series.map((t) => [t.id, t.colour] as [string, string]))("%s marker has a 2px outline in shade 700 light and 300 dark", (_id, colour) => {
-    const marker = topicStyles[colour as keyof typeof topicStyles]!.marker;
+    const marker = seriesStyles[colour as keyof typeof seriesStyles].marker;
     expect(marker).toMatch(/(^|\s)border-2(\s|$)/);
     expect(marker).toContain(`border-${colour}-700`);
     expect(marker).toContain(`dark:border-${colour}-300`);
@@ -229,7 +219,7 @@ describe("series marker outline (FR-016c)", () => {
   });
 
   it.each(series.map((t) => [t.id, t.colour] as [string, string]))("%s outline has at least 3:1 against fill and surface", (_id, colour) => {
-    const marker = topicStyles[colour as keyof typeof topicStyles]!.marker;
+    const marker = seriesStyles[colour as keyof typeof seriesStyles].marker;
     const [lightFill] = pairs(marker).map((p) => p.bg);
     const darkFill = pairs(marker)[1]!.bg;
     expect(contrast(`${colour}-700`, lightFill!), "light fill").toBeGreaterThanOrEqual(3);
@@ -240,15 +230,12 @@ describe("series marker outline (FR-016c)", () => {
 });
 
 describe("dark-mode edges of cards and series tiles (FR-012, FR-014, FR-015)", () => {
-  const series = topics.filter((t) => "series" in t && t.series);
+  const series = topics;
   const darkToken = (classes: string) => /(?:^|\s)dark:border-([a-z]+-\d+)(?:\s|$)/.exec(classes)?.[1];
   const edges: [string, string | undefined][] = [
-    ...series.map((t) => [`${t.id} outline`, darkToken(topicStyles[t.colour]!.outline)] as [string, string | undefined]),
+    ...series.map((t) => [`${t.id} outline`, darkToken(seriesStyles[t.colour].outline)] as [string, string | undefined]),
     ["card edge", darkToken(cardEdge)],
-    ...topics
-      .filter((t) => !("series" in t && t.series))
-      .map((t) => [`${t.id} text-only border`, darkToken(topicStyles[t.colour]!.border)] as [string, string | undefined]),
-    ["free-form text-only border", darkToken(topicStyles.dusk!.border)],
+    ...series.map((t) => [`${t.id} text-only border`, darkToken(seriesStyles[t.colour].border)] as [string, string | undefined]),
   ];
 
   it.each(edges)("%s has a dark token with at least 3:1 against the page", (_name, token) => {
@@ -257,7 +244,7 @@ describe("dark-mode edges of cards and series tiles (FR-012, FR-014, FR-015)", (
   });
 
   it("series outline is the 300 shade of the series colour", () => {
-    for (const t of series) expect(darkToken(topicStyles[t.colour]!.outline)).toBe(`${t.colour}-300`);
+    for (const t of series) expect(darkToken(seriesStyles[t.colour].outline)).toBe(`${t.colour}-300`);
   });
 
   it("card edge keeps the light dusk-200 border and uses dusk-500 in dark", () => {
@@ -266,27 +253,27 @@ describe("dark-mode edges of cards and series tiles (FR-012, FR-014, FR-015)", (
 
   it("every outline includes the forced-colors classes", () => {
     for (const t of series) {
-      const outline = topicStyles[t.colour]!.outline;
+      const outline = seriesStyles[t.colour].outline;
       expect(outline).toContain("forced-colors:border");
       expect(outline).toContain("forced-colors:border-[CanvasText]");
     }
   });
 
   it("uses only existing palette tokens", () => {
-    const all = [cardEdge, ...series.map((t) => topicStyles[t.colour]!.outline)].join(" ");
+    const all = [cardEdge, ...series.map((t) => seriesStyles[t.colour].outline)].join(" ");
     for (const [, token] of all.matchAll(/border-([a-z]+-\d+)/g)) {
       expect(() => colourOf(token!), token).not.toThrow();
     }
   });
 });
 
-describe("neutral (dusk) pill edge in dark mode (issue #46)", () => {
-  // The neutral pill's dark fill is dusk-800, the same token as the card it sits on, so only a
-  // visible edge keeps its shape in dark mode. 3:1 is the non-text-contrast bar (WCAG 1.4.11).
-  const edge = /(?:^|\s)dark:border-(dusk-\d+)(?:\s|$)/.exec(topicStyles.dusk!.pill)?.[1];
+describe("plain (mist) pill edge in dark mode (issue #46)", () => {
+  // The plain pill's dark fill is mist-900 on a dusk-800 card, so only a visible edge keeps its shape
+  // in dark mode. 3:1 is the non-text-contrast bar (WCAG 1.4.11).
+  const edge = /(?:^|\s)dark:border-(mist-\d+)(?:\s|$)/.exec(plainTopicStyle.pill)?.[1];
 
-  it("carries a dark:border-dusk-N class", () => {
-    expect(edge, "dark border token on the dusk pill").toBeDefined();
+  it("carries a dark:border-mist-N class", () => {
+    expect(edge, "dark border token on the plain pill").toBeDefined();
   });
 
   it("has an edge of at least 3:1 against the card surface and the page", () => {
@@ -298,13 +285,13 @@ describe("neutral (dusk) pill edge in dark mode (issue #46)", () => {
 
 describe("seriesOf (A8)", () => {
   it("returns the series id when the list holds one series", () => {
-    expect(seriesOf([pillRowTopics[0]!.id, seriesIds[0]!])).toBe(seriesIds[0]);
+    expect(seriesOf(['agentic-ai', seriesIds[0]!])).toBe(seriesIds[0]);
     expect(seriesOf([seriesIds[1]!])).toBe(seriesIds[1]);
   });
 
   it("returns undefined when the list holds no series", () => {
     expect(seriesOf([])).toBeUndefined();
-    expect(seriesOf([pillRowTopics[0]!.id])).toBeUndefined();
+    expect(seriesOf(['agentic-ai'])).toBeUndefined();
   });
 
   it("ignores free-form topic ids", () => {
@@ -317,5 +304,36 @@ describe("seriesRoutePattern", () => {
   it("names the numbered-page route of a series id", () => {
     expect(seriesRoutePattern("drift")).toBe("/writing/drift/[...page]");
     expect(seriesIds.map(seriesRoutePattern)).toEqual(["/writing/drift/[...page]", "/writing/convergence/[...page]"]);
+  });
+});
+
+describe("series-only styles (064)", () => {
+  it("seriesStyles has exactly the lavender and sage keys, and plainTopicStyle exactly pill and banner", () => {
+    expect(Object.keys(seriesStyles).sort()).toEqual(["lavender", "sage"]);
+    expect(Object.keys(plainTopicStyle).sort()).toEqual(["banner", "pill"]);
+  });
+
+  it.each([
+    ["plain (mist) pill", plainTopicStyle.pill],
+    ["plain (mist) banner", plainTopicStyle.banner],
+  ])("%s has at least 4.5:1 in light and dark", (_name, classes) => {
+    expect(pairs(classes).map((p) => p.theme)).toEqual(["light", "dark"]);
+    for (const { theme, bg, text } of pairs(classes)) {
+      expect(contrast(bg, text), `${theme}: ${text} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each([
+    ["lavender-500", "white"],
+    ["sage-600", "white"],
+    ["lavender-400", "dusk-BASE"],
+    ["sage-400", "dusk-BASE"],
+  ])("series text-only border %s has at least 3:1 against %s", (token, surface) => {
+    expect(contrast(token, surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("series text-only borders use those tokens", () => {
+    expect(seriesStyles.lavender.border).toBe("border-lavender-500 dark:border-lavender-400");
+    expect(seriesStyles.sage.border).toBe("border-sage-600 dark:border-sage-400");
   });
 });

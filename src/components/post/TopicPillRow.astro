@@ -1,16 +1,19 @@
 ---
-// The topic pill row: one pill per non-series controlled topic in list order (topics without posts
-// included), then a plain "All posts" link that is not a pill (contracts/
-// blog-pages.md "Topic pill row"; FR-007, FR-012, FR-013). Shown on the landing
-// page and on the all-posts pages, not on topic pages.
-import { pillRowTopics } from "../../config/topics.ts";
-import { hasTopicTerm } from "../../lib/cms/topics.ts";
+// The topic pill row: one pill per plain topic that has a published post among `posts`, most posts first,
+// then a plain "All posts" link that is not a pill (contracts/blog-pages.md "Topic pill row"; spec 064).
+// Shown on the landing page and on the all-posts pages, not on topic pages.
+import { pillRowIds } from "../../lib/cms/topics.ts";
 import TopicPill from "./TopicPill.astro";
+
+interface Props {
+  posts: readonly { topics: readonly string[]; categories?: readonly string[] }[];
+}
+const { posts } = Astro.props;
 ---
 
 <nav aria-label="Topics">
   <ul class="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-2 p-0">
-    {pillRowTopics.filter((topic) => hasTopicTerm(topic.id, Astro.locals.topicTerms)).map((topic) => <li><TopicPill topic={topic.id} /></li>)}
+    {pillRowIds(posts, Astro.locals.topicTerms).map((id) => <li><TopicPill topic={id} /></li>)}
     <li>
       <a
         href="/writing/all/"

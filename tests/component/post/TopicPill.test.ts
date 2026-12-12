@@ -3,8 +3,9 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import TopicPill from "../../../src/components/post/TopicPill.astro";
-import { seriesIds, topicHref, topics } from "../../../src/config/topics.ts";
-import { todayTerm, topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
+import { plainTopicStyle } from "../../../src/components/post/topic-styles.ts";
+import { seriesIds, topicHref } from "../../../src/config/topics.ts";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName } from "../html.ts";
 
 let container: AstroContainer;
@@ -13,25 +14,30 @@ beforeAll(async () => {
 });
 
 describe("TopicPill", () => {
-  it.each(topics.filter((t) => !seriesIds.includes(t.id)).map((t) => [t.id, todayTerm(t.id).label] as const))(
-    "links %s to its topic page with its name",
-    async (id, name) => {
-      const html = await container.renderToString(TopicPill, { props: { topic: id }, locals: topicLocals as unknown as App.Locals });
-      const links = byName(html, "a");
-      expect(links).toHaveLength(1);
-      expect(links[0]!.attrs.href).toBe(topicHref(id));
-      expect("data-topic-pill" in links[0]!.attrs).toBe(true);
-      expect(html.replace(/<[^>]+>/g, "").trim()).toBe(name.replace("&", "&amp;"));
-    },
-  );
+  it.each([
+    ["compliant-data", "High-compliance data and integration"],
+    ["technology-teams", "High-performing technology teams"],
+    ["agentic-ai", "Agentic AI in legacy environments"],
+    ["healthtech-leadership", "Healthcare technology leadership"],
+  ])("links %s to its topic page with its name, in the mist pill", async (id, name) => {
+    const html = await container.renderToString(TopicPill, { props: { topic: id }, locals: topicLocals as unknown as App.Locals });
+    const links = byName(html, "a");
+    expect(links).toHaveLength(1);
+    expect(links[0]!.attrs.href).toBe(topicHref(id));
+    expect("data-topic-pill" in links[0]!.attrs).toBe(true);
+    expect("data-free-form" in links[0]!.attrs).toBe(false);
+    expect(links[0]!.attrs.class).toBe(plainTopicStyle.pill);
+    expect(html.replace(/<[^>]+>/g, "").trim()).toBe(name.replace("&", "&amp;"));
+  });
 
-  it("renders a free-form id as a pill with its label as stored", async () => {
+  it("renders an unknown address as the same mist pill with its label as stored", async () => {
     const html = await container.renderToString(TopicPill, { props: { topic: "cloud-cost" }, locals: { topicTerms: [{ slug: "cloud-cost", label: "Cloud Cost" }] } as unknown as App.Locals });
     const links = byName(html, "a");
     expect(links).toHaveLength(1);
     expect(links[0]!.attrs.href).toBe("/writing/topics/cloud-cost/");
     expect("data-topic-pill" in links[0]!.attrs).toBe(true);
-    expect("data-free-form" in links[0]!.attrs).toBe(true);
+    expect("data-free-form" in links[0]!.attrs).toBe(false);
+    expect(links[0]!.attrs.class).toBe(plainTopicStyle.pill);
     expect(html.replace(/<[^>]+>/g, "").trim()).toBe("Cloud Cost");
   });
 

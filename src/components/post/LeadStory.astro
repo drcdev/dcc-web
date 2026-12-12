@@ -5,23 +5,23 @@
 // heading, so it is a bare `<article data-lead-story>` with the title as an `h2`.
 // The feature image loads eagerly at automatic priority (the Convergence series tile above it
 // holds the page's one high-priority image); a post without one is a text-only card bordered in
-// its main topic's colour, with no fallback graphic. Images go through `astro:assets`
+// its series' colour (a post in no series has no coloured border), with no fallback graphic. Images go through `astro:assets`
 // (PostPicture.astro; docs.astro.build/en/guides/images/#astro-components-for-images).
-import { findTopic } from "../../config/topics.ts";
-import { mainTopic as pickMainTopic, orderTopics } from "../../lib/content/topic-ids.ts";
+import { findTopic, seriesOf } from "../../config/topics.ts";
+import { orderTopics } from "../../lib/content/topic-ids.ts";
 import { hasTopicTerm } from "../../lib/cms/topics.ts";
 import { formatDate, isoDate } from "../../lib/format-date.ts";
 import type { PostSummary } from "../../lib/content/post-summary.ts";
 import PostPicture from "./PostPicture.astro";
 import TopicPill from "./TopicPill.astro";
-import { cardEdge, draftLabel, featuredMark, topicStyle } from "./topic-styles.ts";
+import { cardEdge, draftLabel, featuredMark, seriesStyles } from "./topic-styles.ts";
 
 export interface Props {
   post: PostSummary;
 }
 
 const { post } = Astro.props;
-const mainTopic = findTopic(pickMainTopic(post.topics) ?? "");
+const series = findTopic(seriesOf(post.topics) ?? "");
 const textOnly = !post.featureImage;
 const flags = {
   ...(post.featured ? { "data-featured": "" } : {}),
@@ -31,8 +31,8 @@ const flags = {
 // Text-only stories keep their old edges (spec 025 FR-013); only an image story takes `cardEdge`.
 const border = !textOnly
   ? cardEdge
-  : mainTopic
-    ? `border-2 ${topicStyle(mainTopic.colour).border}`
+  : series && "series" in series
+    ? `border-2 ${seriesStyles[series.colour].border}`
     : "border border-dusk-200 dark:border-dusk-700";
 const HOVER = "hover:z-1 hover:shadow-lg motion-safe:hover:-translate-y-1 motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out";
 const OUTLINE =

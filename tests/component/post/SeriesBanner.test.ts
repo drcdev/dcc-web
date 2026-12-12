@@ -90,6 +90,12 @@ describe("SeriesBanner", () => {
       expect(byName(html, "img")[0]!.attrs["data-series-image"]).toBe("drift");
     });
 
+    it.each([["drift", "lavender"], ["convergence", "sage"]])("draws %s in the %s palette", async (series, colour) => {
+      const html = await render({ series });
+      expect(html).toContain(`bg-${colour}-100 text-${colour}-950`);
+      expect(html).toContain(`dark:border-${colour}-300`);
+    });
+
     it("applies the series outline", async () => {
       const html = await render({ series: "drift" });
       expect(html).toContain("forced-colors:border-[CanvasText]");

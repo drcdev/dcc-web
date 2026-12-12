@@ -914,7 +914,7 @@ test.describe("blog templates (FR-019, FR-047 to FR-054)", () => {
 
 // Blog states the default views do not show (specs/008-blog/tasks.md T093; FR-039, FR-014; slice 8 FR-028), kept from
 // the former blog-fixture.a11y.spec.ts. The axe scans of the three listing pages below (all posts page 2, the page-2 topic
-// of 16 posts on `agentic-ai`, and a free-form topic page) are the sitemap scan's: all three addresses are in the sitemap,
+// of 16 posts on `agentic-ai`, and a plain topic page) are the sitemap scan's: all three addresses are in the sitemap,
 // and their menu-open and JavaScript-off scans are the shell and per-template tests above (issue #261). What stays here is
 // what no scan of the sitemap reaches:
 //   (a) the structure and 320 px checks on those three addresses;
@@ -951,7 +951,7 @@ test.describe("blog states the default views do not show", () => {
       title: `Agentic AI in legacy environments, page 2${SUFFIX}`,
     },
     {
-      name: "free-form topic page (fixture site)",
+      name: "plain topic page (fixture site)",
       url: "http://localhost:4321/writing/topics/cloud-cost/",
       title: `Cloud costs${SUFFIX}`,
     },

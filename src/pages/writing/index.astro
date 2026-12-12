@@ -61,7 +61,7 @@ const feedHref = new URL("/writing/rss.xml", Astro.site).href;
     {lead && <LeadStory post={lead} />}
 
     <div class="my-8">
-      <TopicPillRow />
+      <TopicPillRow posts={read.posts} />
     </div>
 
     {

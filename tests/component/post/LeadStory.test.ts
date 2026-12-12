@@ -120,7 +120,7 @@ describe("LeadStory with no Category term (spec 063)", () => {
   const draw = (post: object, locals: App.Locals) => container.renderToString(LeadStory, { props: { post }, locals });
 
   it("leaves out the pill and the list item of a topic with no term", async () => {
-    const html = await draw(summary("a", { topics: ["agentic-ai", "healthcare-leadership"] }), topicLocalsWithout("healthcare-leadership"));
+    const html = await draw(summary("a", { topics: ["agentic-ai", "healthtech-leadership"] }), topicLocalsWithout("healthtech-leadership"));
     const pills = byName(html, "a").filter((a) => "data-topic-pill" in a.attrs);
     expect(pills.map((a) => a.attrs.href)).toEqual(["/writing/topics/agentic-ai/"]);
     expect(byName(html, "li")).toHaveLength(1);
@@ -129,5 +129,36 @@ describe("LeadStory with no Category term (spec 063)", () => {
   it("draws no list item when none of its topics has a term", async () => {
     const html = await draw(summary("a", { topics: ["agentic-ai"] }), topicLocalsWithout("agentic-ai"));
     expect(byName(html, "li")).toHaveLength(0);
+  });
+});
+
+describe("LeadStory border (series only)", () => {
+  const edge = async (post: object) => classList(byName(await render(post), "article")[0]!);
+
+  it("gives a text-only drift post the 2px lavender border", async () => {
+    const classes = await edge(summary("a", { topics: ["drift"] }));
+    expect(classes).toEqual(expect.arrayContaining(["border-2", "border-lavender-500", "dark:border-lavender-400"]));
+  });
+
+  it("gives a text-only convergence post the 2px sage border", async () => {
+    const classes = await edge(summary("a", { topics: ["convergence"] }));
+    expect(classes).toEqual(expect.arrayContaining(["border-2", "border-sage-600", "dark:border-sage-400"]));
+  });
+
+  it.each([["agentic-ai"], ["cloud-cost"]])("gives a text-only plain-topic post (%s) the thin grey edge", async (id) => {
+    const classes = await edge(summary("a", { topics: [id] }));
+    expect(classes).toEqual(expect.arrayContaining(["border", "border-dusk-200", "dark:border-dusk-700"]));
+    expect(classes).not.toContain("border-2");
+  });
+
+  it("takes the series border when a post is in a series and has a plain topic", async () => {
+    const classes = await edge(summary("a", { topics: ["agentic-ai", "drift"] }));
+    expect(classes).toEqual(expect.arrayContaining(["border-2", "border-lavender-500"]));
+  });
+
+  it("keeps the shared card edge on a post with an image", async () => {
+    const classes = await edge(cmsWithImage("pic", { topics: ["drift"] }));
+    expect(classes).toEqual(expect.arrayContaining(["border", "border-dusk-200", "dark:border-dusk-500"]));
+    expect(classes).not.toContain("border-2");
   });
 });
