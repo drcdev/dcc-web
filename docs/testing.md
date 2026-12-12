@@ -106,6 +106,11 @@ Worker answers every address that has no static file (`wrangler.jsonc` has no `n
   Its `settings` hold a fixture site title, tagline and GitHub and LinkedIn values that differ from the values in
   code, so a seeded spec can tell a CMS value from the fallback. The values the specs expect are the literals in
   `tests/helpers/fixture-settings.ts`. No default share image is seeded.
+- **Widget areas.** `seed/fixtures.json` also holds the three widget areas (`footer-note`, `views-note`,
+  `recent-writing-intro`) with text that differs from the code text. The values the specs expect are the literals in
+  `FIXTURE_WIDGETS` in `tests/helpers/fixture-settings.ts`, and `tests/e2e/widgets-seeded.spec.ts` is the seeded spec.
+  The term-built Recent writing sentence is covered at the component layer only
+  (`tests/component/sections/RecentWriting.test.ts`), because the seeded home page draws the fixture widget.
 - **Changing the seed.** `seed/fixtures.json` is maintained by hand. Edit the JSON, then run
   `tests/unit/content-model/fixture-seed.test.ts`, which runs `validateSeed`, checks the content against the
   fields and checks that everything except content and terms equals `seed/seed.json`. The model parts of `seed/fixtures.json`

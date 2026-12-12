@@ -176,6 +176,10 @@ cached page at once, with no deploy.
 - **What still needs code.** A new series (its entry in `src/config/topics.ts` with its colour, its picture
   in `src/config/series-images.ts` and its place in the order), and a series' colour, picture and order.
 
+- **The Recent writing intro on the home page.** It is a widget (see "Editing the footer note, the views note or the
+  Recent writing intro"), so renaming or removing a series in the admin does not change it. Edit that widget's
+  sentence too.
+
 ## Writing and publishing a project story
 
 Project stories are entries in the EmDash admin, like posts: no pull request, no build and no agent in the
@@ -287,6 +291,24 @@ These are settings in the EmDash admin, not entries. Make the change on the prev
    picture and click **Save Settings**. Leave **Title Separator** empty; the site does not read it.
 
 An empty field keeps the value from the code. A save shows on the next visit.
+
+## Editing the footer note, the views note or the Recent writing intro
+
+These three short notes are EmDash widgets. Make the change on the preview first, then on production. A widget has no
+draft: **Save** is live on the next visit.
+
+1. **Create the area (once).** Open Widgets in the admin and click **Add Widget Area**. Enter **Name** exactly
+   `footer-note`, `views-note` or `recent-writing-intro`, then **Label** (for example "Footer note") and
+   **Description** (one line saying where it draws), and save.
+2. **Add the text.** In the area, drag **Content Block** in. Fill **Title** (for your own reference; it is never drawn)
+   and **Content** (the note), then click **Save**.
+3. **Change it later.** Open the area, edit **Content** and click **Save**.
+
+What the site draws: the first Content Block in the area with text. Use normal paragraphs, with bold, italic and links.
+A link must start with `https://`, `http://`, `mailto:` or a single `/`; any other address is drawn as plain text.
+Headings, lists and images are left out. With no widget, or an empty one, the site draws its own text (nothing for the
+footer note). If a series is renamed or removed, edit the `recent-writing-intro` widget as well, because its text is
+fixed.
 
 ## Editing Now, a reading path or a career step
 

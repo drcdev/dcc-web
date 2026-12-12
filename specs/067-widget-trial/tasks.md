@@ -172,16 +172,16 @@ widget text whatever the terms, `/about/` is untouched; a failed read answers 50
 **Goal**: FR-016. `no behaviour: n/a (docs)`, so no test tasks. **Targeted checks**: none beyond the repository's docs
 lint if one exists (`pnpm run lint` on the changed files).
 
-- [ ] T030 [P] [US2] `docs/content-model.md`: a "Widget areas" section with the three areas, what each draws, the filter
+- [X] T030 [P] [US2] `docs/content-model.md`: a "Widget areas" section with the three areas, what each draws, the filter
   rule and the fallbacks.
-- [ ] T031 [P] [US2] `docs/writing.md`: a section "Editing the footer note, the views note or the Recent writing intro"
+- [X] T031 [P] [US2] `docs/writing.md`: a section "Editing the footer note, the views note or the Recent writing intro"
   (admin steps, what the site leaves out, a renamed series needs the intro widget edited too) and a line in "Editing a
   topic's name and description".
-- [ ] T032 [P] `docs/architecture.md`: the three reads and the `emdash:widget-area:*` tags beside `emdash:settings`.
-- [ ] T033 [P] `docs/testing.md`: the fixture areas and `FIXTURE_WIDGETS`.
-- [ ] T034 [P] `docs/operations.md`: one line, that the first `baseline` after Don creates the areas adds them to
+- [X] T032 [P] `docs/architecture.md`: the three reads and the `emdash:widget-area:*` tags beside `emdash:settings`.
+- [X] T033 [P] `docs/testing.md`: the fixture areas and `FIXTURE_WIDGETS`.
+- [X] T034 [P] `docs/operations.md`: one line, that the first `baseline` after Don creates the areas adds them to
   `seed/seed.json`.
-- [ ] T035 `docs/complexity-review.md`: the E5 row says part 3 stage 1 is done in this PR; still open are the
+- [X] T035 `docs/complexity-review.md`: the E5 row says part 3 stage 1 is done in this PR; still open are the
   fallback-removal stages of part 2 and part 3 (the views note's and the intro's code text), the 500 page's code
   values (which stay for good) and decision 2's "revisit when EmDash lets a site register its own component widget".
 

@@ -27,6 +27,10 @@ request (`tests/unit/site/prerender.test.ts` checks it). By role:
 - Pages: the catch-all `src/pages/[...slug].astro`, `src/pages/404.astro` and `src/pages/500.astro`. Every shell page carries the
   `emdash:settings` cache tag with the menu tags, so a settings save purges it; the 500 page draws the code values when the
   settings read fails.
+- Widgets: the shell reads the `footer-note` area in `getSiteNavigation()` (the 500 page passes `footerNote: false` and
+  makes no widget read), the post route reads `views-note` and the home route reads `recent-writing-intro`, all through
+  `readWidgetText` in `src/lib/cms/widget-text.ts`. Each page carries `emdash:widget-area:<name>` beside
+  `emdash:settings`, and an admin save of an area or widget purges that tag. A failed read gives the error page.
 - Projects: `src/pages/projects/index.astro` and `src/pages/projects/[slug].astro`.
 - Writing: `src/pages/writing/index.astro`, `src/pages/writing/[slug].astro` and the listings under
   `src/pages/writing/all` and `src/pages/writing/topics`, and the series pages from
