@@ -425,3 +425,193 @@ describe("remove-field", () => {
     }
   });
 });
+
+// ---- `add-sections` (specs/065-starter-sections, T007) ----------------------------------------------------
+// Layer: scripts, because it runs the real entry point with an injected stub sections API and no network.
+// No real token exists in this file, and agents never run the command for real.
+describe("add-sections", () => {
+  const PREVIEW_URL = "https://alpha-dcc-web.example-sub.workers.dev";
+  const PREVIEW_TOKEN = "PREVIEW-TOKEN-SENTINEL-0123";
+  const PROD_TOKEN = "PROD-TOKEN-SENTINEL-4567";
+  const HEADER_SECRET = "ACCESS-SECRET-SENTINEL-89ab";
+  const HEADERS = `CF-Access-Client-Id: id.access\nCF-Access-Client-Secret: ${HEADER_SECRET}`;
+  const opsLogDir = join(repoRoot, ".cache", "operations");
+  const listLogs = () => (existsSync(opsLogDir) ? readdirSync(opsLogDir) : []);
+  let logsBefore = new Set<string>();
+  beforeEach(() => {
+    logsBefore = new Set(listLogs());
+  });
+  afterEach(() => {
+    for (const f of listLogs()) if (!logsBefore.has(f)) rmSync(join(opsLogDir, f), { force: true });
+  });
+  const wrangler = resolveTargets(JSON.parse(stripJsonc(readFileSync(join(repoRoot, "wrangler.jsonc"), "utf-8"))));
+  const seedSections = (JSON.parse(readFileSync(join(repoRoot, "seed", "seed.json"), "utf-8")) as { sections: Array<Record<string, unknown>> }).sections;
+  const comparison = seedSections.find((s) => s.slug === "comparison")!;
+
+  interface Settings {
+    baseUrl: string;
+    token: string;
+    headers: Record<string, string>;
+  }
+  interface ApiCall {
+    method: string;
+    path: string;
+    body?: unknown;
+  }
+  /** A stub sections API over an in-memory store. `failPost` makes a POST fail; `echoToken` puts the token in the error. */
+  const stub = (opts: { stored?: Record<string, unknown>; failPost?: boolean } = {}) => {
+    const calls: ApiCall[] = [];
+    const settingsSeen: Settings[] = [];
+    const store: Record<string, unknown> = { ...(opts.stored ?? {}) };
+    const makeSectionsApi = (settings: Settings) => {
+      settingsSeen.push(settings);
+      return {
+        request: async (method: string, path: string, body?: unknown) => {
+          calls.push({ method, path, body });
+          if (method === "GET") {
+            const slug = path.replace("/sections/", "");
+            if (!(slug in store)) throw Object.assign(new Error("Not found"), { status: 404 });
+            return store[slug];
+          }
+          if (method === "POST" && opts.failPost) throw Object.assign(new Error(`boom ${settings.token}`), { status: 500 });
+          if (method === "POST") {
+            const b = body as { slug: string };
+            store[b.slug] = body;
+            return body;
+          }
+          throw new Error(`unexpected ${method}`);
+        },
+      };
+    };
+    return { calls, settingsSeen, store, makeSectionsApi };
+  };
+  const posts = (calls: ApiCall[]) => calls.filter((c) => c.method === "POST");
+
+  const go = async (
+    argv: string[],
+    o: { env?: NodeJS.ProcessEnv; api: ReturnType<typeof stub>; typed?: string },
+  ) => {
+    const lines: string[] = [];
+    const asked: string[] = [];
+    const code = await main(["add-sections", ...argv], {
+      cwd: repoRoot,
+      print: (l) => lines.push(l),
+      env: o.env ?? { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN, EMDASH_TOKEN: PROD_TOKEN, EMDASH_HEADERS: HEADERS },
+      makeSectionsApi: o.api.makeSectionsApi,
+      ask: async (prompt) => {
+        asked.push(prompt);
+        return o.typed ?? "";
+      },
+    });
+    return { code, lines, asked, out: lines.join("\n") };
+  };
+  const preview = ["--to", "preview", "--preview-url", PREVIEW_URL];
+
+  it("creates only the missing section, leaves an edited one alone, and a second run creates nothing", async () => {
+    const edited = { slug: "project-story", title: "Edited by Don", content: [] };
+    const api = stub({ stored: { "project-story": edited } });
+    const first = await go(preview, { api });
+    expect(first.code).toBe(0);
+    expect(posts(api.calls)).toHaveLength(1);
+    const body = posts(api.calls)[0].body as Record<string, unknown>;
+    expect(posts(api.calls)[0].path).toBe("/sections");
+    expect(body.slug).toBe("comparison");
+    expect(body.source).toBe("user");
+    expect(body.content).toEqual(comparison.content);
+    expect(api.store["project-story"]).toBe(edited);
+    expect(first.out).toContain("comparison: created");
+    expect(first.out).toContain("project-story: already present");
+
+    api.calls.length = 0;
+    const second = await go(preview, { api });
+    expect(second.code).toBe(0);
+    expect(posts(api.calls)).toEqual([]);
+    expect(second.out).toContain("comparison: already present");
+    expect(second.out).toContain("project-story: already present");
+  });
+
+  it("never makes a PUT or DELETE call", async () => {
+    const api = stub();
+    await go(preview, { api });
+    await go(preview, { api });
+    expect(api.calls.filter((c) => c.method !== "GET" && c.method !== "POST")).toEqual([]);
+  });
+
+  it("--check makes only GET calls and says what is missing", async () => {
+    const api = stub({ stored: { "project-story": { slug: "project-story" } } });
+    const r = await go([...preview, "--check"], { api });
+    expect(r.code).toBe(0);
+    expect(api.calls.length).toBeGreaterThan(0);
+    expect(api.calls.every((c) => c.method === "GET")).toBe(true);
+    expect(r.out).toContain("comparison: missing");
+    expect(r.out).toContain("project-story: already present");
+  });
+
+  it("uses the preview token and address on the preview, with the Access headers parsed", async () => {
+    const api = stub();
+    await go(preview, { api });
+    expect(api.settingsSeen).toHaveLength(1);
+    expect(api.settingsSeen[0].baseUrl).toBe(PREVIEW_URL);
+    expect(api.settingsSeen[0].token).toBe(PREVIEW_TOKEN);
+    expect(api.settingsSeen[0].headers).toEqual({ "CF-Access-Client-Id": "id.access", "CF-Access-Client-Secret": HEADER_SECRET });
+  });
+
+  it("asks for the database name on production, then uses EMDASH_TOKEN and wrangler's address", async () => {
+    const api = stub();
+    const r = await go(["--to", "production"], { api, typed: wrangler.production.name });
+    expect(r.code).toBe(0);
+    expect(r.asked).toHaveLength(1);
+    expect(r.asked[0]).toContain(wrangler.production.name);
+    expect(api.settingsSeen[0].baseUrl).toBe(wrangler.productionUrl);
+    expect(api.settingsSeen[0].token).toBe(PROD_TOKEN);
+    // The stub starts empty, so both seed sections are created.
+    expect(posts(api.calls).map((c) => (c.body as { slug: string }).slug)).toEqual(seedSections.map((s) => s.slug));
+  });
+
+  it("asks nothing on production under --check", async () => {
+    const api = stub();
+    const r = await go(["--to", "production", "--check"], { api });
+    expect(r.code).toBe(0);
+    expect(r.asked).toEqual([]);
+    expect(posts(api.calls)).toEqual([]);
+  });
+
+  it("stops before any call on a wrong typed name, a bad target, a version address, or a missing token or headers", async () => {
+    const cases: Array<{ argv: string[]; env?: NodeJS.ProcessEnv; typed?: string }> = [
+      { argv: ["--to", "production"], typed: "yes" },
+      { argv: [] },
+      { argv: ["--to", "staging"] },
+      { argv: ["--to", "preview"] },
+      { argv: ["--to", "preview", "--preview-url", "https://0123abcd-dcc-web.example-sub.workers.dev"] },
+      { argv: ["--to", "production", "--preview-url", PREVIEW_URL], typed: wrangler.production.name },
+      { argv: preview, env: { EMDASH_TOKEN: PROD_TOKEN, EMDASH_HEADERS: HEADERS } },
+      { argv: ["--to", "production"], env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN, EMDASH_HEADERS: HEADERS }, typed: wrangler.production.name },
+      { argv: preview, env: { EMDASH_PREVIEW_TOKEN: PREVIEW_TOKEN } },
+    ];
+    for (const c of cases) {
+      const api = stub();
+      const r = await go(c.argv, { api, env: c.env, typed: c.typed });
+      expect(r.code, c.argv.join(" ")).not.toBe(0);
+      expect(api.calls, c.argv.join(" ")).toEqual([]);
+    }
+  });
+
+  it("never prints or logs a token or Access secret, even when the API error echoes one", async () => {
+    const api = stub({ failPost: true });
+    const r = await go(preview, { api });
+    const fresh = listLogs().filter((f) => !logsBefore.has(f));
+    expect(fresh.length).toBeGreaterThan(0);
+    const logged = fresh.map((f) => readFileSync(join(opsLogDir, f), "utf-8")).join("\n");
+    expect(r.out).toContain("boom");
+    for (const text of [r.out, logged]) {
+      for (const secret of [PREVIEW_TOKEN, PROD_TOKEN, HEADER_SECRET]) expect(text).not.toContain(secret);
+    }
+  });
+
+  it("exits 1 after one POST attempt when the write fails, with no retry", async () => {
+    const api = stub({ failPost: true });
+    const r = await go(preview, { api });
+    expect(r.code).toBe(1);
+    expect(posts(api.calls)).toHaveLength(1);
+  });
+});

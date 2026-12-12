@@ -193,9 +193,15 @@ from the entry, like a post.
 - The problem line keeps its stored rule (one sentence, at most 140 characters, ending in `.`, `?` or
   `!`). EmDash's refusal says only that the field does not match the format, so the rule is also written
   in the field's label.
-- The reusable section `project-story` (in the seed, so a new database has it) holds the four level-2
-  headings (Problem, Options, Build, Lessons) and an empty comparison table. Inserting it from the
-  Sections library starts a new story. Nothing keeps a story to that shape.
+- The stored sections, both in the seed (so a new database has them) and in both live databases once
+  Don applies them with `add-sections` (`docs/operations.md`, "Changing the content model on production"):
+  - `project-story` holds the four level-2 headings (Problem, Options, Build, Lessons) and an empty
+    comparison table. Inserting it from the Sections library starts a new story.
+  - `comparison` holds a lead paragraph, an empty comparison table and a closing line on why the chosen
+    option won. It is for any entry that weighs options.
+
+  Nothing keeps an entry to either shape, and a section is copied in on insert, so editing one later does
+  not change an entry. The API stores a section it creates as source `user`; the seed's value is `user` too.
 - A retired project names its replacement with the Replaced by picker (`replaced_by`) only. A replacement
   the page cannot find is left out of the note. A card picture's alt text is set on the picture itself, in
   the media library; there is no second description field.

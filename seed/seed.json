@@ -603,6 +603,240 @@
 	"widgetAreas": [],
 	"sections": [
 		{
+			"slug": "comparison",
+			"title": "Comparison",
+			"content": [
+				{
+					"_type": "block",
+					"_key": "cmp1",
+					"style": "normal",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "cmp1s",
+							"text": "",
+							"marks": []
+						}
+					]
+				},
+				{
+					"_type": "table",
+					"_key": "cmp2",
+					"hasHeaderRow": true,
+					"rows": [
+						{
+							"_type": "tableRow",
+							"_key": "cmp2r0",
+							"cells": [
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r0c0",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r0c0s",
+											"text": "Option",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": true
+								},
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r0c1",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r0c1s",
+											"text": "Criterion 1",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": true
+								},
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r0c2",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r0c2s",
+											"text": "Criterion 2",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": true
+								},
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r0c3",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r0c3s",
+											"text": "Criterion 3",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": true
+								}
+							]
+						},
+						{
+							"_type": "tableRow",
+							"_key": "cmp2r1",
+							"cells": [
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r1c0",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r1c0s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								},
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r1c1",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r1c1s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								},
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r1c2",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r1c2s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								},
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r1c3",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r1c3s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								}
+							]
+						},
+						{
+							"_type": "tableRow",
+							"_key": "cmp2r2",
+							"cells": [
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r2c0",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r2c0s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								},
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r2c1",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r2c1s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								},
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r2c2",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r2c2s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								},
+								{
+									"_type": "tableCell",
+									"_key": "cmp2r2c3",
+									"content": [
+										{
+											"_type": "span",
+											"_key": "cmp2r2c3s",
+											"text": "",
+											"marks": []
+										}
+									],
+									"markDefs": [],
+									"isHeader": false
+								}
+							]
+						}
+					]
+				},
+				{
+					"_type": "block",
+					"_key": "cmp3",
+					"style": "normal",
+					"markDefs": [],
+					"children": [
+						{
+							"_type": "span",
+							"_key": "cmp3s",
+							"text": "",
+							"marks": []
+						}
+					]
+				}
+			],
+			"description": "A lead paragraph, an empty comparison table and a closing line on why the chosen option won.",
+			"keywords": [
+				"comparison",
+				"options",
+				"table"
+			],
+			"source": "user"
+		},
+		{
 			"slug": "project-story",
 			"title": "Project story",
 			"content": [
