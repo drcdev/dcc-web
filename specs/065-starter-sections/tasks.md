@@ -29,7 +29,7 @@
 
 **Independent test**: `bash scripts/run-guarded.sh 600 pnpm vitest run --project scripts tests/scripts/model-change.test.ts` is green, including the unchanged `remove-field` tests.
 
-- [ ] T007 [US2] Test first: in `tests/scripts/model-change.test.ts` add `describe("add-sections")` with a stub sections API that records method and path, injected through `MainOptions`. Cover each of these and see them fail:
+- [x] T007 [US2] Test first: in `tests/scripts/model-change.test.ts` add `describe("add-sections")` with a stub sections API that records method and path, injected through `MainOptions`. Cover each of these and see them fail:
   - Create only the missing section. The stub holds `project-story` with different content. Run 1 makes one POST for `comparison` with `source: "user"` and the seed's content, leaves `project-story` untouched and names both in the output. Run 2 makes zero POSTs and reports both as present.
   - No `PUT` or `DELETE` call is ever made.
   - `--check` makes only GET calls and prints `comparison: missing`.
@@ -38,13 +38,13 @@
   - A stub error that echoes the token is redacted in the output and the log.
   - A failed POST exits 1 after one attempt, with no retry.
   [layer: scripts, because it runs the real entry point with an injected stub and no network]
-- [ ] T008 [US2] Refactor `scripts/operations/model-change.ts`: extract the target resolution in `removeFields` into `resolveDeployedTarget` (url, token, database name, secrets to redact) and have `remove-field` call it. Run the existing `remove-field` tests unchanged and confirm none is removed or loosened. [layer: scripts, existing]
-- [ ] T009 [US2] Implement `add-sections` in `scripts/operations/model-change.ts`:
+- [x] T008 [US2] Refactor `scripts/operations/model-change.ts`: extract the target resolution in `removeFields` into `resolveDeployedTarget` (url, token, database name, secrets to redact) and have `remove-field` call it. Run the existing `remove-field` tests unchanged and confirm none is removed or loosened. [layer: scripts, existing]
+- [x] T009 [US2] Implement `add-sections` in `scripts/operations/model-change.ts`:
   - Add `makeSectionsApi(settings)` (default `EmDashClient` with `customHeadersInterceptor`, `EMDASH_HEADERS` parsed one `Name: value` per line, the `request` cast kept in one function) to `MainOptions` and `Ctx`.
   - Add `applySections(api, seedSections, { check })` as in the plan: GET, 404 means missing, POST with `source: "user"`, read back with GET, stop on any other error with no retry, and no PUT or DELETE.
   - Add the production typed confirmation (skipped under `--check`), one redacted line per section plus a summary, the log `.cache/operations/model-change-add-sections-<stamp>-<id>.log` and the next-step line.
   - Update the header comment and `helpText`. Make the T007 tests pass.
-- [ ] T010 [US2] Run `node scripts/operations/model-change.ts add-sections` with no `--to` and confirm the refusal with no request. Run the whole `tests/scripts/model-change.test.ts` and `pnpm run verify:quick` under the guard. Never run the command against a live database.
+- [x] T010 [US2] Run `node scripts/operations/model-change.ts add-sections` with no `--to` and confirm the refusal with no request. Run the whole `tests/scripts/model-change.test.ts` and `pnpm run verify:quick` under the guard. Never run the command against a live database.
 
 ---
 

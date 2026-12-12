@@ -6,6 +6,8 @@
  *   node scripts/operations/model-change.ts baseline <dump-dir>
  *   node scripts/operations/model-change.ts remove-field --to preview --preview-url <alias> <collection> <field>...
  *   node scripts/operations/model-change.ts remove-field --to production <collection> <field>...
+ *   node scripts/operations/model-change.ts add-sections --to preview --preview-url <alias> [--check]
+ *   node scripts/operations/model-change.ts add-sections --to production [--check]
  * Agents run it only against local databases, temporary directories and stubs, never against a deployed
  * site (the constitution, Principle V). Procedure: docs/operations.md, "Changing the content model on
  * production". Plan: .specify/chores/model-change-routine/plan.md.
@@ -27,6 +29,14 @@
  *                           `baseline` on it. Tokens: EMDASH_PREVIEW_TOKEN for the preview, EMDASH_TOKEN for
  *                           production (never swapped), Access headers in EMDASH_HEADERS. Production asks for the
  *                           database name typed. Production takes its address from wrangler.jsonc; the preview path refuses a version address (<8 hex>-dcc-web).
+ *   add-sections            Creates, through EmDash's sections API, each section in seed/seed.json whose slug is
+ *                           missing on a deployed site. It never updates or deletes: a section that exists
+ *                           (Don may have edited it) is left alone, and a re-run creates nothing. `--check`
+ *                           makes only GET calls and lists what is missing. DON RUNS THIS HIMSELF; agents run
+ *                           it only against a stub. The API stores a created section as source "user" (it
+ *                           cannot record "theme"), which is the value the seed carries. Same tokens, Access
+ *                           headers, address rules and production typed confirmation as remove-field (no
+ *                           confirmation under --check). A failed write stops the run with no retry.
  *
  * What it guarantees:
  *   - It runs only from the repository root, on the .nvmrc Node major.
@@ -73,6 +83,9 @@ export const helpText = `Usage: node scripts/operations/model-change.ts <command
   remove-field --to production <collection> <field>...
                          Remove fields from a deployed model. Preview first; a backup before; the code must
                          no longer read the field.
+  add-sections --to preview --preview-url <alias> [--check]
+  add-sections --to production [--check]
+                         Create the seed's missing sections (never update or delete). --check only lists them.
 
 Run from the repository root. Don runs this; agents never run it against a deployed site.`;
 
@@ -209,6 +222,49 @@ const readTypedLine = (prompt: string): Promise<string> =>
     });
   });
 
+export interface DeployedTarget {
+  url: string;
+  token: string;
+  database: string;
+  /** Every value that must never be printed or logged: both tokens and the Access headers. */
+  secrets: string[];
+}
+
+/**
+ * Resolves the deployed site a command writes to, before any call: the address (a preview alias, or
+ * wrangler.jsonc's production address), that target's own token (never the other's) and the Access headers.
+ * Throws, naming what is missing, so a run stops before it touches anything.
+ */
+export function resolveDeployedTarget(
+  values: { to?: string; "preview-url"?: string },
+  root: string,
+  env: NodeJS.ProcessEnv,
+): DeployedTarget {
+  if (values.to !== "preview" && values.to !== "production") throw new Error("--to is required: preview or production.");
+  const targets = resolveTargets(JSON.parse(stripJsonc(readFileSync(join(root, "wrangler.jsonc"), "utf-8"))));
+  let url: string;
+  let tokenName: string;
+  let database: string;
+  if (values.to === "preview") {
+    // parsePullArgs holds the rules: a preview alias only, never a production version address.
+    url = parsePullArgs(["--to", "preview", ...(values["preview-url"] ? ["--preview-url", values["preview-url"]] : [])]).previewUrl!;
+    tokenName = "EMDASH_PREVIEW_TOKEN";
+    database = targets.preview.name;
+  } else {
+    if (values["preview-url"] !== undefined) throw new Error("--preview-url only applies to --to preview.");
+    url = targets.productionUrl;
+    tokenName = "EMDASH_TOKEN";
+    database = targets.production.name;
+  }
+  const token = env[tokenName];
+  if (!token) throw new Error(`${tokenName} is not set. It is the ${values.to} Admin token; the other environment's token is never used. Nothing was called.`);
+  if (!env.EMDASH_HEADERS) throw new Error("EMDASH_HEADERS (the Cloudflare Access headers) is not set. Nothing was called.");
+  const secrets = [token, env.EMDASH_PREVIEW_TOKEN, env.EMDASH_TOKEN, env.EMDASH_HEADERS, ...env.EMDASH_HEADERS.split("\n").map((l) => l.slice(l.indexOf(":") + 1).trim()).filter((v) => v.length >= 4)].filter(
+    (v): v is string => typeof v === "string" && v.length > 0,
+  );
+  return { url, token, database, secrets };
+}
+
 export interface RemoveFieldOptions {
   argv: string[];
   root: string;
@@ -230,29 +286,11 @@ export async function removeFields({ argv, root, print, env, emdash, ask }: Remo
   if (values.to !== "preview" && values.to !== "production") throw new Error("--to is required: preview or production.");
   if (!collection || fields.length === 0) throw new Error("Name a collection and at least one field to remove.");
 
-  const targets = resolveTargets(JSON.parse(stripJsonc(readFileSync(join(root, "wrangler.jsonc"), "utf-8"))));
-  let url: string;
-  let tokenName: string;
-  let database: string;
-  if (values.to === "preview") {
-    // parsePullArgs holds the rules: a preview alias only, never a production version address.
-    url = parsePullArgs(["--to", "preview", ...(values["preview-url"] ? ["--preview-url", values["preview-url"]] : [])]).previewUrl!;
-    tokenName = "EMDASH_PREVIEW_TOKEN";
-    database = targets.preview.name;
-  } else {
-    if (values["preview-url"] !== undefined) throw new Error("--preview-url only applies to --to preview.");
-    url = targets.productionUrl;
-    tokenName = "EMDASH_TOKEN";
-    database = targets.production.name;
-  }
-  const token = env[tokenName];
-  if (!token) throw new Error(`${tokenName} is not set. It is the ${values.to} Admin token; the other environment's token is never used. Nothing was called.`);
-  if (!env.EMDASH_HEADERS) throw new Error("EMDASH_HEADERS (the Cloudflare Access headers) is not set. Nothing was called.");
+  const { url, token, database, secrets } = resolveDeployedTarget(values, root, env);
 
   // Only the target's token reaches the child, as EMDASH_TOKEN; the other is dropped.
   const childEnv: NodeJS.ProcessEnv = { ...env, EMDASH_TOKEN: token };
   delete childEnv.EMDASH_PREVIEW_TOKEN;
-  const secrets = [token, env.EMDASH_PREVIEW_TOKEN, env.EMDASH_TOKEN, env.EMDASH_HEADERS, ...env.EMDASH_HEADERS.split("\n").map((l) => l.slice(l.indexOf(":") + 1).trim()).filter((v) => v.length >= 4)];
 
   const logDir = join(root, ".cache", "operations");
   mkdirSync(logDir, { recursive: true });
@@ -296,19 +334,166 @@ export async function removeFields({ argv, root, print, env, emdash, ask }: Remo
   }
 }
 
+/** What the sections step needs from EmDash: one JSON request against /_emdash/api. */
+export interface SectionsApi {
+  request(method: "GET" | "POST", path: string, body?: unknown): Promise<unknown>;
+}
+export interface SectionsApiSettings {
+  baseUrl: string;
+  token: string;
+  headers: Record<string, string>;
+}
+export type SectionsApiFactory = (settings: SectionsApiSettings) => SectionsApi | Promise<SectionsApi>;
+
+/** Parses EMDASH_HEADERS: one `Name: value` per line. */
+export function parseHeaderLines(text: string | undefined): Record<string, string> {
+  const headers: Record<string, string> = {};
+  for (const line of (text ?? "").split("\n")) {
+    const at = line.indexOf(":");
+    if (at < 1) continue;
+    const name = line.slice(0, at).trim();
+    const value = line.slice(at + 1).trim();
+    if (name && value) headers[name] = value;
+  }
+  return headers;
+}
+
+/** The real sections API. `request` is not in EmDash's published types, so the cast lives here and only here. */
+const makeSectionsApi: SectionsApiFactory = async ({ baseUrl, token, headers }) => {
+  const { EmDashClient } = await import("emdash/client");
+  const { customHeadersInterceptor } = await import("emdash/client/cf-access");
+  const client = new EmDashClient({
+    baseUrl,
+    token,
+    ...(Object.keys(headers).length ? { interceptors: [customHeadersInterceptor(headers)] } : {}),
+  }) as unknown as { request: SectionsApi["request"] };
+  return { request: (method, path, body) => client.request(method, path, body) };
+};
+
+export type SectionOutcome = "created" | "present" | "missing";
+
+/**
+ * Creates each seed section whose slug is missing, in file order. A 404 on GET means missing; anything else
+ * stops the run at once with no retry. Never calls PUT or DELETE: a section that exists is left alone.
+ */
+export async function applySections(
+  api: SectionsApi,
+  seedSections: Array<Record<string, unknown>>,
+  { check, report }: { check: boolean; report: (slug: string, outcome: SectionOutcome) => void },
+): Promise<Record<SectionOutcome, number>> {
+  const counts: Record<SectionOutcome, number> = { created: 0, present: 0, missing: 0 };
+  for (const section of seedSections) {
+    const slug = String(section.slug);
+    let outcome: SectionOutcome;
+    let exists = true;
+    try {
+      await api.request("GET", `/sections/${slug}`);
+    } catch (error) {
+      if ((error as { status?: number }).status !== 404) throw error;
+      exists = false;
+    }
+    if (exists) outcome = "present";
+    else if (check) outcome = "missing";
+    else {
+      // The API accepts source "user" or "import" only, so a created section is stored as "user".
+      await api.request("POST", "/sections", {
+        slug: section.slug,
+        title: section.title,
+        ...(section.description ? { description: section.description } : {}),
+        ...(section.keywords ? { keywords: section.keywords } : {}),
+        content: section.content,
+        source: "user",
+      });
+      await api.request("GET", `/sections/${slug}`);
+      outcome = "created";
+    }
+    counts[outcome]++;
+    report(slug, outcome);
+  }
+  return counts;
+}
+
+export interface AddSectionsOptions {
+  argv: string[];
+  root: string;
+  print: Print;
+  env: NodeJS.ProcessEnv;
+  ask: (prompt: string) => Promise<string>;
+  makeApi: SectionsApiFactory;
+}
+
+/** Creates the seed's missing sections on a deployed site. Returns the exit code. */
+export async function addSections({ argv, root, print, env, ask, makeApi }: AddSectionsOptions): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    strict: true,
+    options: { to: { type: "string" }, "preview-url": { type: "string" }, check: { type: "boolean" } },
+  });
+  if (positionals.length > 0) throw new Error(`add-sections takes no arguments besides its flags (got ${positionals.join(" ")}).`);
+  const check = values.check === true;
+  const { url, token, database, secrets } = resolveDeployedTarget(values, root, env);
+  const seed = JSON.parse(readFileSync(join(root, "seed", "seed.json"), "utf-8")) as { sections?: Array<Record<string, unknown>> };
+  const seedSections = seed.sections ?? [];
+
+  const logDir = join(root, ".cache", "operations");
+  mkdirSync(logDir, { recursive: true });
+  const logFile = join(logDir, `model-change-add-sections-${utcStamp()}-${randomUUID().slice(0, 8)}.log`);
+  const say = (line: string) => {
+    const safe = redact(line, secrets);
+    print(safe);
+    appendFileSync(logFile, `${new Date().toISOString()} ${safe}\n`);
+  };
+
+  try {
+    if (values.to === "production" && !check) {
+      const typed = await ask(`This creates the missing sections on PRODUCTION (${url}). Have a backup. Type the database name ${database} to continue: `);
+      if (typed !== database) throw new Error(`Not confirmed (expected "${database}"). Nothing was changed.`);
+    }
+    say(`Target: ${values.to} (${url}).${check ? " Check only: no section is written." : ""}`);
+    const api = await makeApi({ baseUrl: url, token, headers: parseHeaderLines(env.EMDASH_HEADERS) });
+    const counts = await applySections(api, seedSections, {
+      check,
+      report: (slug, outcome) => say(`${slug}: ${outcome === "present" ? "already present" : outcome}`),
+    });
+    say(`${check ? "Checked" : "Done"}: ${counts.created} created, ${counts.present} already present, ${counts.missing} missing.`);
+    say(
+      check
+        ? `Next: run the same command without --check. Log: ${logFile}`
+        : `Next: take a backup (bash scripts/operations/backup-content.sh), then run: node scripts/operations/model-change.ts baseline <that backup directory>. Log: ${logFile}`,
+    );
+    return 0;
+  } catch (error) {
+    // An API error can echo a token, so the message is redacted before it is rethrown, printed or logged.
+    const message = redact((error as Error).message, secrets);
+    appendFileSync(logFile, `${new Date().toISOString()} Stopped: ${message}\n`);
+    throw new Error(`${message} Log: ${logFile}`);
+  }
+}
+
 export interface MainOptions {
   env?: NodeJS.ProcessEnv;
   emdash?: EmdashRunner;
   ask?: (prompt: string) => Promise<string>;
+  /** Overridable for tests; defaults to EmDash's client. */
+  makeSectionsApi?: SectionsApiFactory;
   cwd?: string;
   print?: Print;
   /** Overridable for tests; defaults to this process's Node major. */
   nodeMajor?: string;
 }
 
-type Ctx = { root: string; print: Print; env: NodeJS.ProcessEnv; emdash: EmdashRunner; ask: (prompt: string) => Promise<string> };
+type Ctx = {
+  root: string;
+  print: Print;
+  env: NodeJS.ProcessEnv;
+  emdash: EmdashRunner;
+  ask: (prompt: string) => Promise<string>;
+  makeSectionsApi: SectionsApiFactory;
+};
 const commands: Record<string, (args: string[], ctx: Ctx) => Promise<number>> = {
   "remove-field": (argv, { root, print, env, emdash, ask }) => removeFields({ argv, root, print, env, emdash, ask }),
+  "add-sections": (argv, { root, print, env, ask, makeSectionsApi }) => addSections({ argv, root, print, env, ask, makeApi: makeSectionsApi }),
   types: async (_args, { root, print }) => {
     await typesCommand(root);
     print("Wrote emdash-env.d.ts from seed/seed.json.");
@@ -327,7 +512,7 @@ const commands: Record<string, (args: string[], ctx: Ctx) => Promise<number>> = 
 /** Runs one command; returns the exit code. Guards run before any command does. */
 export async function main(
   argv: string[],
-  { cwd = process.cwd(), print = console.log, nodeMajor = process.versions.node.split(".")[0], env = process.env, emdash = runEmdash, ask = readTypedLine }: MainOptions = {},
+  { cwd = process.cwd(), print = console.log, nodeMajor = process.versions.node.split(".")[0], env = process.env, emdash = runEmdash, ask = readTypedLine, makeSectionsApi: makeApi = makeSectionsApi }: MainOptions = {},
 ): Promise<number> {
   const [name, ...args] = argv;
   const command = name === undefined ? undefined : Object.hasOwn(commands, name) ? commands[name] : undefined;
@@ -346,7 +531,7 @@ export async function main(
     return EXIT_BLOCKED;
   }
   try {
-    return await command(args, { root, print, env, emdash, ask });
+    return await command(args, { root, print, env, emdash, ask, makeSectionsApi: makeApi });
   } catch (error) {
     print(`Stopped: ${(error as Error).message}`);
     return 1;
