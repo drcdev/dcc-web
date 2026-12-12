@@ -61,6 +61,8 @@ export const paragraph = (text: string, key = text) => ({
   markDefs: [],
   children: [{ _type: "span", _key: `${key}-s`, text, marks: [] }],
 });
+/** The views-note widget text drawn under a post (spec 067): one paragraph. */
+export const VIEWS_NOTE = [paragraph("Widget views note text.", "v1")];
 export const heading = (text: string, style = "h2") => ({ ...paragraph(text), style });
 
 const tableCell = (text: string, isHeader = false) => ({

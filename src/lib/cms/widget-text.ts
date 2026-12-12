@@ -1,6 +1,6 @@
 // The widget text the pages draw (spec 067, E5 part 3 stage 1; plan Decisions 1 and 2): one short note per EmDash
 // widget area, read through EmDash's own reader. `widgetTextOf` is pure and holds every filter rule; `readWidgetText`
-// is the one read. With no usable widget the place draws its code text. A failed read throws, as `readSiteSettings`
+// is the one read. With no usable widget the place draws nothing. A failed read throws, as `readSiteSettings`
 // does. It lives in src/lib/cms/ because that is the one place that may import EmDash.
 import { getWidgetAreaWithCacheHint, type WidgetArea } from "emdash";
 

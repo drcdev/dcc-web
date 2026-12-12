@@ -6,14 +6,15 @@ import AuthorCard from "../../../src/components/post/AuthorCard.astro";
 import { blog } from "../../../src/config/blog.ts";
 import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, classList, tags, textOf } from "../html.ts";
+import { VIEWS_NOTE } from "./fixtures.ts";
 
 let container: AstroContainer;
 beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (topics: readonly string[] = ["agentic-ai"]) =>
-  container.renderToString(AuthorCard, { props: { topics }, locals: topicLocals as unknown as App.Locals });
+const render = (topics: readonly string[] = ["agentic-ai"], withNote = true) =>
+  container.renderToString(AuthorCard, { props: { topics, viewsNote: withNote ? VIEWS_NOTE : undefined }, locals: topicLocals as unknown as App.Locals });
 
 const decode = (text: string) => text.replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const paragraphs = (html: string) =>
@@ -52,7 +53,7 @@ describe("AuthorCard markup", () => {
   });
 
   it("A6: has the two configured lines, in order", async () => {
-    expect(paragraphs(await render())).toEqual([...blog.author.lines]);
+    expect(paragraphs(await render(["agentic-ai"], false))).toEqual([...blog.author.lines]);
   });
 
   it("A14: reads heading, lines, then the photo last, with no date, topic pill, title or summary", async () => {

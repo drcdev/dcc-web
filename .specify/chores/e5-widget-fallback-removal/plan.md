@@ -78,7 +78,7 @@ scope is the two widgets plus `copyrightName`; an empty or missing widget draws 
 
 ### W1: Views note draws nothing without a widget
 
-- [ ] Write the failing tests, then remove the code fallback and `blog.viewsNote`.
+- [x] Write the failing tests, then remove the code fallback and `blog.viewsNote`.
   - Files:
     - `src/components/post/ViewsNote.astro`: draw the `div[data-views-note]` with `WidgetText` only when `text` is
       given, else nothing; drop the `blog` import and the `<p>` branch; rewrite the header comment (no code text) and

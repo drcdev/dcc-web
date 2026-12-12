@@ -17,7 +17,7 @@ import type { WidgetText } from "../../lib/cms/widget-text.ts";
 export interface Props {
   /** The post's topic ids; the writing link reads the series from them. */
   topics: readonly string[];
-  /** The views-note widget text (spec 067); the code text is drawn when omitted. */
+  /** The views-note widget text (spec 067); the note is left out when omitted. */
   viewsNote?: WidgetText;
 }
 
