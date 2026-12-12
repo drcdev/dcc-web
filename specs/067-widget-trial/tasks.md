@@ -38,7 +38,7 @@ orchestrator. No task adds an apply command or script, and no agent signs in to 
 **Targeted checks**: `tests/unit/cms/widget-text.test.ts` (Vitest). No Playwright. Also `pnpm run typecheck` and lint
 on the new files.
 
-- [ ] T001 [US2] [layer: unit] Write `tests/unit/cms/widget-text.test.ts` and see it fail: the filter rule (Decision 2:
+- [x] T001 [US2] [layer: unit] Write `tests/unit/cms/widget-text.test.ts` and see it fail: the filter rule (Decision 2:
   kept `normal` blocks only, headings, quotes, list items, images, tables, code and unknown blocks dropped, `textAlign`
   and other keys dropped, only `span` children, only `strong`/`em` and safe-link marks kept, other marks and unsafe
   links reduced to plain text), the link check (`https:`, `http:`, `mailto:`, a single-slash site path kept;
@@ -47,11 +47,11 @@ on the new files.
   the first-content-widget-with-drawable-text rule, the Title never kept, and `readWidgetText` (calls
   `getWidgetAreaWithCacheHint(name)`, returns the `emdash:widget-area:<name>` tag with or without an area, rethrows a
   failed read).
-- [ ] T002 [US2] Write `src/lib/cms/widget-text.ts` (Decisions 1 and 2: `widgetAreas`, `WidgetText`, `widgetTextOf`,
+- [x] T002 [US2] Write `src/lib/cms/widget-text.ts` (Decisions 1 and 2: `widgetAreas`, `WidgetText`, `widgetTextOf`,
   `readWidgetText`) until T001 passes.
-- [ ] T003 [US2] Write `src/lib/cms/WidgetText.astro` (`{ text: WidgetText }`, `<PortableText value={text} />`, no
+- [x] T003 [US2] Write `src/lib/cms/WidgetText.astro` (`{ text: WidgetText }`, `<PortableText value={text} />`, no
   wrapper; Decision 3). It is exercised by the component tests in Phases 2 to 4, so it has no test of its own here.
-- [ ] T004 Run the targeted checks above and typecheck/lint.
+- [x] T004 Run the targeted checks above and typecheck/lint.
 
 ---
 

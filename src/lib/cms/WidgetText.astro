@@ -1,0 +1,16 @@
+---
+// A widget's short text drawn by EmDash's <PortableText> (spec 067, plan Decision 3). The caller supplies the wrapper
+// of its place, so this draws only the paragraphs. It lives in src/lib/cms/ because that is the one place that may
+// import EmDash. The text was filtered by `widgetTextOf`, so it holds only plain paragraphs, bold, italic and safe links.
+import { PortableText } from "emdash/ui";
+import type { ComponentProps } from "astro/types";
+import type { WidgetText } from "./widget-text.ts";
+
+export interface Props {
+  text: WidgetText;
+}
+
+const { text } = Astro.props;
+---
+
+<PortableText value={text as unknown as ComponentProps<typeof PortableText>["value"]} />
