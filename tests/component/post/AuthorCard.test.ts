@@ -18,7 +18,7 @@ const render = (topics: readonly string[] = ["agentic-ai"], withNote = true) =>
 
 const decode = (text: string) => text.replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const paragraphs = (html: string) =>
-  [...html.matchAll(/<p\b(?![^>]*data-views-note)[^>]*>([\s\S]*?)<\/p>/g)].map((m) => decode(m[1]!.replace(/<[^>]+>/g, "").trim()));
+  [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((m) => decode(m[1]!.replace(/<[^>]+>/g, "").trim()));
 
 describe("AuthorCard markup", () => {
   it("A1/A9: is one section[data-author-card] with no script, button, hidden element or landmark attributes", async () => {
