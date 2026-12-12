@@ -3,7 +3,7 @@
 // into the fixture site only (scripts/build-fixture-site.ts), never into the production or preview-deploy build
 // (tests/build/production-build.test.ts). The seed holds posts for every configured topic and both series, so no seeded
 // address draws an empty listing; this page renders the real SeriesPage (`?listing=series`, Drift) or the real TopicPage
-// (`?listing=topic`, healthcare-leadership) with no posts, and adds no seed entry, count, sitemap address or visual shot.
+// (`?listing=topic`, technology-teams, a topic with a blank description) with no posts, and adds no seed entry, count, sitemap address or visual shot.
 // `&menu=empty` draws the shell with no header or footer links (FR-007a). Its imports are written for src/pages, where it
 // is copied; tests/component/cms/empty-listings.test.ts renders a copy with them made absolute and compares its `<main>`
 // with the real routes'.
@@ -23,4 +23,4 @@ const page = paginate([], 1)!;
 Astro.response.headers.set("X-Robots-Tag", "noindex");
 ---
 
-{listing === "series" ? <SeriesPage series="drift" page={page} navigation={navigation} /> : <TopicPage topic="healthcare-leadership" page={page} navigation={navigation} />}
+{listing === "series" ? <SeriesPage series="drift" page={page} navigation={navigation} /> : <TopicPage topic="technology-teams" page={page} navigation={navigation} />}

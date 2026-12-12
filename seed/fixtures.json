@@ -570,7 +570,8 @@
       "terms": [
         {
           "slug": "agentic-ai",
-          "label": "Agentic Ai"
+          "label": "Agentic AI in legacy environments",
+          "description": "Putting AI agents to work next to systems that nobody wants to touch: where they help, where they get in the way and how to keep them safe."
         },
         {
           "slug": "cloud-cost",
@@ -584,7 +585,8 @@
         },
         {
           "slug": "drift",
-          "label": "Drift"
+          "label": "Drift",
+          "description": "Hands-on exploration of emerging technology: trying new tools, building real projects and writing up what worked and what didn't."
         },
         {
           "slug": "fixture-cards",

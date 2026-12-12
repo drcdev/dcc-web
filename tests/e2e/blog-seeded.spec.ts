@@ -13,14 +13,12 @@
 // seed/fixtures.json.
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { findTopic } from "../../src/config/topics.ts";
 
 const POST = "/writing/every-part/";
 const POST_TITLE = "Every part of a post";
 const PLAIN_POST = "/writing/text-only/";
 const SERIES_NAME = "Drift";
 const TOPIC = "/writing/topics/technology-teams/";
-const TOPIC_NAME = findTopic("technology-teams")!.name;
 
 // The wording the fixture's Category terms give (seed/fixtures.json), read from the seed so the specs never repeat it.
 const FIXTURE_TERMS = new Map(
@@ -31,6 +29,8 @@ const FIXTURE_TERMS = new Map(
     .terms!.map((term) => [term.slug, term] as const),
 );
 const termOf = (slug: string) => FIXTURE_TERMS.get(slug)!;
+// technology-teams holds EmDash's automatic label, shown as stored.
+const TOPIC_NAME = termOf("technology-teams").label;
 
 const noSidewaysScroll = async (page: Page) => {
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({
@@ -162,7 +162,8 @@ test.describe("landing page", () => {
   test("links each pill to its topic page and offers every topic, with All posts last", async ({ page }) => {
     await page.goto(LANDING);
     const links = page.locator('main nav[aria-label="Topics"] a');
-    expect(await links.count()).toBeGreaterThanOrEqual(5);
+    // Four controlled topics, less healthcare-leadership (no term in the seed), plus All posts.
+    expect(await links.count()).toBe(4);
     const hrefs = await links.evaluateAll((els) => els.map((a) => a.getAttribute("href")));
     expect(hrefs.at(-1)).toBe("/writing/all/");
     for (const href of hrefs.slice(0, -1)) expect(href).toMatch(/^\/writing\/topics\/[a-z-]+\/$/);
@@ -522,21 +523,38 @@ test.describe("topic wording from the Category terms (spec 062)", () => {
     await expect(page.locator("main [data-topic-banner]")).toContainText(description!);
   });
 
-  for (const [slug, expected] of [
-    ["agentic-ai", findTopic("agentic-ai")!.name],
-    ["technology-teams", findTopic("technology-teams")!.name],
-    ["fixture-cards", "Fixture cards"],
-  ] as const) {
-    test(`${slug} keeps its default label and shows the code wording`, async ({ page }) => {
-      await page.goto(`/writing/topics/${slug}/`);
-      await expect(page.locator("main h1")).toHaveText(expected);
-    });
-  }
+  test("agentic-ai shows its term's name and description as stored", async ({ page }) => {
+    const { label, description } = termOf("agentic-ai");
+    expect(label).toBe("Agentic AI in legacy environments");
+    await page.goto("/writing/topics/agentic-ai/");
+    await expect(page.locator("main h1")).toHaveText(label);
+    await expect(page.locator("main [data-topic-banner]")).toContainText(description!);
+  });
 
-  test("healthcare-leadership has no term: its page exists and shows the code wording", async ({ page }) => {
+  test("technology-teams shows its automatic label as stored, with no banner paragraph and a generated meta description", async ({ page }) => {
+    await page.goto("/writing/topics/technology-teams/");
+    await expect(page.locator("main h1")).toHaveText("Technology Teams");
+    await expect(page.locator("main [data-topic-banner] p")).toHaveCount(1);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Posts on technology teams.");
+  });
+
+  test("fixture-cards shows its automatic label as stored", async ({ page }) => {
+    await page.goto("/writing/topics/fixture-cards/");
+    await expect(page.locator("main h1")).toHaveText("Fixture Cards");
+  });
+
+  test("healthcare-leadership has no term: its address is not a topic and answers 404", async ({ page }) => {
     expect(FIXTURE_TERMS.has("healthcare-leadership")).toBe(false);
     const response = await page.goto("/writing/topics/healthcare-leadership/");
-    expect(response?.status()).toBe(200);
-    await expect(page.locator("main h1")).toHaveText(findTopic("healthcare-leadership")!.name);
+    expect(response?.status()).toBe(404);
+  });
+
+  test("healthcare-leadership has no term: no pill row and no post shows it", async ({ page }) => {
+    const href = "/writing/topics/healthcare-leadership/";
+    for (const path of ["/writing/", "/writing/all/", POST]) {
+      await page.goto(path);
+      await expect(page.locator(`[data-topic-pill][href="${href}"]`)).toHaveCount(0);
+    }
+    await expect(page.locator(`a[href="${href}"]`)).toHaveCount(0);
   });
 });

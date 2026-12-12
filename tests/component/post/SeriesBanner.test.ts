@@ -3,7 +3,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import SeriesBanner from "../../../src/components/post/SeriesBanner.astro";
-import { findTopic } from "../../../src/config/topics.ts";
+import { todayTerm, topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, tags, textOf } from "../html.ts";
 
 let container: AstroContainer;
@@ -11,18 +11,18 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (props: { series: string; page?: number }) => container.renderToString(SeriesBanner, { props });
+const render = (props: { series: string; page?: number }) => container.renderToString(SeriesBanner, { props, locals: topicLocals as unknown as App.Locals });
 
 describe("SeriesBanner", () => {
   it.each([
     ["drift", "Convergence", "/writing/convergence/"],
     ["convergence", "Drift", "/writing/drift/"],
   ])("shows %s with one h1, the description and the links", async (id, otherName, otherHref) => {
-    const series = findTopic(id)!;
+    const series = todayTerm(id);
     const html = await render({ series: id });
     expect(tags(html).filter((t) => t.attrs["data-series-banner"] === id)).toHaveLength(1);
     expect(byName(html, "h1")).toHaveLength(1);
-    expect(textOf(html, "h1")).toBe(series.name);
+    expect(textOf(html, "h1")).toBe(series.label);
     expect(html).toContain(series.description.replaceAll("'", "&#39;"));
     const links = byName(html, "a").map((a) => a.attrs.href);
     expect(links).toEqual([otherHref, "/writing/"]);
@@ -114,8 +114,23 @@ describe("SeriesBanner term wording (spec 062)", () => {
     expect(html).toContain("Read Converge");
   });
 
-  it("falls back to the code description when the term has none", async () => {
+  it("leaves out the description paragraph, not an empty one, when the term has none", async () => {
     const html = await container.renderToString(SeriesBanner, { props: { series: "convergence" }, locals });
-    expect(html).toContain(findTopic("convergence")!.description.replaceAll("'", "&#39;"));
+    expect(textOf(html, "h1")).toBe("Converge");
+    expect(html).not.toContain(todayTerm("convergence").description.replaceAll("'", "&#39;"));
+    expect(html).not.toMatch(/<p[^>]*max-w-prose[^>]*>\s*<\/p>/);
+    expect(byName(html, "p")).toHaveLength(2);
+  });
+
+  it("throws when the series has no term", async () => {
+    await expect(container.renderToString(SeriesBanner, { props: { series: "drift" }, locals: topicLocalsWithout("drift") })).rejects.toThrow(/drift/);
+  });
+});
+
+describe("SeriesBanner with no term for the other series (spec 063)", () => {
+  it("leaves out the 'Read <other>' link and keeps 'All writing'", async () => {
+    const html = await container.renderToString(SeriesBanner, { props: { series: "drift" }, locals: topicLocalsWithout("convergence") });
+    expect(byName(html, "a").map((a) => a.attrs.href)).toEqual(["/writing/"]);
+    expect(html).toContain("All writing");
   });
 });

@@ -87,6 +87,6 @@ describe("readPostListing", () => {
   it("gives select the posts the read returned", async () => {
     const select = vi.fn((all: unknown[]) => all);
     await readPostListing(context() as never, select as never);
-    expect(select).toHaveBeenCalledWith(posts(3));
+    expect(select).toHaveBeenCalledWith(posts(3), [{ slug: "t", label: "T" }]);
   });
 });

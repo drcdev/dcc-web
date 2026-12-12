@@ -5,18 +5,21 @@
 // T009). Layer: unit; the readers are replaced by fakes, so the test needs no database.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REDIRECT_LINES } from "../../fixtures/redirect-lines.ts";
+import { TODAY_TOPIC_TERMS } from "../../helpers/topic-terms.ts";
 
-const { getPublishedPosts, getPublishedProjects, getPublishedPages, getTaxonomyTerms, readSitemapExclusions } = vi.hoisted(() => ({
+const { getPublishedPosts, getPublishedProjects, getPublishedPages, getTaxonomyTerms, readTopicTerms, readSitemapExclusions } = vi.hoisted(() => ({
   readSitemapExclusions: vi.fn(),
   getPublishedPosts: vi.fn(),
   getPublishedProjects: vi.fn(),
   getPublishedPages: vi.fn(),
   getTaxonomyTerms: vi.fn(),
+  readTopicTerms: vi.fn(),
 }));
 vi.mock("../../../src/lib/cms/posts.ts", () => ({ getPublishedPosts }));
 vi.mock("../../../src/lib/cms/projects.ts", () => ({ getPublishedProjects }));
 vi.mock("../../../src/lib/cms/pages.ts", () => ({ getPublishedPages }));
 vi.mock("../../../src/lib/cms/seo-panel.ts", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../src/lib/cms/seo-panel.ts")>()), readSitemapExclusions }));
+vi.mock("../../../src/lib/cms/topic-terms.ts", () => ({ readTopicTerms }));
 vi.mock("emdash", () => ({ getTaxonomyTerms, getEmDashCollection: vi.fn(), getEmDashEntry: vi.fn() }));
 
 const { getSitemap } = await import("../../../src/lib/cms/sitemap.ts");
@@ -58,6 +61,10 @@ beforeEach(() => {
   getPublishedPosts.mockReset().mockResolvedValue({ posts: POSTS, cacheHint: { tags: ["posts"] } });
   getPublishedProjects.mockReset().mockResolvedValue({ projects: PROJECTS, cacheHint: { tags: ["projects"] } });
   getPublishedPages.mockReset().mockResolvedValue({ pages: PAGES, cacheHint: { tags: ["pages"] } });
+  readTopicTerms.mockReset().mockResolvedValue({
+    terms: [...TODAY_TOPIC_TERMS, { slug: "cloud-cost", label: "Cloud cost" }],
+    cacheHint: { tags: ["emdash:taxonomy:category"] },
+  });
   getTaxonomyTerms.mockReset().mockResolvedValue([
     { id: "t1", name: "agentic-ai", slug: "agentic-ai", label: "Agentic AI", count: 13 },
     { id: "t2", name: "cloud-cost", slug: "cloud-cost", label: "Cloud cost", count: 1 },
@@ -79,6 +86,23 @@ describe("getSitemap addresses (G9)", () => {
     expect(found).not.toContain("/writing/all/3/");
     expect(found).not.toContain("/writing/topics/cloud-cost/2/");
     for (const { slug } of POSTS) expect(found, slug).toContain(`/writing/${slug}/`);
+  });
+
+  it("leaves out a series and a controlled topic that have no term, and lists them when they do", async () => {
+    const without = (...slugs: string[]) => ({ terms: [...TODAY_TOPIC_TERMS, { slug: "cloud-cost", label: "Cloud cost" }].filter((term) => !slugs.includes(term.slug)), cacheHint: { tags: [] } });
+    readTopicTerms.mockResolvedValue(without("drift", "healthcare-leadership", "cloud-cost"));
+    const found = await paths();
+    for (const address of ["/writing/drift/", "/writing/topics/healthcare-leadership/", "/writing/topics/cloud-cost/"]) expect(found, address).not.toContain(address);
+    expect(found).toContain("/writing/topics/agentic-ai/");
+    readTopicTerms.mockResolvedValue(without());
+    const listed = await paths();
+    for (const address of ["/writing/drift/", "/writing/topics/healthcare-leadership/", "/writing/topics/cloud-cost/"]) expect(listed, address).toContain(address);
+  });
+
+  it("carries the category term tag in its cache hint and throws when the term read rejects", async () => {
+    expect((await getSitemap(PRODUCTION)).cacheHint.tags).toContain("emdash:taxonomy:category");
+    readTopicTerms.mockRejectedValue(new Error("terms: D1 is unavailable"));
+    await expect(getSitemap(PRODUCTION)).rejects.toThrow("terms: D1 is unavailable");
   });
 
   it("does not list a series' second page when its posts fit on one page", async () => {

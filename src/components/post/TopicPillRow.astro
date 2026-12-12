@@ -4,12 +4,13 @@
 // blog-pages.md "Topic pill row"; FR-007, FR-012, FR-013). Shown on the landing
 // page and on the all-posts pages, not on topic pages.
 import { pillRowTopics } from "../../config/topics.ts";
+import { hasTopicTerm } from "../../lib/cms/topics.ts";
 import TopicPill from "./TopicPill.astro";
 ---
 
 <nav aria-label="Topics">
   <ul class="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-2 p-0">
-    {pillRowTopics.map((topic) => <li><TopicPill topic={topic.id} /></li>)}
+    {pillRowTopics.filter((topic) => hasTopicTerm(topic.id, Astro.locals.topicTerms)).map((topic) => <li><TopicPill topic={topic.id} /></li>)}
     <li>
       <a
         href="/writing/all/"

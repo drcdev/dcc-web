@@ -8,6 +8,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import PostCard from "../../../src/components/post/PostCard.astro";
 import { topics } from "../../../src/config/topics.ts";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, classList, textOf } from "../html.ts";
 import { cmsWithImage, imageValue, summary } from "./fixtures.ts";
 
@@ -17,7 +18,7 @@ beforeAll(async () => {
 });
 
 const render = (post: object, props: Record<string, unknown> = {}) =>
-  container.renderToString(PostCard, { props: { post, ...props } });
+  container.renderToString(PostCard, { props: { post, ...props }, locals: topicLocals as unknown as App.Locals });
 
 describe("PostCard structure", () => {
   it("is an <li> holding one <article data-post-card>", async () => {
@@ -149,7 +150,10 @@ describe("PostCard marks", () => {
   });
 
   it("shows the series marker first, then the other topics in written order", async () => {
-    const html = await render(summary("s", { topics: ["agentic-ai", "cloud-cost", "drift"] }));
+    const html = await container.renderToString(PostCard, {
+      props: { post: summary("s", { topics: ["agentic-ai", "cloud-cost", "drift"] }) },
+      locals: { topicTerms: [...topicLocals.topicTerms, { slug: "cloud-cost", label: "Cloud Cost" }] } as unknown as App.Locals,
+    });
     const links = byName(html, "a").filter((a) => "data-topic-pill" in a.attrs || "data-series-marker" in a.attrs);
     expect(links.map((a) => a.attrs.href)).toEqual([
       "/writing/drift/",
@@ -199,5 +203,23 @@ describe("PostCard image candidates (issue #73)", () => {
       expect(url).toContain("q=65");
       expect(url).toContain("f=webp");
     }
+  });
+});
+
+describe("PostCard with no Category term (spec 063)", () => {
+  const draw = (post: object, locals: App.Locals) => container.renderToString(PostCard, { props: { post }, locals });
+
+  it("leaves out the pill and the list item of a topic with no term", async () => {
+    const html = await draw(summary("a", { topics: ["agentic-ai", "healthcare-leadership"] }), topicLocalsWithout("healthcare-leadership"));
+    const pills = byName(html, "a").filter((a) => "data-topic-pill" in a.attrs);
+    expect(pills.map((a) => a.attrs.href)).toEqual(["/writing/topics/agentic-ai/"]);
+    const list = byName(html, "ul").find((u) => u.attrs["aria-label"] === "Topics");
+    expect(list).toBeDefined();
+    expect(byName(html, "li").filter((li) => li.attrs.class === "relative")).toHaveLength(1);
+  });
+
+  it("draws no list item when none of its topics has a term", async () => {
+    const html = await draw(summary("a", { topics: ["agentic-ai"] }), topicLocalsWithout("agentic-ai"));
+    expect(byName(html, "li").filter((li) => li.attrs.class === "relative")).toHaveLength(0);
   });
 });

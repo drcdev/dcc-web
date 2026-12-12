@@ -26,6 +26,7 @@ export interface Props {
 
 const { topic: id, page, navigation } = Astro.props;
 const shown = shownTopic(id, Astro.locals.topicTerms);
+if (!shown) throw new Error(`TopicPage: "${id}" has no Category term.`);
 const name = shown.name;
 const suffix = page.page > 1 ? `, page ${page.page}` : "";
 const feedHref = new URL("/writing/rss.xml", Astro.site).href;

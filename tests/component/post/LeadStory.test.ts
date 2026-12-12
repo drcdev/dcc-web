@@ -6,6 +6,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import LeadStory from "../../../src/components/post/LeadStory.astro";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, classList } from "../html.ts";
 import { cmsWithImage, summary } from "./fixtures.ts";
 
@@ -14,7 +15,7 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (post: object) => container.renderToString(LeadStory, { props: { post } });
+const render = (post: object) => container.renderToString(LeadStory, { props: { post }, locals: topicLocals as unknown as App.Locals });
 
 describe("LeadStory", () => {
   it("is one <article data-lead-story> with the title as an h2 link to the post", async () => {
@@ -73,7 +74,10 @@ describe("LeadStory", () => {
   });
 
   it("shows the series marker first, then the other topics in written order", async () => {
-    const html = await render(summary("s", { topics: ["agentic-ai", "cloud-cost", "drift"] }));
+    const html = await container.renderToString(LeadStory, {
+      props: { post: summary("s", { topics: ["agentic-ai", "cloud-cost", "drift"] }) },
+      locals: { topicTerms: [...topicLocals.topicTerms, { slug: "cloud-cost", label: "Cloud Cost" }] } as unknown as App.Locals,
+    });
     const links = byName(html, "a").filter((a) => "data-topic-pill" in a.attrs || "data-series-marker" in a.attrs);
     expect(links.map((a) => a.attrs.href)).toEqual([
       "/writing/drift/",
@@ -109,5 +113,21 @@ describe("LeadStory full-card link and hover feedback (spec 049)", () => {
       if (/(translate|scale|transition)/.test(cls)) expect(cls, cls).toMatch(/^motion-safe:/);
       expect(cls).not.toMatch(/^(focus|focus-visible):.*(translate|scale|shadow)/);
     }
+  });
+});
+
+describe("LeadStory with no Category term (spec 063)", () => {
+  const draw = (post: object, locals: App.Locals) => container.renderToString(LeadStory, { props: { post }, locals });
+
+  it("leaves out the pill and the list item of a topic with no term", async () => {
+    const html = await draw(summary("a", { topics: ["agentic-ai", "healthcare-leadership"] }), topicLocalsWithout("healthcare-leadership"));
+    const pills = byName(html, "a").filter((a) => "data-topic-pill" in a.attrs);
+    expect(pills.map((a) => a.attrs.href)).toEqual(["/writing/topics/agentic-ai/"]);
+    expect(byName(html, "li")).toHaveLength(1);
+  });
+
+  it("draws no list item when none of its topics has a term", async () => {
+    const html = await draw(summary("a", { topics: ["agentic-ai"] }), topicLocalsWithout("agentic-ai"));
+    expect(byName(html, "li")).toHaveLength(0);
   });
 });

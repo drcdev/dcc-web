@@ -1,16 +1,7 @@
 // Pure helpers for topic ids (data-model.md "Free-form topic" and "Post";
 // FR-011, FR-012). No framework needed.
 import { describe, expect, it } from "vitest";
-import { mainTopic, orderTopics, topicLabel } from "../../../src/lib/content/topic-ids.ts";
-
-describe("topicLabel", () => {
-  it("turns hyphens into spaces and capitalises the first letter", () => {
-    expect(topicLabel("cloud-cost")).toBe("Cloud cost");
-    expect(topicLabel("security")).toBe("Security");
-    expect(topicLabel("a-b-c")).toBe("A b c");
-    expect(topicLabel("cloud--cost")).toBe("Cloud cost");
-  });
-});
+import { mainTopic, orderTopics } from "../../../src/lib/content/topic-ids.ts";
 
 describe("orderTopics", () => {
   it("puts the series first and keeps the others in written order", () => {

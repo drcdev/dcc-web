@@ -306,7 +306,6 @@ test.describe("feed, sitemap, redirect", () => {
       "/writing/topics/agentic-ai/",
       "/writing/topics/agentic-ai/2/",
       "/writing/topics/compliant-data/",
-      "/writing/topics/healthcare-leadership/",
       "/writing/topics/technology-teams/",
       "/writing/topics/cloud-cost/",
       "/writing/topics/fixture-cards/",

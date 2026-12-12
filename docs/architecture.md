@@ -31,6 +31,8 @@ request (`tests/unit/site/prerender.test.ts` checks it). By role:
   `src/routes/writing-series.astro`, registered once per series in `astro.config.mjs`. The pages that show
   a topic read the Category terms (`src/lib/cms/topic-terms.ts`) for its name and description, and carry the
   `emdash:taxonomy:category` cache tag, so a saved edit to a term shows at once.
+  An address with no term is not a topic. The sitemap reads the Category terms too, carries the same
+  cache tag and leaves out a topic or series with no term.
 - Feed, sitemaps and robots: `src/pages/writing/rss.xml.ts`, `src/pages/sitemap.xml.ts`,
   `src/pages/sitemap-[collection].xml.ts` and `src/pages/robots.txt.ts`.
 - The assessment page: `src/pages/interactive/wayfinder.astro`.

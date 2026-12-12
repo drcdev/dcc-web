@@ -163,7 +163,7 @@ test.describe("the sitemap (G9, G10, GC3)", () => {
       "/fixture-empty-default/", "/fixture-empty-home/", "/fixture-empty-about/", "/fixture-empty-contact/",
       "/writing/", "/writing/all/", "/writing/all/2/", "/writing/drift/", "/writing/convergence/",
       "/writing/topics/agentic-ai/", "/writing/topics/agentic-ai/2/", "/writing/topics/compliant-data/",
-      "/writing/topics/healthcare-leadership/", "/writing/topics/technology-teams/", "/writing/topics/cloud-cost/",
+      "/writing/topics/technology-teams/", "/writing/topics/cloud-cost/",
       "/writing/topics/fixture-cards/",
       "/projects/", ...["minimal", "every-part", "every-setting", "fixture-project-01", "fixture-project-02", "fixture-project-03", "fixture-project-04", "retired", "retired-named", "retired-to-draft", "fixture-empty"].map((slug) => `/projects/${slug}/`),
       "/interactive/wayfinder/",
@@ -182,7 +182,7 @@ test.describe("the sitemap (G9, G10, GC3)", () => {
 
   test("GC3 the sitemap carries the pages, posts and projects tags", async ({ request }) => {
     const tags = tagsOf(await request.get("/sitemap.xml"));
-    for (const tag of ["pages", "posts", "projects"]) expect(tags, tag).toContain(tag);
+    for (const tag of ["pages", "posts", "projects", "emdash:taxonomy:category"]) expect(tags, tag).toContain(tag);
   });
 
   test("G10 the three old sitemap addresses answer 301 to /sitemap.xml and another sitemap name answers an uncached 404", async ({ request }) => {

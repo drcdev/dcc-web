@@ -20,8 +20,9 @@ export interface Props {
 
 const { author } = blog;
 const series = seriesOf(Astro.props.topics);
-const writing = series
-  ? { href: topicHref(series), text: `More in ${shownTopic(series, Astro.locals.topicTerms).name}` }
+const seriesShown = series ? shownTopic(series, Astro.locals.topicTerms) : undefined;
+const writing = series && seriesShown
+  ? { href: topicHref(series), text: `More in ${seriesShown.name}` }
   : { href: "/writing/", text: "More of my writing" };
 const links = [writing, { href: "/about/", text: "More about me" }, { href: "/contact/", text: "Get in touch" }];
 const linkClass =

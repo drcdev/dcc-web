@@ -1,6 +1,7 @@
 // RecentWriting (spec 008 US7; FR-038, FR-044): the home page's "Recent writing" section.
 import { describe, expect, it } from "vitest";
 import RecentWriting from "../../../src/components/sections/RecentWriting.astro";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, tags, textOf } from "../html.ts";
 import { summary } from "../post/fixtures.ts";
 import { render } from "./helpers.ts";
@@ -10,7 +11,7 @@ const posts = (n: number) =>
 
 describe("RecentWriting", () => {
   it("is a labelled section with the h2 'Recent writing'", async () => {
-    const html = await render(RecentWriting, { posts: posts(3) });
+    const html = await render(RecentWriting, { posts: posts(3) }, undefined, topicLocals);
     const section = tags(html).find((t) => t.name === "section");
     expect(section?.attrs["aria-labelledby"]).toBeTruthy();
     const h2 = byName(html, "h2");
@@ -20,7 +21,7 @@ describe("RecentWriting", () => {
   });
 
   it("shows the 3 newest posts as cards with h3 titles", async () => {
-    const html = await render(RecentWriting, { posts: posts(5) });
+    const html = await render(RecentWriting, { posts: posts(5) }, undefined, topicLocals);
     expect(byName(html, "article")).toHaveLength(3);
     expect(byName(html, "h3")).toHaveLength(3);
     expect(html.indexOf("Title of p4")).toBeLessThan(html.indexOf("Title of p3"));
@@ -28,14 +29,14 @@ describe("RecentWriting", () => {
   });
 
   it("links to all writing at /writing/", async () => {
-    const html = await render(RecentWriting, { posts: posts(3) });
+    const html = await render(RecentWriting, { posts: posts(3) }, undefined, topicLocals);
     const link = byName(html, "a").find((a) => a.attrs.href === "/writing/");
     expect(link).toBeTruthy();
     expect(html).toContain("All writing");
   });
 
   it("has one paragraph under the heading naming Drift & Convergence with links to both series", async () => {
-    const html = await render(RecentWriting, { posts: posts(3) });
+    const html = await render(RecentWriting, { posts: posts(3) }, undefined, topicLocals);
     const intro = html.slice(html.indexOf("</h2>"), html.indexOf("<ul"));
     expect(intro).toContain("Drift &amp; Convergence");
     expect(byName(intro, "p")).toHaveLength(1);
@@ -45,12 +46,12 @@ describe("RecentWriting", () => {
   });
 
   it("shows series markers on cards of tagged posts", async () => {
-    const html = await render(RecentWriting, { posts: posts(3).map((p) => ({ ...p, topics: ["drift"] })) });
+    const html = await render(RecentWriting, { posts: posts(3).map((p) => ({ ...p, topics: ["drift"] })) }, undefined, topicLocals);
     expect(html).toContain("data-series-marker");
   });
 
   it("renders nothing when there are no visible posts", async () => {
-    const html = await render(RecentWriting, { posts: [] });
+    const html = await render(RecentWriting, { posts: [] }, undefined, topicLocals);
     expect(html.trim()).toBe("");
   });
 });
@@ -68,5 +69,31 @@ describe("RecentWriting term wording (spec 062)", () => {
     expect(link(html, "/writing/drift/")).toBe("Wander");
     expect(html).toContain("for leading through complexity and");
     expect(html).toContain("Drift &amp; Convergence");
+  });
+});
+
+describe("RecentWriting with no series term (spec 063)", () => {
+  const draw = (...without: string[]) => render(RecentWriting, { posts: posts(3) }, undefined, topicLocalsWithout(...without) as unknown as Record<string, unknown>);
+
+  it("leaves out the link and its clause of a series with no term, and the 'and'", async () => {
+    const html = await draw("drift");
+    expect(html).not.toContain('href="/writing/drift/"');
+    expect(html).not.toContain("for following curiosity");
+    expect(html).toContain('href="/writing/convergence/"');
+    expect(html).toContain("for leading through complexity");
+    expect(html).not.toContain("complexity and");
+  });
+
+  it("keeps both links with 'and' between them when both have terms", async () => {
+    const html = await draw();
+    expect(html).toContain("for leading through complexity and");
+    expect(html).toContain("for following curiosity");
+  });
+
+  it("leaves out the paragraph when neither series has a term", async () => {
+    const html = await draw("drift", "convergence");
+    expect(html).not.toContain("in two series");
+    expect(html).not.toContain("<strong>Drift");
+    expect(byName(html, "article")).toHaveLength(3);
   });
 });

@@ -4,6 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import AuthorCard from "../../../src/components/post/AuthorCard.astro";
 import { blog } from "../../../src/config/blog.ts";
+import { topicLocals, topicLocalsWithout } from "../../helpers/topic-terms.ts";
 import { byName, classList, tags, textOf } from "../html.ts";
 
 let container: AstroContainer;
@@ -12,7 +13,7 @@ beforeAll(async () => {
 });
 
 const render = (topics: readonly string[] = ["agentic-ai"]) =>
-  container.renderToString(AuthorCard, { props: { topics } });
+  container.renderToString(AuthorCard, { props: { topics }, locals: topicLocals as unknown as App.Locals });
 
 const decode = (text: string) => text.replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const paragraphs = (html: string) =>
@@ -136,5 +137,14 @@ describe("AuthorCard 'More in' term wording (spec 062)", () => {
     });
     expect(html).toContain("More in Drift &lt;&amp;&gt;");
     expect(html).not.toContain("<&>");
+  });
+});
+
+describe("AuthorCard with no series term (spec 063)", () => {
+  it("falls back to 'More of my writing' when the post's series has no term", async () => {
+    const html = await container.renderToString(AuthorCard, { props: { topics: ["agentic-ai", "drift"] }, locals: topicLocalsWithout("drift") });
+    const found = links(html);
+    expect(found[0]).toEqual({ href: "/writing/", text: "More of my writing" });
+    expect(found.some((l) => l.text.startsWith("More in "))).toBe(false);
   });
 });

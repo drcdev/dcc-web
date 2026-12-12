@@ -7,6 +7,7 @@ import { answerNotFound, answerReadFailure, type AnswerContext } from "./failure
 import { getSiteNavigation, type SiteNavigation } from "./navigation.ts";
 import { readTopicTerms, useTopicTerms } from "./topic-terms.ts";
 import { pageNumber, paginate, type Page } from "./pagination.ts";
+import type { TopicTerm } from "./topics.ts";
 import { getPublishedPosts, type CmsPostSummary } from "./posts.ts";
 
 /** What a listing route's `Astro` gives the helper. */
@@ -19,7 +20,7 @@ export interface ListingContext extends AnswerContext {
 /** Reads the listing a route draws: `select` picks the route's posts from all of them, or returns undefined for a 404. */
 export async function readPostListing(
   context: ListingContext,
-  select: (posts: CmsPostSummary[]) => CmsPostSummary[] | undefined,
+  select: (posts: CmsPostSummary[], terms: TopicTerm[]) => CmsPostSummary[] | undefined,
 ): Promise<Response | { page: Page<CmsPostSummary>; navigation: SiteNavigation }> {
   const number = pageNumber(context.params.page);
   if (number === undefined) return answerNotFound(context);
@@ -31,7 +32,7 @@ export async function readPostListing(
   } catch (error) {
     return answerReadFailure(context, error);
   }
-  const chosen = select(read.posts);
+  const chosen = select(read.posts, termsRead.terms);
   const page = chosen && paginate(chosen, number);
   if (!page) return answerNotFound(context);
   useTopicTerms(context.locals, termsRead);

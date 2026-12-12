@@ -14,10 +14,15 @@ export interface Props {
   posts?: readonly PostSummary[];
 }
 
-const names = {
-  convergence: shownTopic("convergence", Astro.locals.topicTerms).name,
-  drift: shownTopic("drift", Astro.locals.topicTerms).name,
-};
+// A series with no Category term is left out, with its clause; the fixed wording stays.
+const series = [
+  { id: "convergence", clause: "for leading through complexity" },
+  { id: "drift", clause: "for following curiosity" },
+]
+  .flatMap((item) => {
+    const shown = shownTopic(item.id, Astro.locals.topicTerms);
+    return shown ? [{ ...item, name: shown.name }] : [];
+  });
 const recent = selectRecent(Astro.props.posts ?? (await postsForRequest(Astro.request)).posts);
 ---
 
@@ -27,13 +32,19 @@ const recent = selectRecent(Astro.props.posts ?? (await postsForRequest(Astro.re
       <h2 id="recent-writing-heading" class="mb-4 mt-0 text-2xl font-bold text-dusk-900 dark:text-white">
         Recent writing
       </h2>
-      <p class="mb-4 mt-0">
-        This is <strong>Drift &amp; Convergence</strong>, in two series:{" "}
-        <a href="/writing/convergence/" class="underline underline-offset-4 hover:text-rust-700 dark:hover:text-rust-400">{names.convergence}</a>{" "}
-        for leading through complexity and{" "}
-        <a href="/writing/drift/" class="underline underline-offset-4 hover:text-rust-700 dark:hover:text-rust-400">{names.drift}</a>{" "}
-        for following curiosity.
-      </p>
+      {
+        series.length > 0 && (
+          <p class="mb-4 mt-0">
+            This is <strong>Drift &amp; Convergence</strong>, in {series.length === 2 ? "two series" : "one series"}:{" "}
+            {series.map((item, index) => (
+              <>
+                {index > 0 && " and "}
+                <a href={`/writing/${item.id}/`} class="underline underline-offset-4 hover:text-rust-700 dark:hover:text-rust-400">{item.name}</a> {item.clause}{index === series.length - 1 && "."}
+              </>
+            ))}
+          </p>
+        )
+      }
       <ul class="m-0 grid list-none gap-6 p-0 sm:grid-cols-2 md:grid-cols-3">
         {recent.map((post) => <PostCard post={post} headingLevel="h3" />)}
       </ul>
