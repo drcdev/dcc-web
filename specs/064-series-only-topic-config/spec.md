@@ -9,7 +9,7 @@
 **Input**: Follow-up to row E4 of `docs/complexity-review.md` (done in PRs #292 and #293; records in
 `specs/062-topics-from-cms` and `specs/063-topics-names-out-of-code`). A topic's name and description come only
 from its Category term in EmDash, shown exactly as stored, and an address with no term is not a topic. On
-12 December 2026 Don changed the production Category address `healthcare-leadership` to `healthtech-leadership`
+11 December 2026 Don changed the production Category address `healthcare-leadership` to `healthtech-leadership`
 in the admin. Because colour and pill-row membership are keyed by address in code, the renamed topic lost its
 mist colour and its place in the pill row, and `/writing/topics/healthcare-leadership/` now answers not found.
 Don's decision, in his words: "hard code only the drift and convergence colors. all other categoryies should use
@@ -21,7 +21,7 @@ hold `healthcare-leadership`, so the site must work with either address present.
 
 ## Clarifications
 
-### Session 2026-12-12
+### Session 2026-12-11
 
 Don's answers:
 
@@ -246,7 +246,7 @@ six-topic list, or of a rule against changing a plain topic's address.
 ## Assumptions
 
 - Production holds `healthtech-leadership` and no `healthcare-leadership` term, by Don's report of
-  12 December 2026; the preview database may still hold the old address. Agents do not read either database.
+  11 December 2026; the preview database may still hold the old address. Agents do not read either database.
 - The mist styles stay as they are today (`bg-mist-200` with `text-mist-900`, dark `bg-mist-900` with
   `text-mist-100`); the existing contrast test already proves them, so no new colour is introduced.
 - The landing page and all-posts pages already read the published posts, so FR-006's count and FR-007's post

@@ -267,6 +267,22 @@ describe("dark-mode edges of cards and series tiles (FR-012, FR-014, FR-015)", (
   });
 });
 
+describe("plain (mist) pill edge in dark mode (issue #46)", () => {
+  // The plain pill's dark fill is mist-900 on a dusk-800 card, so only a visible edge keeps its shape
+  // in dark mode. 3:1 is the non-text-contrast bar (WCAG 1.4.11).
+  const edge = /(?:^|\s)dark:border-(mist-\d+)(?:\s|$)/.exec(plainTopicStyle.pill)?.[1];
+
+  it("carries a dark:border-mist-N class", () => {
+    expect(edge, "dark border token on the plain pill").toBeDefined();
+  });
+
+  it("has an edge of at least 3:1 against the card surface and the page", () => {
+    expect(edge).toBeDefined();
+    expect(contrast(edge!, "dusk-800"), "card surface").toBeGreaterThanOrEqual(3);
+    expect(contrast(edge!, "dusk-BASE"), "page surface").toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("seriesOf (A8)", () => {
   it("returns the series id when the list holds one series", () => {
     expect(seriesOf(['agentic-ai', seriesIds[0]!])).toBe(seriesIds[0]);

@@ -1,8 +1,8 @@
 ---
 // One link to a topic page, in the topic's colour (contracts/blog-pages.md
 // "Post card"; FR-011, FR-017). The pill classes come from the static map in
-// topic-styles.ts because Tailwind needs whole class names in source. An id that is not in
-// src/config/topics.ts is not a topic and gets no pill. The label is the topic's Category term label exactly as stored
+// topic-styles.ts because Tailwind needs whole class names in source. An id with no Category term
+// is not a topic and gets no pill; a series id is a series, any other topic is plain (mist). The label is the topic's Category term label exactly as stored
 // (spec 063). A series id is shown as the series marker (SeriesMarker.astro; FR-010).
 import { seriesIds, topicHref } from "../../config/topics.ts";
 import { shownTopic } from "../../lib/cms/topics.ts";
@@ -10,7 +10,7 @@ import SeriesMarker from "./SeriesMarker.astro";
 import { plainTopicStyle } from "./topic-styles.ts";
 
 export interface Props {
-  /** A topic id: from src/config/topics.ts, or a free-form id. */
+  /** A topic id: a series id from src/config/topics.ts, or the address of any other Category term. */
   topic: string;
 }
 

@@ -49,9 +49,9 @@ const sage: TopicStyle = {
 /** The two series' styles, keyed by a series' colour. */
 export const seriesStyles: Record<SeriesColour, TopicStyle> = { lavender, sage };
 
-/** Every plain (non-series) topic: the mist pill and banner. */
+/** Every plain (non-series) topic: the mist pill and banner. The pill has a mist-500 edge in dark mode (issue #46). */
 export const plainTopicStyle: { pill: string; banner: string } = {
-  pill: `${pillBase} bg-mist-200 text-mist-900 dark:bg-mist-900 dark:text-mist-100`,
+  pill: `${pillBase} bg-mist-200 text-mist-900 dark:border-mist-500 dark:bg-mist-900 dark:text-mist-100`,
   banner: "bg-mist-200 text-mist-950 dark:bg-mist-900 dark:text-mist-50",
 };
 

@@ -125,7 +125,7 @@ test.describe("menu cache tags (GC2)", () => {
 test.describe("category term cache tag (spec 062 FR-005)", () => {
   const TOPIC_PAGES = [
     ["a series page", "/writing/drift/"],
-    ["a controlled topic page", "/writing/topics/compliant-data/"],
+    ["a plain topic page with a post", "/writing/topics/compliant-data/"],
     ["a plain topic page", "/writing/topics/cloud-cost/"],
     ["the writing landing", "/writing/"],
     ["a post", "/writing/every-part/"],

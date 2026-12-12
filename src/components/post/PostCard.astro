@@ -5,7 +5,7 @@
 // in a link, and the title link's `::after` stretches over the card so the whole card opens the post
 // (spec 049). Topic pills sit above it. Hover feedback is motion-safe and, in Tailwind 4, hover-only.
 // A post with no feature image is a text-only card with a border in
-// its main topic's colour, and no empty image box. Images go through
+// its series' colour (a post in no series has no coloured border), and no empty image box. Images go through
 // `<PostPicture>` (EmDash image value through Astro's image endpoint), which gives width, height and lazy loading
 // (docs.astro.build/en/guides/images/#astro-components-for-images).
 import { findTopic, seriesOf } from "../../config/topics.ts";

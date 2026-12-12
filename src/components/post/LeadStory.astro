@@ -5,7 +5,7 @@
 // heading, so it is a bare `<article data-lead-story>` with the title as an `h2`.
 // The feature image loads eagerly at automatic priority (the Convergence series tile above it
 // holds the page's one high-priority image); a post without one is a text-only card bordered in
-// its main topic's colour, with no fallback graphic. Images go through `astro:assets`
+// its series' colour (a post in no series has no coloured border), with no fallback graphic. Images go through `astro:assets`
 // (PostPicture.astro; docs.astro.build/en/guides/images/#astro-components-for-images).
 import { findTopic, seriesOf } from "../../config/topics.ts";
 import { orderTopics } from "../../lib/content/topic-ids.ts";

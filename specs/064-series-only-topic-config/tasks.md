@@ -76,15 +76,16 @@ Coverage destinations are written before sources go (plan "Coverage-preserving m
 
 **Goal**: docs say what code still holds. `no behaviour: n/a (docs)`; no test tasks.
 
-- [ ] T027 [P] [US3] Update `docs/writing.md` "Editing a topic's name and description": plain topics are any Category, all mist, shown in the row once they have a published post, most posts first; adding, renaming or re-addressing a plain Category needs no code but breaks old links unless a redirect is added in code; a new series needs code (its entry, colour and picture).
-- [ ] T028 [P] [US3] Update `docs/content-model.md` lines near 71 to 80, 276 and 357 (find them by the controlled/free-form wording) to the series-only rule.
-- [ ] T029 [P] [US3] Update `docs/architecture.md` near lines 30 to 35: the row is counted from the posts read; topic pages exist for every non-series term.
-- [ ] T030 [US3] Add one dated sentence at the end of row E4 in `docs/complexity-review.md`. Then `bash scripts/run-guarded.sh 600 bash -c 'pnpm run lint:secrets && pnpm run test:unit'` (docs tier). Commit.
+- [x] T027 [P] [US3] Update `docs/writing.md` "Editing a topic's name and description": plain topics are any Category, all mist, shown in the row once they have a published post, most posts first; adding, renaming or re-addressing a plain Category needs no code but breaks old links unless a redirect is added in code; a new series needs code (its entry, colour and picture).
+- [x] T028 [P] [US3] Update `docs/content-model.md` lines near 71 to 80, 276 and 357 (find them by the controlled/free-form wording) to the series-only rule.
+- [x] T029 [P] [US3] Update `docs/architecture.md` near lines 30 to 35: the row is counted from the posts read; topic pages exist for every non-series term.
+- [x] T030 [US3] Add one dated sentence at the end of row E4 in `docs/complexity-review.md`. Then `bash scripts/run-guarded.sh 600 bash -c 'pnpm run lint:secrets && pnpm run test:unit'` (docs tier). Commit.
 
 ## Preview checks (not a phase; left unticked by implement subagents)
 
 - [ ] T031 [PREVIEW-CHECK] On the preview, the row's members and order match the preview's published posts per Category (with whichever of `healthcare-leadership` or `healthtech-leadership` the preview database holds), and every pill and topic banner is mist.
 - [ ] T032 [PREVIEW-CHECK] On the preview, text-only cards and the lead story take a coloured border only in a series.
+- [ ] T032a [PREVIEW-CHECK] In dark mode on the preview, mist pills on cards and in the pill row show a visible edge.
 - [ ] T033 [PREVIEW-CHECK] After merge (Don): production shows `healthtech-leadership` in mist and in the row (SC-001).
 
 ## Dependencies

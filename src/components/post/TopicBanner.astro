@@ -4,12 +4,12 @@
 // the chosen blog layout, with the comparison in git history). Text and background pairs come from
 // topic-styles.ts, which is checked for AA contrast in both themes. The name is the topic's
 // Category term label exactly as stored, and the description is the term's description, left out when blank
-// (spec 063). An id not in src/config/topics.ts, or with no term, is not a topic.
+// (spec 063). An id with no Category term is not a topic; a series id takes the series banner (SeriesBanner), any other topic the plain mist banner.
 import { shownTopic } from "../../lib/cms/topics.ts";
 import { plainTopicStyle } from "./topic-styles.ts";
 
 export interface Props {
-  /** A topic id: from src/config/topics.ts, or a free-form id. */
+  /** The address of a plain topic: any Category term that is not a series. */
   topic: string;
   /** Adds ", page N" to the name on page 2 and later. */
   page?: number;
