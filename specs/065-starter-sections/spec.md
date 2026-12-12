@@ -19,6 +19,15 @@ This is part 1 of 3 of item E5 in the simplification plan (`docs/complexity-revi
   public page is drawn, no change to the existing `project-story` section, and no change to any collection or
   field.
 
+## Clarifications
+
+### Session 2026-12-11
+
+- Q: Which new starter sections should be added to the editor's Sections library, next to the existing
+  "Project story" section? → A: One new section, **Comparison** (`comparison`): an empty lead paragraph; a
+  table with header row "Option | Criterion 1 | Criterion 2 | Criterion 3" and two empty body rows; an empty
+  closing paragraph for why the chosen option won; no heading. No post outline.
+
 ## What the tree shows today
 
 Checked against `origin/main` at `fed31fc1` on 2026-12-11.
@@ -137,15 +146,12 @@ match the command.
 
 ### Functional Requirements
 
-- **FR-001**: The committed seed MUST hold these new starter sections in addition to the unchanged
-  `project-story` section. [NEEDS CLARIFICATION: Which starter sections should be added? The writing guide
-  prescribes only one structure beyond the project story (its Options part), and no post shape. Recommended:
-  (A) one new section, **Comparison** (`comparison`), for a post or a story: an empty lead paragraph; the
-  built-in table with a header row "Option | Criterion 1 | Criterion 2 | Criterion 3" and two empty body rows;
-  an empty closing paragraph for why the chosen option won; no heading, so it fits under any level-2 heading.
-  Other options: (B) A plus a **Post outline** (`post-outline`) with level-2 headings Don names (the guide gives
-  none, so the agent will not invent them); (C) no new section: record that the guide prescribes no other
-  recurring structure and close part 1 with docs only.]
+- **FR-001**: The committed seed MUST hold exactly one new starter section in addition to the unchanged
+  `project-story` section: **Comparison** (`comparison`), for a post or a story, in this order: an empty lead
+  paragraph; the built-in table with a header row "Option | Criterion 1 | Criterion 2 | Criterion 3" and two
+  empty body rows; an empty closing paragraph for why the chosen option won. It has no heading, so it fits
+  under any level-2 heading. No other section (such as a post outline) is added, because the writing guide
+  prescribes no other recurring structure.
 - **FR-002**: Each new section MUST use only EmDash's built-in blocks, start any heading at level 2, hold empty
   text placeholders (no sample prose), and give a table a header row with empty body cells. Each MUST have a
   plain-language title and a one-sentence description so the Sections library shows what it is for.
