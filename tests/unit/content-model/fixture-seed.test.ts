@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { validateSeed } from "emdash/seed";
 import { PROJECT_FILTER_THRESHOLD } from "../../../src/config/projects.ts";
 import { expectProjectStorySection } from "./project-story-section.ts";
+import { TODAY_TOPIC_TERMS } from "../../helpers/topic-terms.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
 
@@ -29,7 +30,7 @@ interface Entry {
 interface Seed {
   collections: Array<{ slug: string; fields: Field[] }>;
   relations: Array<{ slug: string; parentCollection: string; childCollection: string }>;
-  taxonomies: Array<{ name: string; collections: string[]; terms?: Array<{ slug: string; label: string }> }>;
+  taxonomies: Array<{ name: string; collections: string[]; terms?: Array<{ slug: string; label: string; description?: string }> }>;
   content?: Record<string, Entry[]>;
   redirects?: Array<{ source: string; destination: string; type?: number }>;
   [key: string]: unknown;
@@ -278,6 +279,23 @@ describe("seed/fixtures.json", () => {
       expect(post("fixture-both-series")?.taxonomies?.category).toEqual(expect.arrayContaining(["drift", "convergence"]));
       const terms = fixtures.taxonomies.find((t) => t.name === "category")?.terms?.map((t) => t.slug);
       expect(terms).toEqual(expect.arrayContaining(["drift", "convergence"]));
+    });
+
+    it("holds the topic terms the wording tests rely on", () => {
+      const terms = fixtures.taxonomies.find((t) => t.name === "category")?.terms ?? [];
+      const term = (slug: string) => terms.find((t) => t.slug === slug);
+      const today = (slug: string) => TODAY_TOPIC_TERMS.find((t) => t.slug === slug);
+      for (const slug of ["agentic-ai", "drift"]) {
+        expect({ label: term(slug)?.label, description: term(slug)?.description }, slug).toEqual({ label: today(slug)?.label, description: today(slug)?.description });
+      }
+      for (const slug of ["technology-teams", "fixture-cards"]) {
+        expect(term(slug), slug).toBeDefined();
+        expect((term(slug)?.description ?? "").trim(), slug).toBe("");
+      }
+      expect(term("healthcare-leadership")).toBeUndefined();
+      const used = (content.posts ?? []).flatMap((entry) => entry.taxonomies?.category ?? []);
+      expect(used).not.toContain("healthcare-leadership");
+      expect(term("convergence")).toBeDefined();
     });
 
     it("holds a published post whose feature picture has no alt text", () => {

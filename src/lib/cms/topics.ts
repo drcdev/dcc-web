@@ -86,6 +86,16 @@ export function defaultTermLabel(slug: string): string {
     .join(" ");
 }
 
+/** Whether a Category term exists for the address. No term means the address is not a topic. */
+export function hasTopicTerm(id: string, terms: readonly TopicTerm[] | undefined): boolean {
+  return (terms ?? []).some((term) => term.slug === id);
+}
+
+/** The series that have a term, in settings order. A series with no term has no page and is shown nowhere. */
+export function seriesPageIds(terms: readonly TopicTerm[] | undefined, settings: readonly Topic[] = defaultTopics): string[] {
+  return settings.filter((topic) => topic.series === true && hasTopicTerm(topic.id, terms)).map((topic) => topic.id);
+}
+
 export interface ShownTopic {
   id: string;
   name: string;

@@ -29,14 +29,14 @@ User stories: US1 the term is the only place wording lives (P1), US2 production 
 
 **Purpose**: the test data every later phase reads, the fixture terms, and the new pure helpers.
 
-- [ ] T001 [US2] [layer: unit] Create `tests/helpers/topic-terms.ts` exporting `TODAY_TOPIC_TERMS` (the six controlled terms with today's wording, from the spec Assumptions table; `drift` and `convergence` series included) and `topicLocals` (a `locals` value with `topicTerms` for the Astro container's `locals` option). Test data outside `src/`.
-- [ ] T002 [US1] [layer: unit] Test first in `tests/unit/content-model/fixture-seed.test.ts`: `agentic-ai` and `drift` terms equal `TODAY_TOPIC_TERMS`; `technology-teams` and `fixture-cards` have a blank description; `healthcare-leadership` has no term and no post references it; both series terms present; the existing term-reference check stays whole, with no exemption. See it fail.
-- [ ] T003 [US2] Update `seed/fixtures.json`: `agentic-ai` label "Agentic AI in legacy environments" with today's description; `drift` description today's (label "Drift" unchanged). Other terms unchanged. Leave `seed/seed.json` untouched (`tests/unit/content-model/seed.test.ts` stays green, FR-014).
-- [ ] T004 [P] [US3] [layer: unit] Tests first in `tests/unit/cms/topics.test.ts` for `hasTopicTerm(id, terms)`, and `seriesPageIds(terms, settings)` (settings order, termless series left out, `terms` undefined gives none). See them fail.
-- [ ] T005 [US3] Add `hasTopicTerm` and `seriesPageIds` to `src/lib/cms/topics.ts`. Do not change `shownTopic`, `topicPageIds` or `topicsFromTerms` yet.
-- [ ] T006 [P] [US3] [layer: unit] Test first in `tests/unit/cms/post-listing.test.ts`: `readPostListing` passes the terms it already read to `select` as a second argument; order, tags and failure handling unchanged.
-- [ ] T007 [US3] Change `readPostListing` in `src/lib/cms/post-listing.ts` so `select(posts, terms)` receives the terms (existing one-argument selects keep working).
-- [ ] T008 Run `bash scripts/run-guarded.sh 900 pnpm run verify:quick`; read `RUN_EXIT=`. Commit through the phase's `after_implement` hook.
+- [X] T001 [US2] [layer: unit] Create `tests/helpers/topic-terms.ts` exporting `TODAY_TOPIC_TERMS` (the six controlled terms with today's wording, from the spec Assumptions table; `drift` and `convergence` series included) and `topicLocals` (a `locals` value with `topicTerms` for the Astro container's `locals` option). Test data outside `src/`.
+- [X] T002 [US1] [layer: unit] Test first in `tests/unit/content-model/fixture-seed.test.ts`: `agentic-ai` and `drift` terms equal `TODAY_TOPIC_TERMS`; `technology-teams` and `fixture-cards` have a blank description; `healthcare-leadership` has no term and no post references it; both series terms present; the existing term-reference check stays whole, with no exemption. See it fail.
+- [X] T003 [US2] Update `seed/fixtures.json`: `agentic-ai` label "Agentic AI in legacy environments" with today's description; `drift` description today's (label "Drift" unchanged). Other terms unchanged. Leave `seed/seed.json` untouched (`tests/unit/content-model/seed.test.ts` stays green, FR-014).
+- [X] T004 [P] [US3] [layer: unit] Tests first in `tests/unit/cms/topics.test.ts` for `hasTopicTerm(id, terms)`, and `seriesPageIds(terms, settings)` (settings order, termless series left out, `terms` undefined gives none). See them fail.
+- [X] T005 [US3] Add `hasTopicTerm` and `seriesPageIds` to `src/lib/cms/topics.ts`. Do not change `shownTopic`, `topicPageIds` or `topicsFromTerms` yet.
+- [X] T006 [P] [US3] [layer: unit] Test first in `tests/unit/cms/post-listing.test.ts`: `readPostListing` passes the terms it already read to `select` as a second argument; order, tags and failure handling unchanged.
+- [X] T007 [US3] Change `readPostListing` in `src/lib/cms/post-listing.ts` so `select(posts, terms)` receives the terms (existing one-argument selects keep working).
+- [X] T008 Run `bash scripts/run-guarded.sh 900 pnpm run verify:quick`; read `RUN_EXIT=`. Commit through the phase's `after_implement` hook.
 
 **Checkpoint**: shared test data and the new helpers exist; behaviour unchanged.
 

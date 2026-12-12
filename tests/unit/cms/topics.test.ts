@@ -1,6 +1,6 @@
 // Topic pills from EmDash Categories (FR-012; data-model.md "TopicRef"). Pure: no CMS needed.
 import { describe, expect, it } from "vitest";
-import { categoryIds, defaultTermLabel, isInTopic, shownTopic, topicPageIds, topicsFromTerms } from "../../../src/lib/cms/topics.ts";
+import { categoryIds, defaultTermLabel, hasTopicTerm, isInTopic, seriesPageIds, shownTopic, topicPageIds, topicsFromTerms } from "../../../src/lib/cms/topics.ts";
 import { topics } from "../../../src/config/topics.ts";
 
 const term = (slug: string, label = slug) => ({ slug, label });
@@ -126,5 +126,27 @@ describe("shownTopic", () => {
   it("uses the first matching term", () => {
     const terms = [...withTerm("agentic-ai", "First"), ...withTerm("agentic-ai", "Second")];
     expect(shownTopic("agentic-ai", terms).name).toBe("First");
+  });
+});
+
+describe("hasTopicTerm", () => {
+  it("is true only when a term has the address", () => {
+    expect(hasTopicTerm("drift", [{ slug: "drift", label: "Drift" }])).toBe(true);
+    expect(hasTopicTerm("convergence", [{ slug: "drift", label: "Drift" }])).toBe(false);
+    expect(hasTopicTerm("drift", [])).toBe(false);
+    expect(hasTopicTerm("drift", undefined)).toBe(false);
+  });
+});
+
+describe("seriesPageIds", () => {
+  const both = [{ slug: "convergence", label: "C" }, { slug: "drift", label: "D" }];
+  it("lists the series that have a term, in settings order", () => {
+    expect(seriesPageIds(both, topics)).toEqual(["drift", "convergence"]);
+  });
+  it("leaves out a series with no term", () => {
+    expect(seriesPageIds([{ slug: "convergence", label: "C" }], topics)).toEqual(["convergence"]);
+  });
+  it("gives none when terms is undefined", () => {
+    expect(seriesPageIds(undefined, topics)).toEqual([]);
   });
 });
