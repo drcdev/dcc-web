@@ -152,13 +152,13 @@ User stories: US1 the term is the only place wording lives (P1), US2 production 
 - [X] T042 [P] [US4] `docs/content-model.md`: the post-topics bullet (about lines 71 to 79), the `category` row (about line 277) and "What stays in code" (about lines 358 to 359) state the same rule without fallback names or descriptions.
 - [X] T043 [P] [US4] `docs/architecture.md`: the Writing bullet says the sitemap reads the Category terms and carries `emdash:taxonomy:category`.
 - [X] T044 [P] [US4] `docs/complexity-review.md` row E4: record stage 2 (Don, 11 December 2026) and stage 3 (this change), mark done; keep the "Not done" list (hand-written series lists, two-series assumption) as outside E4.
-- [ ] T045 Run the docs checks in `verify:quick` (`bash scripts/run-guarded.sh 900 pnpm run verify:quick`; read `RUN_EXIT=`). Commit.
+- [x] T045 Run the docs checks in `verify:quick` (`bash scripts/run-guarded.sh 900 pnpm run verify:quick`; read `RUN_EXIT=`). Commit.
 
 ---
 
 ## Preview checks (Don's, listed in the PR body under their own heading; they do not hold back auto-merge)
 
-- [ ] T046 [PREVIEW-CHECK] Before approval, on this branch's preview (preview database), open each address written out in full in the PR body: `https://<alias>-dcc-web.drc-dev.workers.dev/writing/`, `/writing/drift/`, `/writing/convergence/`, `/writing/topics/compliant-data/`, `/writing/topics/technology-teams/`, `/writing/topics/agentic-ai/`, `/writing/topics/healthcare-leadership/` (expect not found) and `/`, and check the names and descriptions are the ones set in stage 2.
+- [ ] T046 [PREVIEW-CHECK] Before approval, on this branch's preview (preview database), open each address written out in full in the PR body: `https://<alias>-dcc-web.drc-dev.workers.dev/writing/`, `/writing/drift/`, `/writing/convergence/`, `/writing/topics/compliant-data/`, `/writing/topics/technology-teams/`, `/writing/topics/agentic-ai/`, `/writing/topics/healthcare-leadership/` (expect "Healthcare technology leadership" and its description; only the test fixture lacks that term, while the preview and production databases have it) and `/`, and check the names and descriptions are the ones set in stage 2.
 - [ ] T047 [PREVIEW-CHECK] After merge, open the same pages on production (`https://www.doncoleman.ca/writing/`, `/writing/drift/`, `/writing/convergence/`, `/writing/topics/compliant-data/`, `/writing/topics/technology-teams/`, `/writing/topics/agentic-ai/`, `/writing/topics/healthcare-leadership/` and `/`). A wrong name is corrected in the admin, not in code. No command and no by-eye comparison before merge (FR-011).
 
 ---

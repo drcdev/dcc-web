@@ -163,7 +163,7 @@ test.describe("landing page", () => {
     await page.goto(LANDING);
     const links = page.locator('main nav[aria-label="Topics"] a');
     // Four controlled topics, less healthcare-leadership (no term in the seed), plus All posts.
-    expect(await links.count()).toBeGreaterThanOrEqual(4);
+    expect(await links.count()).toBe(4);
     const hrefs = await links.evaluateAll((els) => els.map((a) => a.getAttribute("href")));
     expect(hrefs.at(-1)).toBe("/writing/all/");
     for (const href of hrefs.slice(0, -1)) expect(href).toMatch(/^\/writing\/topics\/[a-z-]+\/$/);
