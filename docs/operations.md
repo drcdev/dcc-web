@@ -434,9 +434,8 @@ known line: `project-story`'s `source` going from `theme` to `user`. Do not comm
 unrelated pull request.
 
 The three widget areas (`footer-note`, `views-note`, `recent-writing-intro`) are made by hand in the admin's Widgets
-screen, preview first and then production. The first `baseline` run after they exist brings them into `seed/seed.json`
-as an ordinary diff. That pull request also updates the guard in `tests/unit/content-model/fixture-seed.test.ts`
-that the production seed holds no widget area.
+screen, preview first and then production. `seed/seed.json` holds the three areas with no widgets, from the
+`baseline` run of 13 December 2026; a widget itself is content and stays out of the seed.
 
 What the routine settled:
 

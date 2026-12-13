@@ -150,7 +150,6 @@
 				"no-scheduling"
 			],
 			"routable": false,
-			"titleField": "working_on",
 			"fields": [
 				{
 					"slug": "working_on",
@@ -596,11 +595,30 @@
 		{
 			"id": "menu:home-buttons",
 			"name": "home-buttons",
-			"label": "Home buttons",
+			"label": "Home Buttons",
 			"items": []
 		}
 	],
-	"widgetAreas": [],
+	"widgetAreas": [
+		{
+			"name": "views-note",
+			"label": "Views Note",
+			"description": "The note under every post, in the author card.",
+			"widgets": []
+		},
+		{
+			"name": "recent-writing-intro",
+			"label": "Recent writing intro",
+			"description": "The line under the Recent writing heading on the home page.",
+			"widgets": []
+		},
+		{
+			"name": "footer-note",
+			"label": "Footer note",
+			"description": " A short note in the site footer.",
+			"widgets": []
+		}
+	],
 	"sections": [
 		{
 			"slug": "comparison",

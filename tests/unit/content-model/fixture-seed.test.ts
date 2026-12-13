@@ -108,7 +108,6 @@ describe("seed/fixtures.json", () => {
     expect(spans.map((span) => span.text).join("")).toBeTruthy();
     expect(spans.some((span) => span.marks.includes("strong"))).toBe(true);
     expect(spans.some((span) => span.marks.includes("em"))).toBe(false);
-    expect(model).not.toHaveProperty("widgetAreas.0");
   });
 
   it("holds the views-note widget area with an h2 block then one normal paragraph and no link (spec 067, FR-013)", () => {
