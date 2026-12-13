@@ -1,5 +1,5 @@
 // Blog settings in one place (data-model.md "Blog settings"; research R5;
-// FR-027): the section name, feed wording, page and list sizes and the views note.
+// FR-027): the section name, feed wording, page and list sizes.
 import { describe, expect, it } from "vitest";
 import { blog } from "../../../src/config/blog.ts";
 
@@ -33,10 +33,6 @@ describe("blog settings", () => {
 
   it("has the series intro copy", () => {
     expect(blog.seriesIntro.trim()).not.toBe("");
-  });
-
-  it("has a non-empty views note", () => {
-    expect(blog.viewsNote.trim()).not.toBe("");
   });
 });
 

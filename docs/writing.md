@@ -306,9 +306,9 @@ draft: **Save** is live on the next visit.
 
 What the site draws: the first Content Block in the area with text. Use normal paragraphs, with bold, italic and links.
 A link must start with `https://`, `http://`, `mailto:` or a single `/`; any other address is drawn as plain text.
-Headings, lists and images are left out. With no widget, or an empty one, the site draws its own text (nothing for the
-footer note). If a series is renamed or removed, edit the `recent-writing-intro` widget as well, because its text is
-fixed.
+Headings, lists and images are left out. With no widget, or an empty one, nothing is drawn in that place (the
+Recent writing heading stays). If a series is renamed or removed, edit the `recent-writing-intro` widget as well,
+because its text is fixed.
 
 Keep the footer note plain or bold: italic makes every page fetch the italic font file, which is not otherwise loaded
 on most pages, and the footer text can move when it arrives.

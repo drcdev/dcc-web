@@ -332,15 +332,15 @@ database, `seed/seed.json` does not hold them yet (see "Changing the content mod
 | Area name | Where it draws | With no usable widget |
 |---|---|---|
 | `footer-note` | A new line after the copyright row, on every shell page. | Nothing is drawn. |
-| `views-note` | Under every post, in place of the italic note about views. | The italic note from code. |
-| `recent-writing-intro` | The sentence above Recent writing on the home page. | The sentence built from the series terms. |
+| `views-note` | Under every post, in small italic text at the end of the author card. | Nothing is drawn. |
+| `recent-writing-intro` | The sentence above Recent writing on the home page. | Nothing is drawn; the Recent writing heading stays. |
 
 The rule for all three: the first Content Block widget in the area with drawable text wins. The widget's Title is never
 drawn. Only normal paragraphs are drawn, with bold, italic and links whose address starts with `https://`, `http://`,
 `mailto:` or a single `/`; links open in the same tab. A heading, list or image is left out, and a link with any other
 address, or one holding a control character or whitespace, is drawn as plain text. The paragraphs are drawn by the
 site's own small component (`src/lib/cms/WidgetText.astro`) with plain markup, not EmDash's `PortableText`, which would
-bring a `fs` import into every page. An empty or missing area falls back as the table says. A failed read gives the error
+bring a `fs` import into every page. An empty or missing area draws nothing. A failed read gives the error
 page, as a failed settings read does (the 500 page makes no widget read). A widget with fixed text does not follow the
 series terms, so when a series is renamed or removed, edit the intro widget too. Each page carries the tag
 `emdash:widget-area:<name>`, and every admin save of an area or widget purges its tag. Widgets have no drafts, so a

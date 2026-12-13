@@ -11,7 +11,7 @@ import PostLayout from "../../../src/layouts/PostLayout.astro";
 import { blog } from "../../../src/config/blog.ts";
 import { topicLocals } from "../../helpers/topic-terms.ts";
 import { byName, classList, meta, tags } from "../html.ts";
-import { cmsView, cmsWithImage, heading, paragraph, tableNode } from "./fixtures.ts";
+import { cmsView, cmsWithImage, heading, paragraph, tableNode, VIEWS_NOTE } from "./fixtures.ts";
 import type { CmsPostView } from "../../../src/lib/cms/posts.ts";
 
 const { panelImage } = vi.hoisted(() => ({ panelImage: vi.fn() }));
@@ -28,7 +28,7 @@ beforeAll(async () => {
 const render = (post: CmsPostView, extra: Record<string, unknown> = {}) =>
   container.renderToString(PostLayout, {
     partial: false,
-    props: { post, navigation: { header: [{ label: "Writing", href: "/writing/", kind: "primary" }], footer: [] }, ...extra },
+    props: { post, navigation: { header: [{ label: "Writing", href: "/writing/", kind: "primary" }], footer: [] }, viewsNote: VIEWS_NOTE, ...extra },
     locals: topicLocals as unknown as App.Locals,
     request: new Request(`https://example.test${post.href}`),
   });
@@ -90,7 +90,7 @@ describe("PostLayout structure", () => {
     const body = tags(html).find((t) => "data-post-body" in t.attrs);
     expect(body).toBeDefined();
     expect(html.indexOf("data-views-note")).toBeGreaterThan(html.indexOf("Body text."));
-    expect(html).toContain(blog.viewsNote);
+    expect(html).toContain("Widget views note text.");
   });
 
   it("P3 draws the body from the post's Portable Text, headings and paragraphs in order", async () => {
@@ -207,28 +207,18 @@ describe("PostLayout footer block (specs/045 rows F1 and F2)", () => {
 });
 
 describe("PostLayout views note widget (spec 067, FR-005)", () => {
-  const viewsNote = [
-    {
-      _type: "block" as const,
-      _key: "v1",
-      style: "normal" as const,
-      markDefs: [],
-      children: [{ _type: "span" as const, _key: "v1a", text: "Widget views note text.", marks: [] as string[] }],
-    },
-  ];
-
   it("passes the viewsNote prop through the footer to the author card's note", async () => {
-    const html = await render(cmsView("one"), { viewsNote });
+    const html = await render(cmsView("one"), { viewsNote: VIEWS_NOTE });
     const card = html.slice(html.indexOf("data-author-card"), html.indexOf("data-share "));
     expect(card).toContain("Widget views note text.");
-    expect(html).not.toContain(blog.viewsNote);
     expect(byName(html, "div").filter((d) => "data-views-note" in d.attrs)).toHaveLength(1);
   });
 
-  it("draws the code text without a viewsNote prop", async () => {
-    const html = await render(cmsView("one"));
-    expect(html).toContain(blog.viewsNote);
-    expect(byName(html, "p").filter((p) => "data-views-note" in p.attrs)).toHaveLength(1);
+  it("draws no views note without a viewsNote prop", async () => {
+    const html = await render(cmsView("one"), { viewsNote: undefined });
+    expect(html).not.toContain("data-views-note");
+    expect(html).toContain("data-author-card");
+    expect(html).toContain("data-share ");
   });
 });
 
