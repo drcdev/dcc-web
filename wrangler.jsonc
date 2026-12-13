@@ -77,7 +77,7 @@
       {
         "binding": "CONTENT_DB",
         "database_name": "dcc-web-content-preview",
-        "database_id": "51c88807-f920-4381-b8a9-385b27017425"
+        "database_id": "4a121605-3820-42dc-aaf5-83832d41ce8c"
       }
     ],
     "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "dcc-web-media-preview" }],
