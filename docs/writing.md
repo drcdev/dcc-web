@@ -91,9 +91,10 @@ Panel values go live as soon as you save, even on a draft of a published entry (
 
 ## After you publish
 
-Publishing purges the cached pages that show the entry, and the change shows on the next request, or, for a picture's alt text or
-caption, on the first visit after the 5 minutes are up (that visit still gets the old copy) or after the next deploy. Which tags each kind of entry purges is in "After a publish" in
-`docs/operations.md`. A bad edit is undone in the admin, or by restoring production (see "Restoring" there).
+Publishing purges the cached pages that show the entry, and the change shows on the next request. A
+picture's alt text or caption shows after the first visit once the 5 minutes are up (that visit still
+gets the old copy), or after the next deploy. Which tags each kind of entry purges is in "After a
+publish" in `docs/operations.md`. A bad edit is undone in the admin, or by restoring production (see "Restoring" there).
 
 ## Writing and publishing a post
 
@@ -137,7 +138,8 @@ requests' previews pass. See "Copying content between environments" in `docs/ope
 
 **Publish.** Publishing purges the cached pages that show posts, so the post page, the listings, the
 home page, About, the feed and the sitemap draw the change on the next request.
-Unpublishing does the same. Picture captions and alt text edited in the media library show after the first visit once the 5 minutes are up (that visit still gets the old copy), or after the next deploy.
+Unpublishing does the same. Picture captions and alt text edited in the media library show after the
+first visit once the 5 minutes are up (that visit still gets the old copy), or after the next deploy.
 
 **Where the migrated posts came from.** The four real posts were moved in slice 8 by a one-off script,
 removed in slice 12; its record is in git history. Posts were under an edit freeze from the production move
