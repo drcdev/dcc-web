@@ -370,7 +370,6 @@ interface TestPlaywrightConfig {
   retries: number;
   webServer: { command: string; url: string; env?: Record<string, string> }[];
   use?: { baseURL?: string };
-  updateSnapshots?: string;
   projects: TestPlaywrightProject[];
 }
 
@@ -417,11 +416,6 @@ describe("playwright.config.ts", () => {
   it("has retries: 0", async () => {
     const config = await loadConfig();
     expect(config.retries).toBe(0);
-  });
-
-  it("never auto-updates snapshots (a missing snapshot fails)", async () => {
-    const config = await loadConfig();
-    expect(config.updateSnapshots).toBe("none");
   });
 
   // `astro preview` under the adapter sends every response uncompressed, so the budget project's

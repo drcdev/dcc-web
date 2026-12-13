@@ -82,7 +82,7 @@ Before: `origin/main` at 7eb4207d, measured 2026-12-12 on this branch with no ch
 
 ### W3: Remove the three unused Spec Kit skills and `updateSnapshots`
 
-- [ ] Delete `.claude/skills/speckit-{analyze,checklist,converge}/`. Remove the `after_checklist` and
+- [x] Delete `.claude/skills/speckit-{analyze,checklist,converge}/`. Remove the `after_checklist` and
   `after_analyze` hooks from `.specify/extensions.yml`, `.specify/extensions/git/extension.yml`,
   `.specify/extensions/git/git-config.yml` and the two rows of `.specify/extensions/git/README.md`; drop the three
   entries in `.specify/integrations/claude.manifest.json`; recompute the git `manifest_hash` in
