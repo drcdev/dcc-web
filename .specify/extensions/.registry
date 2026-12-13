@@ -4,7 +4,7 @@
     "git": {
       "version": "1.0.0",
       "source": "local",
-      "manifest_hash": "sha256:403d6ebe1c9e2381cfb9a6b024b60071747533fa0e76d66adf9ebc2bcd768c94",
+      "manifest_hash": "sha256:48b4d8da6bc036af18c8db754771b95341e25c4eb57bc46697d405aa0c6a9370",
       "enabled": true,
       "priority": 10,
       "registered_commands": {

@@ -253,7 +253,7 @@ that format, so it is not a recovery point.
 
 When to take a backup: before every EmDash upgrade, before every content-model change, before
 `pnpm content:pull --to preview --reset`, before each content slice's switch-over, and at least
-monthly. Nothing runs on a schedule; a scheduled offsite export is a follow-up.
+monthly. Nothing runs on a schedule: Don takes the monthly backup by hand.
 
 To take one, from the repository root: `bash scripts/operations/backup-content.sh`. Its log, with
 file names, sizes and counts only, goes to `.cache/operations/`.
@@ -434,11 +434,10 @@ known line: `project-story`'s `source` going from `theme` to `user`. Do not comm
 unrelated pull request.
 
 The three widget areas (`footer-note`, `views-note`, `recent-writing-intro`) are made by hand in the admin's Widgets
-screen, preview first and then production. The first `baseline` run after they exist brings them into `seed/seed.json`
-as an ordinary diff. That pull request also updates the guard in `tests/unit/content-model/fixture-seed.test.ts`
-that the production seed holds no widget area.
+screen, preview first and then production. `seed/seed.json` holds the three areas with no widgets, from the
+`baseline` run of 13 December 2026; a widget itself is content and stays out of the seed.
 
-What the routine settled, found in E0 of `docs/complexity-review.md`:
+What the routine settled:
 
 - `emdash export-seed` does not reproduce the old hand-shaped `seed/seed.json` byte for byte. The
   model was the same (6 collections, 68 fields, same field order); only EmDash's format

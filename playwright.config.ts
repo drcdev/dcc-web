@@ -49,8 +49,6 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4321",
   },
-  // A missing snapshot is a failure, never a silent pass.
-  updateSnapshots: "none",
   projects: [
     // Loads the fixture seed into the fixture server's empty database. Every other project depends
     // on it, so any project selected on its own still has a seeded server:

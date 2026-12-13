@@ -44,12 +44,6 @@ auto_commit:
   after_implement:
     enabled: true
     message: "[Spec Kit] Implementation progress"
-  after_checklist:
-    enabled: true
-    message: "[Spec Kit] Add checklist"
-  after_analyze:
-    enabled: true
-    message: "[Spec Kit] Add analysis report"
   # Bug extension events (bug size of the /change pipeline). The bug extension
   # declares no hooks, and default is false, so these must be enabled here
   # for speckit-git-commit to commit after each bug phase.

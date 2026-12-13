@@ -326,7 +326,7 @@ settings purges the `emdash:settings` cache tag, which every shell page carries,
 ## Widget areas
 
 Three short notes are read from EmDash's widgets. They are not a collection: an area and its widgets live in the
-database, `seed/seed.json` does not hold them yet (see "Changing the content model on production" in
+database, `seed/seed.json` holds the three areas with no widgets (see "Changing the content model on production" in
 `docs/operations.md`), and `seed/fixtures.json` holds test values.
 
 | Area name | Where it draws | With no usable widget |

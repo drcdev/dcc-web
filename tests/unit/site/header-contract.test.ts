@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { headerRules, headersPath } from "../../helpers/headers";
-import { HEADER_RULES, headersFor } from "../../../src/lib/header-contract";
+import { HEADER_RULES, applyHeaderContract, headersFor } from "../../../src/lib/header-contract";
 
 const rules = headerRules();
 const star = () => rules.get("/*") ?? new Map<string, string>();
@@ -71,5 +71,15 @@ describe("headersFor", () => {
     const noindex = get("https://:worker.:subdomain.workers.dev/*", "x-robots-tag");
     expect(headersFor(new URL("/", PREVIEW), rules).get("x-robots-tag")).toBe(noindex);
     expect(headersFor(new URL("/", ORIGIN), rules).has("x-robots-tag")).toBe(false);
+  });
+});
+
+describe("applyHeaderContract", () => {
+  // A missing /_astro/ file keeps the no-store the 404 answer sets; the immutable rule is for a hit.
+  it("leaves a 404's own cache-control alone and still adds the /* headers", () => {
+    const miss = new Response("", { status: 404, headers: { "cache-control": "no-store" } });
+    const out = applyHeaderContract(miss, new URL("/_astro/missing.js", ORIGIN), rules);
+    expect(out.headers.get("cache-control")).toBe("no-store");
+    expect(out.headers.get("x-frame-options")).toBe(get("/*", "x-frame-options"));
   });
 });

@@ -158,7 +158,6 @@
         "no-scheduling"
       ],
       "routable": false,
-      "titleField": "working_on",
       "fields": [
         {
           "slug": "working_on",
@@ -725,7 +724,7 @@
     {
       "id": "menu:home-buttons",
       "name": "home-buttons",
-      "label": "Home buttons",
+      "label": "Home Buttons",
       "items": [
         {
           "type": "page",

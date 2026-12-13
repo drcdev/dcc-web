@@ -8,7 +8,7 @@ export type HeaderRules = Map<string, Map<string, string>>;
 /**
  * Each rule of public/_headers in file order: the path or host pattern, then header name (as the file
  * writes it) to value. Three rules besides `/*` can reach an on-demand response: the question source, the
- * workers.dev host and `/_astro/*` on a miss.
+ * workers.dev host and `/_astro/*`, whose cache rule applies to a hit only (a miss keeps its own `no-store`).
  */
 export const HEADER_RULES: Record<string, Record<string, string>> = {
   "/*": {
@@ -88,12 +88,13 @@ export function headersFor(url: URL, rules: HeaderRules): Map<string, string> {
 /**
  * Applies the contract to a server-rendered response: `content-security-policy` is appended, so a
  * policy the page already sent stays enforced beside the contract's; every other header is set,
- * so the contract wins. Returns a copy when the response's headers are immutable.
+ * so the contract wins, except `cache-control` on an error response, which keeps its own. Returns a copy when the response's headers are immutable.
  */
 export function applyHeaderContract(response: Response, url: URL, rules: HeaderRules): Response {
   const apply = (headers: Headers) => {
     for (const [name, value] of headersFor(url, rules)) {
       if (name === "content-security-policy") headers.append(name, value);
+      else if (name === "cache-control" && response.status >= 400) continue;
       else headers.set(name, value);
     }
   };
