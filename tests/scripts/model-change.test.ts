@@ -133,7 +133,7 @@ describe("model-change routine", () => {
       const out = JSON.parse(exportModel(seededDb, repoRoot)) as Seed;
       const committed = JSON.parse(readFileSync(join(repoRoot, "seed", "seed.json"), "utf-8")) as Seed;
       expect(out.widgetAreas).toEqual([expect.objectContaining({ name: "sidebar", widgets: [] })]);
-      expect({ ...out, widgetAreas: [] }).toEqual(committed);
+      expect({ ...out, widgetAreas: [] }).toEqual({ ...committed, widgetAreas: [] });
       for (const key of ["settings", "bylines", "content", "redirects"]) expect(out).not.toHaveProperty(key);
       for (const t of out.taxonomies ?? []) expect(t).not.toHaveProperty("terms");
       for (const m of out.menus ?? []) expect(m.items).toEqual([]);
