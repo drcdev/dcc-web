@@ -253,7 +253,7 @@ that format, so it is not a recovery point.
 
 When to take a backup: before every EmDash upgrade, before every content-model change, before
 `pnpm content:pull --to preview --reset`, before each content slice's switch-over, and at least
-monthly. Nothing runs on a schedule; a scheduled offsite export is a follow-up.
+monthly. Nothing runs on a schedule: Don takes the monthly backup by hand.
 
 To take one, from the repository root: `bash scripts/operations/backup-content.sh`. Its log, with
 file names, sizes and counts only, goes to `.cache/operations/`.
@@ -438,7 +438,7 @@ screen, preview first and then production. The first `baseline` run after they e
 as an ordinary diff. That pull request also updates the guard in `tests/unit/content-model/fixture-seed.test.ts`
 that the production seed holds no widget area.
 
-What the routine settled, found in E0 of `docs/complexity-review.md`:
+What the routine settled:
 
 - `emdash export-seed` does not reproduce the old hand-shaped `seed/seed.json` byte for byte. The
   model was the same (6 collections, 68 fields, same field order); only EmDash's format

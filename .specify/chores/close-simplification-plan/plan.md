@@ -102,7 +102,7 @@ Before: `origin/main` at 7eb4207d, measured 2026-12-12 on this branch with no ch
 
 ### W4: Docs and comment fixes, delete the plan document
 
-- [ ] `docs/operations.md:255-256`: "Nothing runs on a schedule; a scheduled offsite export is a follow-up." becomes
+- [x] `docs/operations.md:255-256`: "Nothing runs on a schedule; a scheduled offsite export is a follow-up." becomes
   "Nothing runs on a schedule: Don takes the monthly backup by hand." `docs/writing.md:95` and `:140-141`: replace
   "within 6 minutes" with the `docs/operations.md` wording (shows after the first visit once the 5 minutes are up,
   which still gets the old copy, or after the next deploy). `src/config/topics.ts:7-9`: drop "and a route in

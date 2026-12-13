@@ -5,8 +5,8 @@
 // /writing/{id}/, so keep its id once a post uses it.
 //
 // To add a series: add one entry below and, if its colour is not yet in
-// src/components/post/topic-styles.ts, one entry there (the unit test fails until both exist), and a route
-// in src/config/injected-routes.ts.
+// src/components/post/topic-styles.ts, one entry there (the unit test fails until both exist). The series
+// route, its cache rule and its injected-route class follow from this list.
 
 /** The colours of the two series, from the palettes in src/styles/global.css. */
 export type SeriesColour = "lavender" | "sage";
