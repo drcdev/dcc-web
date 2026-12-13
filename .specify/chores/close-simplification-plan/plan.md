@@ -53,7 +53,7 @@ Before: `origin/main` at 7eb4207d, measured 2026-12-12 on this branch with no ch
 
 ### W1: F3 coverage test and `CACHE_LIFETIME` imports
 
-- [ ] Add the coverage test, then replace the repeated literals.
+- [x] Add the coverage test, then replace the repeated literals.
   - Files: `tests/unit/site/astro-config.test.ts` (one new `it` in "on-demand platform settings": read `src/pages`
     recursively, turn each file into its route pattern (strip extension and `index`), expect it in `CACHE_ROUTES` or
     in `UNCACHED`, a named list with a reason each: `/404` and `/500` (no-store answers), `/sitemap-[collection].xml`

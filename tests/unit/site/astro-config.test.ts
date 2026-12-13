@@ -3,7 +3,7 @@
 // environment so each test sees the value astro.config.mjs computes at that
 // moment.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { fontProviders } from "astro/config";
 import { resolveSiteOrigin } from "../../../src/lib/site-origin.ts";
@@ -317,7 +317,17 @@ describe("astro.config.mjs on-demand platform settings", () => {
     expect(CACHE_LIFETIME).toEqual({ maxAge: 300, swr: 2592000 });
     expect(config.routeRules).toEqual(cacheRouteRules());
     expect(Object.keys(config.routeRules ?? {}).sort()).toEqual([...CACHE_ROUTES].sort());
-    for (const rule of Object.values(config.routeRules ?? {})) expect(rule).toEqual({ maxAge: 300, swr: 2592000 });
+    for (const rule of Object.values(config.routeRules ?? {})) expect(rule).toEqual({ ...CACHE_LIFETIME });
+  });
+
+  // Every page file is cached or named here with its reason (a no-store answer or a forward), so a new page cannot skip the cache by accident.
+  it("covers every file under src/pages with a cache rule or a named exception", async () => {
+    const { CACHE_ROUTES } = await import("../../../src/config/cache.ts");
+    const UNCACHED = ["/404", "/500", "/sitemap-[collection].xml", "/writing/topics/drift/[...page]", "/writing/topics/convergence/[...page]"];
+    const root = fileURLToPath(new URL("../../../src/pages", import.meta.url));
+    const routes = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.(astro|ts)$/.test(f)).map((f) => "/" + f.replace(/\.(astro|ts)$/, "").replace(/(^|\/)index$/, ""));
+    for (const route of routes) expect([...CACHE_ROUTES, ...UNCACHED], `${route} needs a CACHE_ROUTES entry or an UNCACHED reason`).toContain(route);
+    for (const route of UNCACHED) expect(routes, `${route} no longer exists`).toContain(route);
   });
 
   // Slice 9 (GC1): the page catch-all, the assessment page, the sitemap and robots join; "/", "/about" and the
