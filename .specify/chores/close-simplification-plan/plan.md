@@ -71,7 +71,7 @@ Before: `origin/main` at 7eb4207d, measured 2026-12-12 on this branch with no ch
 
 ### W2: `/_astro/` 404 keeps its own Cache-Control
 
-- [ ] Qualifies (about 2 lines and one test). In `applyHeaderContract` (`src/lib/header-contract.ts`), skip the
+- [x] Qualifies (about 2 lines and one test). In `applyHeaderContract` (`src/lib/header-contract.ts`), skip the
   contract's `cache-control` when `response.status >= 400`, so a missing file keeps the `no-store` that
   `answerNotFound` sets; update the function's doc comment and the `HEADER_RULES` comment ("`/_astro/*` on a miss").
   - Test: new-first, layer unit: `tests/unit/site/header-contract.test.ts`, one case: a 404 `Response` with
