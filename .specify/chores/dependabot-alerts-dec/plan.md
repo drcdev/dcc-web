@@ -135,7 +135,7 @@ item's lines of the acceptance grep and `corepack pnpm audit` severity counts in
 
 ### W1: Refresh cross-spawn, semver, minimatch 11 and ranged ws within existing ranges
 
-- [ ] Run `corepack pnpm update cross-spawn semver minimatch ws --recursive --depth Infinity`
+- [x] Run `corepack pnpm update cross-spawn semver minimatch ws --recursive --depth Infinity`
   (or the pnpm 11 equivalent that updates a transitive package in place without touching
   `package.json`). Confirm `git diff --name-only` is `pnpm-lock.yaml` only, and that no other
   package moved beyond what the four names pull in (`git diff --stat`, and read the lockfile
