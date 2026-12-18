@@ -151,7 +151,7 @@ item's lines of the acceptance grep and `corepack pnpm audit` severity counts in
 
 ### W2: Move the Cloudflare tooling to releases whose miniflare pins ws 8.23
 
-- [ ] In `package.json`, set `wrangler` to the newest release outside the 1-day window (4.175.0
+- [x] In `package.json`, set `wrangler` to the newest release outside the 1-day window (4.175.0
   at planning; any >= 4.171.0 carries miniflare with `ws 8.23.1`). In `worker/package.json`, set
   `@cloudflare/vitest-plugin` likewise (1.12.1 at planning; any >= 1.11.0). Prefer a pair that
   shares one miniflare (4.175.0 and 1.12.1 both use `5.20261210.1`). Keep exact pins, matching
